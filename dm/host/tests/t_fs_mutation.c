@@ -11,6 +11,7 @@
 static DIR *fault_opendir(const char *p);
 static int fault_open(const char *p, int flags, ...);
 static int fault_unlink(const char *p);
+static int fault_unlinkat(int fd, const char *p, int flags);
 static int fault_mkdir(const char *p, mode_t mode);
 static int fault_rmdir(const char *p);
 static int fault_rename(const char *a, const char *b);
@@ -21,6 +22,7 @@ static int fault_access(const char *p, int mode);
 #define opendir fault_opendir
 #define open fault_open
 #define unlink fault_unlink
+#define unlinkat fault_unlinkat
 #define mkdir fault_mkdir
 #define rmdir fault_rmdir
 #define rename fault_rename
@@ -32,6 +34,7 @@ static int fault_access(const char *p, int mode);
 #undef opendir
 #undef open
 #undef unlink
+#undef unlinkat
 #undef mkdir
 #undef rmdir
 #undef rename
@@ -59,6 +62,8 @@ static int fault_open(const char *p, int flags, ...) {
     return fail("open") ? -1 : open(p, flags, mode);
 }
 static int fault_unlink(const char *p) { return fail("unlink") ? -1 : unlink(p); }
+// hle_fs.c's recursive deletes remove each child relative to its folder's descriptor (rm_fd_contents): a file as unlink, a folder as rmdir
+static int fault_unlinkat(int fd, const char *p, int flags) { return fail(flags & AT_REMOVEDIR ? "rmdir" : "unlink") ? -1 : unlinkat(fd, p, flags); }
 static int fault_mkdir(const char *p, mode_t mode) { return fail("mkdir") ? -1 : mkdir(p, mode); }
 static int fault_rmdir(const char *p) { return fail("rmdir") ? -1 : rmdir(p); }
 static int fault_rename(const char *a, const char *b) { return fail("rename") ? -1 : rename(a, b); }
