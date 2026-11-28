@@ -47,9 +47,10 @@ struct GatherSheet: View {
                         ForEach(request.plan.unknown) { file in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: URL(filePath: file.path).lastPathComponent)
-                                Text(verbatim: file.why)
+                                reason(file)
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     } header: {
@@ -64,7 +65,7 @@ struct GatherSheet: View {
                 Toggle(isOn: $copy) {   // outside a Form a label's second Text is not made a subtitle (DangerZone's list does the same)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Copy the files and leave the originals")
-                        Text("Moving takes no time and no space on the same disk. Files on another disk are always copied, and their originals stay.")
+                        Text("Moving takes no time and no space on the same disk, and removes the folders it leaves empty. Files on another disk are always copied, and their originals stay.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -88,6 +89,19 @@ struct GatherSheet: View {
 
     private func abbreviated(_ path: String) -> String {
         (path as NSString).abbreviatingWithTildeInPath
+    }
+
+    private func reason(_ file: GatherPlan.Unknown) -> Text {
+        switch file.reason {
+        case "missing": Text("Not there")
+        case "not-a-package": Text("Not a game package (.nsp, .xci, .nsz or .xcz)")
+        case "nup": Text("A Switch 2 NUP holds the whole game already: add its folder as it is")
+        case "unreadable": Text("It cannot be read")
+        case "no-title-id": Text("Its name and its tickets do not say which game it is: put it in its game's folder yourself")
+        case "two-games": Text("It holds parts of more than one game")
+        case "other-game": Text("It is another game's, and this folder holds one game")
+        default: Text(verbatim: file.why)
+        }
     }
 }
 
@@ -144,7 +158,8 @@ private struct PartRow: View {
         case "move" where copies, "copy": Text("Copied here")
         case "move": Text("Moved here")
         case "stays": Text("Already in its folder")
-        case "there": Text("Already there: left where it is")
+        case "drop" where copies, "there": Text("Already there: left where it is")
+        case "drop": Text("The same file is in its folder: this copy is removed")
         default: Text("Its name is taken there: left where it is")
         }
     }

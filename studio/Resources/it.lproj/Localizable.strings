@@ -745,7 +745,7 @@
 "Its folder: %@" = "La sua cartella: %@";
 "Not recognized, left where they are" = "Non riconosciuti, restano dove sono";
 "Copy the files and leave the originals" = "Copia i file e lascia gli originali";
-"Moving takes no time and no space on the same disk. Files on another disk are always copied, and their originals stay." = "Spostare sullo stesso disco non richiede tempo né spazio. I file su un altro disco vengono sempre copiati, e gli originali restano.";
+"Moving takes no time and no space on the same disk, and removes the folders it leaves empty. Files on another disk are always copied, and their originals stay." = "Spostare sullo stesso disco non richiede tempo né spazio, e toglie le cartelle che restano vuote. I file su un altro disco vengono sempre copiati, e gli originali restano.";
 "Gather" = "Riunisci";
 "A job is running: gather when it ends." = "C'è un'operazione in corso: riunisci quando finisce.";
 "Moves or copies the files as listed, then checks every game folder." = "Sposta o copia i file come indicato, poi controlla ogni cartella dei giochi.";
@@ -755,6 +755,14 @@
 "Already in its folder" = "Già nella sua cartella";
 "Already there: left where it is" = "Già presente: resta dov'è";
 "Its name is taken there: left where it is" = "Lì c'è già un altro file con questo nome: resta dov'è";
+"The same file is in its folder: this copy is removed" = "Lo stesso file è già nella sua cartella: questa copia viene tolta";
+"Not there" = "Non si trova";
+"Not a game package (.nsp, .xci, .nsz or .xcz)" = "Non è un pacchetto di gioco (.nsp, .xci, .nsz o .xcz)";
+"A Switch 2 NUP holds the whole game already: add its folder as it is" = "Un NUP Switch 2 contiene già tutto il gioco: aggiungi la sua cartella così com'è";
+"It cannot be read" = "Non si riesce a leggere";
+"Its name and its tickets do not say which game it is: put it in its game's folder yourself" = "Il nome e i ticket non dicono di quale gioco sia: mettilo tu nella cartella del suo gioco";
+"It holds parts of more than one game" = "Contiene parti di più di un gioco";
+"It is another game's, and this folder holds one game" = "È di un altro gioco, e questa cartella contiene un solo gioco";
 "Wait for the game files to be gathered." = "Aspetta che i file dei giochi siano riuniti.";
 "Gathering game files" = "Raccolta dei file dei giochi";
 "Each game's base, updates and DLC go into its own folder: moved on the same disk, copied from another disk, where the original stays." = "Base, aggiornamenti e DLC di ogni gioco vanno nella sua cartella: spostati sullo stesso disco, copiati da un altro disco, dove l'originale resta.";

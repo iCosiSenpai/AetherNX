@@ -283,7 +283,8 @@ struct GatherPlan: Decodable, Equatable {
         var kind: String
         var version: Int
         var size: Int64
-        /// move, copy, stays (in the game's folder already), there (the same file is there already) or conflict (another file has its name there)
+        /// move, copy, stays (in the game's folder already), drop (the same file is there: this second copy is removed), there (the same file is there, this one
+        /// stays: another disk, or copying) or conflict (another file has its name there)
         var action: String
         var id: String { path }
     }
@@ -299,6 +300,8 @@ struct GatherPlan: Decodable, Equatable {
 
     struct Unknown: Decodable, Equatable, Identifiable {
         var path: String
+        /// missing, not-a-package, nup, unreadable, no-title-id, two-games or other-game; `why` is the tool's English
+        var reason: String?
         var why: String
         var id: String { path }
     }
@@ -307,8 +310,8 @@ struct GatherPlan: Decodable, Equatable {
     var games: [Entry]
     var unknown: [Unknown]
 
-    /// Whether anything would move or be copied: otherwise the folders join the library as they are.
-    var hasWork: Bool { games.contains { $0.parts.contains { $0.action == "move" || $0.action == "copy" } } }
+    /// Whether anything would move, be copied or be removed as a second copy: otherwise the folders join the library as they are.
+    var hasWork: Bool { games.contains { $0.parts.contains { ["move", "copy", "drop"].contains($0.action) } } }
 }
 
 /// A gather waiting for the person's OK (GatherSheet): its plan, and what they chose, which the gather itself is given again.
