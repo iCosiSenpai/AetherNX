@@ -38,13 +38,11 @@ static NSString *capture_stderr(void (^block)(void)) {
     fflush(stderr);
     dup2(saved, STDERR_FILENO);
     close(saved);
-    fseek(tmp, 0, SEEK_END);
-    long n = ftell(tmp);
-    rewind(tmp);
-    NSMutableData *data = [NSMutableData dataWithLength:n > 0 ? (NSUInteger)n : 0];
-    if (n > 0) (void)fread(data.mutableBytes, 1, (size_t)n, tmp);
+    long n = fseek(tmp, 0, SEEK_END) ? -1 : ftell(tmp);
+    NSMutableData *data = n > 0 && !fseek(tmp, 0, SEEK_SET) ? [NSMutableData dataWithLength:(NSUInteger)n] : nil;   // fseek, not rewind: its failure is seen
+    if (data) (void)fread(data.mutableBytes, 1, (size_t)n, tmp);
     fclose(tmp);
-    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
+    return data ? ([[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"") : @"";
 }
 
 // Compile real Metal functions online so the test runs without the optional MetalToolchain download.

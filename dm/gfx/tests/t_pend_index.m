@@ -12,7 +12,7 @@ static int checks, failed;
 
 // Newest first, each once, and exactly the entries since `since` that overlap [a, b)
 static int since_right(uint64_t a, uint64_t b, int since) {
-    int n = pend_since(a, b, since, g_ubp_idx), want = 0;
+    int n = pend_since(a, b, since, g_ubp_idx, g_pnode_cap), want = 0;   // g_ubp_idx has room for g_pnode_cap entries (pend_room), as the callers pass
     for (int e = g_npend - 1; e >= since; e--) if (a < g_pend_hi[e] && g_pend_lo[e] < b) { if (want >= n || g_ubp_idx[want] != e) return 0; want++; }
     return n == want;
 }
@@ -40,7 +40,7 @@ int main(void) { @autoreleasepool {
 
     // Many large writes over one handle: the lookup returns all of them, in order (g_ubp_idx holds every entry a lookup can meet)
     for (int i = 0; i < 10000; i++) pend_add(handle - 0x100, 0x10000, 2);
-    CHECK(pend_since(handle, handle + 4, 0, g_ubp_idx) == 10002 && since_right(handle, handle + 4, 0), "10,002 writes over one handle, newest first, each once");
+    CHECK(pend_since(handle, handle + 4, 0, g_ubp_idx, g_pnode_cap) == 10002 && since_right(handle, handle + 4, 0), "10,002 writes over one handle, newest first, each once");
     CHECK(since_right(handle, handle + 4, 15000), "only the writes since an index");
 
     // Writes of every size: 4 KB to 1 GB, unaligned; lookups at their edges, and lookups wider than PEND_SPAN pages (every entry scanned)
