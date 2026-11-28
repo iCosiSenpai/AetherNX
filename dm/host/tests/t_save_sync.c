@@ -476,7 +476,7 @@ int main(void) {
               "the report: no cloud save, and a conflict to ask about (%s)", ln6);
         CHECK(run(W, cloud6, NULL, NULL, "ask", NULL, READABLE) == 0 && same(p, "w1-old") && !exists(cf6),
               "the start with a front end that asks: plays this device's, sends nothing over the cloud it could not see");
-        // "offline" turns sync off for the session (save_sync_mount): no sender runs, so its flush has nothing to wait for (0, not NOT_SENT), as in (11)
+        // "offline" turns sync off for the session (save_sync_mount): the flush has nothing to send and reports in step, as with the cloud unreadable all along above
         CHECK(run(W, cloud6, "game.dat", "w2", "offline", NULL, READABLE) == 0 && same(p, "w2") && !exists(cf6), "nor does a save during a game played without sending");
         setenv("DM_SAVE_SYNC", cloud6, 1);
         CHECK(save_sync_after_exit(W, DM_GAME_ID) == 0 && !exists(cf6), "nor the Mac-style send after the host");
