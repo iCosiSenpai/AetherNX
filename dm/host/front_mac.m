@@ -652,7 +652,7 @@ int dm_pad_controller_move(const void *controller, int to) {
         pad_lights(g_held[p], p); dm_motion_attach(g_held[p], p); pad_read(g_held[p].extendedGamepad);
     }
     dm_pad_players(pad_slot_mask(&g_slots));
-    pro_players_changed(nil);
+    pads_motion_changed(nil);   // the players' motion sources follow the move (upstream's name for the former pro_players_changed)
     return 1;
 }
 // Display sleep: macOS counts keyboard and mouse input as user activity, not a controller's, so in controller-only play the display dims and locks; the latency
