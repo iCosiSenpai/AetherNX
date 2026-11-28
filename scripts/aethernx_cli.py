@@ -922,7 +922,7 @@ def cmd_gather(args):
     for u in plan['unknown']: rep.say(f'left as it is, not recognized: {u["path"]} ({u["why"]})')
     for g in plan['games']:
         for r in g['parts']:
-            if r['action'] == 'conflict': rep.say(f'[RED] left as it is: {g["folder"]} has another file named {r["name"]}')
+            if r['action'] == 'conflict': rep.say(f'[RED] left as it is: {r["path"]} ({g["folder"]} has another file of that name; keep one of the two, and the library lists that folder again)')
     def stop(signum, frame): raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
     partial, emptied, dropped = None, set(), 0

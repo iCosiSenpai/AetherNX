@@ -117,7 +117,7 @@ private struct PartRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 kind
-                Text(verbatim: part.name)
+                Text(verbatim: part.action == "stays" ? part.name : "\(URL(filePath: part.path).deletingLastPathComponent().lastPathComponent)/\(part.name)")   // where it comes from
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -159,7 +159,7 @@ private struct PartRow: View {
         case "move": Text("Moved here")
         case "stays": Text("Already in its folder")
         case "drop" where copies, "there": Text("Already there: left where it is")
-        case "drop": Text("The same file is in its folder: this copy is removed")
+        case "drop": Text("Already in its folder: this second copy is removed")
         default: Text("Its name is taken there: left where it is")
         }
     }

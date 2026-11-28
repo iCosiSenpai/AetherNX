@@ -755,7 +755,7 @@
 "Already in its folder" = "Già nella sua cartella";
 "Already there: left where it is" = "Già presente: resta dov'è";
 "Its name is taken there: left where it is" = "Lì c'è già un altro file con questo nome: resta dov'è";
-"The same file is in its folder: this copy is removed" = "Lo stesso file è già nella sua cartella: questa copia viene tolta";
+"Already in its folder: this second copy is removed" = "Già nella sua cartella: questa seconda copia viene tolta";
 "Not there" = "Non si trova";
 "Not a game package (.nsp, .xci, .nsz or .xcz)" = "Non è un pacchetto di gioco (.nsp, .xci, .nsz o .xcz)";
 "A Switch 2 NUP holds the whole game already: add its folder as it is" = "Un NUP Switch 2 contiene già tutto il gioco: aggiungi la sua cartella così com'è";
