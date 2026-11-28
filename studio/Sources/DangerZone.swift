@@ -325,6 +325,8 @@ struct RemovalSheet: View {
             if plan == nil {
                 ProgressView("Measuring…").frame(maxWidth: .infinity, minHeight: 120)
             } else {
+                // Scrolls past 300 points: with every part, iCloud saves and a warning the sheet was taller than the smallest window (520 points)
+                ScrollView {
                 VStack(spacing: 0) {
                     if listsEverything {
                         // All of what is on this Mac in one tick, or some of it below; a mix shows as a dash. iCloud saves reach every device: their own tick only
@@ -361,6 +363,10 @@ struct RemovalSheet: View {
                     }
                 }
                 .padding(.horizontal, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 300)
+                .fixedSize(horizontal: false, vertical: true)
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             if isRunning {
