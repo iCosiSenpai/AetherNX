@@ -852,6 +852,7 @@ static int fetch_timed(const char *cloud, const char *local, int ms, ss_cloud_id
     pthread_mutex_init(&j->mu, NULL); pthread_cond_init(&j->cv, NULL);
     j->want_id = id != NULL;
     snprintf(j->cloud, sizeof j->cloud, "%s", cloud); snprintf(j->part, sizeof j->part, "%s.%d-%u.part", local, (int)getpid(), atomic_fetch_add(&seq, 1));
+    unlink(local);   // what an earlier fetch left there is not this one's answer: at 0 (no cloud file) or -1 nothing is at the path
     int e = pthread_create(&t, NULL, fetch_thread, j);
     if (e) { pthread_mutex_destroy(&j->mu); pthread_cond_destroy(&j->cv); free(j); SRED("no thread to fetch the cloud's save (error %d)", e); return -1; }   // not fetched on this thread: a download that never finishes would hold the game
     pthread_detach(t);

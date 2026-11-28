@@ -505,7 +505,8 @@ int main(void) {
             write_base(f.save, f.cfile, NONE, 0); pack_remote(&f, now - 5000); mark_restored(f.cfile, now - 10); set_mtime(f.prog, now - 1000); set_mtime(f.isl, now - 1000);
             snprintf(q, sizeof q, "%s-backups", f.save); snprintf(want, sizeof want, " crestored=%lld", (long long)(now - 10));
             CHECK(!save_sync_report(f.save, "0100abc", f.cloud, 0, line, sizeof line) && strstr(line, "conflict=1") && strstr(line, want), "the report: a conflict, and when the cloud's was restored (%s)", line);
-            CHECK(start(&f, "ask") == NOT_IN_STEP && local_intact(&f, 1) && cloud_value(f.cfile, "REMOTE") && !exists(q), "a front end asks and no choice yet: neither replaces the other");
+            CHECK(start(&f, "ask") == NOT_IN_STEP && local_intact(&f, 1) && cloud_value(f.cfile, "REMOTE") && count_dirs(q, " local") == 0 && count_dirs(q, " cloud") == 0,
+                  "a front end asks and no choice yet: neither replaces the other");   // only the start's own backup of the save (keep_start_copy) is made
             ss_read(f.cfile, NULL, &r); char choice[64]; snprintf(choice, sizeof choice, "cloud:%s", r.hash);
             CHECK(start(&f, choice) == 0 && same(f.prog, "REMOTE") && cloud_value(f.cfile, "REMOTE"), "the player picks the restored save: it comes in");
         }
