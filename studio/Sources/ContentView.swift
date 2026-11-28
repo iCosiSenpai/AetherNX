@@ -258,7 +258,7 @@ private struct LibraryEmptyView: View {
                 Text("Add Your Games")
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text("Choose a game folder or a library of game folders. Keep one NUP per game folder.")
+                Text("Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
                     .foregroundStyle(.white.opacity(0.83))
                     .frame(maxWidth: 310, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)

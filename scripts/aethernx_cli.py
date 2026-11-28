@@ -896,8 +896,48 @@ def cmd_setup(args):
     pkgs = ['-r', str(ROOT / 'scripts' / 'requirements.txt')] + (['-r', str(ROOT / 'scripts' / 'requirements-tools.txt')] if args.tools else [])   # pinned: the versions the tools are tested with
     r = subprocess.run([str(py), '-m', 'pip', 'install', '--disable-pip-version-check', *pkgs])
     if r.returncode: raise CliError('pip could not install the packages (see above)')
-    print(f'Python packages ready in {venv}. Run ./aethernx doctor to check the rest.')
+    # The second check: pip's "installed" is not "works". A download cut off, or a package built for another Python or CPU, is found and then fails at its first
+    # import, which a build reaches only after it has unpacked the whole game. Each module is imported in the new environment; one that fails is installed again
+    # from scratch, once, and checked again
+    broken = broken_modules(py)
+    if broken:
+        print(f'checking again: {", ".join(broken)} did not import, installing {"it" if len(broken) == 1 else "them"} again from scratch', file=sys.stderr)
+        specs = [s for s in (pinned_requirement(name) for name in broken) if s]
+        if specs: subprocess.run([str(py), '-m', 'pip', 'install', '--disable-pip-version-check', '--force-reinstall', '--no-deps', *specs])
+        broken = broken_modules(py)
+    if broken: raise CliError('installed, but these do not import: ' + '; '.join(f'{name} ({why})' for name, why in broken.items()))
+    print(f'Python packages ready in {venv}, and each one imports. Run ./aethernx doctor to check the rest.')
     return 0
+
+
+# The modules a build imports, by the requirement of scripts/requirements.txt that installs each: setup imports every one after pip, and the doctor counts one as
+# there only when it imports
+BUILD_MODULES = {'lz4': 'lz4.block', 'capstone': 'capstone', 'fonttools': 'fontTools', 'zbic': 'zbic', 'backports.zstd': 'backports.zstd'}
+
+IMPORT_CHECK = '''
+import importlib, json, sys
+broken = {}
+for name, module in json.loads(sys.argv[1]).items():
+    if name == 'backports.zstd' and sys.version_info >= (3, 14): continue   # built in as compression.zstd
+    try: importlib.import_module(module)
+    except Exception as e: broken[name] = f'{type(e).__name__}: {e}'[:200]
+print(json.dumps(broken))
+'''
+
+
+def broken_modules(py):
+    """{requirement: why} for each build module that does not import in the Python py, run apart (this process may be another Python)"""
+    r = subprocess.run([str(py), '-c', IMPORT_CHECK, json.dumps(BUILD_MODULES)], capture_output=True, text=True, errors='replace')
+    try: return json.loads(r.stdout) if r.returncode == 0 else {'python': (r.stderr or r.stdout).strip()[-200:] or f'exit code {r.returncode}'}
+    except ValueError: return {'python': r.stdout.strip()[-200:]}
+
+
+def pinned_requirement(name):
+    """The line of scripts/requirements.txt that installs name, its environment marker included, or ''"""
+    for line in (ROOT / 'scripts' / 'requirements.txt').read_text().splitlines():
+        line = line.split('#', 1)[0].strip()
+        if re.match(rf'{re.escape(name)}\s*[=<>~!]', line, re.I): return line
+    return ''
 
 
 # ---- doctor ----
@@ -912,6 +952,13 @@ def importable(name):
     import importlib.util
     try: return importlib.util.find_spec(name) is not None
     except (ImportError, ValueError): return False
+
+
+def imports(name):
+    """Whether a module the build needs imports, not only whether it is found (BUILD_MODULES): a package left half written or built for another Python is found"""
+    import importlib
+    try: importlib.import_module(name); return True
+    except Exception: return False
 
 
 # What each check is for, in a sentence a player reads before installing anything (Studio shows its own translation, by the check's key), and how a front end
@@ -987,15 +1034,15 @@ def doctor():
     rosetta = run_out(['sysctl', '-n', 'sysctl.proc_translated'])[1] == '1'
     check('python-arm64', 'Python', 'Native arm64 Python', not rosetta, platform.machine(), 'use an Apple-silicon Python (/opt/homebrew/bin/python3), not an Intel one')
     for mod, label, key in (('lz4.block', 'lz4', 'lz4'), ('fontTools', 'fonttools', 'fonttools')):
-        check(key, 'Python', label, importable(mod), '', f'./aethernx setup (or {pip} {label})', install='run:./aethernx setup')
+        check(key, 'Python', label, imports(mod), '', f'./aethernx setup (or {pip} {label})', install='run:./aethernx setup')
     cap, cap_version = None, 'missing'
-    if importable('capstone'):
+    if imports('capstone'):
         import capstone
         cap, cap_version = capstone.cs_version()[0], capstone.__version__
     check('capstone', 'Python', 'capstone 5', cap == 5, cap_version, f'{pip} "capstone>=5,<6"', install='run:./aethernx setup')
-    check('zstd-python', 'Python', 'zstd', importable('compression.zstd') or importable('backports.zstd'), '', f'{pip} backports.zstd', install='run:./aethernx setup')
+    check('zstd-python', 'Python', 'zstd', imports('compression.zstd') or imports('backports.zstd'), '', f'{pip} backports.zstd', install='run:./aethernx setup')
     check('nsz', 'Python', 'nsz (for .nsz / .xcz packages)', importable('nsz') or shutil.which('nsz'), '', f'{pip} nsz', required=False, install='run:./aethernx setup')
-    check('zbic', 'Python', 'zbic (for games built with system 22.0.0 or later; the build needs it for every game)', importable('zbic'), '', f'{pip} zbic', install='run:./aethernx setup')
+    check('zbic', 'Python', 'zbic', imports('zbic'), '', f'{pip} zbic', install='run:./aethernx setup')
 
     for key, tool, formula, cask, req in (('dotnet', 'dotnet', 'dotnet-sdk', True, True), ('zstd', 'zstd', 'zstd', False, True), ('glslang', 'glslangValidator', 'glslang', False, True),
                                           ('xcodegen', 'xcodegen', 'xcodegen', False, False)):

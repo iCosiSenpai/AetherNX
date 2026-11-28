@@ -233,6 +233,15 @@ enum BuildTarget: String, CaseIterable, Identifiable {
         case .xcode: String(localized: "Preparing Xcode project")
         }
     }
+
+    /// The value of Pref.defaultTarget that makes the Build button ask each time, from the list of targets, what to make.
+    static let askEachTime = "ask"
+
+    /// What Settings says under its choice of what the Build button makes.
+    static func buttonDetail(_ setting: String) -> LocalizedStringKey {
+        if setting == askEachTime { return "The Build button opens the list of what it can make, and you choose each time." }
+        return (BuildTarget(rawValue: setting) ?? .mac).detail
+    }
 }
 
 /// Languages the packing script accepts for `--language`.
@@ -263,4 +272,13 @@ struct SetupReport: Decodable {
     var version: String
     var ok: Bool
     var checks: [Check]
+}
+
+/// An install of the setup, checked again once it has ended (AppModel.startSetupJob): what it was for, and which of those the check still finds missing.
+struct InstallCheck: Equatable {
+    enum Outcome: Equatable { case finished, failed, stopped }
+    var outcome: Outcome
+    /// The checks it installed for, by name, and those of them still not in place after it.
+    var names: [String]
+    var stillMissing: [String]
 }

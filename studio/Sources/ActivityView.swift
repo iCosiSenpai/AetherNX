@@ -91,6 +91,12 @@ struct SetupCheckView: View {
             }
             .padding(20)
             Divider()
+            if let check = model.installCheck {
+                InstallCheckNote(check: check)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                Divider()
+            }
             if let report = model.setupReport {
                 List {
                     ForEach(groups(report), id: \.self) { group in
@@ -137,6 +143,36 @@ struct SetupCheckView: View {
         var seen: [String] = []
         for check in report.checks where !seen.contains(check.group) { seen.append(check.group) }
         return seen
+    }
+}
+
+/// What the setup check found when it ran again after an install (AppModel.installCheck): every piece in place, or the ones still missing.
+struct InstallCheckNote: View {
+    let check: InstallCheck
+
+    var body: some View {
+        let list = check.names.formatted(.list(type: .and))
+        if check.stillMissing.isEmpty {
+            Label("Checked again after the install, and in place: \(list)", systemImage: "checkmark.seal.fill")
+                .foregroundStyle(.green)
+        } else {
+            let missing = check.stillMissing.formatted(.list(type: .and))
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    if check.outcome == .stopped {
+                        Text("The install was stopped. Checked again, still missing: \(missing)")
+                    } else {
+                        Text("Checked again after the install, still missing: \(missing)")
+                    }
+                    Text("What the install wrote is on the Activity page.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .foregroundStyle(.orange)
+        }
     }
 }
 

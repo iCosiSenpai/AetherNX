@@ -184,6 +184,8 @@ final class AppModel {
     private(set) var setupError: String?
     private(set) var isCheckingSetup = false
     private(set) var prerequisites: [SetupReport.Check] = []
+    /// The last install of the setup, checked again after it ended: shown under the setup check until the next install.
+    private(set) var installCheck: InstallCheck?
     var keys = KeysStatus.current()
     var confirmation: Confirmation?
     var errorMessage: String?
@@ -331,19 +333,34 @@ final class AppModel {
         if panel.runModal() == .OK, let url = panel.url { setEngine(url) }
     }
 
+    /// Downloads AetherNX into a hidden folder beside ~/AetherNX, checks it (Engine.downloadCheck) and only then moves it into place: a download that is
+    /// stopped, cut off or incomplete never becomes the AetherNX folder, and what it left is removed.
     func downloadEngine() {
         guard !isJobBusy else { return }
+        let fm = FileManager.default
         let destination = Engine.defaultCloneLocation
         if Engine.isEngine(destination) { setEngine(destination); return }
-        if FileManager.default.fileExists(atPath: destination.path) {
+        if fm.fileExists(atPath: destination.path) {
             errorMessage = String(localized: "\(destination.path) already exists. Move it away or choose it as the AetherNX folder.")
             return
         }
+        let parent = destination.deletingLastPathComponent()
+        // What an earlier download that never ended left (Studio quit during it): only folders of this name, which nothing but this function makes
+        for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(Engine.downloadPrefix) {
+            try? fm.removeItem(at: parent.appending(path: name))
+        }
+        let partial = parent.appending(path: Engine.downloadPrefix + UUID().uuidString.prefix(8))
         startJob(Job(title: String(localized: "Downloading AetherNX"), gameID: nil, target: nil),
                  executable: URL(filePath: "/usr/bin/git"),
-                 arguments: ["clone", "--depth", "1", Links.engineGit, destination.path],
-                 directory: FileManager.default.homeDirectoryForCurrentUser) { [weak self] ok in
-            if ok { self?.setEngine(destination) }
+                 arguments: ["clone", "--depth", "1", Links.engineGit, partial.path],
+                 directory: fm.homeDirectoryForCurrentUser) { [weak self] ok in
+            guard let self, ok else { try? FileManager.default.removeItem(at: partial); return }
+            // The second check, a job of its own so that its failure shows in the progress card like the download's
+            startJob(Job(title: String(localized: "Checking the download of AetherNX"), gameID: nil, target: nil),
+                     executable: URL(filePath: "/bin/zsh"), arguments: ["-c", Engine.downloadCheck(partial, into: destination)], directory: partial) { [weak self] ok in
+                try? FileManager.default.removeItem(at: partial)   // moved away when it passed
+                if ok { self?.setEngine(destination) }
+            }
         }
     }
 
@@ -545,7 +562,7 @@ final class AppModel {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
         panel.directoryURL = libraryFolders.last.map { URL(filePath: $0).deletingLastPathComponent() }
-        panel.message = String(localized: "Choose a game folder or a library of game folders. Keep one NUP per game folder.")
+        panel.message = String(localized: "Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
         panel.prompt = String(localized: "Add")
         let window = NSApp.keyWindow
         Task {
@@ -1030,33 +1047,55 @@ final class AppModel {
 
     // MARK: Setup check
 
-    /// Runs the commands that install missing pieces (Prerequisites.swift), then checks again.
-    func startSetupJob(_ job: Job, script: String) {
+    /// Runs the commands that install missing pieces (Prerequisites.swift), then checks again: the second check says which of `checks`, the ones it
+    /// installed for, are now in place and which are still missing (installCheck), whatever the commands' own exit status claimed.
+    func startSetupJob(_ job: Job, script: String, for checks: [SetupReport.Check]) {
+        installCheck = nil
         startJob(job, executable: URL(filePath: "/bin/zsh"), arguments: ["-c", script], directory: engine ?? FileManager.default.homeDirectoryForCurrentUser,
-                 environment: ["HOMEBREW_NO_AUTO_UPDATE": "1", "NONINTERACTIVE": "1", "HOMEBREW_NO_ENV_HINTS": "1"]) { [weak self] _ in
-            self?.runSetupCheck()
-            self?.refreshPrerequisites()
+                 environment: ["HOMEBREW_NO_AUTO_UPDATE": "1", "NONINTERACTIVE": "1", "HOMEBREW_NO_ENV_HINTS": "1"]) { [weak self, weak job] ok in
+            let stopped = job?.state == .cancelled
+            Task { [weak self] in
+                guard let self else { return }
+                await refreshPrerequisitesNow()
+                await setupCheckNow()
+                let after = (setupReport?.checks ?? []) + prerequisites
+                // A check is found again by its key in its own group (Python is in "This Mac" and in the engine's "Python"), and missing when the check no longer has it
+                let missing = checks.filter { check in
+                    let found = after.first(where: { $0.key == check.key && $0.group == check.group }) ?? after.first(where: { $0.key == check.key })
+                    return found?.ok != true
+                }
+                installCheck = InstallCheck(outcome: stopped ? .stopped : ok ? .finished : .failed, names: checks.map(\.name), stillMissing: missing.map(\.name))
+                if !missing.isEmpty { log("Checked again after the install, still missing: \(missing.map(\.name).joined(separator: ", "))", kind: .error) }
+            }
         }
     }
 
     /// What this Mac has of what AetherNX needs before its own check can run (MacPrerequisites).
     func refreshPrerequisites() {
-        Task { prerequisites = await MacPrerequisites.check() }
+        Task { await refreshPrerequisitesNow() }
+    }
+
+    func refreshPrerequisitesNow() async {
+        prerequisites = await MacPrerequisites.check()
     }
 
     func runSetupCheck() {
-        guard let engine, !isCheckingSetup else { return }
+        Task { await setupCheckNow() }
+    }
+
+    /// `./aethernx doctor --json`, to its end; one that is already running is waited for and then run again, so the report is from after the caller's change.
+    func setupCheckNow() async {
+        while isCheckingSetup { try? await Task.sleep(for: .milliseconds(200)) }
+        guard let engine else { return }
         isCheckingSetup = true
-        Task {
-            let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine)
-            isCheckingSetup = false
-            setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
-            if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
-                let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-                setupError = String(localized: "The setup check did not run: \(detail.isEmpty ? String(localized: "Exit code \(result.status)") : String(detail.suffix(300)))")
-            } else {
-                setupError = nil
-            }
+        let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine)
+        isCheckingSetup = false
+        setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
+        if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
+            let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            setupError = String(localized: "The setup check did not run: \(detail.isEmpty ? String(localized: "Exit code \(result.status)") : String(detail.suffix(300)))")
+        } else {
+            setupError = nil
         }
     }
 }

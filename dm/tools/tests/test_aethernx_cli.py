@@ -2,7 +2,8 @@
 scan: a game package dropped at the top of a library folder hides none of the game folders in it, a single game's folder with its update in a subfolder is one game, a
 folder that cannot be read is an error beside the other folders' games, a game's Mac apps are only those built from it (DMTitleID), and the unpack hint names the archive.
 unpack: a compressed tar comes out whole whatever 7-Zip is on the Mac, archives that give nothing a build takes are kept, --delete-archives deletes every volume, and an
-encrypted archive fails at once. doctor checks the Metal compiler the shaders were tested with. setup installs the versions CI pins, and ios-slim keeps the extracted files."""
+encrypted archive fails at once. doctor checks the Metal compiler the shaders were tested with. setup installs the versions CI pins and imports each module it installed
+(installing one that does not import again, once), and ios-slim keeps the extracted files."""
 import contextlib
 import importlib
 import io
@@ -221,6 +222,60 @@ class Pins(unittest.TestCase):
             mine = self.pins(REPO / 'scripts' / name)
             self.assertEqual({k: v for k, v in mine.items() if k in ci}, {k: ci[k] for k in mine if k in ci}, f'scripts/{name} and .github/requirements/tools.txt')
         self.assertEqual(set(self.pins(REPO / 'scripts/requirements.txt')) - set(ci), {'backports.zstd'})   # only Pythons before 3.14 need it, which CI does not run
+
+
+class SetupCheck(Base):
+    """./aethernx setup checks what pip installed by importing it, and installs again what does not import; the doctor counts a module only when it imports"""
+
+    def setup(self, answers):
+        """cmd_setup with pip and the import check faked: answers are the import check's results in turn. The commands it ran, as lists of words."""
+        venv_py = self.root / '.venv/bin/python3'
+        venv_py.parent.mkdir(parents=True); venv_py.touch()
+        (self.root / 'scripts').mkdir()
+        (self.root / 'scripts/requirements.txt').write_text((REPO / 'scripts/requirements.txt').read_text())
+        calls, answers = [], list(answers)
+
+        def fake_run(cmd, **_):
+            calls.append([str(c) for c in cmd])
+            if '-c' in cmd: return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(answers.pop(0)), stderr='')
+            return subprocess.CompletedProcess(cmd, 0)
+        with mock.patch.object(cli, 'ROOT', self.root), mock.patch.object(cli.subprocess, 'run', fake_run), contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            try: return cli.cmd_setup(mock.Mock(tools=False)), calls
+            except cli.CliError as e: return str(e), calls
+
+    def test_everything_imports(self):
+        result, calls = self.setup([{}])
+        self.assertEqual(result, 0)
+        self.assertEqual(len(calls), 2)   # pip, then the import check: nothing installed again
+        self.assertEqual(json.loads(calls[1][-1]), cli.BUILD_MODULES)
+
+    def test_a_module_that_does_not_import_is_installed_again_once(self):
+        result, calls = self.setup([{'zbic': 'ImportError: dlopen failed'}, {}])
+        self.assertEqual(result, 0)
+        again = calls[2]
+        self.assertEqual(again[again.index('install'):], ['install', '--disable-pip-version-check', '--force-reinstall', '--no-deps', cli.pinned_requirement('zbic')])
+        self.assertRegex(cli.pinned_requirement('zbic'), r'^zbic==')
+
+    def test_still_broken_after_the_second_install_is_an_error(self):
+        result, calls = self.setup([{'zbic': 'ImportError: dlopen failed'}, {'zbic': 'ImportError: dlopen failed'}])
+        self.assertEqual(result, 'installed, but these do not import: zbic (ImportError: dlopen failed)')
+        self.assertEqual(sum('--force-reinstall' in c for c in calls), 1)
+
+    def test_every_build_module_has_its_requirement(self):
+        for name in cli.BUILD_MODULES:
+            with self.subTest(name=name):
+                self.assertTrue(cli.pinned_requirement(name), name)
+        self.assertEqual(cli.pinned_requirement('backports.zstd').split(';')[1].strip(), 'python_version < "3.14"')
+
+    def test_the_doctor_counts_a_module_only_when_it_imports(self):
+        broken = self.root / 'mods/aethernx_broken_module'
+        broken.mkdir(parents=True)
+        (broken / '__init__.py').write_text('raise ImportError("built for another Python")\n')
+        sys.path.insert(0, str(broken.parent)); self.addCleanup(sys.path.remove, str(broken.parent))
+        self.assertTrue(cli.importable('aethernx_broken_module'))   # found
+        self.assertFalse(cli.imports('aethernx_broken_module'))     # and broken
+        self.assertTrue(cli.imports('json'))
 
 
 class Targets(unittest.TestCase):

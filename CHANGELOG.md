@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **The setup does not go on with something missing.** In the Setup Assistant, Continue on the Tools step waits until AetherNX is there, its check has found everything a build needs and no download or install is running, and says why beside the button.
+- **Every download and install of the setup is checked twice.** AetherNX downloads into a hidden folder, passes `git fsck` and a check of its files, and only then becomes `~/AetherNX`: a download that is stopped or damaged leaves nothing behind. After an install, Studio runs the setup check again and says which pieces are in place and which are still missing. `./aethernx setup` imports every Python module it installed, installs one that does not import again, and the setup check counts a module only when it imports.
+- **Ask Each Time** for the Build button (Settings → Building, and the Setup Assistant): a click opens the list of what it can make.
+- **The library says which files it takes:** Switch games as .nsp, .xci, .nsz or .xcz, Switch 2 games as .nup, or a dump. It said only NUP.
+- **The Setup Assistant's step names read whole** ("Benvenuto", not "Be…"), and one missing piece reads "Manca un elemento" in Italian.
+
 ## 1.2.0
 
 The first download since 1.0.0: 1.1.0 was prepared but never published, so its changes (below) reach you with this one. New here: a live link between Studio and AetherNX Companion, Restore in the companion, and the fixes of an audit of the app.

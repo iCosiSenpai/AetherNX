@@ -77,6 +77,9 @@
 "Build" = "Compila";
 "Build Mac App" = "Compila app per Mac";
 "Build button makes" = "Il pulsante Compila crea";
+"Ask Each Time" = "Chiedi ogni volta";
+"The Build button opens the list of what it can make, and you choose each time." = "Il pulsante Compila apre l'elenco di ciò che può creare, e scegli ogni volta.";
+"Choose what to build." = "Scegli cosa compilare.";
 "Build for iPhone & iPad" = "Compila per iPhone e iPad";
 "Build for iPhone & iPad (Game Files Separate)" = "Compila per iPhone e iPad (file del gioco a parte)";
 "Build the game once first: these tools read its extracted files." = "Compila prima il gioco una volta: questi strumenti leggono i suoi file estratti.";
@@ -140,6 +143,7 @@
 "Done in %@." = "Fatto in %@.";
 "Download" = "Scarica";
 "Downloading AetherNX" = "Download di AetherNX";
+"Checking the download of AetherNX" = "Controllo del download di AetherNX";
 "Downloads AetherNX and its updates, and the engine's parts kept in other repositories. It comes with Xcode." = "Scarica AetherNX, i suoi aggiornamenti e le parti del motore che stanno in altri repository. Arriva con Xcode.";
 "Dump folder" = "Cartella di dump";
 "Dump the keys from your own Switch. AetherNX passes this file to the build on this Mac; it is never uploaded or put into the apps. Without a choice here, ~/.switch/prod.keys is used." = "Estrai le chiavi dalla tua Switch. AetherNX passa questo file alla build su questo Mac: non viene mai caricato online né messo nelle app. Se non scegli nulla, viene usato ~/.switch/prod.keys.";
@@ -464,7 +468,11 @@
 "Start Using AetherNX" = "Inizia a usare AetherNX";
 "Get Started" = "Inizia";
 "Continue" = "Continua";
-"Without the tools nothing can be built." = "Senza gli strumenti non si può creare nulla.";
+"Wait for the download or install to finish." = "Aspetta che finisca il download o l'installazione.";
+"Download AetherNX or choose its folder to continue." = "Per continuare, scarica AetherNX o scegli la sua cartella.";
+"Checking this Mac…" = "Controllo di questo Mac…";
+"The setup check has to run to continue." = "Per continuare serve il controllo della configurazione.";
+"Install what is missing to continue." = "Per continuare, installa ciò che manca.";
 "You can add folders later." = "Puoi aggiungere le cartelle più tardi.";
 "Welcome to AetherNX" = "Benvenuto in AetherNX";
 "Your own Switch games, rebuilt as Mac and iPhone apps." = "I tuoi giochi Switch, ricostruiti come app per Mac e iPhone.";
@@ -480,6 +488,11 @@
 "Not found on this Mac" = "Non trovati su questo Mac";
 "Setup check" = "Controllo configurazione";
 "%lld things a build needs are missing:" = "Mancano %lld elementi necessari per una build:";
+"One thing a build needs is missing:" = "Manca un elemento necessario per una build:";
+"Checked again after the install, and in place: %@" = "Ricontrollato dopo l'installazione, a posto: %@";
+"Checked again after the install, still missing: %@" = "Ricontrollato dopo l'installazione, ancora da sistemare: %@";
+"The install was stopped. Checked again, still missing: %@" = "Installazione interrotta. Ricontrollato, ancora da sistemare: %@";
+"What the install wrote is on the Activity page." = "Quello che ha scritto l'installazione è nella pagina Attività.";
 "Your keys" = "Le tue chiavi";
 "A build decrypts the game's packages (.nsp, .xci) with the prod.keys dumped from your own Switch. The file stays on this Mac and never goes into the apps." = "Una build decifra i pacchetti del gioco (.nsp, .xci) con il prod.keys estratto dalla tua Switch. Il file resta su questo Mac e non finisce mai nelle app.";
 "No prod.keys yet" = "Ancora nessun prod.keys";
@@ -726,7 +739,7 @@
 "for iPhone and iPad, game files separate" = "per iPhone e iPad, file di gioco separati";
 "install on iPhone or iPad" = "installazione su iPhone o iPad";
 "the Mac app" = "l'app per Mac";
-"Choose a game folder or a library of game folders. Keep one NUP per game folder." = "Scegli la cartella di un gioco o quella della libreria. Tieni un solo NUP per cartella di gioco.";
+"Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files." = "Scegli la cartella di un gioco o quella della libreria, un gioco per cartella: i giochi Switch come pacchetti .nsp, .xci, .nsz o .xcz, quelli Switch 2 come .nup, oppure un dump dei file del gioco.";
 "No supported game files were found in the selected folders." = "Nelle cartelle selezionate non sono stati trovati file di gioco supportati.";
 "NUP Container" = "Contenitore NUP";
 "No games match this view." = "Nessun gioco corrisponde a questa vista.";
