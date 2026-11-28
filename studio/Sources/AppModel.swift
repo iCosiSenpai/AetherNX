@@ -38,6 +38,10 @@ enum Pref {
     static let cloudSavesGoogleDrive = "cloudSavesGoogleDrive"
     static let cloudSavesFallback = "cloudSavesFallback"
     static let companionLink = "companionLink"
+    /// Settings → Online: off until the person turns it on, and nothing contacts Nextendo before.
+    static let onlinePlay = "onlinePlay"
+    /// A Nextendo client ID in place of the one in Info.plist (docs/online.md, Registering AetherNX), set with `defaults write`; no setting shows it.
+    static let nextendoClientID = "nextendoClientID"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -197,6 +201,8 @@ final class AppModel {
     let devices = DeviceCenter()
     /// The live link with AetherNX Companion on the local network (CompanionLink.swift); off until the person turns it on.
     let companion = CompanionHost()
+    /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings → Online.
+    let nextendo = NextendoAccount()
     /// What each game takes on disk, by kind, for its Danger Zone; measured when its page opens, forgotten at each scan.
     private(set) var removalPlans: [Game.ID: RemovalPlan] = [:]
     @ObservationIgnored private var measuring: Set<Game.ID> = []
