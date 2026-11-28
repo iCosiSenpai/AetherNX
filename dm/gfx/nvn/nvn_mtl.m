@@ -11209,7 +11209,7 @@ static inline int gfx_stage_bits(int stages) { return (stages & 0x1f) | (stages 
 // binds vertex-only programs with 0x1f after VS+FS; Mario Kart World and Ocarina of Time bind depth-only task/mesh programs with 0xff / 0xc3), NVN2 mesh programs still replace
 // the vertex slot, and NULL, compute-only and partially unmapped programs stay as before.
 static const prog_t *bind_stages(const prog_t *p, int stages) {
-    if (p && (stages & 1)) {
+    if (p && (stages & 1) && stage_live(p)) {   // an object that is no longer a program is not read (its stages are unbound below): prog_key would hash its junk (keys_hash)
         uint8_t m = prog_stage_mask(p);
         if ((m & 0x1e) && !(m & (1u | PROG_ST_MESH | PROG_ST_UNKNOWN))) stages &= ~1;
     }
