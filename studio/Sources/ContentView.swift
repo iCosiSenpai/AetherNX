@@ -30,6 +30,8 @@ struct ContentView: View {
         .sheet(isPresented: $model.showsSetupCheck) { SetupCheckView() }
         .sheet(isPresented: $model.showsSetupAssistant) { SetupAssistantView() }
         .sheet(item: $model.removalRequest) { RemovalSheet(request: $0) }
+        // The Setup Assistant shows its own: a second sheet of the window would wait behind it
+        .sheet(item: Binding(get: { model.showsSetupAssistant ? nil : model.gatherRequest }, set: { model.gatherRequest = $0 })) { GatherSheet(request: $0) }
         .alert("Something went wrong", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -258,7 +260,7 @@ private struct LibraryEmptyView: View {
                 Text("Add Your Games")
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text("Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+                Text("Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
                     .foregroundStyle(.white.opacity(0.83))
                     .frame(maxWidth: 310, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)

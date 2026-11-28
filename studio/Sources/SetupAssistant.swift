@@ -72,12 +72,14 @@ struct SetupAssistantView: View {
         }
         .frame(width: 640, height: 560)
         .interactiveDismissDisabled()
+        .sheet(item: Binding(get: { model.gatherRequest }, set: { model.gatherRequest = $0 })) { GatherSheet(request: $0) }
     }
 
     /// Why Continue waits. The Tools step lets the setup go on only once AetherNX is there, its setup check has run and found everything a build needs,
     /// and no download or install of the setup is running: going on with a piece missing, or with an install half done, would end at the first build.
     /// The keys and the library can be set later (a dump folder needs no keys), and Skip Setup on the first step still leaves the assistant.
     private var blocker: LocalizedStringKey? {
+        if step == .library, let job = model.job, job.isRunning, job.gameID == nil { return "Wait for the game files to be gathered." }
         guard step == .tools else { return nil }
         if let job = model.job, job.isRunning, job.gameID == nil { return "Wait for the download or install to finish." }
         if model.engine == nil { return "Download AetherNX or choose its folder to continue." }
@@ -309,7 +311,15 @@ private struct LibraryStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            StepHeader(title: "Where your games are", detail: "Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+            StepHeader(title: "Where your games are", detail: "Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+            Label("When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so.",
+                  systemImage: "square.stack.3d.down.right")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let job = model.job, job.gameID == nil, job.isRunning || job.state == .failed {
+                JobCard(job: job)
+            }
             if model.libraryFolders.isEmpty {
                 StatusRow(ok: false, title: Text("No library folders yet"), detail: nil) {
                     Button("Add Folder…") { model.chooseLibraryFolder() }

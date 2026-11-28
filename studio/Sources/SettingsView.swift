@@ -157,7 +157,7 @@ private struct LibrarySettings: View {
             } header: {
                 Text("Library Folders")
             } footer: {
-                Text("Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+                Text("Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
             }
 
             BuildsFolderSection()

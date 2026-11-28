@@ -758,6 +758,165 @@ def cmd_move_build(args):
     return 0
 
 
+# ---- gather ----
+# A game's base, its updates and its DLC kept in different folders (an "Update" folder beside the game's), or the packages of several games loose in one folder,
+# become one folder per game in a library folder: the scan and the build read one game's folder with its subfolders. Each package's game comes from
+# package_contents (its tickets, else a [title ID] in its name). A game whose base already sits in a folder of its own in the library keeps that folder; else the
+# library's folder of that game, else a new folder named after it. On the same disk a package moves (a rename: nothing is copied, nothing can be half written); from
+# another disk it is copied and the original stays; --copy always copies. A copy is written as <name>.partial, checked by size and only then renamed. The folders
+# the packages came from stay, even when empty
+
+def app_of(tid):   # the base game's title ID of a base, an update (base | 0x800) or a DLC (base + 0x1000 + n), as package_contents counts them
+    return tid & ~0xFFF if tid & 0xFFF in (0, 0x800) else (tid & ~0xFFF) - 0x1000
+
+
+def under(path, folder):
+    return folder == path or folder in path.parents
+
+
+def apps_in(b, folder, top_only=False):   # the games whose packages a folder holds: its own subfolders too, or only its top for a library folder
+    try: pkgs = [p for p in sorted(folder.iterdir()) if p.is_file() and p.suffix.lower() in PACKAGE_SUFFIXES and not p.name.startswith('.')] if top_only else b.package_files(folder)
+    except OSError: return set(), False
+    contents = package_contents(pkgs)
+    apps, base = set(), False
+    for m in contents.values():
+        if isinstance(m, str): continue
+        apps |= {app_of(t) for _, t, _ in m}
+        base = base or any(kind == 'Application' for kind, _, _ in m)
+    return apps, base
+
+
+def folder_name(name):   # "The Legend of Zelda: Tears of the Kingdom" → "The Legend of Zelda - Tears of the Kingdom", a name any disk takes
+    return safe_name(re.sub(r'\s*:\s+', ' - ', name))
+
+
+def gather_plan(paths, into, copy=False):
+    """What gather would do: {'version', 'library', 'games': [{title_id, name, folder, new_folder, parts: [{path, name, kind, version, size, action}]}], 'unknown': [{path, why}]}.
+    action: move, copy, stays (in the game's folder already), there (a file of that name and size is in the game's folder already: left where it is) or
+    conflict (a different file has that name there: left where it is)"""
+    b = builder()
+    import game as profiles
+    found, unknown = [], []
+    for raw in paths:
+        p = Path(raw).expanduser().resolve()
+        if p.is_dir(): found += b.package_files(p)
+        elif p.is_file() and p.suffix.lower() in PACKAGE_SUFFIXES: found.append(p)
+        elif p.is_file() and p.suffix.lower() == '.nup': unknown.append({'path': str(p), 'why': 'a Switch 2 NUP holds the whole game already'})
+        elif p.is_file(): unknown.append({'path': str(p), 'why': 'not a game package (.nsp, .xci, .nsz or .xcz)'})
+        else: unknown.append({'path': str(p), 'why': 'not there'})
+    games = {}
+    for p, m in package_contents(list(dict.fromkeys(found))).items():
+        if isinstance(m, str): unknown.append({'path': str(p), 'why': m}); continue
+        apps = {app_of(t) for _, t, _ in m}
+        if len(apps) > 1: unknown.append({'path': str(p), 'why': 'it holds parts of more than one game'}); continue
+        kinds = [kind for kind, _, _ in m]
+        kind = 'base' if 'Application' in kinds else 'update' if 'Patch' in kinds else 'dlc'
+        games.setdefault(apps.pop(), []).append((p, kind, max(v for _, _, v in m)))
+    # The library's folders of one game each, a folder with a base first
+    own = {}
+    if into.is_dir():
+        top, top_base = apps_in(b, into, top_only=True)
+        if len(top) == 1: own[next(iter(top))] = (into, top_base)
+        try: subdirs = sorted(d for d in into.iterdir() if d.is_dir() and not d.is_symlink() and not d.name.startswith('.') and not d.name.endswith(('_build', '_survey', '.app')))
+        except OSError: subdirs = []
+        for d in subdirs:
+            apps, has_base = apps_in(b, d)
+            if len(apps) == 1:
+                app = next(iter(apps))
+                if app not in own or (has_base and not own[app][1]): own[app] = (d, has_base)
+    disk_of = lambda q: next(x for x in [q, *q.parents] if x.exists()).stat().st_dev   # noqa: E731
+    out = []
+    for app, parts in sorted(games.items(), key=lambda kv: kv[0]):
+        prof = profiles.by_title(app)
+        base = next((p for p, kind, _ in parts if kind == 'base'), None)
+        name = (prof.get('name') if prof else None) or (re.sub(r'\s*[\[(].*$', '', base.stem).strip() if base else '') or f'{app:016X}'
+        target = None
+        if base and under(base, into) and base.parent != into:   # the base's own folder in the library, as high up as it stays this game's alone
+            c = base.parent
+            if apps_in(b, c)[0] == {app}:
+                while c.parent != into and apps_in(b, c.parent)[0] == {app}: c = c.parent
+                target = c
+        target = target or (own[app][0] if app in own else None)
+        new_folder = target is None
+        if new_folder:
+            target = into / folder_name(name)
+            if target.exists(): target = into / folder_name(f'{name} [{app:016X}]')
+        rows = []
+        for p, kind, version in sorted(parts, key=lambda x: (('base', 'update', 'dlc').index(x[1]), x[2], x[0].name)):
+            dest = target / p.name
+            if under(p, target): action = 'stays'
+            elif dest.exists(): action = 'there' if dest.is_file() and dest.stat().st_size == p.stat().st_size else 'conflict'
+            else: action = 'copy' if copy or disk_of(p) != disk_of(target) else 'move'
+            rows.append({'path': str(p), 'name': p.name, 'kind': kind, 'version': version, 'size': size_of(p), 'action': action})
+        out.append({'title_id': f'{app:016X}', 'name': name, 'folder': str(target), 'new_folder': new_folder, 'profile': prof is not None, 'parts': rows})
+    return {'version': 1, 'library': str(into), 'games': out, 'unknown': unknown}
+
+
+def cmd_gather(args):
+    paths = [Path(x).expanduser().resolve() for x in args.paths]
+    if args.into: into = Path(args.into).expanduser().absolute()
+    elif len(paths) == 1 and paths[0].is_dir(): into = paths[0]
+    else: raise CliError('name the library folder to gather into: --into <folder>')
+    with contextlib.redirect_stdout(sys.stderr): plan = gather_plan(paths, into, args.copy)
+    if args.dry_run:
+        if args.json: print(json.dumps(plan, ensure_ascii=False, indent=1)); return 0
+        for g in plan['games']:
+            print(f"{g['name']} [{g['title_id']}] → {g['folder']}{' (new)' if g['new_folder'] else ''}")
+            for r in g['parts']: print(f"  {r['action']:8} {r['kind']:6} {r['name']}")
+        for u in plan['unknown']: print(f"  ? {u['path']}: {u['why']}")
+        return 0
+    rep = MoveReport(args.progress == 'json', 2)
+    todo = [(Path(r['path']), Path(g['folder']) / r['name'], r['action'], r['size']) for g in plan['games'] for r in g['parts'] if r['action'] in ('move', 'copy')]
+    copying = sum(size for _, _, action, size in todo if action == 'copy')
+    if copying:
+        free = shutil.disk_usage(next(x for x in [into, *into.parents] if x.exists())).free
+        if free < copying + (1 << 30): raise CliError(f'{into} has {free / 1e9:.1f} GB free; the copies need {copying / 1e9:.1f} GB')
+    for u in plan['unknown']: rep.say(f'left as it is, not recognized: {u["path"]} ({u["why"]})')
+    for g in plan['games']:
+        for r in g['parts']:
+            if r['action'] == 'conflict': rep.say(f'[RED] left as it is: {g["folder"]} has another file named {r["name"]}')
+    def stop(signum, frame): raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stop)
+    partial = None
+    try:
+        moves = sum(1 for _, _, action, _ in todo if action == 'move')
+        rep.stage('gather the packages', step=f'{moves} to move, {len(todo) - moves} to copy ({copying / 1e9:.1f} GB)')
+        done = 0
+        for src, dst, action, size in todo:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if action == 'move':
+                try: os.rename(src, dst)   # the same disk: a new name, nothing copied
+                except OSError as e:
+                    if e.errno != errno.EXDEV: raise
+                    action = 'copy'   # a folder on another disk mounted inside this one
+            if action == 'copy':
+                partial = dst.with_name(dst.name + '.partial')
+                with open(src, 'rb') as fi, open(partial, 'wb') as fo:
+                    while chunk := fi.read(8 << 20):
+                        fo.write(chunk); done += len(chunk); rep.progress(done, copying, f'copying {src.name}')
+                if partial.stat().st_size != src.stat().st_size: raise CliError(f'the copy of {src.name} is not the size of the original; the original is unchanged')
+                shutil.copystat(src, partial)
+                os.rename(partial, dst); partial = None
+        rep.end(True, f'{len(todo)} packages')
+    except BaseException as e:
+        if partial:
+            with contextlib.suppress(OSError): partial.unlink()
+        if isinstance(e, OSError): raise CliError(f'gathering stopped ({e.strerror or e}); what was moved is in its game\'s folder, the rest is where it was') from e
+        raise
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    # The second check: every package is in its game's folder at its size, and each game's folder holds that game alone
+    rep.stage('check every game folder')
+    wrong = [f'{dst.name} ({dst.stat().st_size if dst.exists() else "missing"})' for _, dst, _, size in todo if not dst.is_file() or dst.stat().st_size != size]
+    b = builder()
+    mixed = sorted({g['folder'] for g in plan['games'] if apps_in(b, Path(g['folder']), top_only=Path(g['folder']) == into)[0] - {int(g['title_id'], 16)}})
+    rep.end(not wrong and not mixed, 'every package in place' if not wrong and not mixed else '')
+    if wrong: raise CliError(f'not in place after gathering: {", ".join(wrong)}')
+    if mixed: raise CliError(f'these folders hold more than one game: {", ".join(mixed)}')
+    rep.say(f'{len(plan["games"])} games in {into}, {len(todo)} packages gathered')
+    return 0
+
+
 # ---- decomp-init ----
 
 def eh_functions(img):   # {offset: size} of the functions an NSO image's .eh_frame_hdr lists (MOD0 → eh_frame_hdr, the table the compiler writes for unwinding)
@@ -1138,6 +1297,13 @@ def main(argv=None):
     p.add_argument('--to', help='the builds folder to move it to (default: $AETHERNX_BUILDS)')
     p.add_argument('--here', action='store_true', help='move it back beside the game')
     p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line, as the build script writes them (docs/frontends.md)')
+    p = sub.add_parser('gather', help="put each game's base, updates and DLC together, one folder per game in a library folder", allow_abbrev=False)
+    p.add_argument('paths', nargs='+', help='folders and packages (.nsp, .xci, .nsz, .xcz), anywhere')
+    p.add_argument('--into', help='the library folder (default: the one folder given)')
+    p.add_argument('--copy', action='store_true', help='copy every package and leave the originals (default: move on the same disk, copy from another)')
+    p.add_argument('--dry-run', action='store_true', help='only say what would move, and where (with --json, as JSON)')
+    p.add_argument('--json', action='store_true')
+    p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line, as the build script writes them (docs/frontends.md)')
     p = sub.add_parser('decomp-init', help='function and symbol tables of an extracted game', allow_abbrev=False)
     p.add_argument('folder')
     p.add_argument('--json', action='store_true')
@@ -1167,9 +1333,9 @@ def main(argv=None):
         if args.cmd == 'build': return cmd_build(args, rest)
         if args.cmd == 'install': return cmd_install(args, rest)
         return {'devices': cmd_devices, 'report': cmd_report, 'scan': cmd_scan, 'unpack': cmd_unpack, 'decomp-init': cmd_decomp_init, 'lift': cmd_lift, 'setup': cmd_setup,
-                'doctor': cmd_doctor, 'studio': cmd_studio, 'move-build': cmd_move_build}[args.cmd](args)
+                'doctor': cmd_doctor, 'studio': cmd_studio, 'move-build': cmd_move_build, 'gather': cmd_gather}[args.cmd](args)
     except CliError as e:
-        if args.cmd == 'move-build' and args.progress == 'json': print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
+        if args.cmd in ('move-build', 'gather') and args.progress == 'json': print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
         print(f'aethernx: {e}', file=sys.stderr)
         return 1
     except KeyboardInterrupt:

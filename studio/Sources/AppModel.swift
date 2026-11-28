@@ -186,6 +186,8 @@ final class AppModel {
     private(set) var prerequisites: [SetupReport.Check] = []
     /// The last install of the setup, checked again after it ended: shown under the setup check until the next install.
     private(set) var installCheck: InstallCheck?
+    /// Parts of games to bring together, one folder per game, once the person says so (GatherSheet).
+    var gatherRequest: GatherRequest?
     var keys = KeysStatus.current()
     var confirmation: Confirmation?
     var errorMessage: String?
@@ -559,10 +561,12 @@ final class AppModel {
     func chooseLibraryFolder(selectsGames: Bool = false) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.folder] + Self.packageTypes
         panel.allowsMultipleSelection = true
         panel.directoryURL = libraryFolders.last.map { URL(filePath: $0).deletingLastPathComponent() }
-        panel.message = String(localized: "Choose a game folder or a library of game folders, one game per folder: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+        panel.message = String(localized: "Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+            + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so.")
         panel.prompt = String(localized: "Add")
         let window = NSApp.keyWindow
         Task {
@@ -572,7 +576,48 @@ final class AppModel {
             } else {
                 response = await panel.begin()
             }
-            if response == .OK { addLibraryFolders(panel.urls, selectsGames: selectsGames) }
+            if response == .OK { addGameLocations(panel.urls, selectsGames: selectsGames) }
+        }
+    }
+
+    static let packageTypes = ["nsp", "xci", "nsz", "xcz"].compactMap { UTType(filenameExtension: $0) }
+
+    /// What the person chose to add: folders, and packages from anywhere. When the parts of a game are apart (an update or a DLC in a folder beside its game's,
+    /// the packages of several games loose in one folder, a package outside the library), `./aethernx gather --dry-run` says how they come together, one
+    /// folder per game, and the gather sheet asks before anything moves; otherwise the folders join the library as they are. `into` is the library folder
+    /// they gather in: by default the one folder chosen, else the first library folder, else ~/Games.
+    func addGameLocations(_ urls: [URL], into: URL? = nil, selectsGames: Bool) {
+        let folders = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        guard let engine, !urls.isEmpty else { addLibraryFolders(folders, selectsGames: selectsGames); return }
+        let library = into ?? (urls.count == 1 && folders.count == 1 ? folders[0]
+            : libraryFolders.first.map { URL(filePath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Games"))
+        Task {
+            let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["gather", "--dry-run", "--json", "--into", library.path] + urls.map(\.path),
+                                                     directory: engine, environment: toolEnvironment)
+            guard result.status == 0, let plan = try? JSONDecoder.snakeCase.decode(GatherPlan.self, from: result.stdout) else {
+                // An engine without gather: the folders as before, and the folder of each package chosen
+                let homes = urls.filter { !folders.contains($0) }.map { $0.deletingLastPathComponent() }
+                addLibraryFolders(folders + homes.filter { !folders.contains($0) }, selectsGames: selectsGames)
+                return
+            }
+            if plan.hasWork {
+                gatherRequest = GatherRequest(plan: plan, paths: urls.map(\.path), selectsGames: selectsGames)
+            } else {
+                addLibraryFolders(folders, selectsGames: selectsGames)   // every package in its game's folder already: a package chosen is in the library
+            }
+        }
+    }
+
+    /// The gather sheet's OK: `./aethernx gather` as a job, its progress in the card; then its library folder joins the library, also after a stop (what moved is
+    /// in its game's folder by then).
+    func gather(_ request: GatherRequest, copy: Bool) {
+        gatherRequest = nil
+        guard let engine, !isJobBusy else { return }
+        let library = URL(filePath: request.plan.library)
+        startJob(Job(title: String(localized: "Gathering game files"), gameID: nil, target: nil), executable: engine.appending(path: "aethernx"),
+                 arguments: ["gather", "--into", library.path, "--progress", "json"] + (copy ? ["--copy"] : []) + request.paths, directory: engine) { [weak self] _ in
+            guard let self, FileManager.default.fileExists(atPath: library.path) else { return }
+            addLibraryFolders([library], selectsGames: request.selectsGames)
         }
     }
 
@@ -870,37 +915,21 @@ final class AppModel {
         }
     }
 
+    /// Updates and DLC for the selected game, as packages or the folders they are in: they go through the gather sheet into the game's folder (they gather in
+    /// the folder that holds it, and the gather finds the game's folder there by its title ID).
     func importPackagesIntoSelectedGame() {
         guard let game = selectedGame, game.requiresKeys else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
+        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = ["nsp", "xci", "nsz", "xcz"].compactMap { UTType(filenameExtension: $0) }
-        panel.message = String(localized: "Choose update or DLC packages for \(game.name). They are copied into the game's folder.")
+        panel.allowedContentTypes = [.folder] + Self.packageTypes
+        panel.message = String(localized: "Choose update or DLC packages for \(game.name), or the folders they are in. AetherNX shows where they go before moving anything.")
         panel.prompt = String(localized: "Add")
         guard panel.runModal() == .OK else { return }
+        // A game's folder is a library folder (one game's folder added as one) or a folder in one: the gather finds it among that folder's own
         let folder = URL(filePath: game.folder)
-        let sources = panel.urls.filter { $0.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL }
-        guard !sources.isEmpty else { return }
-        log(String(localized: "Copying \(sources.count) file(s) into \(game.name)…"), kind: .info)
-        Task {
-            let failures = await Task.detached(priority: .userInitiated) { () -> [String] in
-                var failures: [String] = []
-                for source in sources {
-                    let destination = folder.appending(path: source.lastPathComponent)
-                    do {
-                        if FileManager.default.fileExists(atPath: destination.path) { continue }
-                        try FileManager.default.copyItem(at: source, to: destination)
-                    } catch {
-                        failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
-                    }
-                }
-                return failures
-            }.value
-            for failure in failures { log(failure, kind: .error) }
-            if failures.isEmpty { log(String(localized: "Files copied. Build again to include them."), kind: .info) }
-            rescan()
-        }
+        addGameLocations(panel.urls, into: libraryFolders.contains(game.folder) ? folder : folder.deletingLastPathComponent(), selectsGames: false)
     }
 
     func confirmMoveToTrash(_ path: String, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {

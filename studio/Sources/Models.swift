@@ -274,6 +274,51 @@ struct SetupReport: Decodable {
     var checks: [Check]
 }
 
+/// `./aethernx gather --dry-run --json`: how the parts of each game the person added come together, one folder per game in a library folder.
+struct GatherPlan: Decodable, Equatable {
+    struct Part: Decodable, Equatable, Identifiable {
+        var path: String
+        var name: String
+        /// base, update or dlc
+        var kind: String
+        var version: Int
+        var size: Int64
+        /// move, copy, stays (in the game's folder already), there (the same file is there already) or conflict (another file has its name there)
+        var action: String
+        var id: String { path }
+    }
+
+    struct Entry: Decodable, Equatable, Identifiable {
+        var titleId: String
+        var name: String
+        var folder: String
+        var newFolder: Bool
+        var parts: [Part]
+        var id: String { titleId }
+    }
+
+    struct Unknown: Decodable, Equatable, Identifiable {
+        var path: String
+        var why: String
+        var id: String { path }
+    }
+
+    var library: String
+    var games: [Entry]
+    var unknown: [Unknown]
+
+    /// Whether anything would move or be copied: otherwise the folders join the library as they are.
+    var hasWork: Bool { games.contains { $0.parts.contains { $0.action == "move" || $0.action == "copy" } } }
+}
+
+/// A gather waiting for the person's OK (GatherSheet): its plan, and what they chose, which the gather itself is given again.
+struct GatherRequest: Identifiable {
+    let id = UUID()
+    var plan: GatherPlan
+    var paths: [String]
+    var selectsGames: Bool
+}
+
 /// An install of the setup, checked again once it has ended (AppModel.startSetupJob): what it was for, and which of those the check still finds missing.
 struct InstallCheck: Equatable {
     enum Outcome: Equatable { case finished, failed, stopped }
