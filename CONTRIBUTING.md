@@ -48,4 +48,8 @@ HorizonNative is maintained by iCosiSenpai. Changes are reviewed in this reposit
 
 ## License of contributions
 
-HorizonNative is MIT-licensed ([LICENSE](LICENSE), [NOTICE](NOTICE)). By opening a pull request you agree that your contribution is licensed under the same terms; you keep the copyright of what you wrote, and the project's notices (the maintainer's name in `LICENSE` and `NOTICE`) stay as they are. A fork must keep them too: that is the license's one condition.
+[LICENSE](LICENSE) says which license covers which folder.
+
+- **The engine** (`dm/`, `scripts/`, `docs/`) is MIT-licensed ([LICENSES/MIT.txt](LICENSES/MIT.txt)). By opening a pull request that changes it you agree that your contribution is licensed under the same terms; you keep the copyright of what you wrote, and the project's notices stay as they are.
+- **AetherNX's apps and tools** (`studio/`, `companion/`, `site/`, the `aethernx` tool) are under the PolyForm Strict License 1.0.0, which lets nobody but the maintainer change or distribute them. By opening a pull request that changes them you keep the copyright of what you wrote and grant Alessio Cosi (iCosiSenpai) a perpetual, worldwide, irrevocable and royalty-free license to use, change, distribute and relicense your contribution as part of AetherNX, under any terms. Open the pull request only if you can grant that.
+- **The AetherNX name, logo, icons and artwork** are not licensed ([TRADEMARKS.md](TRADEMARKS.md)).

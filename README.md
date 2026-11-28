@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/iCosiSenpai/AetherNX/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iCosiSenpai/AetherNX?include_prereleases&label=release&color=0A84FF"></a>
   <img alt="Apple silicon and macOS 26.6 or later" src="https://img.shields.io/badge/macOS-26.6%2B%20%7C%20Apple%20silicon-172438?logo=apple&logoColor=white">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2EA043"></a>
+  <a href="LICENSE"><img alt="License: PolyForm Strict for the apps, MIT for the engine" src="https://img.shields.io/badge/license-PolyForm%20Strict%20%2B%20MIT-2EA043"></a>
 </p>
 
 <p align="center">
@@ -512,7 +512,9 @@ Each project, with its authors and its license, is in [CREDITS.md](CREDITS.md).
 
 **AetherNX** (the Studio app, the `aethernx` tool, the website and this packaging) is created by **Alessio Cosi** ([iCosiSenpai](https://github.com/iCosiSenpai)). **HorizonNative** is iCosiSenpai's fork of [nxnative](https://github.com/seedds/nxnative) by **seedds** and its contributors (MIT), which traces back to d2r-mobile (MIT). Third-party code in the engine keeps its own license ([dm/third_party](dm/third_party/README.md)).
 
-**License.** MIT ([LICENSE](LICENSE)), © 2026 Alessio Cosi (iCosiSenpai) and © 2026 seedds. Code in `dm/third_party/` and in each `vendor/` submodule keeps its own license; the website's fonts are under the SIL Open Font License ([site/fonts/OFL.txt](site/fonts/OFL.txt)). Copies and forks keep [LICENSE](LICENSE), [NOTICE](NOTICE) and [CREDITS.md](CREDITS.md). Contributions are welcome under the same terms ([Contributing](CONTRIBUTING.md)).
+**License.** AetherNX's apps and tools (Studio, Companion, the `aethernx` tool and the website) are under the PolyForm Strict License 1.0.0, © 2026 Alessio Cosi (iCosiSenpai): you may use them for any noncommercial purpose, such as playing your own games, but not distribute them, change them or build on them. The HorizonNative engine stays under the MIT License, © 2026 Alessio Cosi (iCosiSenpai) and © 2026 seedds. [LICENSE](LICENSE) says which license covers which folder. Code in `dm/third_party/` and in each `vendor/` submodule keeps its own license; the website's fonts are under the SIL Open Font License ([site/fonts/OFL.txt](site/fonts/OFL.txt)). AetherNX 1.2.0 and earlier were MIT. Contributions: [Contributing](CONTRIBUTING.md).
+
+**Name and logo.** "AetherNX", its logo, icons and artwork are not licensed: a fork of the engine takes a name of its own, and only the downloads on [Releases](https://github.com/iCosiSenpai/AetherNX/releases) are official ([TRADEMARKS.md](TRADEMARKS.md)).
 
 **Legal.** AetherNX is not affiliated with, endorsed or sponsored by Nintendo or any game publisher. Nintendo Switch is a trademark of Nintendo; game names and images belong to their owners and appear only to identify the games. The repository contains no game, no game data, no keys and no system firmware, and it does not tell you where to find them: use games you own and keys dumped from your own console, as the law where you live allows. You are responsible for how you use it.
 
