@@ -1231,7 +1231,6 @@ class WriterErrors(Base):
 
         # Replace NUP with updated RomFS and fail writing RomFS.img.part with ENOSPC
         write_nup(self.path, [(0, TID, 0, v2, META)])
-        real_open = open
 
         class FailingWriter:
             def __init__(self, f):
@@ -1246,13 +1245,23 @@ class WriterErrors(Base):
             def __exit__(self, *a): return self._f.__exit__(*a)
             def __getattr__(self, name): return getattr(self._f, name)
 
-        def patched_open(file, mode='r', *a, **kw):
-            f = real_open(file, mode, *a, **kw)
-            if 'w' in mode and os.fspath(file).endswith('RomFS.img.part'):
-                return FailingWriter(f)
-            return f
+        # romfs_image writes the image through its staging file (staging: os.open, created new and exclusively, then os.fdopen), so the descriptor
+        # staged for RomFS.img.part is the one whose file object fails; romfs_image's os is a stand-in for that, the real os module is untouched
+        staged = set()
+        real_staging = romfs_image.staging
+        def recording_staging(dst):
+            fd, path = real_staging(dst)
+            if path.endswith('RomFS.img.part'): staged.add(fd)
+            return fd, path
+        class StagingOs:
+            def __getattr__(self, name): return getattr(os, name)
+            @staticmethod
+            def fdopen(fd, *a, **kw):
+                f = os.fdopen(fd, *a, **kw)
+                if fd in staged: staged.discard(fd); return FailingWriter(f)
+                return f
 
-        with mock.patch.object(romfs_image, 'open', side_effect=patched_open, create=True), \
+        with mock.patch.object(romfs_image, 'staging', recording_staging), mock.patch.object(romfs_image, 'os', StagingOs()), \
              mock.patch.object(sys, 'argv', ['pack_nup.py', str(self.path), '--work-dir', str(work)]):
             with self.assertRaises(SystemExit) as ctx:
                 pack_nup.main()
