@@ -1452,14 +1452,14 @@ static int rm_fd_contents(int fd) {
     DIR *d = fdopendir(fd); if (!d) { int e = errno; close(fd); errno = e; return -1; }
     int dfd = dirfd(d); if (dfd < 0) { int e = errno; closedir(d); errno = e; return -1; }   // dirfd may fail: never hand -1 to openat / unlinkat
     struct dirent *e; int rc = 0, err = 0;
-    while ((e = readdir(d))) {
-        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+    while ((e = dir_next(d))) {
         int sub = e->d_type == DT_DIR || e->d_type == DT_UNKNOWN ? openat(dfd, e->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC) : -1;
         if (sub >= 0) {
             if (rm_fd_contents(sub)) { rc = -1; if (!err) err = errno; }
             if (unlinkat(dfd, e->d_name, AT_REMOVEDIR)) { rc = -1; if (!err) err = errno; }
         } else if (unlinkat(dfd, e->d_name, 0)) { rc = -1; if (!err) err = errno; }
     }
+    if (errno) { rc = -1; if (!err) err = errno; }   // dir_next's NULL with errno: the folder could not be read to its end, so it is not empty (not a clean that is done)
     closedir(d);
     if (rc) errno = err ? err : EIO;
     return rc;

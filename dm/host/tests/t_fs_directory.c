@@ -7,15 +7,18 @@
 
 static void *directory_calloc(size_t count, size_t size);
 static DIR *directory_opendir(const char *path);
+static DIR *directory_fdopendir(int fd);
 static int directory_closedir(DIR *d);
 static struct dirent *directory_readdir(DIR *d);
 #define calloc directory_calloc
 #define opendir directory_opendir
+#define fdopendir directory_fdopendir
 #define closedir directory_closedir
 #define readdir directory_readdir
 #include "../hle_fs.c"
 #undef readdir
 #undef closedir
+#undef fdopendir
 #undef opendir
 #undef calloc
 
@@ -50,6 +53,12 @@ static DIR *directory_opendir(const char *path) {
     DIR *d = opendir(path);
     if (d) opened_fd = dirfd(d);
     if (d && fail_dir[0] && same_dir(path, fail_dir)) fail_d = d;
+    return d;
+}
+// A folder opened from a descriptor (hle_fs.c's recursive deletes open each folder with O_NOFOLLOW): the same folder as fail_dir by device and inode
+static DIR *directory_fdopendir(int fd) {
+    DIR *d = fdopendir(fd); struct stat a, b;
+    if (d && fail_dir[0] && !fstat(fd, &a) && !stat(fail_dir, &b) && a.st_dev == b.st_dev && a.st_ino == b.st_ino) fail_d = d;
     return d;
 }
 static struct dirent *directory_readdir(DIR *d) {
