@@ -46,7 +46,7 @@ Game-specific findings. The general host changes they led to are listed under [F
 ## On the iPhone
 
 - **First run, 2026-10-30, iPhone 17 Pro Max, iOS 27.2** (build from `1fbae80`, game files as `Documents/romfs.img`, Italian, launcher with Metal 4 pipelines and MetalFX on): boot to the monastery and the first battle in 8 minutes at 59.9 fps on screen (p99 16.67 ms in steady scenes), 0.5 W of CPU energy, 3.2–4.0 GB footprint, MetalFX present p50 2.5 ms of GPU time.
-- **Resolved: the first battle's close-up had sound but no animation.** Its first entry compiled 22–35 pipelines per frame (frames of 575–640 ms) while the game went on updating at 60 Hz; the package lacked the pulling libraries the launcher's Metal 4 choice needs and carried an empty prewarm manifest ([First-use pipelines froze a battle's close-up while the sound went on](../../../docs/reference/rendering.md#first-use-pipelines-froze-a-battles-close-up-while-the-sound-went-on)). [`pso_manifest.tsv`](pso_manifest.tsv) now holds the 511 shaders and pipelines that run recorded (boot, opening movie, monastery, first battle), so the prepare step builds them before the first frame. Not yet re-run on the device.
+- **Resolved: the first battle's close-up had sound but no animation.** Its first entry compiled 22–35 pipelines per frame (frames of 575–640 ms) while the game went on updating at 60 Hz; the package lacked the pulling libraries the launcher's Metal 4 choice needs and carried an empty prewarm manifest ([First-use pipelines froze a battle's close-up while the sound went on](../../../docs/reference/rendering.md#first-use-pipelines-froze-a-battles-close-up-while-the-sound-went-on)). [`pso_manifest.tsv`](pso_manifest.tsv) now holds the 262 pipelines that run recorded (boot, opening movie, monastery, first battle) and, after them, the upstream inbox captures of 1.2.0 (637 rows), so the prepare step builds them before the first frame. Its 249 standalone shader rows were dropped with the 2026-11-28 sync: the host no longer prewarms them, as each pipeline row loads its own libraries. Not yet re-run on the device.
 
 ## Audio
 
@@ -83,9 +83,11 @@ General host changes first needed here; each applies to every game:
 - **GLSLC 0x848 / 0x850 controls and headerless compute code** (`glslc_shaders`) and the **SPKG / LINKDATA reader** (`kt_shaders`): [SPKG packages in KTGL LINKDATA](../../../docs/reference/shaders.md#spkg-packages-in-ktgl-linkdata).
 - **Yield back-off** and the **yield-progress rule** (`thr_yield`; this game's limiter is a poll that keeps its registers): [development.md, Power](../../../docs/development.md#power).
 - **Clock waits** (a yield loop that reads the clock backs off from its start and, at a steady period, sleeps to its predicted end; `clock_wait`): [Clock waits sleep to their predicted end](../../../docs/reference/threads.md#clock-waits-sleep-to-their-predicted-end). Its limiter cut is removed.
+- **A BAR.SYNC right after a MEMBAR kept** (the chain's MSL at version 3.2; an iPhone 15 Pro's GPU hung in a scene since ccd834e0, compute shader `b0a3586f7a5ead00` in the failed command buffer, upstream issue #2786): [A BAR.SYNC right after a MEMBAR lost](../../../docs/reference/shaders.md#a-barsync-right-after-a-membar-lost).
 
 ## Open
 
+- **To confirm:** the iPhone GPU hang of upstream issue #2786 with the reporter's save on the fixed chain; neither the scene nor this game's shaders were run here.
 - **To confirm:** 64-pixel rectangles in the albedo where decals land; skipping the decal pass removed them. They did not appear on the Mac prologue route before or after row wrap (no 64-pixel structure in the close-up frames), so the scene where they were seen still has to be checked. The player-facing README lists "small square patches on the ground where decals land" as a known issue.
 - Deferred binds are not remapped to the pool base (red line).
 - `game.tsv` still describes the game as "In bring-up" and the memory layout as Link's Awakening's, not measured; the development notes call SDK 6.5.0 "the oldest so far", though DARK SOULS: REMASTERED (SDK 4.5.0) and Mario Kart 8 Deluxe (SDK 4.4.0) are older.

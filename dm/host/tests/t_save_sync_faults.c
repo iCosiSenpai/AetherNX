@@ -280,7 +280,7 @@ int main(void) {
     printf("(9) a fetch abandoned at its time limit\n");
     {   char dl[1400], cloudf[1400]; snprintf(dl, sizeof dl, "%s/download", root); snprintf(cloudf, sizeof cloudf, "%s/unused.dmsync", root);
         atomic_store(&hook_fetch_mode, 1); atomic_store(&hook_fetch_ready, 0); atomic_store(&hook_fetch_release, 0);
-        int r = fetch_timed(cloudf, dl, 20);
+        int r = fetch_timed(cloudf, dl, 20, NULL);
         for (int i = 0; i < 2000 && !atomic_load(&hook_fetch_ready); i++) usleep(1000);
         char part[4096]; snprintf(part, sizeof part, "%s", hook_fetch_dest);
         CHECK(r == -1 && atomic_load(&hook_fetch_ready) && strcmp(part, dl) && !exists(dl), "-1 at the limit; the download went to a file of its own (%s), nothing at the path", part);
@@ -295,10 +295,10 @@ int main(void) {
     printf("(10) a fetch in time\n");
     {   char dl[1400], cloudf[1400]; snprintf(dl, sizeof dl, "%s/download2", root); snprintf(cloudf, sizeof cloudf, "%s/c.dmsync", root);
         put(cloudf, "CLOUD"); put(dl, "STALE");
-        int r = fetch_timed(cloudf, dl, 5000);
+        int r = fetch_timed(cloudf, dl, 5000, NULL);
         CHECK(r == 1 && same(dl, "CLOUD") && !exists(hook_fetch_dest), "1: its file is at the path, nothing else left");
         unlink(cloudf);
-        r = fetch_timed(cloudf, dl, 5000);
+        r = fetch_timed(cloudf, dl, 5000, NULL);
         CHECK(r == 0 && !exists(dl), "no cloud file: 0, and what an earlier fetch left at the path is gone");
     }
 

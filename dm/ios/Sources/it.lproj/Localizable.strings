@@ -2,6 +2,8 @@
    the Swift sources of dm/ios/Sources and dm/mac/Launcher.swift, NSLocalizedString in front_ios.m and DmGamepad.m, and the alerts of dm/mac/launcher.c.
    dm/tools/tests/test_launcher_strings.py checks that every text has its Italian and that no key is left unused. */
 
+"%@ (user %d)" = "%1$@ (utente %2$d)";
+"%@ (user %d, in use)" = "%1$@ (utente %2$d, in uso)";
 "%@ of %@" = "%1$@ di %2$@";
 "%@ or %@" = "%1$@ o %2$@";
 "%lld on" = "%lld attivi";
@@ -9,6 +11,7 @@
 ", changed from the tested default" = ", diverso dal valore provato";
 ", fixed" = ", fisso";
 "1 on" = "1 attivo";
+"Add user" = "Aggiungi utente";
 "Advanced" = "Avanzate";
 "All players are taken." = "Tutti i posti giocatore sono occupati.";
 "Applies at the next start." = "Vale dal prossimo avvio.";
@@ -26,14 +29,17 @@
 "Choose a Cloud Folder…" = "Scegli una cartella cloud…";
 "Choose a Different Folder…" = "Scegli un'altra cartella…";
 "Choose a Folder…" = "Scegli una cartella…";
+"Choose a user" = "Scegli un utente";
 "Choose the same iCloud Drive folder on each device to share saves. A replaced save is kept in save-backups." = "Scegli la stessa cartella di iCloud Drive su ogni dispositivo per condividere i salvataggi. Un salvataggio sostituito viene conservato in save-backups.";
 "Choose this game's folder in iCloud Drive › AetherNX (%@), which AetherNX on the Mac keeps: its mods and cheats then come with the save. Any folder in iCloud Drive works for the save, with the same one in the Mac app's Cloud Saves. The save comes in when the game starts and goes out after each save; a save that is replaced is kept in save-backups." = "Scegli la cartella di questo gioco in iCloud Drive › AetherNX (%@), tenuta da AetherNX sul Mac: così con il salvataggio arrivano anche le mod e i trucchi. Per il salvataggio va bene qualsiasi cartella di iCloud Drive, purché sia la stessa nei Salvataggi cloud dell'app per Mac. Il salvataggio arriva all'avvio del gioco e parte dopo ogni salvataggio; un salvataggio sostituito viene conservato in save-backups.";
+"Choose who will play. Each user keeps separate progress." = "Scegli chi gioca. Ogni utente ha i propri progressi.";
 "Close Window" = "Chiudi finestra";
 "Closes the menu; drag the controls, then Done resumes the game" = "Chiude il menu; trascina i comandi, poi Fine riprende il gioco";
 "Cloud Saves" = "Salvataggi cloud";
 "Cloud saves" = "Salvataggi cloud";
 "Code mod: not run" = "Mod di codice: non eseguita";
 "Connected Controllers" = "Controller collegati";
+"Contribute prewarm lists automatically" = "Contribuisci in automatico agli elenchi di preparazione";
 "Controller" = "Controller";
 "Controllers" = "Controller";
 "DM_SAVE_SYNC is set by an env file or at launch, so this start uses it." = "DM_SAVE_SYNC è impostato da un file env o all'avvio, quindi questo avvio lo usa.";
@@ -62,6 +68,7 @@
 "Metal 4 pipelines" = "Pipeline Metal 4";
 "MetalFX" = "MetalFX";
 "MetalFX uses more GPU time and can increase heat." = "MetalFX usa più tempo di GPU e può aumentare il calore.";
+"Microphone input" = "Ingresso microfono";
 "Mods" = "Mod";
 "Mods and Cheats" = "Mod e trucchi";
 "Mods higher in the list win when two change the same file." = "Se due mod cambiano lo stesso file, vince quella più in alto.";
@@ -69,6 +76,7 @@
 "Nintendo controllers always use Switch positions." = "I controller Nintendo usano sempre le posizioni di Switch.";
 "No Cheats folder" = "Nessuna cartella Cheats";
 "No Mods folder" = "Nessuna cartella Mods";
+"No cloud save found" = "Nessun salvataggio cloud trovato";
 "No extended gamepad profile: not used." = "Nessun profilo gamepad esteso: non viene usato.";
 "No romfs folder" = "Nessuna cartella romfs";
 "No settings are available in this category." = "In questa categoria non ci sono impostazioni.";
@@ -96,8 +104,9 @@
 "Play This Mac's Save" = "Gioca con il salvataggio di questo Mac";
 "Play This iPhone's Save" = "Gioca con il salvataggio di questo iPhone";
 "Play Without It" = "Gioca senza";
+"Play Without Sending" = "Gioca senza inviare";
+"Play starts the game with its own defaults. Pack the game again to restore its settings. (%@)" = "Gioca avvia il gioco con le sue impostazioni predefinite. Compila di nuovo il gioco per ripristinarne le impostazioni. (%@)";
 "Play starts the game with its tested defaults. Packing the game again restores the list. (%@)" = "Gioca avvia il gioco con i valori predefiniti provati. Compilando di nuovo il gioco l'elenco viene ripristinato. (%@)";
-"Play uses your saved choices. Pack the game again to restore its settings. (%@)" = "Gioca usa le scelte che hai salvato. Compila di nuovo il gioco per ripristinarne le impostazioni. (%@)";
 "Player" = "Giocatore";
 "Player %lld" = "Giocatore %lld";
 "Positions, size, opacity and visibility back to the defaults" = "Riporta posizioni, dimensione, opacità e visibilità ai valori predefiniti";
@@ -115,6 +124,9 @@
 "Saves sync through iCloud by themselves (iCloud Drive › AetherNX): on the Mac, choose that folder in the app's Cloud Saves. Or choose this game's folder in iCloud Drive › AetherNX (%@), which AetherNX on the Mac keeps: its mods and cheats then come with the save. The save comes in when the game starts and goes out after each save; a save that is replaced is kept in save-backups." = "I salvataggi si sincronizzano da soli tramite iCloud (iCloud Drive › AetherNX): sul Mac, scegli quella cartella nei Salvataggi cloud dell'app. Oppure scegli la cartella di questo gioco in iCloud Drive › AetherNX (%@), tenuta da AetherNX sul Mac: così con il salvataggio arrivano anche le mod e i trucchi. Il salvataggio arriva all'avvio del gioco e parte dopo ogni salvataggio; un salvataggio sostituito viene conservato in save-backups.";
 "Saving failed (errno %d); progress was not saved." = "Salvataggio non riuscito (errno %d); i progressi non sono stati salvati.";
 "Screen" = "Schermo";
+"Selected device unavailable" = "Dispositivo scelto non disponibile";
+"Send This %@'s Save" = "Invia il salvataggio di questo %@";
+"Sends pso_user.tsv, the game title ID, and version to the prewarm inbox this app was packed with." = "Invia pso_user.tsv, il title ID e la versione del gioco alla casella degli elenchi di preparazione con cui è stata creata questa app.";
 "Set at launch" = "Impostato all'avvio";
 "Set by an env file" = "Impostato da un file env";
 "Set by env.txt or at launch." = "Impostato da env.txt o all'avvio.";
@@ -126,6 +138,7 @@
 "Show touch controls" = "Mostra i comandi touch";
 "Shows this setting" = "Mostra questa impostazione";
 "Size" = "Dimensione";
+"Skip" = "Salta";
 "Smooth" = "Morbidi";
 "Source, updates and bug reports" = "Sorgente, aggiornamenti e segnalazioni di errori";
 "Standard" = "Standard";
@@ -137,6 +150,7 @@
 "Support HorizonNative" = "Sostieni HorizonNative";
 "Support development" = "Sostieni lo sviluppo";
 "Switch: A on the right" = "Switch: A a destra";
+"System Default" = "Predefinito di sistema";
 "Tap" = "Tocco";
 "Tap to start %@" = "Tocca per avviare %@";
 "Texture filtering" = "Filtro delle texture";
@@ -147,6 +161,7 @@
 "The folder the iPhone app chose in its launcher's Cloud Saves" = "La cartella scelta dall'app per iPhone nei Salvataggi cloud del suo launcher";
 "The game data inside this app is missing or incomplete (Contents/Resources/romfs.img, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "I dati del gioco dentro questa app mancano o sono incompleti (Contents/Resources/romfs.img, Contents/Resources/dm o Contents/MacOS/dmhost): creala di nuovo con build_ipa_from_nsp.py --platform mac-app.";
 "The game restarts.\nOpen the app again to continue." = "Il gioco si riavvia.\nApri di nuovo l'app per continuare.";
+"This %@ synced a save here before, but iCloud shows none now: not listed yet (often after choosing the folder again), or removed. Sending replaces any save iCloud has not shown yet." = "Questo %@ ha già sincronizzato un salvataggio qui, ma ora iCloud non ne mostra nessuno: non è ancora elencato (succede spesso dopo aver scelto di nuovo la cartella) oppure è stato rimosso. Inviarlo sostituisce un eventuale salvataggio che iCloud non ha ancora mostrato.";
 "This %@'s: %@, %@" = "Quello di questo %1$@: %2$@, %3$@";
 "This GPU has no MetalFX spatial scaler." = "Questa GPU non ha lo scaler spaziale di MetalFX.";
 "This app has no title ID in its Info.plist (DMTitleID): pack it again with build_ipa_from_nsp.py --platform mac-app." = "Questa app non ha un title ID nel suo Info.plist (DMTitleID): creala di nuovo con build_ipa_from_nsp.py --platform mac-app.";

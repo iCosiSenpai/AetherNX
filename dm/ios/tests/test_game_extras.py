@@ -68,7 +68,9 @@ class GameExtrasTests(unittest.TestCase):
         self.assertLess(fn.index('dm_mac_game_mods(id, ov, sizeof ov)'), fn.index('CFSTR("mods.folders")'))
         self.assertIn('getenv("DM_ROMFS_OVERLAY") || own ? NULL', fn)
         self.assertLess(c.index('    cloud_saves_folder();\n'), c.index('    mods_and_cheats(id);\n'))
-        self.assertIn("'ios/Sources/GameExtras.swift'", (REPO / 'dm/mac/pack_app.py').read_text())
+        sys.path.insert(0, str(REPO / 'dm/mac'))
+        import pack_app   # the launcher links the iOS sources it names (swift_sources)
+        self.assertIn(REPO / 'dm/ios/Sources/GameExtras.swift', [p.resolve() for p in pack_app.swift_sources()])
         with tempfile.TemporaryDirectory() as tmp:   # launcher.c compiles with the declaration it calls
             r = subprocess.run(['xcrun', '-sdk', 'macosx', 'clang', '-Wall', '-Werror', '-I', str(REPO / 'dm/host'), '-c', '-o', str(Path(tmp) / 'launcher.o'), str(REPO / 'dm/mac/launcher.c')],
                                capture_output=True, text=True, timeout=120) if sys.platform == 'darwin' and shutil.which('xcrun') else None

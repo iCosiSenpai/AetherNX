@@ -629,7 +629,7 @@ struct SettingRow: View {
                 } label: { settingLabel }
 #else
                 Picker(selection: m.binding(s)) {
-                    ForEach(s.options ?? [], id: \.self) { o in Text(Setting.label(of: o)).tag(o.first ?? "") }
+                    ForEach(offeredOptions(s, current: m.values[s.env]), id: \.self) { o in Text(Setting.label(of: o)).tag(o.first ?? "") }
                 } label: { settingLabel }
                 .pickerStyle(.menu)
                 .tint(.secondary)   // the value reads as the row's value, as on the Mac: the game's tint marks only what changed or has the focus

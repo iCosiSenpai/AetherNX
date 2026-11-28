@@ -84,7 +84,7 @@ Co-authored-by: …
 ```
 
 - **The first line** is `area/component: summary` (the component is optional), at most 72 characters, without a full stop; the summary starts lowercase unless its first word is a name. A pull request's title takes the same form.
-- **The area** is one name from the table: where the change lands, that is where the cause was fixed. The tests, reference entries and regenerated files that go with it do not count, and a commit that holds two independent changes is two commits. The names are the labels `dm/tools/pr_areas.py` gives pull requests (`COMMIT_AREAS`), so a commit and its pull request share one vocabulary; a new part of nxnative gets its row in `AREAS` and here (`test_pr_areas` compares the two).
+- **The area** is one name from the table: where the change lands, that is where the cause was fixed. The tests, reference entries and regenerated files that go with it do not count, and a commit that holds two independent changes is two commits. The names are the labels `dm/tools/pr_areas.py` gives pull requests (`COMMIT_AREAS`), so a commit and its pull request share one vocabulary; a new part of HorizonNative gets its row in `AREAS` and here (`test_pr_areas` compares the two).
 
   | Area | What changed |
   |---|---|

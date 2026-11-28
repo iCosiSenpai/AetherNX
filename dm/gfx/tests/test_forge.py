@@ -1,227 +1,217 @@
-"""forge.py and shader_split.py's forge reader on synthetic Ubisoft forge archives, without game files: the index and meta tables (a cleared slot among them), datafile headers with
-dependency pairs, compressed sections of stored and decoder chunks, object tables (with the DataBlock files' trailer), NVN shader records, and the checks that keep a damaged archive
-from reading outside its bytes."""
-from pathlib import Path
+"""forge.py and unified shader_split.forge_jobs on synthetic Scimitar (v25/v27/v31) and Anvil (v28) .forge files:
+tables, name records, stored and compressed blocks/containers, NVN shader extraction and pairing,
+coexistence of v28 and v25/v31, unknown-version / truncated error jobs, and damaged files."""
+import contextlib
+import io
 import os
+from pathlib import Path
 import struct
 import sys
 import tempfile
 import unittest
-import zlib
+from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-os.environ.setdefault('DM_GAME', '010015100B514000')
-import forge
-import shader_split as split
-
-MATERIAL = 0xbcfb3c7a   # the type of AC2's material templates, which hold its shader records
-TEXTURE = 0xa2b7e917
-
-
-def program(stage, n=0x100, fill=0):
-    """A code area and control section of one stage (the code area's SPH gives the stage)"""
-    code = bytearray([fill]) * n; code[:4] = forge.GFX_MAGIC
-    struct.pack_into('<I', code, 0x30, {'vs': 1, 'ps': 5}[stage] << 10)
-    ctl = bytearray(0x880); ctl[:4] = forge.CTL_MAGIC
-    struct.pack_into('<I', ctl, 0x20, len(ctl)); struct.pack_into('<I', ctl, 0x704, len(code))
-    return bytes(code), bytes(ctl)
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'dm/gfx/tools'))
+sys.path.insert(0, str(ROOT / 'dm/gfx/tests'))
+_had = os.environ.get('DM_GAME'); os.environ['DM_GAME'] = '010015100B514000'
+import forge, shader_split   # noqa: E402
+import test_anvil_forge   # noqa: E402
+if _had is None: os.environ.pop('DM_GAME', None)
+else: os.environ['DM_GAME'] = _had
 
 
-def record(stage, **kw):   # a shader record: {control length, code offset, code length, …} 0x30 bytes, the control section, the code area, then reflection data
-    code, ctl = program(stage, **kw)
-    return struct.pack('<3I', len(ctl), len(ctl), len(code)) + bytes(0x24) + ctl + code + b'refl' * 8
+def block(chunks, typ=6):   # a Scimitar compressed block: chunks [(raw size, stored bytes)], each after its u32 checksum
+    head = forge.BLOCK + struct.pack('<HBHHH', 1, typ, 0x8000, 0x8000, len(chunks)) + b''.join(struct.pack('<HH', raw, len(s)) for raw, s in chunks)
+    return head + b''.join(b'\xcc' * 4 + s for _, s in chunks)
 
 
-def obj(typ, name, body, flag=0):
-    n = name.encode()
-    return struct.pack('<III', typ, len(body), len(n)) + n + bytes([flag]) + body
+def entry(name, blocks):   # a v25/v31 FILEDATA entry: its 0x1b8-byte header (its name, padding), one 8-byte item, then its blocks
+    return b'FILEDATA' + name.encode() + bytes(forge.ENTRY_HEAD - 8 - len(name)) + struct.pack('<II', 1, 0) + b''.join(blocks)
 
 
-def table(rows, extra=b''):
-    return struct.pack('<H', len(rows)) + b''.join(struct.pack('<IIH', oid, len(b), x) for oid, b, x in rows) + struct.pack('<I', len(extra)) + extra
+def forge_file(ents, version=31):   # ents: [(name, entry bytes)]; header, file data header and one table, then the entries
+    v27 = version == 27
+    row, stride = struct.Struct('<QQI' if v27 else '<qII'), 0xc0 if v27 else forge.NAME_REC
+    n = len(ents); hdr = 0x20; tab = hdr + (0x2c if v27 else 0x28); idx = tab + 0x30; names = idx + row.size * n; data = names + stride * n
+    out = bytearray(forge.MAGIC + struct.pack('<Iq', version, hdr))
+    out += bytes(hdr - len(out)) + struct.pack('<IIqqII', n, 1, 0, -1, 5000, 1) + bytes(4 if v27 else 0) + struct.pack('<q', tab)
+    out += struct.pack('<IIqqIIqq', n, 1, idx, -1, 0, 4999, names, data)
+    offs = []; p = data
+    for _, e in ents: offs.append(p); p += len(e)
+    for (_, e), o in zip(ents, offs): out += row.pack(o, 0x100000000 if v27 else 0x1000, len(e) - (0 if v27 else forge.ENTRY_HEAD))
+    for nm, e in ents:
+        rec = struct.pack('<IQ', len(e), 0x1234) + bytes(forge.NAME_AT - 12) + nm.encode()
+        out += rec + bytes(stride - len(rec))
+    for _, e in ents: out += e
+    return bytes(out)
 
 
-class Codec:
-    """A stand-in for the game's Oodle: a coded chunk is 8C 0C and a token, which decodes to the bytes it stands for"""
-    def __init__(self): self.plain, self.calls = {}, []
-
-    def __call__(self, comp, n):
-        self.calls.append((comp, n)); return self.plain[comp][:n]
-
-    def section(self, data, coded=(), kind=6, big=0x8000):
-        chunks = [data[i:i + big] for i in range(0, len(data), big)]
-        stored = []
-        for k, c in enumerate(chunks):
-            if k in coded:
-                s = bytes([0x8c, 0x0c]) + struct.pack('<I', len(self.plain)) + b'tok'
-                self.plain[s] = c; stored.append(s)
-            else: stored.append(c)
-        head = forge.BLOCK_MAGIC + struct.pack('<HBHHH', 1, kind, big, big, len(chunks)) + b''.join(struct.pack('<HH', len(c), len(s)) for c, s in zip(chunks, stored))
-        return head + b''.join(struct.pack('<I', zlib.adler32(s, 0)) + s for s in stored)
+def shader(stage='vs', seed=1, code_len=0xa0):   # a valid NVN control section (0x880 bytes) + headed code area
+    sph_stage = {'vs': 1, 'ps': 5}[stage]
+    sph = bytearray(0x50)
+    struct.pack_into('<I', sph, 0, sph_stage << 10)
+    if stage == 'ps':
+        struct.pack_into('<I', sph, 4 * 6, 0x0000ff00)   # read generic input attribute 1 so pixel_input_cover selects it
+    code = forge.GFX_MAGIC + bytes(0x2c) + bytes(sph) + bytes([seed]) * (code_len - 0x80)
+    ctl = bytearray(forge.CTL_MAGIC + bytes(0x87c))
+    struct.pack_into('<I', ctl, 0x20, 0x880)
+    struct.pack_into('<I', ctl, 0x704, len(code))
+    return bytes(ctl), code
 
 
-def datafile(codec, name, fid, rows, extra=b'', deps=(), coded=(1,), raw=None):
-    """A datafile's header and data: dependency pairs, the object table and the objects as two sections, a u32"""
-    body = raw if raw is not None else (b''.join(struct.pack('<II', d, 2) for d in deps) + codec.section(table(rows, extra))
-                                        + codec.section(b''.join(b for _, b, _ in rows), coded) + struct.pack('<I', 0))
-    head = bytearray(forge.HEAD); head[:8] = forge.FILEDATA; head[8:8 + len(name)] = name.encode()
-    struct.pack_into('<IIQ', head, 0x187, fid, len(body), fid * 3); struct.pack_into('<I', head, 0x1b8, len(deps))
-    return bytes(head) + body
-
-
-def archive(files, version=31, slots=8, cleared=()):
-    """files: [(name, file ID, datafile)] → the archive; the slots in cleared get ID 0 and size 0 in the index, their data stays"""
-    hoff = 0x416; toff = hoff + 0x28; ioff = toff + forge.TABLE; moff = ioff + forge.INDEX * slots; data = moff + forge.META * slots
-    idx, meta, blob = bytearray(), bytearray(), bytearray()
-    for k, (name, fid, df) in enumerate(files):
-        off = data + len(blob); blob += df.ljust((len(df) + 0x7ff) & ~0x7ff, b'\0')
-        dsize = len(df) - forge.HEAD
-        idx += struct.pack('<QII', off, 0, 0) if k in cleared else struct.pack('<QII', off, fid, dsize)
-        m = bytearray(forge.META); struct.pack_into('<IQ', m, 0, dsize, fid * 3); struct.pack_into('<ii', m, 0x1c, k + 1, k - 1); m[0x2c:0x2c + len(name)] = name.encode(); meta += m
-    idx = idx.ljust(forge.INDEX * slots, b'\0'); meta = meta.ljust(forge.META * slots, b'\0')
-    out = bytearray(forge.MAGIC + struct.pack('<IQ', version, hoff)).ljust(hoff, b'\0')
-    out += struct.pack('<IIqqIIQ', len(files), 1, 0, -1, slots, 1, toff)
-    out += struct.pack('<IIQqIIQQ', len(files), 1, ioff, -1, 0, slots - 1, moff, data)
-    return bytes(out + idx + meta + blob)
+def bnsh(stages):
+    d = bytearray(0x240)
+    d[:8] = b'BNSH\0\0\0\0'
+    d[0x60:0x64] = b'grsc'
+    struct.pack_into('<IQ', d, 0x7c, 1, 0x100)
+    struct.pack_into('<Q', d, 0x110, 0x140)
+    for (slot, descriptor), (ctl, code) in zip(((8, 0x200), (0x28, 0x220)), stages):
+        struct.pack_into('<Q', d, 0x140 + slot, descriptor)
+        struct.pack_into('<QQII', d, descriptor + 8, len(d), len(d) + len(ctl), len(code), len(ctl))
+        d += ctl + code
+    struct.pack_into('<I', d, 0x1c, len(d))
+    return bytes(d)
 
 
 class ForgeTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(); self.dir = Path(self.tmp.name)
-        self.codec = Codec()
-        self.vs, self.ps = record('vs'), record('ps', n=0x200, fill=7)
-        self.material = obj(MATERIAL, 'Default Material Template', b'\x01' + struct.pack('<II', 0x30, MATERIAL) + self.vs + bytes(13) + self.ps)
-        self.texture = obj(TEXTURE, 'WhiteTexture', bytes(0x9000), flag=1)
-        self.files = [('GlobalMetaFile', 0x10, datafile(self.codec, 'GlobalMetaFile', 0x10, None, raw=bytes(range(0xcf)))),
-                      ('Default Material Template', 0x2f, datafile(self.codec, 'Default Material Template', 0x2f, [(0x2f, self.material, 0xffff), (0x77, self.texture, 0xffff)])),
-                      ('Cell00461_DataBlock', 0x571b6b29, datafile(self.codec, 'Cell00461_DataBlock', 0x571b6b29, [(0x99, self.texture, 0)], extra=b'cell trailer', deps=(0x7a, 0x7b))),
-                      ('old', 0x5, datafile(self.codec, 'old', 0x5, [(0x5, self.material, 0xffff)]))]
+    def test_entries(self):
+        for ver, typ in ((31, 6), (25, 4)):
+            title = entry('TitleScreen', [block([(3, b'abc')], typ=typ)])
+            d = forge_file([('GlobalMetaFile', entry('GlobalMetaFile', [])), ('TitleScreen', title)], version=ver)
+            self.assertTrue(forge.is_forge(d))
+            self.assertEqual(forge.version(d), ver)
+            es = forge.entries(d)
+            self.assertEqual([n for _, _, n in es], ['GlobalMetaFile', 'TitleScreen'])
+            self.assertEqual(d[es[1][0]:es[1][0] + es[1][1]], title)   # the size read includes the header
+            self.assertEqual(forge.read(d, *es[1][:2], None, version=ver), [b'abc'])
 
-    def tearDown(self): self.tmp.cleanup()
+    def test_v27_lzo_bnsh_pairs_and_single_stage_cover(self):
+        vs, ps, solo = shader('vs', 1), shader('ps', 2), shader('vs', 3)
+        paired, standalone = bnsh([vs, ps]), bnsh([solo])
+        material = b'material' + block([(len(paired), b'compressed')], typ=0) + block([(len(standalone), standalone)], typ=0)
+        data = forge_file([('Metadata', b'stored metadata'), ('TitleMat', material)], version=27)
+        entries = forge.entries(data)
+        self.assertEqual([(size, name) for _, size, name in entries], [(15, 'Metadata'), (len(material), 'TitleMat')])
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'DataNX.forge'
+            path.write_bytes(data)
+            jobs, _ = shader_split.forge_jobs([(str(path), path.name)])
+            with mock.patch.object(forge, 'lzo1x', return_value=paired) as decode:
+                scans = [shader_split.scan_file_in(job) for job in jobs]
+            decode.assert_called_once_with(b'compressed', len(paired))
+        vs_key, ps_key, solo_key = (shader_split.skey(*s) for s in (vs, ps, solo))
+        keys = {key: row for _, found, _, _ in scans for key, row in found.items()}
+        self.assertEqual(set(keys), {vs_key, ps_key, solo_key})
+        self.assertEqual({pair for _, _, pairs, _ in scans for pair in pairs}, {(vs_key, ps_key)})
+        self.assertEqual(shader_split.separable_pairs(keys), ({(solo_key, ps_key)}, [ps_key]))
+        self.assertIn(':TitleMat/block0#BNSH@', keys[vs_key][0])
 
-    def write(self, data, name='DataNX_Test.forge'):
-        p = self.dir / name; p.write_bytes(data); return str(p)
+    def test_blocks_stored_and_decoded(self):   # a chunk whose stored size is its raw size is taken as it is; the others go to the decoder with their raw size
+        e = entry('a', [block([(2, b'hi')]), block([(5, b'\x8c\x0aXY'), (3, b'end')], typ=4)])
+        seen = []
+        def decode(comp, n): seen.append((comp, n)); return b'hello'[:n]
+        self.assertEqual(forge.read(e, 0, len(e), decode), [b'hi', b'helloend'])
+        self.assertEqual(seen, [(b'\x8c\x0aXY', 5)])
+        self.assertEqual(forge.read(entry('tiny', []), 0, forge.ENTRY_HEAD + 8, decode), [])
 
-    def test_entries_leave_cleared_slots_out(self):
-        path = self.write(archive(self.files, cleared={3}))
-        es = forge.entries(path)
-        self.assertEqual([(n, fid) for n, fid, _, _ in es], [('GlobalMetaFile', 0x10), ('Default Material Template', 0x2f), ('Cell00461_DataBlock', 0x571b6b29)])
-        self.assertTrue(forge.is_forge(Path(path).read_bytes()[:13]))
-        self.assertFalse(forge.is_forge(archive(self.files, version=30)[:13]))
+    def test_nvn_shaders(self):
+        ctl, code = shader('vs', 1, 0xa0); ctl2, code2 = shader('ps', 2, 0xc0)
+        b = b'material' + ctl + code + b'\0' * 7 + ctl2 + code2 + b'tail'
+        found, bad = forge.nvn_shaders(b)
+        self.assertEqual([(c, x, y) for c, x, y in found], [(8, ctl, code), (8 + len(ctl) + len(code) + 7, ctl2, code2)])
+        self.assertEqual(bad, [])
+        self.assertEqual(forge.nvn_shaders(forge.CTL_MAGIC + bytes(0x800)), ([], []))   # the magic in other data: no control section's length
+        found, bad = forge.nvn_shaders(ctl + b'no code here' + bytes(0xa0))
+        self.assertEqual(found, []); self.assertEqual(len(bad), 1)
 
-    def test_datafile_objects_and_shader_records(self):
-        path = self.write(archive(self.files))
-        es = forge.entries(path)
-        with open(path, 'rb') as f:
-            self.assertIsNone(forge.datafile(*forge.read(f, es[0]), self.codec))   # stored raw: no sections
-            table, data = forge.datafile(*forge.read(f, es[1]), self.codec)
-            obs = forge.objects(table, data)
-            self.assertEqual([(oid, typ, name) for oid, typ, name, _ in obs], [(0x2f, MATERIAL, 'Default Material Template'), (0x77, TEXTURE, 'WhiteTexture')])
-            self.assertEqual(obs[1][3], self.texture)   # a 0x9000-byte object: two chunks, the second one through the decoder
-            self.assertTrue(self.codec.calls and all(c[:2] == b'\x8c\x0c' for c, _ in self.codec.calls))
-            shaders = forge.nvn_shaders(obs[0][3])
-            self.assertEqual([(len(ctl), len(code)) for _, ctl, code in shaders], [(0x880, 0x100), (0x880, 0x200)])
-            self.assertEqual([split.glslc_stage(ctl, code) for _, ctl, code in shaders], ['vs', 'ps'])
-            self.assertEqual(forge.nvn_shaders(obs[1][3]), [])
-            deps, d = forge.read(f, es[2])   # two dependency pairs before the sections, and an object table with the DataBlock trailer
-            self.assertEqual((deps, struct.unpack_from('<I', d)[0]), (2, 0x7a))
-            (oid, _, name, _), = forge.objects(*forge.datafile(deps, d, self.codec))
-            self.assertEqual((oid, name), (0x99, 'WhiteTexture'))
+    def test_damaged_and_unknown_version(self):
+        e = entry('t', [block([(3, b'abc')])])
+        d = forge_file([('t', e)])
+        with self.assertRaises(ValueError): forge.entries(b'scimitaR\0' + d[9:])   # not a forge
+        with self.assertRaises(ValueError): forge.entries(forge_file([('t', e)], version=29))   # unknown forge version
+        with self.assertRaises(ValueError): forge.entries(d[:len(d) - len(e) - 1])   # the entry runs past the end
+        bad = bytearray(d); struct.pack_into('<I', bad, 0x20, 2)   # the header counts two entries
+        with self.assertRaises(ValueError): forge.entries(bytes(bad))
+        with self.assertRaises(ValueError): forge.read(entry('t', [block([(3, b'abc')], typ=9)]), 0, 0x200, None)   # an unknown block type
+        cut = entry('t', [block([(3, b'abc')])])[:-2]
+        with self.assertRaises(ValueError): forge.read(cut, 0, len(cut), None)   # a chunk runs past the entry
+        with self.assertRaises(ValueError): forge.read(entry('t', [block([(5, b'abc')])]), 0, 0x200, lambda c, n: b'ab')   # decodes to 2 bytes, not 5
 
-    def test_damaged_archives(self):
-        good = archive(self.files)
-        def broken(*patches):   # (offset, format, value), …
-            b = bytearray(good)
-            for at, fmt, v in zip(*[iter(patches)] * 3): struct.pack_into(fmt, b, at, v)
-            return self.write(bytes(b), 'bad.forge')
-        for why, path in (('unknown version', broken(9, '<I', 30)),
-                          ('header past the end', broken(13, '<Q', len(good))),
-                          ('too many slots', broken(0x416 + 0x18, '<I', forge.MAX_SLOTS + 1)),
-                          ('more files than slots', broken(0x43e, '<I', 9)),
-                          ('index past the end', broken(0x43e + 8, '<Q', len(good) - 8)),
-                          ('datafile past the end', broken(0x46e + forge.INDEX + 12, '<I', len(good))),
-                          ('tables that loop', broken(0x416 + 0x1c, '<I', 2, 0x43e + 0x10, '<q', 0x43e)),
-                          ('cut short', self.write(good[:0x500], 'bad.forge'))):
-            with self.subTest(why), self.assertRaises(forge.Error): forge.entries(path)
-        path = self.write(good)
-        es = forge.entries(path)
-        with open(path, 'rb') as f:
-            with self.assertRaises(forge.Error): forge.read(f, (es[1][0], es[1][1] + 1, es[1][2], es[1][3]))   # the header names another file
-        b = bytearray(datafile(self.codec, 'x', 1, [(1, self.texture, 0xffff)])); struct.pack_into('<I', b, 0x1b8, len(b))
-        with open(self.write(archive([('x', 1, bytes(b))]), 'deps.forge'), 'rb') as f:
-            with self.assertRaises(forge.Error): forge.read(f, forge.entries(f.name)[0])   # more dependency pairs than bytes
+    def test_unified_jobs_v31_v28_and_single_stage_cover(self):
+        vs_ctl, vs_code = shader('vs', 1)
+        ps_ctl, ps_code = shader('ps', 2)
+        scim_blob = b'mat' + vs_ctl + vs_code + ps_ctl + ps_code
+        fake_oodle = b'\x8c\x0cSCIM'
+        scim_forge = forge_file([('TitleMat', entry('TitleMat', [block([(len(scim_blob), fake_oodle)], typ=6)]))], version=31)
 
-    def test_damaged_sections_and_tables(self):
-        sec = self.codec.section(self.texture, coded={1})
-        self.assertEqual(forge.block_data(sec, 0, self.codec), (self.texture, len(sec)))
-        def bad(at, fmt, *v):
-            b = bytearray(sec); struct.pack_into(fmt, b, at, *v); return bytes(b)
-        n = 17 + 4 * 2   # the chunk table ends here
-        for why, d, dec in (('version 2', bad(8, '<H', 2), self.codec),
-                            ('no chunks', bad(15, '<H', 0), self.codec),
-                            ('chunk table past the end', bad(15, '<H', 0x4000), self.codec),
-                            ('chunk larger than the largest', bad(17, '<H', 0x9000), self.codec),
-                            ('stored bytes past the end', bad(17 + 4, '<HH', 0x7000, 0x7000), self.codec),
-                            ('stored larger than its size', bad(17 + 4 + 2, '<H', 0x1a), self.codec),
-                            ('not an Oodle stream', bad(n + 4 + 0x8000 + 4, '<B', 0x78), self.codec),
-                            ('decoder output short', sec, lambda c, k: b'x'),
-                            ('cut short', sec[:-3], self.codec),
-                            ('checksum', bad(n, '<I', zlib.adler32(sec[n + 4:n + 4 + 0x8000], 0) ^ 1), self.codec),
-                            ('no magic', b'\0' + sec, self.codec)):
-            with self.subTest(why), self.assertRaises(forge.Error): forge.block_data(d, 0, dec)
-        t = table([(1, b'abcd', 0xffff)])
-        self.assertEqual(len(forge.objects(t, b'abcd')), 1)
-        for why, tb, data in (('rows past the table', t[:-6], b'abcd'), ('sizes add up to more', t, b'abc'), ('a trailer longer than the table', t[:-4] + struct.pack('<I', 9), b'abcd')):
-            with self.subTest(why), self.assertRaises(forge.Error): forge.objects(tb, data)
-        with self.assertRaises(forge.Error): forge.datafile(0, self.codec.section(t) + self.codec.section(b'abcd') + b'\0' * 7, self.codec)   # not one u32 after the objects
+        v28_code, v28_ctl = test_anvil_forge.make_shader_blob('vs', 9)
+        v28_rec = test_anvil_forge.make_gpucodeonly(v28_code, v28_ctl)
+        v28_forge = test_anvil_forge.make_forge([(0x111, test_anvil_forge.make_container([(len(v28_rec), v28_rec)]))])
 
-    def test_nvn_shaders_need_their_record(self):
-        rec = self.vs
-        self.assertEqual(len(forge.nvn_shaders(rec)), 1)
-        self.assertEqual(forge.nvn_shaders(bytes(0x30) + rec[0x30:]), [])   # a control magic without its record header
-        b = bytearray(rec); struct.pack_into('<I', b, 8, 0x104)
-        self.assertEqual(forge.nvn_shaders(bytes(b)), [])   # the record's code length is not the control's
-        self.assertEqual(forge.nvn_shaders(rec[:0x30 + 0x880 + 0x80]), [])   # the code area runs past the object
-        b = bytearray(rec); b[0x30 + 0x880:0x30 + 0x884] = b'\0' * 4
-        self.assertEqual(forge.nvn_shaders(bytes(b)), [])   # no code header right after the control section, and no thread group: not a compute shader
-        struct.pack_into('<3I', b, 0x30 + 0x748, 8, 8, 1)   # a compute shader whose code area has no header (main's eight)
-        (_, ctl, code), = forge.nvn_shaders(bytes(b))
-        self.assertEqual(split.glslc_stage(ctl, code), 'cs')
-        self.assertIsNone(split.check('cs', 'cs', ctl, code))
+        with tempfile.TemporaryDirectory() as d:
+            p31 = os.path.join(d, 'DataNX_AC2.forge')
+            p28 = os.path.join(d, 'DataPC_Fenyx.forge')
+            Path(p31).write_bytes(scim_forge)
+            Path(p28).write_bytes(v28_forge)
+            jobs, taken = shader_split.forge_jobs([(p31, 'DataNX_AC2.forge'), (p28, 'DataPC_Fenyx.forge')], parts=4)
+            self.assertEqual(taken, {p31, p28})
+            keys = {}
+            with mock.patch.object(shader_split, 'oodle', side_effect=lambda blk, n: scim_blob if blk == fake_oodle and n == len(scim_blob) else b''):
+                for job in jobs:
+                    _, found, _, _ = shader_split.scan_file_in(job)
+                    keys.update(found)
+            self.assertEqual(len(keys), 3)
+            scim_vs = [k for k, v in keys.items() if '#SCIMITAR:TitleMat@' in v[0] and v[1] == 'vs']
+            scim_ps = [k for k, v in keys.items() if '#SCIMITAR:TitleMat@' in v[0] and v[1] == 'ps']
+            v28_vs = [k for k, v in keys.items() if '#GPUCODEONLY@' in v[0] and v[1] == 'vs']
+            self.assertEqual((len(scim_vs), len(scim_ps), len(v28_vs)), (1, 1, 1))
+            pairs, cover = shader_split.separable_pairs(keys)
+            self.assertEqual(cover, scim_ps)
+            self.assertEqual(pairs, {(scim_vs[0], scim_ps[0])})   # #SCIMITAR: gets cover pairing; v28 #GPUCODEONLY@ does not
 
-    def test_main_records(self):   # main keeps built-in shaders as records: read when the game has forge archives
-        code, ctl = program('ps')
-        img = b'\0' * 5 + record('vs') + b'text' + struct.pack('<3I', len(ctl), len(ctl), len(code)) + bytes(0x24) + ctl + code
-        found = split.forge_main(img, 'main')
+    def test_unknown_version_and_truncated_report_unreadable(self):
+        e = entry('t', [block([(3, b'abc')])])
+        v29 = forge_file([('t', e)], version=29)
+        with tempfile.TemporaryDirectory() as d:
+            p_bad_ver = os.path.join(d, 'Unknown.forge')
+            p_short = os.path.join(d, 'Short.forge')
+            Path(p_bad_ver).write_bytes(v29)
+            Path(p_short).write_bytes(forge.MAGIC + b'\x01')
+            jobs, taken = shader_split.forge_jobs([(p_bad_ver, 'Unknown.forge'), (p_short, 'Short.forge')])
+            self.assertEqual(taken, {p_bad_ver, p_short})
+            self.assertEqual(len(jobs), 2)
+            with contextlib.redirect_stdout(io.StringIO()):
+                results = [shader_split.scan_file(j) for j in jobs]
+            self.assertEqual([r[3][0] for r in results], ['unreadable', 'unreadable'])
+            self.assertIn('forge version 29', results[0][3][1])
+            self.assertIn('header runs past the end', results[1][3][1])
+
+
+def record(ctl, code):   # a built-in shader record in main (shader_split.py forge_main): {u32 control length, u32 code offset, u32 code length, …} 0x30 bytes, the control section, the code area
+    return struct.pack('<3I', len(ctl), len(ctl), len(code)) + bytes(0x24) + ctl + code
+
+
+class BuiltinRecords(unittest.TestCase):   # Assassin's Creed The Ezio Collection keeps its engine's 232 built-in shaders in main as records, 8 of them compute shaders whose code area has no header
+    def headerless(self, thread_group=(8, 8, 1)):
+        ctl, code = shader('vs')
+        ctl = bytearray(ctl); struct.pack_into('<3I', ctl, 0x748, *thread_group)
+        return bytes(ctl), bytes(4) + code[4:]
+
+    def test_a_headerless_code_area_needs_its_record_and_a_thread_group(self):
+        ctl, code = self.headerless()
+        (_, c, k), = forge.nvn_shaders(record(ctl, code))[0]
+        self.assertEqual((c, k), (ctl, code))
+        self.assertEqual(forge.nvn_shaders(bytes(0x30) + ctl + code)[0], [])   # no record before the control section
+        self.assertEqual(forge.nvn_shaders(record(*self.headerless((8, 0, 1))))[0], [])   # a thread group with a zero: not a compute shader
+        bad = bytearray(record(ctl, code)); struct.pack_into('<I', bad, 8, len(code) + 4)
+        self.assertEqual(forge.nvn_shaders(bytes(bad))[0], [])   # the record's code length is not the control section's
+
+    def test_main_records(self):   # read only when the game has forge archives; single-stage programs as the archives' records
+        img = b'\0' * 5 + record(*shader('vs', 1)) + b'text' + record(*shader('ps', 2))
+        found = shader_split.forge_main(img, 'main')
         self.assertEqual([(w.split('#')[0], st) for w, st, _, _ in found], [('main', 'vs'), ('main', 'ps')])
-        self.assertEqual(split.group(found[0][0]), 'main')
-
-    def test_split_reads_forge_archives(self):
-        romfs = self.dir / 'RomFS'; (romfs / 'AC2').mkdir(parents=True)
-        (romfs / 'AC2' / 'DataNX.forge').write_bytes(archive(self.files))
-        (romfs / 'AC2' / 'DataNX_Next.forge').write_bytes(archive(self.files, version=30))
-        (romfs / 'AC2' / 'notes.forge').write_bytes(b'not an archive')
-        files = sorted((str(p), str(p.relative_to(romfs))) for p in romfs.rglob('*') if p.is_file())
-        old = split.oodle; split.oodle = self.codec
-        try:
-            jobs, taken = split.forge_jobs(files, parts=2)
-            self.assertEqual(taken, {str(romfs / 'AC2' / 'DataNX.forge'), str(romfs / 'AC2' / 'DataNX_Next.forge')})
-            results = [split.scan_file(j) for j in jobs]
-        finally: split.oodle = old
-        self.assertEqual([r[3] for r in results if isinstance(r[3], tuple)][0][0], 'unreadable')   # version 30: reported, not scanned as a loose file
-        keys = {k: v for r in results for k, v in r[1].items()}
-        self.assertEqual(sorted(v[1] for v in keys.values()), ['ps', 'vs'])
-        self.assertTrue(all(v[0].startswith('/AC2/DataNX.forge/') and '#FORGE@' in v[0] for v in keys.values()))
-        pairs, cover = split.separable_pairs(keys)   # one stage each: the vertex shader is paired with the pixel shaders' cover
-        vs = next(k for k, v in keys.items() if v[1] == 'vs'); ps = next(k for k, v in keys.items() if v[1] == 'ps')
-        self.assertEqual((pairs, cover), ({(vs, ps)}, [ps]))
-
-    def test_profile_guess_decodes_forge_archives(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'games')); import profile_guess
-        src = profile_guess.shader_sources({'nvnBootstrapLoader'}, 0, [], 0, 0, forge=27)
-        self.assertTrue(src['oodle_packs'][0])
-        self.assertIn('27 Ubisoft forge archive(s)', src['oodle_packs'][1])
-        self.assertFalse(profile_guess.shader_sources({'nvnBootstrapLoader'}, 0, [], 0, 0)['oodle_packs'][0])
+        self.assertTrue(all('#SCIMITAR:' in w for w, _, _, _ in found))
 
 
 if __name__ == '__main__':

@@ -1,7 +1,8 @@
 // Anisotropic filtering override (DM_ANISO): the least anisotropy a game's mipmapped linear samplers get, 2, 4, 8 or 16; 0 or unset keeps the game's own.
 // Textures seen at a slant (floors, roads, walls along the view) keep their detail instead of blurring into the next mip level. Only samplers that already filter linearly
 // between texels and read mip levels take it: nearest samplers (pixel art, lookup tables), samplers without mips, depth-compare and min / max reduction samplers keep the
-// game's value, as their results would change meaning. Samplers are made once (nvn_mtl.m samp_by_id, hle_vk.m vkCreateSampler), so a change applies at the next start.
+// game's value, as their results would change meaning. Samplers are made once, so a change applies at the next start: hle_vk.m
+// vkCreateSampler applies it here, and nvn_mtl.m samp_by_id takes it as DM_NVN_ANISO's floor (nvn_aniso.h, which also leaves samplers clamped to one LOD alone).
 #pragma once
 #include <stdatomic.h>
 #include <stdlib.h>

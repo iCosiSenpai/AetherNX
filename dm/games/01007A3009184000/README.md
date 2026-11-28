@@ -38,7 +38,7 @@ With a save past the first play, the lobby is taken over and the ninja door, the
 
 ## Found on this game
 
-- [Wwise loses the span header in a virtual block from Unreal's heap](../../../docs/reference/memory.md#wwise-loses-the-span-header-in-a-virtual-block-from-unreals-heap): 10 of 16 boots crashed in `AK::MemoryMgr::Init` before the fix ([#996](https://github.com/seedds/nxnative/issues/996)).
+- [Wwise loses the span header in a virtual block from Unreal's heap](../../../docs/reference/memory.md#wwise-loses-the-span-header-in-a-virtual-block-from-unreals-heap): 10 of 16 boots crashed in `AK::MemoryMgr::Init` before the fix (upstream issue #996).
 - [A size query on a 3D texture gets a 2D slot](../../../docs/reference/shaders.md#a-size-query-on-a-3d-texture-gets-a-2d-slot): resolved. Up to 19 red lines per run before the fix, `declares slot 128 as Metal type 2, texture ID … is type 7`, formats 0x9a and 0x9c, all from a shader's size query on a volume it also samples.
 - [Long frames a test run makes itself](../../../docs/reference/frame-rate.md#long-frames-a-test-run-makes-itself): the bursts every 60 s and the frames of about 60 ms that looked like CPU hitches.
 

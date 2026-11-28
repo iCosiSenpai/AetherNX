@@ -26,7 +26,7 @@ Update 1.3 (v196608), SDK 11.4.3, on NVN. **Ubisoft's Scimitar engine** (`scimit
 
 ## Shaders
 
-- **Current:** 46,700 shaders (3,488 vertex, 43,205 pixel, 7 compute): AC2 20,417, Brotherhood's add-on content 26,123, `main` 160 more (program 1's own `main` was not split). The split takes about 50 s ([NVN shader records in Ubisoft forge archives](../../../docs/reference/shaders.md#nvn-shader-records-in-ubisoft-forge-archives)).
+- **Current:** 46,700 shaders (3,488 vertex, 43,205 pixel, 7 compute): AC2 20,417, Brotherhood's add-on content 26,123, `main` 160 more (program 1's own `main` was not split). The split takes about 50 s ([Control sections and code areas in Scimitar / Anvil forge archives](../../../docs/reference/shaders.md#control-sections-and-code-areas-in-scimitar--anvil-forge-archives)).
 - **Where they are:** NVN shader records in the material templates (object type `0xbcfb3c7a`) of the forge datafiles: 224,124 records in AC2's archives, 285,364 in add-on content 1, each a 0x30-byte header, the control section and the code area. `main` keeps the engine's built-in ones the same way (232 records: 66 vertex, 158 pixel, 8 compute whose code area has no header), and the boot uses them: 17 of the 33 shaders drawn up to the game menu.
 - **Pairs:** the records name no vertex / pixel pairs (the engine combines them per draw), so every vertex shader is paired with the [single-stage cover](../../../docs/reference/shaders.md#single-stage-programs-paired-with-a-cover): two pixel shaders, 6,976 rows.
 - **Compilers:** built with this Mac's Metal compiler 32023.922 (`--allow-other-metal`; the lock names 32023.921).

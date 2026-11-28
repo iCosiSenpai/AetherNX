@@ -219,7 +219,7 @@ Controls, saves and in-game settings: [Playing](docs/playing.md) and [Settings](
 
 ## Games
 
-The engine has profiles for 154 games: their patches, shaders and tested settings. The [website](https://icosisenpai.github.io/AetherNX/#games) puts the ones below on a shelf. A game without a profile still gets a best-effort build and a survey, which may not start. The results below come from the nxnative project and its contributors; see each game's note for the platforms and known issues ([all game notes](dm/games/README.md#games)). Under a game, "60 fps with 1.2.0" means it runs at 60 fps (30 on the Switch) with that update.
+The engine has profiles for 276 games: their patches, shaders and tested settings. The [website](https://icosisenpai.github.io/AetherNX/#games) puts the ones below on a shelf. A game without a profile still gets a best-effort build and a survey, which may not start. The results below come from the nxnative project and its contributors; see each game's note for the platforms and known issues ([all game notes](dm/games/README.md#games)). Under a game, "60 fps with 1.2.0" means it runs at 60 fps (30 on the Switch) with that update.
 
 <details>
 <summary><b>Show the games reported working</b></summary>
@@ -475,7 +475,7 @@ The engine has profiles for 154 games: their patches, shaders and tested setting
 <!-- end of gallery -->
 </details>
 
-Switch 2 games build from one `.nup` container or a folder of their files instead of packages, on the Mac only: see [the packing script](docs/development.md#the-packing-script-in-detail), `scripts/pack_nup.py` and `scripts/pack_dump.py`.
+Switch 2 games build from one `.nup` container or a folder of their files instead of packages, on the Mac only: see [the packing script](docs/development.md#the-packing-script-in-detail), `scripts/pack_nup.py` and `scripts/pack_dump.py`. A Nintendo Switch 2 Edition whose NUP holds both programs builds as its Switch 2 program, with the Switch 1 program's game files and the upgrade add-on as DLC (`--program 0` builds the Switch 1 program instead).
 
 ## Developer tools
 
