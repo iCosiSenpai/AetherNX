@@ -24,7 +24,7 @@ struct RemovalPlan: Equatable {
             case .buildFolder: "Extracted game files and the shader cache. The next build starts from scratch."
             case .apps: "The Mac app and the IPAs built from the game."
             case .saves: "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build."
-            case .iCloudSaves: "The saves the game shares through iCloud: removed from every device."
+            case .iCloudSaves: "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device."
             case .logsAndSettings: "The game's log, its caches and the choices made in its launcher."
             }
         }

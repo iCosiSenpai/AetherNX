@@ -442,7 +442,7 @@
 "Extracted game files and the shader cache. The next build starts from scratch." = "I file estratti del gioco e la cache degli shader. La prossima build riparte da zero.";
 "The Mac app and the IPAs built from the game." = "L'app per Mac e gli IPA creati dal gioco.";
 "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build." = "Tutto ciò che AetherNX conserva per il gioco su questo Mac: i tuoi progressi, le pipeline degli shader create mentre giocavi, il suo env.txt e i DLC aggiunti dopo la build.";
-"The saves the game shares through iCloud: removed from every device." = "I salvataggi che il gioco condivide tramite iCloud: vengono rimossi da tutti i dispositivi.";
+"The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "La cartella del gioco su iCloud Drive: i salvataggi, e le mod e i trucchi che contiene. Viene rimossa da tutti i dispositivi.";
 "The game's log, its caches and the choices made in its launcher." = "Il log del gioco, le sue cache e le scelte fatte nel suo launcher.";
 "Danger Zone" = "Zona pericolosa";
 "%@ on this Mac" = "%@ su questo Mac";
