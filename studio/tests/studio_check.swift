@@ -351,9 +351,11 @@ CloudSaves.followLibrary("/c/Saves", domain: quietDomain)
 GameExtras.set(["/c/mod/romfs"], for: GameExtras.foldersKey, domain: quietDomain)
 expect(CloudSaves.setting(domain: quietDomain) == .unset && CloudSaves.savedRoots(domain: quietDomain).isEmpty
        && GameExtras.strings(GameExtras.foldersKey, domain: quietDomain).isEmpty, "and changes no setting of a game's app")
-// Online play (NextendoAccount.swift): never on in a read-only run, even with the setting on; its preferences are registered, never written
+// Online play (NextendoAccount.swift): never on in a read-only run, even with the setting on. Its settings go into a throwaway domain of the
+// scratch folder: a registered default would reach every UserDefaults of the process.
 let onlineDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.online")!
-onlineDefaults.register(defaults: [Pref.onlinePlay: true, Pref.nextendoClientID: "nxc_check"])
+onlineDefaults.set(true, forKey: Pref.onlinePlay)
+onlineDefaults.set("nxc_check", forKey: Pref.nextendoClientID)
 MainActor.assumeIsolated {
     let quietAccount = NextendoAccount(defaults: onlineDefaults)
     quietAccount.setOn(true)
@@ -366,7 +368,8 @@ CloudSaves.prepareRoot("\(quiet)/AetherNX")
 expect(GameManifest.write(quietManifest) && Set(entries(quiet)) == [title, "AetherNX"] && entries("\(quiet)/AetherNX/Stray") == [GameManifest.fileName],
        "the same calls write when it is off \(entries(quiet))")
 let offDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.online-off")!
-offDefaults.register(defaults: [Pref.nextendoClientID: "not a client ID"])
+offDefaults.set(false, forKey: Pref.onlinePlay)
+offDefaults.set("not a client ID", forKey: Pref.nextendoClientID)
 MainActor.assumeIsolated {
     let offAccount = NextendoAccount(defaults: offDefaults)
     expect(!offAccount.isOn && offAccount.session == nil && offAccount.clientID == nil && offAccount.availability(of: game) == nil,

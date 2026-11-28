@@ -40,7 +40,12 @@ final class NextendoAccount {
     init(defaults: UserDefaults = .standard, bundle: Bundle = .main) {
         readOnly = Library.isReadOnly
         self.defaults = defaults
-        store = readOnly ? MemoryNextendoSessionStore() as NextendoSessionStore : KeychainNextendoSessionStore()
+        // A program with no bundle ID (a check, a tool) keeps the sign-in in memory, never in the app's Keychain item
+        if !readOnly, let bundleID = bundle.bundleIdentifier {
+            store = KeychainNextendoSessionStore(bundleID: bundleID)
+        } else {
+            store = MemoryNextendoSessionStore()
+        }
         let id = defaults.string(forKey: Pref.nextendoClientID) ?? (bundle.object(forInfoDictionaryKey: "AetherNXNextendoClientID") as? String) ?? ""
         clientID = Nextendo.isClientID(id) ? id : nil
         isOn = !readOnly && defaults.bool(forKey: Pref.onlinePlay)

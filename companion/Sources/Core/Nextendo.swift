@@ -203,13 +203,13 @@ final class MemoryNextendoSessionStore: NextendoSessionStore {
 }
 
 /// The session in the Keychain of this device only: never in iCloud Keychain, preferences or logs. Its service name carries the app's bundle ID,
-/// so a test copy of the app with an ID of its own never reads or replaces the real app's.
+/// so a test copy of the app with an ID of its own never reads or replaces the real app's; a program with no bundle ID uses no Keychain item.
 final class KeychainNextendoSessionStore: NextendoSessionStore {
     private let service: String
     /// What the Keychain would not take (a build with no signature may get none): kept while the app runs, so the sign-in still works until then.
     private var unsaved: MemoryNextendoSessionStore?
 
-    init(bundleID: String = Bundle.main.bundleIdentifier ?? "io.github.icosisenpai.aethernx") {
+    init(bundleID: String) {
         service = bundleID + ".nextendo"
     }
 
