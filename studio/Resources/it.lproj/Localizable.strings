@@ -449,6 +449,10 @@
 "Remove everything" = "Rimuovi tutto";
 "The game's files, build folder, apps, saves, log and settings: AetherNX forgets the game." = "File del gioco, cartella di build, app, salvataggi, log e impostazioni: AetherNX dimentica il gioco.";
 "Remove Everything…" = "Rimuovi tutto…";
+"Remove…" = "Rimuovi…";
+"Everything on this Mac" = "Tutto ciò che è su questo Mac";
+"A job of this game is running: remove when it ends." = "Un'operazione di questo gioco è in corso: rimuovi quando finisce.";
+"Choose what to remove: everything, or only some of it." = "Scegli cosa rimuovere: tutto, o solo una parte.";
 "Remove everything of %@?" = "Rimuovere tutto di %@?";
 "Remove from %@?" = "Rimuovere da %@?";
 "Move to Trash lets you put things back, and frees the space when you empty the Trash. Delete Permanently frees it now and cannot be undone." = "Sposta nel Cestino permette di ripristinare tutto e libera lo spazio quando svuoti il Cestino. Elimina definitivamente lo libera subito e non si può annullare.";

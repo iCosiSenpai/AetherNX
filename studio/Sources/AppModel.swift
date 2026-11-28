@@ -204,6 +204,8 @@ final class AppModel {
     /// What each game takes on disk, by kind, for its Danger Zone; measured when its page opens, forgotten at each scan.
     private(set) var removalPlans: [Game.ID: RemovalPlan] = [:]
     @ObservationIgnored private var measuring: Set<Game.ID> = []
+    /// Counts the library's reads: a measure that started before the last one is of files that may have changed since, and is made again.
+    @ObservationIgnored private var planGeneration = 0
     var removalRequest: RemovalRequest?
     private(set) var removingGameID: Game.ID?
 
@@ -441,7 +443,8 @@ final class AppModel {
                 games = decoded.games
                 scanErrors = decoded.errors
                 scanFailure = nil
-                removalPlans = [:]
+                removalPlans = [:]   // measured again when shown (DangerZoneSection, RemovalSheet)
+                planGeneration += 1
                 var apps: [String: String] = [:]
                 for game in games { for app in game.macApps { apps[URL(filePath: app).standardizedFileURL.path] = PlayLog.key(for: game) } }
                 playLog.setKnownApps(apps)
@@ -961,11 +964,15 @@ final class AppModel {
     func measure(_ game: Game) {
         guard removalPlans[game.id] == nil, !measuring.contains(game.id) else { return }
         measuring.insert(game.id)
-        let folders = libraryFolders
+        let folders = libraryFolders, generation = planGeneration
         Task {
             let plan = await Task.detached(priority: .utility) { RemovalPlan.make(for: game, libraryFolders: folders) }.value
             measuring.remove(game.id)
-            removalPlans[game.id] = plan
+            if generation == planGeneration {
+                removalPlans[game.id] = plan
+            } else if let current = games.first(where: { $0.id == game.id }) {
+                measure(current)   // the library was read again meanwhile (a job's end, a removal): its files as they are now
+            }
         }
     }
 

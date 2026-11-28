@@ -243,6 +243,16 @@ private struct GameHeader: View {
                 }
                 BuildMenu(game: game, prominent: game.macApp == nil)
             }
+            Button {
+                model.measure(game)
+                model.removalRequest = .choose(game)
+            } label: {
+                Label("Remove…", systemImage: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .disabled(model.jobFor(game)?.isRunning == true || model.removingGameID == game.id)
+            .help(model.jobFor(game)?.isRunning == true ? Text("A job of this game is running: remove when it ends.") : Text("Choose what to remove: everything, or only some of it."))
             MoreMenu(game: game)
         }
     }
