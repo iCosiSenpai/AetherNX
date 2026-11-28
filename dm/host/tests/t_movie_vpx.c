@@ -37,6 +37,8 @@ static uint64_t test_now = 1000000000ull;
 uint64_t now_ns(void) { return test_now; }
 __thread _Atomic int dm_host_work;   // hle_thread.c
 __thread int dm_kill_hold;          // hle_thread.c
+int dm_thread_killed(void) { return 0; }   // hle_thread.c: no program restart here, so md_defer_body's thread never ends for one
+void dm_thread_terminate_self(void) { abort(); }
 void dm_host_lock(pthread_mutex_t *m) { pthread_mutex_lock(m); }
 void *dm_guest_thread_spawn(void (*fn)(void *), void *arg, int prio, size_t stack_size) { (void)fn; (void)arg; (void)prio; (void)stack_size; return NULL; }
 void mavc_drop(mavc *a) { (void)a; }   // hle_movie_avc.c: no H.264 here

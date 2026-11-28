@@ -15,6 +15,8 @@ static OSStatus synthetic_decode(VTDecompressionSessionRef, CMSampleBufferRef, V
 uint64_t now_ns(void) { return 1; }
 __thread _Atomic int dm_host_work;   // hle_thread.c
 __thread int dm_kill_hold;           // hle_thread.c: hle_movie.c holds program restarts off around guest calls (the ASan build keeps md_pump_ev, which -dead_strip drops)
+int dm_thread_killed(void) { return 0; }             // hle_thread.c: no program restart here, so md_defer_body's thread never ends for one
+void dm_thread_terminate_self(void) { abort(); }
 // Pause only the test acquisition at its deferred-event lock, after it released
 // the decoder queue lock, to order a concurrent Flush / Stop without sleeps.
 static pthread_mutex_t rearm_mu = PTHREAD_MUTEX_INITIALIZER;
