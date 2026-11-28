@@ -44,7 +44,7 @@ Nextendo only signs in an app registered on its developer portal. The maintainer
 1. On [nextendo.network/developers](https://nextendo.network/developers), signed in with an account that has a verified e-mail address and a linked Discord account, create a **public** application (PKCE, no secret). Its name must not imitate Nextendo or Nintendo.
 2. Add the redirect `aethernx://oauth/callback`, and no loopback redirect: once one is registered, Nextendo refuses every other kind, and the custom scheme serves the Mac and the iPhone app with one registration.
 3. Choose the scopes `game.matchmaking`, `identity`, `friends` and `presence`.
-4. Put the client ID (`nxc_…`, public by design) in `studio/Info.plist`, key `AetherNXNextendoClientID`. Until a build carries it, Settings → Online says the app is not registered and cannot sign in. To try one first: `defaults write io.github.icosisenpai.aethernx nextendoClientID nxc_…` (no setting shows it).
+4. Put the client ID (`nxc_…`, public by design) in `studio/Info.plist`, key `AetherNXNextendoClientID`; AetherNX's is `nxc_XEj73NH3AFMF`. Without one, Settings → Online says the app is not registered and cannot sign in. To try one first: `defaults write io.github.icosisenpai.aethernx nextendoClientID nxc_…` (no setting shows it).
 
 A copy of Studio built and signed ad hoc (`studio/build.sh`) changes signature at each build, so macOS may ask whether it can read the Keychain item made by the one before. A release, signed with the Developer ID, keeps its access.
 
