@@ -1724,6 +1724,15 @@ The replay on Metal (`dm/gfx/nvn/nvn_mtl.m`) and the Vulkan and OpenGL layers. E
 - **See also:** [Metal's archiver store filled by one flush period](#metals-archiver-store-filled-by-one-flush-period).
 - **Found on:** [The Legend of Zelda: Ocarina of Time](../../dm/games/0400486024DEC000/README.md) on an M4 (16 GB, macOS 27.2 26B123).
 
+### The first start after a prebuild captures the pipeline archive again
+
+- **Symptom:** the prebuild (Studio's "Preparing pipelines", `DM_PSO_PREBUILD=tool`) is complete, yet the next start stays in the prepare step: `pipeline prepare: 17187 lines (…) in 93.31 s on 10 workers before the first frame, progress screen shown; bases 0 compiled, 7957 from the archive (7957 of them captured again for the compaction)`.
+- **Cause:** the tool captures the prewarm lists in `pre_warm_lists`, which, unlike a prewarm (`g_warm_running`), did not hold the archive timer back: `arch_hand_over` wrote what the period held about every 10 s. A 25,610-line list left 28 run files of 21 to 1,327 pipelines (15,237 in all), 15 of them in tier 3, more than `PSO_ARCH_COMPACT`, so the next start compacted them ([tiers](#every-start-after-play-captures-the-whole-pipeline-archive-again)). The pairs before the lists never start the timer and wrote full periods. A 4,092-line list made one file, so it did not show.
+- **Fix:** `g_pre_lists` is set while the lists run: the timer hands nothing over, a full period goes, and the flush after the lists, with the harvest queue's captures in it, writes the rest.
+- **Check:** `t_pso_prewarm` runs the tool with the timer's flush at every millisecond (`T_TIMER`): the 5 bases in one file (without the fix, more). `t_pso_archive --batch-wave`: the timer held during the lists, a full period written, the rest in one file.
+- **See also:** [Every start after play captures the whole pipeline archive again](#every-start-after-play-captures-the-whole-pipeline-archive-again).
+- **Found on:** [The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md) on an M5 (16 GB, macOS 27.2.1).
+
 ### Metal's archiver store filled by one flush period
 
 - **Symptom:** hundreds of `[RED] background render pipeline creation failed: error: cannot commit transaction no. '50463' on '…/com.apple.gpuarchiver/gpuarchiver-…/PersistentState': MDB_MAP_FULL: Environment mapsize limit reached` (or `cannot write 'UNITSMAPPINGS' database: MDB_MAP_FULL`), then `pipeline archive: compaction left the old files (the flush failed)`; the draws of those pipelines are missing and the frame rate falls (Ocarina of Time's Kakariko Village at 30-70 ms a frame, 1,502 such lines in one session).
