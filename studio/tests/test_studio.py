@@ -19,8 +19,8 @@ import zlib
 STUDIO = Path(__file__).resolve().parents[1]
 TITLE = '0100000000990000'
 TARGET = 'arm64-apple-macos26.0'   # studio/build.sh's
-# The live link's wire format and transport, which Studio shares with the companion (studio/build.sh compiles them too)
-SHARED_LINK = [str(STUDIO.parent / 'companion/Sources/Core' / name) for name in ('LinkWire.swift', 'LinkTransport.swift')]
+# The live link's wire format and transport, and the Nextendo client, which Studio shares with the companion (studio/build.sh compiles them too)
+SHARED_LINK = [str(STUDIO.parent / 'companion/Sources/Core' / name) for name in ('LinkWire.swift', 'LinkTransport.swift', 'Nextendo.swift')]
 
 
 def write_plist(path, values):

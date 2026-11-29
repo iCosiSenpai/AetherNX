@@ -53,6 +53,8 @@
             <string>Any</string>
         </dict>
     </dict>
+    <key>AetherNXNextendoClientID</key>
+    <string>nxc_XEj73NH3AFMF</string>
     <key>NSSupportsAutomaticTermination</key>
     <false/>
 </dict>

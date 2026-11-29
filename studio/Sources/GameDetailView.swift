@@ -28,6 +28,7 @@ private struct GamePageContent: View {
             GameBanner(game: game)
             GameHeader(game: game)
             GameFacts(game: game)
+                .task { await model.nextendo.loadCatalog() }   // nothing while online play is off
             if let job = model.jobFor(game) {
                 JobCard(job: job)
             } else if let outcome = model.outcomes[game.id], !outcome.succeeded {
@@ -114,6 +115,9 @@ private struct GameFacts: View {
         }
         if let version = game.displayVersion {
             out.append(Fact(label: String(localized: "Version"), value: version, systemImage: "number"))
+        }
+        if let online = model.nextendo.availability(of: game), online != .notListed {   // only with online play on (Settings → Online)
+            out.append(Fact(label: String(localized: "Online"), value: online.summary, systemImage: "globe"))
         }
         let size = game.container?.size ?? ((game.base?.size ?? 0) + (game.latestUpdate?.size ?? 0) + game.dlc.reduce(0) { $0 + $1.size })
         if size > 0 { out.append(Fact(label: String(localized: "Game files"), value: size.fileSize, systemImage: "shippingbox")) }
