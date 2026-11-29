@@ -60,6 +60,7 @@ struct SettingsPage: View {
         case .keys: KeysSettings()
         case .building: BuildingSettings()
         case .cloud: CloudSettings()
+        case .online: OnlineSettings()
         }
     }
 }
@@ -251,6 +252,132 @@ private struct CloudSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+// MARK: - Online
+
+/// Online play through Nextendo Network (NextendoAccount.swift, docs/online.md): the switch that lets AetherNX contact it, the account, and which
+/// games of the library its servers take at the version this Mac has.
+private struct OnlineSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let account = model.nextendo
+        Form {
+            Section {
+                Toggle("Play online with Nextendo Network", isOn: Binding(get: { account.isOn }, set: { account.setOn($0) }))
+            } footer: {
+                Text("Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. Games connect in a coming version of AetherNX: for now this signs you in and checks your account and the versions of your games.")
+            }
+            if account.isOn {
+                NextendoAccountSection()
+                NextendoGamesSection()
+            }
+        }
+        .formStyle(.grouped)
+        .task(id: account.isOn) {
+            await account.refresh()
+            await account.loadCatalog()
+        }
+    }
+}
+
+private struct NextendoAccountSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let account = model.nextendo
+        Section {
+            if account.isSignedIn {
+                let name = account.profile?.name ?? ""
+                LabeledContent("Account", value: name.isEmpty ? String(localized: "Signed in") : name)
+                if let code = account.profile?.friendCode, !code.isEmpty {
+                    LabeledContent("Friend code") {
+                        Text(verbatim: code)
+                            .textSelection(.enabled)
+                    }
+                }
+                if let status = account.status {
+                    if status.allow {
+                        Label(status.message, systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Label(status.message, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                HStack {
+                    Button("Check Again") { Task { await account.refresh(force: true) } }
+                    Button("Sign Out") { Task { await account.signOut() } }
+                    if account.isBusy { ProgressView().controlSize(.small) }
+                }
+                .disabled(account.isBusy)
+            } else {
+                HStack {
+                    Button("Sign In with Nextendo…") { Task { await account.signIn() } }
+                        .disabled(account.isBusy || account.clientID == nil)
+                    if account.isBusy { ProgressView().controlSize(.small) }
+                }
+            }
+            if let problem = account.problem ?? (account.clientID == nil ? NextendoError.notConfigured : nil) {
+                Label(problem.message, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Nextendo Account")
+        } footer: {
+            Text("You sign in on Nextendo's own page: your password goes to Nextendo, never to AetherNX, which keeps only the sign-in it gets back, in this Mac's Keychain. Online play needs a Nextendo account with a confirmed e-mail address and a linked Discord account, and is open on one device at a time.")
+        }
+    }
+}
+
+/// The library's games that Nextendo's servers take, each with whether this Mac's version is the one they speak.
+private struct NextendoGamesSection: View {
+    @Environment(AppModel.self) private var model
+
+    private struct Row: Identifiable {
+        let game: Game
+        let availability: NextendoAvailability
+        var id: Game.ID { game.id }
+    }
+
+    var body: some View {
+        let account = model.nextendo
+        let rows = model.games.compactMap { game in
+            account.availability(of: game).flatMap { $0 == .notListed ? nil : Row(game: game, availability: $0) }
+        }
+        Section {
+            if account.catalog == nil, let problem = account.catalogProblem {
+                Label(problem.message, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            } else if account.catalog == nil {
+                HStack {
+                    Text("Reading Nextendo's list of games…")
+                        .foregroundStyle(.secondary)
+                    ProgressView().controlSize(.small)
+                }
+            } else if rows.isEmpty {
+                Text("None of the games in your library is on Nextendo Network.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(rows) { row in
+                    LabeledContent(row.game.name) {
+                        if row.availability == .ready {
+                            Label(row.availability.summary, systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        } else {
+                            Label(row.availability.summary, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Your Games")
+        } footer: {
+            Text("Nextendo's servers take each game at one version only, the one they speak. AetherNX reads the list of games Nextendo signs, checks its signature, and compares it with the version of each of your games, which its page shows too. The version of a game shows after its first build.")
+        }
     }
 }
 
