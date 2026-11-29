@@ -184,6 +184,10 @@ final class AppModel {
     private(set) var setupError: String?
     private(set) var isCheckingSetup = false
     private(set) var prerequisites: [SetupReport.Check] = []
+    /// The last install of the setup, checked again after it ended: shown under the setup check until the next install.
+    private(set) var installCheck: InstallCheck?
+    /// Parts of games to bring together, one folder per game, once the person says so (GatherSheet).
+    var gatherRequest: GatherRequest?
     var keys = KeysStatus.current()
     var confirmation: Confirmation?
     var errorMessage: String?
@@ -200,6 +204,8 @@ final class AppModel {
     /// What each game takes on disk, by kind, for its Danger Zone; measured when its page opens, forgotten at each scan.
     private(set) var removalPlans: [Game.ID: RemovalPlan] = [:]
     @ObservationIgnored private var measuring: Set<Game.ID> = []
+    /// Counts the library's reads: a measure that started before the last one is of files that may have changed since, and is made again.
+    @ObservationIgnored private var planGeneration = 0
     var removalRequest: RemovalRequest?
     private(set) var removingGameID: Game.ID?
 
@@ -331,19 +337,34 @@ final class AppModel {
         if panel.runModal() == .OK, let url = panel.url { setEngine(url) }
     }
 
+    /// Downloads AetherNX into a hidden folder beside ~/AetherNX, checks it (Engine.downloadCheck) and only then moves it into place: a download that is
+    /// stopped, cut off or incomplete never becomes the AetherNX folder, and what it left is removed.
     func downloadEngine() {
         guard !isJobBusy else { return }
+        let fm = FileManager.default
         let destination = Engine.defaultCloneLocation
         if Engine.isEngine(destination) { setEngine(destination); return }
-        if FileManager.default.fileExists(atPath: destination.path) {
+        if fm.fileExists(atPath: destination.path) {
             errorMessage = String(localized: "\(destination.path) already exists. Move it away or choose it as the AetherNX folder.")
             return
         }
+        let parent = destination.deletingLastPathComponent()
+        // What an earlier download that never ended left (Studio quit during it): only folders of this name, which nothing but this function makes
+        for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(Engine.downloadPrefix) {
+            try? fm.removeItem(at: parent.appending(path: name))
+        }
+        let partial = parent.appending(path: Engine.downloadPrefix + UUID().uuidString.prefix(8))
         startJob(Job(title: String(localized: "Downloading AetherNX"), gameID: nil, target: nil),
                  executable: URL(filePath: "/usr/bin/git"),
-                 arguments: ["clone", "--depth", "1", Links.engineGit, destination.path],
-                 directory: FileManager.default.homeDirectoryForCurrentUser) { [weak self] ok in
-            if ok { self?.setEngine(destination) }
+                 arguments: ["clone", "--depth", "1", Links.engineGit, partial.path],
+                 directory: fm.homeDirectoryForCurrentUser) { [weak self] ok in
+            guard let self, ok else { try? FileManager.default.removeItem(at: partial); return }
+            // The second check, a job of its own so that its failure shows in the progress card like the download's
+            startJob(Job(title: String(localized: "Checking the download of AetherNX"), gameID: nil, target: nil),
+                     executable: URL(filePath: "/bin/zsh"), arguments: ["-c", Engine.downloadCheck(partial, into: destination)], directory: partial) { [weak self] ok in
+                try? FileManager.default.removeItem(at: partial)   // moved away when it passed
+                if ok { self?.setEngine(destination) }
+            }
         }
     }
 
@@ -422,7 +443,8 @@ final class AppModel {
                 games = decoded.games
                 scanErrors = decoded.errors
                 scanFailure = nil
-                removalPlans = [:]
+                removalPlans = [:]   // measured again when shown (DangerZoneSection, RemovalSheet)
+                planGeneration += 1
                 var apps: [String: String] = [:]
                 for game in games { for app in game.macApps { apps[URL(filePath: app).standardizedFileURL.path] = PlayLog.key(for: game) } }
                 playLog.setKnownApps(apps)
@@ -542,10 +564,12 @@ final class AppModel {
     func chooseLibraryFolder(selectsGames: Bool = false) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.folder] + Self.packageTypes
         panel.allowsMultipleSelection = true
         panel.directoryURL = libraryFolders.last.map { URL(filePath: $0).deletingLastPathComponent() }
-        panel.message = String(localized: "Choose a game folder or a library of game folders. Keep one NUP per game folder.")
+        panel.message = String(localized: "Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+            + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so.")
         panel.prompt = String(localized: "Add")
         let window = NSApp.keyWindow
         Task {
@@ -555,7 +579,48 @@ final class AppModel {
             } else {
                 response = await panel.begin()
             }
-            if response == .OK { addLibraryFolders(panel.urls, selectsGames: selectsGames) }
+            if response == .OK { addGameLocations(panel.urls, selectsGames: selectsGames) }
+        }
+    }
+
+    static let packageTypes = ["nsp", "xci", "nsz", "xcz"].compactMap { UTType(filenameExtension: $0) }
+
+    /// What the person chose to add: folders, and packages from anywhere. When the parts of a game are apart (an update or a DLC in a folder beside its game's,
+    /// the packages of several games loose in one folder, a package outside the library), `./aethernx gather --dry-run` says how they come together, one
+    /// folder per game, and the gather sheet asks before anything moves; otherwise the folders join the library as they are. `into` is the library folder
+    /// they gather in: by default the one folder chosen, else the first library folder, else ~/Games.
+    func addGameLocations(_ urls: [URL], into: URL? = nil, selectsGames: Bool) {
+        let folders = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        guard let engine, !urls.isEmpty else { addLibraryFolders(folders, selectsGames: selectsGames); return }
+        let library = into ?? (urls.count == 1 && folders.count == 1 ? folders[0]
+            : libraryFolders.first.map { URL(filePath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Games"))
+        Task {
+            let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["gather", "--dry-run", "--json", "--into", library.path] + urls.map(\.path),
+                                                     directory: engine, environment: toolEnvironment)
+            guard result.status == 0, let plan = try? JSONDecoder.snakeCase.decode(GatherPlan.self, from: result.stdout) else {
+                // An engine without gather: the folders as before, and the folder of each package chosen
+                let homes = urls.filter { !folders.contains($0) }.map { $0.deletingLastPathComponent() }
+                addLibraryFolders(folders + homes.filter { !folders.contains($0) }, selectsGames: selectsGames)
+                return
+            }
+            if plan.hasWork {
+                gatherRequest = GatherRequest(plan: plan, paths: urls.map(\.path), selectsGames: selectsGames)
+            } else {
+                addLibraryFolders(folders, selectsGames: selectsGames)   // every package in its game's folder already: a package chosen is in the library
+            }
+        }
+    }
+
+    /// The gather sheet's OK: `./aethernx gather` as a job, its progress in the card; then its library folder joins the library, also after a stop (what moved is
+    /// in its game's folder by then).
+    func gather(_ request: GatherRequest, copy: Bool) {
+        gatherRequest = nil
+        guard let engine, !isJobBusy else { return }
+        let library = URL(filePath: request.plan.library)
+        startJob(Job(title: String(localized: "Gathering game files"), gameID: nil, target: nil), executable: engine.appending(path: "aethernx"),
+                 arguments: ["gather", "--into", library.path, "--progress", "json"] + (copy ? ["--copy"] : []) + request.paths, directory: engine) { [weak self] _ in
+            guard let self, FileManager.default.fileExists(atPath: library.path) else { return }
+            addLibraryFolders([library], selectsGames: request.selectsGames)
         }
     }
 
@@ -853,37 +918,21 @@ final class AppModel {
         }
     }
 
+    /// Updates and DLC for the selected game, as packages or the folders they are in: they go through the gather sheet into the game's folder (they gather in
+    /// the folder that holds it, and the gather finds the game's folder there by its title ID).
     func importPackagesIntoSelectedGame() {
         guard let game = selectedGame, game.requiresKeys else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
+        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = ["nsp", "xci", "nsz", "xcz"].compactMap { UTType(filenameExtension: $0) }
-        panel.message = String(localized: "Choose update or DLC packages for \(game.name). They are copied into the game's folder.")
+        panel.allowedContentTypes = [.folder] + Self.packageTypes
+        panel.message = String(localized: "Choose update or DLC packages for \(game.name), or the folders they are in. AetherNX shows where they go before moving anything.")
         panel.prompt = String(localized: "Add")
         guard panel.runModal() == .OK else { return }
+        // A game's folder is a library folder (one game's folder added as one) or a folder in one: the gather finds it among that folder's own
         let folder = URL(filePath: game.folder)
-        let sources = panel.urls.filter { $0.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL }
-        guard !sources.isEmpty else { return }
-        log(String(localized: "Copying \(sources.count) file(s) into \(game.name)…"), kind: .info)
-        Task {
-            let failures = await Task.detached(priority: .userInitiated) { () -> [String] in
-                var failures: [String] = []
-                for source in sources {
-                    let destination = folder.appending(path: source.lastPathComponent)
-                    do {
-                        if FileManager.default.fileExists(atPath: destination.path) { continue }
-                        try FileManager.default.copyItem(at: source, to: destination)
-                    } catch {
-                        failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
-                    }
-                }
-                return failures
-            }.value
-            for failure in failures { log(failure, kind: .error) }
-            if failures.isEmpty { log(String(localized: "Files copied. Build again to include them."), kind: .info) }
-            rescan()
-        }
+        addGameLocations(panel.urls, into: libraryFolders.contains(game.folder) ? folder : folder.deletingLastPathComponent(), selectsGames: false)
     }
 
     func confirmMoveToTrash(_ path: String, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
@@ -915,11 +964,15 @@ final class AppModel {
     func measure(_ game: Game) {
         guard removalPlans[game.id] == nil, !measuring.contains(game.id) else { return }
         measuring.insert(game.id)
-        let folders = libraryFolders
+        let folders = libraryFolders, generation = planGeneration
         Task {
             let plan = await Task.detached(priority: .utility) { RemovalPlan.make(for: game, libraryFolders: folders) }.value
             measuring.remove(game.id)
-            removalPlans[game.id] = plan
+            if generation == planGeneration {
+                removalPlans[game.id] = plan
+            } else if let current = games.first(where: { $0.id == game.id }) {
+                measure(current)   // the library was read again meanwhile (a job's end, a removal): its files as they are now
+            }
         }
     }
 
@@ -1030,33 +1083,55 @@ final class AppModel {
 
     // MARK: Setup check
 
-    /// Runs the commands that install missing pieces (Prerequisites.swift), then checks again.
-    func startSetupJob(_ job: Job, script: String) {
+    /// Runs the commands that install missing pieces (Prerequisites.swift), then checks again: the second check says which of `checks`, the ones it
+    /// installed for, are now in place and which are still missing (installCheck), whatever the commands' own exit status claimed.
+    func startSetupJob(_ job: Job, script: String, for checks: [SetupReport.Check]) {
+        installCheck = nil
         startJob(job, executable: URL(filePath: "/bin/zsh"), arguments: ["-c", script], directory: engine ?? FileManager.default.homeDirectoryForCurrentUser,
-                 environment: ["HOMEBREW_NO_AUTO_UPDATE": "1", "NONINTERACTIVE": "1", "HOMEBREW_NO_ENV_HINTS": "1"]) { [weak self] _ in
-            self?.runSetupCheck()
-            self?.refreshPrerequisites()
+                 environment: ["HOMEBREW_NO_AUTO_UPDATE": "1", "NONINTERACTIVE": "1", "HOMEBREW_NO_ENV_HINTS": "1"]) { [weak self, weak job] ok in
+            let stopped = job?.state == .cancelled
+            Task { [weak self] in
+                guard let self else { return }
+                await refreshPrerequisitesNow()
+                await setupCheckNow()
+                let after = (setupReport?.checks ?? []) + prerequisites
+                // A check is found again by its key in its own group (Python is in "This Mac" and in the engine's "Python"), and missing when the check no longer has it
+                let missing = checks.filter { check in
+                    let found = after.first(where: { $0.key == check.key && $0.group == check.group }) ?? after.first(where: { $0.key == check.key })
+                    return found?.ok != true
+                }
+                installCheck = InstallCheck(outcome: stopped ? .stopped : ok ? .finished : .failed, names: checks.map(\.name), stillMissing: missing.map(\.name))
+                if !missing.isEmpty { log("Checked again after the install, still missing: \(missing.map(\.name).joined(separator: ", "))", kind: .error) }
+            }
         }
     }
 
     /// What this Mac has of what AetherNX needs before its own check can run (MacPrerequisites).
     func refreshPrerequisites() {
-        Task { prerequisites = await MacPrerequisites.check() }
+        Task { await refreshPrerequisitesNow() }
+    }
+
+    func refreshPrerequisitesNow() async {
+        prerequisites = await MacPrerequisites.check()
     }
 
     func runSetupCheck() {
-        guard let engine, !isCheckingSetup else { return }
+        Task { await setupCheckNow() }
+    }
+
+    /// `./aethernx doctor --json`, to its end; one that is already running is waited for and then run again, so the report is from after the caller's change.
+    func setupCheckNow() async {
+        while isCheckingSetup { try? await Task.sleep(for: .milliseconds(200)) }
+        guard let engine else { return }
         isCheckingSetup = true
-        Task {
-            let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine)
-            isCheckingSetup = false
-            setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
-            if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
-                let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-                setupError = String(localized: "The setup check did not run: \(detail.isEmpty ? String(localized: "Exit code \(result.status)") : String(detail.suffix(300)))")
-            } else {
-                setupError = nil
-            }
+        let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine)
+        isCheckingSetup = false
+        setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
+        if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
+            let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            setupError = String(localized: "The setup check did not run: \(detail.isEmpty ? String(localized: "Exit code \(result.status)") : String(detail.suffix(300)))")
+        } else {
+            setupError = nil
         }
     }
 }

@@ -243,6 +243,16 @@ private struct GameHeader: View {
                 }
                 BuildMenu(game: game, prominent: game.macApp == nil)
             }
+            Button {
+                model.measure(game)
+                model.removalRequest = .choose(game)
+            } label: {
+                Label("Remove…", systemImage: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .disabled(model.jobFor(game)?.isRunning == true || model.removingGameID == game.id)
+            .help(model.jobFor(game)?.isRunning == true ? Text("A job of this game is running: remove when it ends.") : Text("Choose what to remove: everything, or only some of it."))
             MoreMenu(game: game)
         }
     }
@@ -286,31 +296,49 @@ private struct BuildMenu: View {
     @AppStorage(Pref.defaultTarget) private var defaultTarget = BuildTarget.mac.rawValue
 
     private var target: BuildTarget { game.isSwitch2 ? .mac : BuildTarget(rawValue: defaultTarget) ?? .mac }
+    /// Settings → Building → Ask Each Time: a click opens the list instead of building (a Switch 2 game builds for Mac only, so it still builds at once).
+    private var asks: Bool { !game.isSwitch2 && defaultTarget == BuildTarget.askEachTime }
 
     var body: some View {
-        let menu = Menu {
-            ForEach(BuildTarget.menuOrder) { option in
-                Button {
-                    model.build(game, target: option)
-                } label: {
-                    Label(option.commandTitle, systemImage: option.systemImage)
-                }
-            }
-        } label: {
-            Label(game.macApp == nil || target != .mac ? "Build" : "Rebuild", systemImage: "hammer")
-        } primaryAction: {
-            model.build(game, target: target)
-        }
-        .menuStyle(.button)
-        .fixedSize()
-        .controlSize(.large)
-        .disabled(!model.canQueueBuild)
-        .help(model.canStartJob ? Text(target.detail) : Text("A job is running: this build waits in the queue and starts after it."))
+        let menu = buildMenu
+            .menuStyle(.button)
+            .fixedSize()
+            .controlSize(.large)
+            .disabled(!model.canQueueBuild)
+            .help(!model.canStartJob ? Text("A job is running: this build waits in the queue and starts after it.") : asks ? Text("Choose what to build.") : Text(target.detail))
 
         if prominent {
             menu.buttonStyle(.borderedProminent)
         } else {
             menu.buttonStyle(.bordered)
+        }
+    }
+
+    @ViewBuilder private var buildMenu: some View {
+        if asks {
+            Menu {
+                options
+            } label: {
+                Label("Build", systemImage: "hammer")
+            }
+        } else {
+            Menu {
+                options
+            } label: {
+                Label(game.macApp == nil || target != .mac ? "Build" : "Rebuild", systemImage: "hammer")
+            } primaryAction: {
+                model.build(game, target: target)
+            }
+        }
+    }
+
+    private var options: some View {
+        ForEach(BuildTarget.menuOrder) { option in
+            Button {
+                model.build(game, target: option)
+            } label: {
+                Label(option.commandTitle, systemImage: option.systemImage)
+            }
         }
     }
 }

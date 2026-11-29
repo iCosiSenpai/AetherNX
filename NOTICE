@@ -1,11 +1,19 @@
 AetherNX
 Copyright (c) 2026 Alessio Cosi (iCosiSenpai), https://github.com/iCosiSenpai/AetherNX
 
-AetherNX is the AetherNX Studio app, the aethernx command-line tool and the
-HorizonNative engine, under the MIT License (LICENSE).
+AetherNX is the AetherNX Studio app, the AetherNX Companion app, the aethernx
+command-line tool, the website and the HorizonNative engine. LICENSE says
+which license covers which part:
 
-HorizonNative is a fork of nxnative, Copyright (c) 2026 seedds, MIT License
-(https://github.com/seedds/nxnative), which began as d2r-mobile (MIT).
+- AetherNX's apps and tools (studio/, companion/, site/, the aethernx tool):
+  PolyForm Strict License 1.0.0 (LICENSES/PolyForm-Strict-1.0.0.md).
+  Noncommercial use only; no distribution, no changes, no new works.
+- The HorizonNative engine (dm/, scripts/, docs/): MIT License
+  (LICENSES/MIT.txt). HorizonNative is a fork of nxnative, Copyright (c) 2026
+  seedds, MIT License (https://github.com/seedds/nxnative), which began as
+  d2r-mobile (MIT).
+- Parts of the Studio app and of the device install follow NX2Apple, MIT
+  License (LICENSES/MIT-NX2Apple.txt).
 
 Third-party code keeps its own license:
 - dm/third_party/: see dm/third_party/README.md
@@ -14,8 +22,10 @@ Third-party code keeps its own license:
 - site/fonts/: Mona Sans and Mona Sans Mono, Copyright GitHub, SIL Open Font
   License 1.1 (site/fonts/OFL.txt)
 
-Copies and forks must keep LICENSE with its copyright lines. Please keep this
-NOTICE and CREDITS.md too.
+The AetherNX name, logo, icons and artwork are not licensed (TRADEMARKS.md).
+
+AetherNX 1.2.0 and earlier were published under the MIT License for all their
+parts; copies of them keep that license.
 
 Nintendo Switch is a trademark of Nintendo. AetherNX is not affiliated with
 Nintendo or any game publisher, and contains no game data, keys or firmware.

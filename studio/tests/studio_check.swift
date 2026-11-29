@@ -453,5 +453,64 @@ let date = (try? fm.attributesOfItem(atPath: "\(saves)/save/slot.bin"))?[.modifi
 expect(date.map { abs($0.timeIntervalSince(now)) < 2 } == true, "the restored save is dated now, so the cloud sync takes it for the newer")
 expect(SaveBackups.list(saveDir: saves).map(\.kind).contains(.beforeRestore), "the set-aside save is listed")
 
+// MARK: The second check of a downloaded AetherNX (Engine.downloadCheck)
+
+// A small repository stands for AetherNX's: each case clones it as Download does, into a hidden folder, changes what the case is about and runs the
+// check. Only a whole, unchanged download with what the AetherNX folder needs is moved into place; the others stay where they are, for the app to remove
+@discardableResult
+func run(_ directory: String, _ arguments: [String]) -> Int32 {
+    let process = Process()
+    process.executableURL = URL(filePath: "/usr/bin/env")
+    process.arguments = arguments
+    process.currentDirectoryURL = URL(filePath: directory)
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    do { try process.run() } catch { return -1 }
+    process.waitUntilExit()
+    return process.terminationStatus
+}
+let downloads = "\(root)/download"
+func repository(_ name: String, files: [String: String]) -> String {
+    let folder = "\(downloads)/\(name)"
+    for (path, text) in files { put("\(folder)/\(path)", text) }
+    if files["aethernx"] != nil { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(folder)/aethernx") }
+    run(folder, ["git", "init", "-q"])
+    run(folder, ["git", "add", "-A"])
+    run(folder, ["git", "-c", "user.name=check", "-c", "user.email=check@example.invalid", "commit", "-q", "-m", "files"])
+    return folder
+}
+let whole = repository("source", files: ["aethernx": "#!/bin/sh\n", "scripts/build_ipa_from_nsp.py": "\n", "VERSION": "1.2.0\n", "README.md": "AetherNX\n"])
+let incomplete = repository("incomplete", files: ["VERSION": "1.2.0\n", "README.md": "not AetherNX\n"])
+func download(_ name: String, from source: String = whole, change: (String, String) -> Void = { _, _ in }) -> (passed: Bool, moved: Bool, partial: String, destination: String) {
+    let partial = "\(downloads)/\(Engine.downloadPrefix)\(name)", destination = "\(downloads)/AetherNX-\(name)"
+    run(downloads, ["git", "clone", "-q", "--depth", "1", "file://\(source)", partial])
+    change(partial, destination)
+    let status = run(partial, ["/bin/zsh", "-c", Engine.downloadCheck(URL(filePath: partial), into: URL(filePath: destination))])
+    return (status == 0, Engine.isEngine(URL(filePath: destination)), partial, destination)
+}
+func pack(_ partial: String) -> String? {
+    ((try? fm.contentsOfDirectory(atPath: "\(partial)/.git/objects/pack")) ?? []).first { $0.hasSuffix(".pack") }.map { "\(partial)/.git/objects/pack/\($0)" }
+}
+let good = download("good")
+expect(good.passed && good.moved && !fm.fileExists(atPath: good.partial), "a whole download passes its check and is moved into place")
+let damaged = download("damaged") { partial, _ in
+    guard let file = pack(partial), var bytes = fm.contents(atPath: file) else { return }
+    bytes[bytes.count / 2] ^= 0xFF
+    try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file)
+    fm.createFile(atPath: file, contents: bytes)
+}
+expect(!damaged.passed && !damaged.moved && fm.fileExists(atPath: damaged.partial), "a damaged pack fails git fsck and is not moved")
+let objectsGone = download("missing") { partial, _ in
+    for name in (try? fm.contentsOfDirectory(atPath: "\(partial)/.git/objects/pack")) ?? [] { try? fm.removeItem(atPath: "\(partial)/.git/objects/pack/\(name)") }
+}
+expect(!objectsGone.passed && !objectsGone.moved, "a download with objects missing is not moved")
+let changed = download("changed") { partial, _ in put("\(partial)/README.md", "changed\n") }
+expect(!changed.passed && !changed.moved, "a download whose files differ from what was downloaded is not moved")
+let notAetherNX = download("incomplete", from: incomplete)
+expect(!notAetherNX.passed && !fm.fileExists(atPath: notAetherNX.destination), "a download without the aethernx command is not moved")
+let taken = download("taken") { _, destination in put("\(destination)/mine.txt", "mine\n") }
+expect(!taken.passed && read("\(taken.destination)/mine.txt") == "mine\n" && fm.fileExists(atPath: taken.partial),
+       "a folder that appeared in its place during the download is left as it is, and nothing is moved")
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

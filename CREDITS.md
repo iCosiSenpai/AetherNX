@@ -4,19 +4,19 @@ AetherNX is built on other people's work. This page lists where each part comes 
 
 ## The engine (`dm/`, `scripts/`, `docs/`)
 
-HorizonNative is a fork of **[nxnative](https://github.com/seedds/nxnative)** by **seedds** and its contributors, under the MIT License ([LICENSE](LICENSE)). It began as **[d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile)** (MIT). Third-party code inside the engine (Ryujinx's shader translator, the Vulkan headers, libvpx, dav1d, stb_vorbis, deko3d's texture layout, NVIDIA FLIP and others) keeps its own license: see [dm/third_party/README.md](dm/third_party/README.md).
+HorizonNative is a fork of **[nxnative](https://github.com/seedds/nxnative)** by **seedds** and its contributors, under the MIT License ([LICENSES/MIT.txt](LICENSES/MIT.txt)). It began as **[d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile)** (MIT). Third-party code inside the engine (Ryujinx's shader translator, the Vulkan headers, libvpx, dav1d, stb_vorbis, deko3d's texture layout, NVIDIA FLIP and others) keeps its own license: see [dm/third_party/README.md](dm/third_party/README.md).
 
-## AetherNX (`studio/`, `aethernx`, `scripts/aethernx_cli.py`)
+## AetherNX (`studio/`, `companion/`, `aethernx`, `scripts/aethernx_cli.py`)
 
-The Studio app, the command-line tool and the release packaging are by Alessio Cosi ([iCosiSenpai](https://github.com/iCosiSenpai)), under the MIT License.
+The Studio app, the Companion app, the command-line tool and the release packaging are by Alessio Cosi ([iCosiSenpai](https://github.com/iCosiSenpai)), under the PolyForm Strict License 1.0.0 ([LICENSE](LICENSE), section 1). Versions up to 1.2.0 were MIT.
 
-Two parts follow **[NX2Apple](https://github.com/LNPANDY/NX2Apple)** by LNPANDY and its contributors (MIT), a launcher for the same engine, rewritten here for AetherNX's one app per game: the install on a device (`scripts/device_install.py`: signing with the player's own team through `xcodebuild -allowProvisioningUpdates`, `devicectl device install app`, the retry under the team's own bundle ID and the retry without a capability the team's profile cannot carry, from its `ShellInstall.swift`), and a library-wide cloud saves folder that a game's own choice overrides (`studio/Sources/CloudSaves.swift`, from its save setup). The page on the Increased Memory Limit ([playing.md](docs/playing.md#the-increased-memory-limit)) summarizes its `ENTITLEMENTS.md`.
+Two parts follow **[NX2Apple](https://github.com/LNPANDY/NX2Apple)** by LNPANDY and its contributors (MIT), a launcher for the same engine, rewritten here for AetherNX's one app per game; those parts keep NX2Apple's MIT notice ([LICENSES/MIT-NX2Apple.txt](LICENSES/MIT-NX2Apple.txt)): the install on a device (`scripts/device_install.py`: signing with the player's own team through `xcodebuild -allowProvisioningUpdates`, `devicectl device install app`, the retry under the team's own bundle ID and the retry without a capability the team's profile cannot carry, from its `ShellInstall.swift`), and a library-wide cloud saves folder that a game's own choice overrides (`studio/Sources/CloudSaves.swift`, from its save setup). The page on the Increased Memory Limit ([playing.md](docs/playing.md#the-increased-memory-limit)) summarizes its `ENTITLEMENTS.md`.
 
 **[NX Library](https://github.com/Bium23/NxLibrary)** by Bium23 (MIT) showed what AetherNX 1.0 took up in its own way: mods and cheats managed per game, and build progress a person can read. No code was copied from it.
 
 ## The website (`site/`)
 
-The website is part of AetherNX, under the MIT License. It is set in **[Mona Sans and Mona Sans Mono](https://github.com/github/mona-sans)** by GitHub, under the SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)). Its game pictures are the captures of the README's gallery; `site/tools/build.py` makes them with **[Pillow](https://python-pillow.org)** (MIT-CMU), which is not shipped.
+The website is part of AetherNX, under the PolyForm Strict License 1.0.0 ([LICENSE](LICENSE), section 1). It is set in **[Mona Sans and Mona Sans Mono](https://github.com/github/mona-sans)** by GitHub, under the SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)). Its game pictures are the captures of the README's gallery; `site/tools/build.py` makes them with **[Pillow](https://python-pillow.org)** (MIT-CMU), which is not shipped.
 
 ## Tools the app uses (not shipped)
 

@@ -1,6 +1,7 @@
 """Compile AetherNX Studio's sources as a library and run studio_check.swift against them: the Danger Zone's removal plan, the folders it
-never removes whole, the build command, commands the app waits for, and the release archives its updater unpacks; and check that every string
-the app shows has its Italian, and that the snapshot tool compiles. Synthetic folders and archives only: no window, network or game files."""
+never removes whole, the build command, commands the app waits for, the release archives its updater unpacks, and the check a downloaded
+AetherNX passes before it is moved into place (on small local Git repositories); and check that every string the app shows has its Italian,
+and that the snapshot tool compiles. Synthetic folders, archives and repositories only: no window, network or game files."""
 import json
 from pathlib import Path
 import plistlib
