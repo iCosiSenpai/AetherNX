@@ -320,29 +320,32 @@ int dm_sk_getopt(int fd, int level, int option, void *value, unsigned *size) {
     }
     pthread_mutex_unlock(&g_efd_m); return r;
 }
-// One datagram to the socket that receives it, as an IPv4 stack picks it: bound to the destination port and to that address or to any, a connected socket only from its peer,
-// the most specific first. UDP drops a datagram when the receive queue is full; the sender still succeeds, as it has no delivery acknowledgement. -1 only without memory
-static int sk_deliver_locked(uint32_t src, uint16_t sport, uint32_t dst, uint16_t dport, const void *data, size_t n) {
+// Queues one datagram on socket i. UDP drops a datagram when the receive queue is full; the sender still succeeds, as it has no delivery acknowledgement. -1 only without memory
+static int sk_queue_locked(int i, uint32_t src, uint16_t sport, const void *data, size_t n) {
+    if (g_efd[i].packets >= SK_PACKET_MAX || n > (size_t)g_efd[i].rcvbuf || g_efd[i].queued > (size_t)g_efd[i].rcvbuf - n) return 0;
+    sk_packet *p = malloc(sizeof *p + n);
+    if (!p) return -1;
+    p->next = NULL; p->addr = src; p->port = sport; p->size = n; if (n) memcpy(p->data, data, n);
+    if (g_efd[i].tail) g_efd[i].tail->next = p; else g_efd[i].head = p;
+    g_efd[i].tail = p; g_efd[i].queued += n; g_efd[i].packets++; sk_wake_locked();
+    return 0;
+}
+// One datagram to the sockets that receive it, as FreeBSD's udp_input picks them: bound to the destination port and to that address or to any, a connected socket only from its peer.
+// A unicast datagram goes to the most specific of them; a broadcast goes to every one, so that sockets sharing a port with SO_REUSEPORT each get a copy. -1 only without memory
+static int sk_deliver_locked(uint32_t src, uint16_t sport, uint32_t dst, uint16_t dport, int bcast, const void *data, size_t n) {
     int target = -1, specificity = -1;
     for (int i = 0; i < EFD_MAX; i++) if (sk_udp_locked(i) && !g_efd[i].shut_read && g_efd[i].port == dport && (!g_efd[i].addr || g_efd[i].addr == dst)) {
         if (g_efd[i].connected && (g_efd[i].peer_addr != src || g_efd[i].peer_port != sport)) continue;
+        if (bcast) { if (sk_queue_locked(i, src, sport, data, n)) return -1; continue; }
         int score = (g_efd[i].addr != 0) + 2 * g_efd[i].connected;
         if (score > specificity) { target = i; specificity = score; }
     }
-    if (target < 0) return 0;
-    int i = target;
-    if (g_efd[i].packets < SK_PACKET_MAX && n <= (size_t)g_efd[i].rcvbuf && g_efd[i].queued <= (size_t)g_efd[i].rcvbuf - n) {
-        sk_packet *p = malloc(sizeof *p + n);
-        if (!p) return -1;
-        p->next = NULL; p->addr = src; p->port = sport; p->size = n; if (n) memcpy(p->data, data, n);
-        if (g_efd[i].tail) g_efd[i].tail->next = p; else g_efd[i].head = p;
-        g_efd[i].tail = p; g_efd[i].queued += n; g_efd[i].packets++; sk_wake_locked();
-    }
-    return 0;
+    return target < 0 ? 0 : sk_queue_locked(target, src, sport, data, n);
 }
 void dm_sk_ldn_deliver(uint32_t src, uint16_t sport, uint32_t dst, uint16_t dport, const void *data, size_t n) {
     if (n > SK_UDP_MAX) return;
-    dm_host_mutex_lock(&g_efd_m); sk_deliver_locked(src, sport, dst, dport, data, n); pthread_mutex_unlock(&g_efd_m);
+    int bcast = dst == 0xffffffffu || (dst & 0xffu) == 0xffu;   // the network is a /24 (hle_ldn.c hands over only datagrams for this console or a broadcast)
+    dm_host_mutex_lock(&g_efd_m); sk_deliver_locked(src, sport, dst, dport, bcast, data, n); pthread_mutex_unlock(&g_efd_m);
 }
 long dm_sk_sendto(int fd, const void *data, unsigned long n, int flags, const void *a, unsigned al) {
     dm_hsk h; if (sk_host_get(fd, &h)) return sk_host_ret(dm_hsk_send(&h, data, n, flags, a, al));
@@ -363,7 +366,7 @@ long dm_sk_sendto(int fd, const void *data, unsigned long n, int flags, const vo
         if (!g_efd[fd].addr || g_efd[fd].addr == self) src = self;
     }
     uint16_t sport = g_efd[fd].port;
-    if (!remote && sk_deliver_locked(src, sport, addr, port, data, n)) { t_skerr = 55; goto done; }   // ENOBUFS
+    if (!remote && sk_deliver_locked(src, sport, addr, port, bcast, data, n)) { t_skerr = 55; goto done; }   // ENOBUFS
     r = (long)n;
     if (remote || bcast) {   // the link sends without this lock, which its thread takes to deliver
         pthread_mutex_unlock(&g_efd_m);
