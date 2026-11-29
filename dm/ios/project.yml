@@ -52,6 +52,7 @@ targets:
         DMShowFPS: ${DM_SHOW_FPS}           # YES = the frame-rate counter is on (front_ios.m; set by build_ipa.sh)
         DMTitleID: ${DM_TITLE_ID}
         DMLanguage: ${DM_LANG}              # the game language code (main.m sets DM_LANG from it; set by build_ipa.sh)
+        AetherNXNextendoClientID: nxc_XEj73NH3AFMF   # AetherNX's app on Nextendo Network, public by design (docs/online.md, Registering AetherNX): the launcher's Online sign-in (GameOnline.swift)
         LSSupportsGameMode: true
         CFBundleURLTypes:                   # aethernx-<title ID in lower case>:// opens the app, …://play starts the game (front_ios.m front_ios_open_url; AetherNX Companion's Play, docs/companion.md)
           - CFBundleURLName: ${DM_BUNDLE_ID}

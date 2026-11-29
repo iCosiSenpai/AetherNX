@@ -329,7 +329,7 @@ MainActor.assumeIsolated {
     expect(scripted.job == nil, "a job that ended is put away")
 }
 
-// MARK: Nextendo Network (Core/Nextendo.swift): the sign-in, the routes against canned answers, the signed catalog. No network, no Keychain.
+// MARK: Nextendo Network (dm/ios/Sources/Nextendo.swift, compiled into this check by test_companion.py): the sign-in, the routes against canned answers, the signed catalog. No network, no Keychain.
 
 /// An async call run to its end from this top-level code, which is not async: on the cooperative pool, while this thread waits.
 final class Outcome<T>: @unchecked Sendable {

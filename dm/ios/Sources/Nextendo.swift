@@ -3,9 +3,10 @@ import Foundation
 import Security
 
 // Nextendo Network, the community online service AetherNX signs in to (docs/online.md). Every route, field and rule here comes from Nextendo's
-// public integration guide; none of its code is used. This file shows nothing and opens no window: Studio's NextendoAccount.swift signs in with
-// it on the Mac, and the iPhone app will with the same file. Nothing here talks to Nintendo, and nothing calls it before the person turns online
-// play on.
+// public integration guide; none of its code is used. This file shows nothing and opens no window: each game app on the iPhone and iPad signs in
+// with it (GameOnline.swift), and Studio compiles it too for the Mac (studio/build.sh, NextendoAccount.swift). It is the engine's, under the MIT
+// license, since the maintainer moved it out of the apps on 2026-11-29 so that every game can sign in by itself. Nothing here talks to Nintendo,
+// and nothing calls it before the person turns online play on.
 
 enum Nextendo {
     static let site = URL(string: "https://nextendo.network")!

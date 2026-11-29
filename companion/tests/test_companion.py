@@ -36,7 +36,7 @@ class CompanionTests(unittest.TestCase):
     def test_game_folder_logic(self):
         lib = self.dir / 'lib'
         lib.mkdir()
-        core = sorted(map(str, (COMPANION / 'Sources/Core').glob('*.swift')))
+        core = sorted(map(str, (COMPANION / 'Sources/Core').glob('*.swift'))) + [str(COMPANION.parent / 'dm/ios/Sources/Nextendo.swift')]   # the Nextendo client: the engine's, checked here
         built = subprocess.run(['xcrun', 'swiftc', '-emit-library', '-enable-testing', '-swift-version', '5', '-target', MAC_TARGET, *self.cache,
                                 '-module-name', 'CompanionCore', '-emit-module', '-emit-module-path', str(lib / 'CompanionCore.swiftmodule'),
                                 *core, '-o', str(lib / 'libCompanionCore.dylib')], capture_output=True, text=True, timeout=600)

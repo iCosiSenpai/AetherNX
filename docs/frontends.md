@@ -137,7 +137,7 @@ Online play goes through Nextendo Network, a community service, and is off unles
 | `DM_NEXTENDO_CA` | The path of a PEM file with that answer's `ca_pem`. These are the only roots that TLS to a redirected name is verified against; without the file, those connections fail. |
 | `DM_NEXTENDO_VERSION` | The game's display version, for the id token's `tv` claim, when the game's control data has none |
 
-Only one session per Nextendo account can be online at a time ("online elsewhere"), so a front end checks `/api/online-status` before it starts the game. The engine has no way to tell the front end that the token ran out during a session: a session longer than 24 hours needs a new start.
+On the iPhone and iPad the game app is its own front end: its launcher signs in and sets these in its own process's environment before the engine starts (`dm/ios/Sources/GameOnline.swift`, [On the iPhone and iPad](online.md#on-the-iphone-and-ipad)). Only one session per Nextendo account can be online at a time ("online elsewhere"), so a front end checks `/api/online-status` before it starts the game. The engine has no way to tell the front end that the token ran out during a session: a session longer than 24 hours needs a new start.
 
 ### Local wireless
 
