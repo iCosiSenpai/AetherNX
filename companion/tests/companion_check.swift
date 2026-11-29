@@ -432,15 +432,45 @@ let profile = try? blocking { try await client.profile(access: "A1") }.get()
 expect(profile == NextendoProfile(pid: 1_234_567_890, username: "player", friendCode: "SW-0000-0000-0001") && profile?.name == "player"
        && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && canned.last?.url?.query == nil,
        "who signed in, asked with the token in its header and never in the address")
-canned.answers["/api/nex-token"] = (200, #"{"nex_token": "NX2", "pid": 1234567890, "username": "player", "expires_in": 86400}"#, [:])
+canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.T0K3N", "pid": 1234567890, "friend_code": "SW-0000-0000-0001", "username": "player", "expires_in": 86400}"#, [:])
 let gameToken = try? blocking { try await client.gameToken(access: "A1") }.get()
-expect(gameToken == NextendoGameToken(token: "NX2", expires: clock.addingTimeInterval(86_400)), "a game token for 24 hours")
+expect(gameToken == NextendoGameToken(token: "nx2.T0K3N", expires: clock.addingTimeInterval(86_400), pid: 1_234_567_890, username: "player"),
+       "a game token for 24 hours, with the account it belongs to")
+canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.A B", "pid": 1234567890}"#, [:])
+expect(failure(blocking { try await client.gameToken(access: "A1") }) == .badResponse, "a token that is not one word of printable ASCII is not passed on")
+canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.T0K3N"}"#, [:])
+expect(failure(blocking { try await client.gameToken(access: "A1") }) == .badResponse, "a token with no account is not passed on")
 canned.answers["/api/nex-token"] = (403, "{}", [:])
 expect(failure(blocking { try await client.gameToken(access: "A1") }) == .missingScope, "no game token without game.matchmaking")
 canned.answers["/api/online-status"] = (200, #"{"allow": false, "reason": "discord_unlinked"}"#, [:])
 let onlineStatus = try? blocking { try await client.onlineStatus(gameToken: "NX2") }.get()
 expect(onlineStatus == NextendoOnlineStatus(allow: false, reason: "discord_unlinked") && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer NX2",
        "the account's status, asked with the game token")
+canned.answers["/api/developers/network-config"] = (200, #"""
+{"server_host": "nex.nextendo.network", "nat_host": "nat.nextendo.network", "npln": {"nextrupees": {"hosts": ["a.npln.srv.nintendo.net"], "port": 443}},
+ "ca_pem": "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"}
+"""#, [:])
+let network = try? blocking { try await client.networkConfig(access: "A1") }.get()
+expect(network == NextendoNetworkConfig(serverHost: "nex.nextendo.network", natHost: "nat.nextendo.network",
+                                        caPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n")
+       && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1", "where the game's connections go, asked with the access token")
+canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.nextendo.network -o x", "ca_pem": "-----BEGIN CERTIFICATE-----"}"#, [:])
+expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "a server that is not a host name is not passed on")
+canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.nextendo.network"}"#, [:])
+expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "no roots, no online play: TLS would fail")
+expect(Nextendo.isHostName("nex.nextendo.network") && Nextendo.isHostName("a-1.b") && !Nextendo.isHostName("Nex.nextendo.network") && !Nextendo.isHostName("nextendo")
+       && !Nextendo.isHostName("-a.b") && !Nextendo.isHostName("a..b") && !Nextendo.isHostName("a.b/c"), "host names")
+if let gameToken, let network {
+    let environment = Nextendo.gameEnvironment(token: gameToken, network: network, rootsFile: "/r/nextendo-roots.pem", version: "4.0.1")
+    expect(environment == ["DM_ONLINE": "nextendo", "DM_NEXTENDO_TOKEN": "nx2.T0K3N", "DM_NEXTENDO_PID": "1234567890", "DM_NEXTENDO_NAME": "player",
+                           "DM_NEXTENDO_SERVER": "nex.nextendo.network", "DM_NEXTENDO_NAT": "nat.nextendo.network", "DM_NEXTENDO_CA": "/r/nextendo-roots.pem",
+                           "DM_NEXTENDO_VERSION": "4.0.1"], "a game's environment, as the engine reads it (docs/frontends.md)")
+    let bare = Nextendo.gameEnvironment(token: NextendoGameToken(token: "nx2.T", expires: clock, pid: 7, username: nil),
+                                        network: NextendoNetworkConfig(serverHost: "nex.nextendo.network", natHost: nil, caPEM: ""), rootsFile: "/r.pem", version: nil)
+    expect(Set(bare.keys) == ["DM_ONLINE", "DM_NEXTENDO_TOKEN", "DM_NEXTENDO_PID", "DM_NEXTENDO_SERVER", "DM_NEXTENDO_CA"], "and without what Nextendo did not give")
+} else {
+    expect(false, "a game token and a network configuration to build an environment with")
+}
 
 let catalogKey = Curve25519.Signing.PrivateKey()
 let catalogKeyText = catalogKey.publicKey.rawRepresentation.base64EncodedString()

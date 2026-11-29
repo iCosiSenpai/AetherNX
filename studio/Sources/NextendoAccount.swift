@@ -6,7 +6,7 @@ import Observation
 /// The person's Nextendo Network account in Studio (Settings → Online, docs/online.md), over the routes of companion/Sources/Core/Nextendo.swift.
 /// Off until the person turns online play on: until then nothing here reads the Keychain or contacts Nextendo. The sign-in happens on Nextendo's
 /// own page, in the system's sign-in window; Studio keeps the tokens it gets back in this Mac's Keychain, and the game token in memory only.
-/// Games do not connect yet: the engine's network comes in a later phase (docs/online.md, Plan).
+/// A game Nextendo takes at its version starts with what it needs to play online in its environment (`onlineStart`, docs/online.md).
 @MainActor
 @Observable
 final class NextendoAccount {
@@ -30,6 +30,7 @@ final class NextendoAccount {
     @ObservationIgnored private let readOnly: Bool
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var gameToken: NextendoGameToken?
+    @ObservationIgnored private var network: (config: NextendoNetworkConfig, read: Date)?
     @ObservationIgnored private var renewal: Task<NextendoTokens, Error>?
     @ObservationIgnored private var lastCheck: Date?
     @ObservationIgnored private var catalogLoad: Task<Void, Never>?
@@ -65,6 +66,7 @@ final class NextendoAccount {
         } else {
             webSession?.cancel()
             gameToken = nil
+            network = nil
             status = nil
             problem = nil
             lastCheck = nil
@@ -171,11 +173,77 @@ final class NextendoAccount {
         }
     }
 
-    private func currentGameToken(_ client: NextendoClient, access: String) async throws -> NextendoGameToken {
-        if let gameToken, gameToken.expires.timeIntervalSinceNow > 300 { return gameToken }
+    /// The game token in memory while it has `lasting` seconds left, else a new one.
+    private func currentGameToken(_ client: NextendoClient, access: String, lasting: TimeInterval = 300) async throws -> NextendoGameToken {
+        if let gameToken, gameToken.expires.timeIntervalSinceNow > lasting { return gameToken }
         let token = try await client.gameToken(access: access)
         gameToken = token
         return token
+    }
+
+    // MARK: Starting a game online
+
+    /// A game to start: its environment when it plays online, and a line for the person when they would expect it to and it does not.
+    struct OnlineStart {
+        var environment: [String: String]?
+        var notice: String?
+    }
+
+    /// What `game` needs in its environment to play online, asked of Nextendo just before it starts: a game token with at least four hours
+    /// left (a session cannot renew it), the account's status, where the game's connections go and the roots they are checked against. nil
+    /// while online play is off or Nextendo does not list the game; with a notice when something keeps a game Nextendo lists offline.
+    func onlineStart(for game: Game) async -> OnlineStart {
+        guard isOn, !readOnly, game.titleId != nil else { return OnlineStart() }
+        await loadCatalog()
+        guard let availability = availability(of: game) else {
+            return OnlineStart(notice: catalogProblem.map { String(localized: "\(game.name) starts offline: \($0.message)") })
+        }
+        switch availability {
+        case .notListed: return OnlineStart()
+        case .ready: break
+        default: return OnlineStart(notice: String(localized: "\(game.name) starts offline: \(availability.summary)."))
+        }
+        guard session != nil, let client else {
+            return OnlineStart(notice: String(localized: "\(game.name) starts offline: sign in with Nextendo in Settings → Online to play it online."))
+        }
+        do {
+            let tokens = try await freshTokens(client)
+            let token = try await currentGameToken(client, access: tokens.access, lasting: 4 * 3600)
+            let status = try await client.onlineStatus(gameToken: token.token)
+            self.status = status
+            lastCheck = Date()
+            guard status.allow else { return OnlineStart(notice: String(localized: "\(game.name) starts offline: \(status.message)")) }
+            let config = try await networkConfig(client, access: tokens.access)
+            let roots = try Self.writeRoots(config.caPEM)
+            problem = nil
+            return OnlineStart(environment: Nextendo.gameEnvironment(token: token, network: config, rootsFile: roots.path, version: game.displayVersion))
+        } catch {
+            problem = Self.problem(error)
+            return OnlineStart(notice: String(localized: "\(game.name) starts offline: \(problem?.message ?? error.localizedDescription)"))
+        }
+    }
+
+    /// The network configuration, read again after an hour: the servers can move.
+    private func networkConfig(_ client: NextendoClient, access: String) async throws -> NextendoNetworkConfig {
+        if let network, Date().timeIntervalSince(network.read) < 3600 { return network.config }
+        let config = try await client.networkConfig(access: access)
+        network = (config, Date())
+        return config
+    }
+
+    /// Nextendo's roots for the engine (DM_NEXTENDO_CA), in the app's own folder of Application Support. They are public: what matters is that
+    /// they came from nextendo.network over HTTPS checked with the system's roots, and that no one else wrote the file.
+    static func writeRoots(_ pem: String) throws -> URL {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: Bundle.main.bundleIdentifier ?? "io.github.icosisenpai.aethernx")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let file = folder.appending(path: "nextendo-roots.pem")
+        let data = Data(pem.utf8)
+        if (try? Data(contentsOf: file)) != data {
+            try data.write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        }
+        return file
     }
 
     /// Nextendo's page in the system's sign-in window, until it sends the browser back to aethernx://oauth/callback. The window shares the

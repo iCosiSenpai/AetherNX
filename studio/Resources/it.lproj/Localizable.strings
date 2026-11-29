@@ -838,7 +838,7 @@
 /* Online play with Nextendo Network (Settings → Online, the game's Online fact) */
 "Online" = "Online";
 "Play online with Nextendo Network" = "Gioca online con Nextendo Network";
-"Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. Games connect in a coming version of AetherNX: for now this signs you in and checks your account and the versions of your games." = "Nextendo Network è un servizio online gratuito gestito dalla sua comunità, non da Nintendo. Finché questa opzione è disattivata, AetherNX non contatta nessun servizio online per i suoi giochi. I giochi si collegheranno in una prossima versione di AetherNX: per ora qui accedi e controlli il tuo account e le versioni dei tuoi giochi.";
+"Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online; the others start offline." = "Nextendo Network è un servizio online gratuito gestito dalla sua comunità, non da Nintendo. Finché questa opzione è disattivata, AetherNX non contatta nessun servizio online per i suoi giochi. Quando è attiva, un gioco che Nextendo accetta nella sua versione si avvia con il tuo account, così può andare online; gli altri si avviano offline.";
 "Nextendo Account" = "Account Nextendo";
 "Account" = "Account";
 "Signed in" = "Accesso effettuato";
@@ -874,3 +874,6 @@
 "Nextendo Network is not answering right now. Try again later." = "Nextendo Network al momento non risponde. Riprova più tardi.";
 "Nextendo sent an answer AetherNX does not understand." = "Nextendo ha inviato una risposta che AetherNX non capisce.";
 "Nextendo's list of games did not pass its signature check, so AetherNX does not use it." = "L'elenco dei giochi di Nextendo non ha superato il controllo della firma, quindi AetherNX non lo usa.";
+"%@ starts offline: %@" = "%@ si avvia offline: %@";
+"%@ starts offline: %@." = "%@ si avvia offline: %@.";
+"%@ starts offline: sign in with Nextendo in Settings → Online to play it online." = "%@ si avvia offline: accedi con Nextendo in Impostazioni → Online per giocarci online.";

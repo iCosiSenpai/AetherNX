@@ -915,9 +915,27 @@ final class AppModel {
     // MARK: Game actions
 
     func play(_ game: Game) {
-        guard removingGameID != game.id, let app = game.macApp else { return }
+        guard removingGameID != game.id, let app = game.macApp, !startingGameIDs.contains(game.id) else { return }
         refreshExtras(game)   // the mods on and the cheats folder, as the game's folder holds them now
-        NSWorkspace.shared.openApplication(at: URL(filePath: app), configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        // A game already open comes to the front as it is; one that starts plays online when online play is on and Nextendo takes it
+        // (docs/online.md): what it needs goes into its environment only, which the app passes to the engine it starts.
+        guard !playLog.isRunning(game) else { return open(app, environment: nil) }
+        startingGameIDs.insert(game.id)
+        Task {
+            let online = await nextendo.onlineStart(for: game)
+            startingGameIDs.remove(game.id)
+            open(app, environment: online.environment)
+            if let notice = online.notice { errorMessage = notice }
+        }
+    }
+
+    /// Games whose start waits on Nextendo: a second Play does nothing meanwhile.
+    private var startingGameIDs: Set<Game.ID> = []
+
+    private func open(_ app: String, environment: [String: String]?) {
+        let configuration = NSWorkspace.OpenConfiguration()
+        if let environment { configuration.environment = environment }
+        NSWorkspace.shared.openApplication(at: URL(filePath: app), configuration: configuration) { _, error in
             if let error {
                 Task { @MainActor in self.errorMessage = error.localizedDescription }
             }
