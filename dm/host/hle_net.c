@@ -418,7 +418,7 @@ static int sk_poll_host(sk_pollfd *p, uint64_t n, int ms, uint64_t open, const u
         if (local && w < 0 && wait_ms > 10) wait_ms = 10;
         pthread_mutex_unlock(&g_efd_m);
         int r = dm_hsk_poll(hp, nh + (w >= 0), wait_ms);
-        if (w >= 0 && hp[nh].revents) { char b[64]; while (read(wake[0], b, sizeof b) > 0) {} }
+        if (w >= 0 && hp[nh].revents) { char b[64]; while (read(wake[0], b, sizeof b) > 0) {} }   // NOLINT(clang-analyzer-unix.BlockInCriticalSection): g_efd_m was released just above, and the wake pipe is O_NONBLOCK, so this drain never waits; the analyzer counts dm_host_mutex_lock's trylock as a second hold
         dm_host_mutex_lock(&g_efd_m);
         if (r < 0) { if (w >= 0) g_waiter[w] = 0; return sk_error(-r); }
         ready = efd_ready(p, n, open, generation);   // clears every entry's revents and answers the local ones (and closed host ones, POLLNVAL)

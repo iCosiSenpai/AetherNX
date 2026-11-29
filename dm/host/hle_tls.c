@@ -10,6 +10,7 @@
 #include "hle_online.h"
 #include "hle_tls.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -64,15 +65,22 @@ static pthread_once_t g_roots_once = PTHREAD_ONCE_INIT;
 static void load_roots(void) {
     const char *path = dm_online_ca_path();
     if (!path) return;
-    FILE *f = fopen(path, "rb");
-    if (!f) { LOG("[RED] ssl: Nextendo's root certificates (DM_NEXTENDO_CA) cannot be read: %s", strerror(errno)); return; }
-    char *text = NULL; size_t n = 0, cap = 0, k;
-    char buf[4096];
-    while ((k = fread(buf, 1, sizeof buf, f)) > 0) {
-        if (n + k > cap) { cap = (n + k) * 2; char *t = realloc(text, cap); if (!t) { free(text); fclose(f); return; } text = t; }
-        memcpy(text + n, buf, k); n += k;
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) { LOG("[RED] ssl: Nextendo's root certificates (DM_NEXTENDO_CA) cannot be read: %s", strerror(errno)); return; }
+    char *text = NULL; size_t n = 0, cap = 0;
+    for (;;) {   // a PEM bundle of a few roots; 1 MiB or more is not one
+        if (n == cap) {
+            char *t = cap < (1u << 20) ? realloc(text, cap ? cap * 2 : 16384) : NULL;
+            if (!t) { LOG("[RED] ssl: Nextendo's root certificates (DM_NEXTENDO_CA) are too large or out of memory"); free(text); close(fd); return; }
+            text = t; cap = cap ? cap * 2 : 16384;
+        }
+        ssize_t k = read(fd, text + n, cap - n);
+        if (k < 0 && errno == EINTR) continue;
+        if (k < 0) { LOG("[RED] ssl: Nextendo's root certificates (DM_NEXTENDO_CA) cannot be read: %s", strerror(errno)); free(text); close(fd); return; }
+        if (!k) break;
+        n += (size_t)k;
     }
-    fclose(f);
+    close(fd);
     g_roots = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
     if (g_roots && text) add_pem(g_roots, text, n);
     free(text);

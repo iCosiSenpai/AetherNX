@@ -100,24 +100,25 @@ static void random_bytes(uint8_t *out, size_t n) {
 // yet: they go to the real DNS
 static const char *const k_namespace[] = {"nintendo.net", "nintendo.com", "nintendowifi.net", "nintendo.co.jp"};
 static const char *const k_nat_hosts[] = {"g2b309e01-lp1.s.n.srv.nintendo.net", "g2df33d01-lp1.p.srv.nintendo.net"};
-static int lower_name(const char *host, char *out, size_t cap) {   // lower case, without a trailing dot; 0 if empty or too long
+static size_t lower_name(const char *host, char *out, size_t cap) {   // lower case, without a trailing dot: its length, 0 if empty or too long
     size_t n = host ? strlen(host) : 0;
     while (n && host[n - 1] == '.') n--;
     if (!n || n >= cap) return 0;
     for (size_t i = 0; i < n; i++) out[i] = (char)tolower((unsigned char)host[i]);
     out[n] = 0;
-    return 1;
+    return n;
 }
-static int in_domain(const char *h, const char *domain) {   // h is domain or one of its subdomains
-    size_t n = strlen(h), d = strlen(domain);
+static int in_domain(const char *h, size_t n, const char *domain) {   // h (n characters) is domain or one of its subdomains
+    size_t d = strlen(domain);
     return n == d ? !strcmp(h, domain) : n > d && h[n - d - 1] == '.' && !strcmp(h + n - d, domain);
 }
 int dm_online_route(const char *host) {
     char h[256];
-    if (!dm_online() || !lower_name(host, h, sizeof h)) return DM_ONLINE_DIRECT;
+    size_t n = dm_online() ? lower_name(host, h, sizeof h) : 0;
+    if (!n) return DM_ONLINE_DIRECT;
     for (size_t i = 0; i < sizeof k_nat_hosts / sizeof *k_nat_hosts; i++) if (!strcmp(h, k_nat_hosts[i])) return DM_ONLINE_NAT;
-    if (!strncmp(h, "nncs2", 5) && in_domain(h, "n.n.srv.nintendo.net")) return DM_ONLINE_NAT;
-    for (size_t i = 0; i < sizeof k_namespace / sizeof *k_namespace; i++) if (in_domain(h, k_namespace[i])) return DM_ONLINE_SERVER;
+    if (!strncmp(h, "nncs2", 5) && in_domain(h, n, "n.n.srv.nintendo.net")) return DM_ONLINE_NAT;
+    for (size_t i = 0; i < sizeof k_namespace / sizeof *k_namespace; i++) if (in_domain(h, n, k_namespace[i])) return DM_ONLINE_SERVER;
     return DM_ONLINE_DIRECT;
 }
 int dm_online_nextendo_tls(const char *host) { return dm_online_route(host) != DM_ONLINE_DIRECT; }
@@ -161,7 +162,7 @@ int dm_online_resolve(const char *host, uint32_t *addrs, int max) {
         int64_t now = now_unix();
         if (g_target[route].n <= 0 || now >= g_target[route].until) {
             uint32_t got[ADDR_MAX]; int k = host_lookup(route == DM_ONLINE_NAT ? g_on.nat : g_on.server, got, ADDR_MAX);
-            if (k > 0) { memcpy(g_target[route].addr, got, sizeof got); g_target[route].n = k; g_target[route].until = now + 600; }
+            if (k > 0) { memcpy(g_target[route].addr, got, (size_t)k * sizeof *got); g_target[route].n = k; g_target[route].until = now + 600; }
             else if (g_target[route].n <= 0) { pthread_mutex_unlock(&g_lock); LOG("[RED] online: %s does not resolve (EAI %d); %s gets no address", route == DM_ONLINE_NAT ? g_on.nat : g_on.server, -k, host); return k; }
         }
         n = g_target[route].n < max ? g_target[route].n : max;
@@ -180,8 +181,9 @@ int dm_online_sni(uint32_t addr, char *host, size_t cap) {
 }
 size_t dm_online_alpn(const char *host, const uint8_t *in, size_t in_len, uint8_t *out, size_t cap) {
     char h[256];
-    if (!dm_online_nextendo_tls(host) || !lower_name(host, h, sizeof h)) { size_t n = in_len < cap ? in_len : 0; if (n) memcpy(out, in, n); return n; }
-    if (strstr(h, "npln") || in_domain(h, "gs.nintendo.net")) { size_t n = in_len <= cap ? in_len : 0; if (n) memcpy(out, in, n); return n; }
+    size_t hn = dm_online_nextendo_tls(host) ? lower_name(host, h, sizeof h) : 0;
+    // the game's own list off Nextendo's names, and on npln and gs.nintendo.net hosts (gRPC over HTTP/2)
+    if (!hn || strstr(h, "npln") || in_domain(h, hn, "gs.nintendo.net")) { size_t n = in_len <= cap ? in_len : 0; if (n) memcpy(out, in, n); return n; }
     static const uint8_t http11[] = {8, 'h', 't', 't', 'p', '/', '1', '.', '1'};
     if (cap < sizeof http11) return 0;
     memcpy(out, http11, sizeof http11);

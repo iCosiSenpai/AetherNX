@@ -24,7 +24,7 @@ static const char *const k_env[] = {
 static size_t b64url_decode(const char *in, size_t n, char *out) {
     uint32_t acc = 0; int bits = 0; size_t o = 0;
     for (size_t i = 0; i < n; i++) {
-        int c = in[i], v = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '-' ? 62 : c == '_' ? 63 : -1;
+        int c = (unsigned char)in[i], v = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '-' ? 62 : c == '_' ? 63 : -1;
         if (v < 0) return 0;
         acc = acc << 6 | (uint32_t)v; bits += 6;
         if (bits >= 8) { bits -= 8; out[o++] = (char)(acc >> bits); }
@@ -130,6 +130,7 @@ static void sockets(void) {
     uint8_t from[16]; n = 16;
     int p = h_sk_Accept(ls, from, &n);
     CHECK(p >= 0 && n == 16 && from[4] == 127, "accept gives a descriptor and the peer's address");
+    if (p < 0) { h_sk_Close(c); h_sk_Close(ls); return; }   // the rest of the section needs the accepted connection
     int err = -1; unsigned el = 4;
     CHECK(h_sk_GetSockOpt(c, 0xffff, 0x1007, &err, &el) == 0 && err == 0, "SO_ERROR 0 after the connect");
     int one = 1;
