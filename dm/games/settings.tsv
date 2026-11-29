@@ -10,6 +10,7 @@
 #   shown     always; DM_GAME_<NAME>!=<value> or ==<value>; fixups:<KEY>: main's rewriter table has that key (a stub in the game's build, patch_nso.py); languages>1 (more than one to pick, so also when the control data lists none); gfxapi:<API>[|<API>...]: the packer's GFXAPI is one of them;
 #             mac-mic: a Mac app whose modules import the supported polling InputStream API;
 #             vi-hdr: main or an NRO imports nn::vi::QueryDisplayHdrStatus, as loader.c dm_game_imports reads them (the game can render HDR itself; HDR's Game's HDR is listed only with it);
+#             ldn: one of the game's rewritten modules imports a call of nn::ldn (the game plays local wireless; the host's hle_ldn.c, docs/online.md);
 #             platform:<ios | mac>: the app's platform (SETTINGS_PLATFORM, ios when unset), for a switch only that platform's front end reads
 #   section   Game, Controls or Performance: a heading on the single settings screen. Rows appear in table order within each section
 #             Reset to tested defaults clears all launcher choices; values fixed by an env file stay
@@ -28,6 +29,7 @@ DM_ANISO	choice	0=Game,2=2×,4=4×,8=8×,16=16×	0	gfxapi:nvn|vulkan	Game	Textur
 DM_UPSCALER	choice	game=Game's own,metalfx=MetalFX	game	DM_GAME_UPSCALER_N!=0	Game	Game's upscaler
 DM_HDR	choice	0=Off,1=BT.2446,2=Game's HDR?vi-hdr	0	always	Game	HDR	Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.
 DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	Game language		level=basic
+DM_LDN	toggle	lan/off	0	ldn	Game	Local wireless	Plays with other Macs, iPhones and iPads running this game on the same Wi-Fi network; not with online play. The system asks once for access to the local network.
 DM_FULLSCREEN	choice	0=Window,1=Fullscreen	0	platform:mac	Game	Display mode		level=basic
 DM_PICTURE_FIT	choice	fit=Fit,fill=Fill	fit	always	Game	Picture	Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game.
 DM_ROTATION	choice	auto=Automatic,landscape=Landscape,portrait=Portrait	auto	platform:ios	Game	Rotation

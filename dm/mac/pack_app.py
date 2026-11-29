@@ -129,6 +129,7 @@ def info_plist(a, minos, icon):
          'CFBundleVersion': a.version or '1.0', 'CFBundleShortVersionString': a.version or '1.0', 'CFBundlePackageType': 'APPL', 'CFBundleExecutable': EXE,
          'CFBundleInfoDictionaryVersion': '6.0', 'LSMinimumSystemVersion': minos, 'LSArchitecturePriority': ['arm64'], 'NSHighResolutionCapable': True,
          'NSBluetoothAlwaysUsageDescription': 'Connect Switch 2 Joy-Con and Pro Controllers over Bluetooth.',
+         'NSLocalNetworkUsageDescription': 'Plays local wireless with other devices running this game on the same network.', 'NSBonjourServices': ['_aethernx-ldn._udp'],   # hle_ldn.c (DM_LDN=lan)
          'LSApplicationCategoryType': a.category or 'public.app-category.games', 'LSSupportsGameMode': False, 'DMTitleID': a.title_id.upper(), 'DMRomfsMarker': a.marker or '', 'DMLanguage': a.lang or 'en-US', 'DMSaveSyncChoice': 1, 'DMManagedCloudFolders': True}
     if icon: p['CFBundleIconFile'] = 'AppIcon'
     languages = sorted({t.parent.stem for t in string_tables()})   # the settings window's and the alerts' languages; the sources' own is English

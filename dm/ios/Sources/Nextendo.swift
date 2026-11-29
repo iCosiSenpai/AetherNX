@@ -3,9 +3,10 @@ import Foundation
 import Security
 
 // Nextendo Network, the community online service AetherNX signs in to (docs/online.md). Every route, field and rule here comes from Nextendo's
-// public integration guide; none of its code is used. This file shows nothing and opens no window: Studio's NextendoAccount.swift signs in with
-// it on the Mac, and the iPhone app will with the same file. Nothing here talks to Nintendo, and nothing calls it before the person turns online
-// play on.
+// public integration guide; none of its code is used. This file shows nothing and opens no window: each game app on the iPhone and iPad signs in
+// with it (GameOnline.swift), and Studio compiles it too for the Mac (studio/build.sh, NextendoAccount.swift). It is the engine's, under the MIT
+// license, since the maintainer moved it out of the apps on 2026-11-29 so that every game can sign in by itself. Nothing here talks to Nintendo,
+// and nothing calls it before the person turns online play on.
 
 enum Nextendo {
     static let site = URL(string: "https://nextendo.network")!
@@ -20,8 +21,6 @@ enum Nextendo {
     static let catalogKey = "xI+atR6VesrCH89ZDZD4t3WQLcYOFEhk5F0HLMzgWk4="
     /// What this build can do of what a catalog entry may require; an entry that needs anything else is `unsupported`.
     static let capabilities: Set<String> = ["versions.exact.v1"]
-    /// Switch 2 games Nextendo's integration guide opens that its catalog does not list: base title ID in lower case, and the one version taken.
-    static let switch2Versions: [String: String] = ["0400c3f00006e000": "1.8.0"]   // Mario Kart World
 
     /// A client ID as the developer portal gives it: nxc_, then letters, digits, - or _. It is public: a sign-in with PKCE needs no secret.
     static func isClientID(_ id: String) -> Bool {
@@ -547,18 +546,20 @@ struct NextendoCatalog: Equatable, Sendable {
         self.init(revision: document.revision, issued: Nextendo.date(document.issuedAt), expires: expires, games: document.games.compactMap(\.value))
     }
 
-    /// The catalog's entry for a game, by base title ID in any case; else, for a Switch 2 game the guide opens, the entry it describes.
-    func entry(for titleID: String) -> Game? {
+    /// The catalog's entry for a game, by base title ID in any case; else, for a game the integration guide opens at one version (`guideVersion`: its
+    /// profile's nextendo_version, dm/games/README.md), the entry the guide describes. The guide's games are Switch 2 games, on NPLN.
+    func entry(for titleID: String, guideVersion: String? = nil) -> Game? {
         let id = titleID.lowercased()
         if let game = games.first(where: { $0.titleIds.contains { $0.lowercased() == id } }) { return game }
-        guard let version = Nextendo.switch2Versions[id] else { return nil }
+        guard let version = guideVersion?.trimmingCharacters(in: .whitespaces), !version.isEmpty else { return nil }
         return Game(titleIds: [id], name: nil, enabled: true, service: "npln", requiredCapabilities: ["versions.exact.v1"],
                     versions: Versions(policy: "exact", accepted: [version], recommended: version), dlc: nil, notes: nil)
     }
 
-    /// Whether Nextendo takes this game at this version. `version` is the game's own (its newest update's), nil while AetherNX has not read it.
-    func availability(titleID: String, version: String?) -> NextendoAvailability {
-        guard let game = entry(for: titleID) else { return .notListed }
+    /// Whether Nextendo takes this game at this version. `version` is the game's own (its newest update's), nil while AetherNX has not read it;
+    /// `guideVersion` is the profile's nextendo_version, for a game the catalog does not list.
+    func availability(titleID: String, version: String?, guideVersion: String? = nil) -> NextendoAvailability {
+        guard let game = entry(for: titleID, guideVersion: guideVersion) else { return .notListed }
         guard game.enabled != false else { return .paused }
         guard Set(game.requiredCapabilities ?? []).isSubset(of: Nextendo.capabilities) else { return .unsupported }
         guard let versions = game.versions, let policy = versions.policy else { return .ready }

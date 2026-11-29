@@ -73,6 +73,8 @@ struct Game: Decodable, Hashable, Identifiable {
     var workMovesTo: String?
     var extractedVersions: [String]
     var displayVersion: String?
+    /// The one version Nextendo's integration guide opens this game at, for a game its catalog does not list (the profile's nextendo_version, docs/online.md)
+    var nextendoVersion: String?
     var icon: String?
     var macApps: [String]
     var ipas: [String]
@@ -103,6 +105,7 @@ struct Game: Decodable, Hashable, Identifiable {
         workMovesTo = try c.decodeIfPresent(String.self, forKey: .workMovesTo)
         extractedVersions = try c.decodeIfPresent([String].self, forKey: .extractedVersions) ?? []
         displayVersion = try c.decodeIfPresent(String.self, forKey: .displayVersion)
+        nextendoVersion = try c.decodeIfPresent(String.self, forKey: .nextendoVersion)
         icon = try c.decodeIfPresent(String.self, forKey: .icon)
         macApps = try c.decodeIfPresent([String].self, forKey: .macApps) ?? []
         ipas = try c.decodeIfPresent([String].self, forKey: .ipas) ?? []
@@ -116,7 +119,7 @@ struct Game: Decodable, Hashable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, titleId, name, folder, profile, base, container, buildInputSize, updates, dlc, compressed, archives, workDir, workReachable, workMovesTo, extractedVersions
-        case displayVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes
+        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes
     }
 
     var isBuildable: Bool { kind != .archives }

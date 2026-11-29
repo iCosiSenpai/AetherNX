@@ -56,6 +56,7 @@
 "Latin American Spanish" = "Spagnolo latinoamericano";
 "Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "Permette al gioco di sentire il tuo microfono. macOS chiede l'accesso quando avvii il gioco con questa opzione attiva.";
 "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "Permette al gioco di abbassare la risoluzione sotto carico. Disattivala per mantenere la risoluzione piena della modalità console selezionata.";
+"Local wireless" = "Wireless locale";
 "MacBook (16:10)" = "MacBook (16:10)";
 "Match screen" = "Come lo schermo";
 "Metal 4 pipelines" = "Pipeline Metal 4";
@@ -72,6 +73,7 @@
 "Pipeline prebuild" = "Precompilazione delle pipeline";
 "Pixels" = "Pixel";
 "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access." = "Usa Joy-Con 2 e Pro Controller 2 via Bluetooth: tieni premuto Sync su uno durante il gioco per abbinarlo (su iPhone e iPad, dopo ogni avvio). Il sistema chiede una volta l'accesso al Bluetooth.";
+"Plays with other Macs, iPhones and iPads running this game on the same Wi-Fi network; not with online play. The system asks once for access to the local network." = "Gioca con altri Mac, iPhone e iPad che eseguono questo gioco sulla stessa rete Wi-Fi; non insieme al gioco online. Il sistema chiede una volta l'accesso alla rete locale.";
 "Polish" = "Polacco";
 "Portrait" = "Verticale";
 "Portuguese" = "Portoghese";

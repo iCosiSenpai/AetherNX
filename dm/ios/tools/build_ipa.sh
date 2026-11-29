@@ -50,6 +50,9 @@ VNACP=$(dirname "$ROMFS")/control.nacp; [ -f "$VNACP" ] || VNACP=$W/data/v0/cont
 VNACP=${CONTROL:-$VNACP}   # from here on, the file that lists the game's languages for the launcher's settings
 # The app's link, aethernx-<base game title ID in lower case>:// (Info.plist CFBundleURLTypes, project.yml): AetherNX Companion's Play opens …://play (docs/companion.md)
 export DM_TITLE_ID="$GAME"
+# The version Nextendo's integration guide opens a game its catalog does not list at (profile key nextendo_version; Info.plist DMNextendoVersion, GameOnline.swift): empty for the others
+DM_NEXTENDO_GUIDE_VERSION=$("${DM_PYTHON:-python3}" "$DM/games/game.py" "$GAME" nextendo_version '') || die "game profile $GD: nextendo_version"
+export DM_NEXTENDO_GUIDE_VERSION
 export DM_URL_SCHEME=aethernx-$(echo "$GAME" | tr 'A-Z' 'a-z')
 export LC_ALL=C DM_BUNDLE_ID=${DM_BUNDLE_ID:-io.github.icosisenpai.horizonnative.$(echo "$GAME" | tr 'A-Z' 'a-z')} DM_DISPLAY_NAME DM_APP_VERSION DM_APP_CATEGORY=$(gp app_category) DM_TEAM_ID=${DM_TEAM_ID:-0000000000}   # placeholder identity: unsigned, the install tool replaces it
 if [ "${DM_SHOW_FPS:-0}" = 1 ]; then export DM_SHOW_FPS=YES; else export DM_SHOW_FPS=NO; fi

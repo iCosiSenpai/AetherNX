@@ -164,6 +164,8 @@ dm/host/hle_online.h	hle:_ZN2nn6socket*	online play's settings and name redirect
 dm/host/hle_online.h	hle:_ZN2nn3ssl*	online play's settings, roots and ALPN rule, read by nn::ssl
 dm/host/hle_online.h	hle:_ZN2nn4nifm*	online play's settings, read by nifm's network state
 dm/host/hle_online.h	hle:_ZN2nn7account*	online play's network service account and id token
+dm/host/hle_ldn.*	hle:_ZN2nn3ldn*	local wireless over the local network (docs/online.md), its state and link beyond the static caller graph
+dm/host/hle_ldn.h	hle:_ZN2nn6socket*	local wireless's routes, read by the socket layer
 dm/host/Makefile	*:*	the shared host build
 dm/host/hle_thread.c	svc:*	threads and synchronization
 dm/host/hle_svc.c	svc:*	SVCs

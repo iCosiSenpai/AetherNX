@@ -56,6 +56,7 @@ run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_siz
 	$(B)/t_net_eventfd
 	$(B)/t_net_loopback
 	$(B)/t_online
+	$(B)/t_ldn
 	$(B)/t_sf
 	$(B)/t_audren_sv
 	$(B)/t_time
@@ -315,6 +316,11 @@ $(B)/t_net_loopback: t_net_loopback.c ../hle_net.c ../hle_net.h ../hle.h ../dm.h
 run: $(B)/t_online
 $(B)/t_online: t_online.c ../hle_net.c ../hle_net.h ../hle_net_host.c ../hle_net_host.h ../hle_online.c ../hle_online.h ../hle_tls.c ../hle_tls.h ../hle.h ../dm.h $(GAME_H) | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(if $(findstring -fsanitize,$(SAN)),,-fsanitize=address,undefined) -I.. $(GINC) -o $@ t_online.c ../hle_net_host.c ../hle_online.c ../hle_tls.c -framework Security -framework CoreFoundation
+# Local wireless (hle_ldn.c over hle_net.c's sockets; docs/online.md): an access point in a child process and a station in this one, both links on loopback with DNS-SD off,
+# so nothing leaves the machine; the scan, the refusals, the join, the game's UDP between the two consoles, leaving, and the offline answers with DM_LDN unset
+run: $(B)/t_ldn
+$(B)/t_ldn: t_ldn.c ../hle_ldn.c ../hle_ldn.h ../hle_net.c ../hle_net.h ../hle.h ../dm.h online_stub.c $(GAME_H) | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(if $(findstring -fsanitize,$(SAN)),,-fsanitize=address,undefined) -I.. $(GINC) -o $@ t_ldn.c ../hle_net.c online_stub.c
 
 $(B)/t_pctl: t_pctl.c ../hle_misc.c ../hle.h ../dm.h online_stub.c $(GAME_H) | $(B)
 	$(CLANG) -O1 -Wall -Werror -Wno-unused-function -I.. $(GINC) -o $@ t_pctl.c online_stub.c

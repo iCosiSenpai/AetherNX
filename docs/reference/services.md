@@ -1460,6 +1460,21 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_online`. It covers the settings, the name rules, the id token's claims, TCP and UDP over loopback, the mixed poll, `SO_RCVTIMEO`, both `addrinfo` layouts and the TLS refusals. The offline tests link `tests/online_stub.c`, so their paths stay as they were.
 - **Found on:** no game yet. Mario Kart 8 Deluxe 4.0.1 and Mario Kart World 1.8.0 are the first targets; their game files were not on the test Mac on 2026-11-29.
 
+### Local wireless over the local network
+
+- **Symptom:** before it, a game's local wireless mode found no one and could make no room: `ldn::Initialize` failed and the state stayed "none", as on a console with its wireless off.
+- **Cause:** a Switch's ldn service makes a Wi-Fi network of its own between nearby consoles, which a Mac or an iPhone cannot make; the host answered every `nn::ldn` call offline (`hle_offline.c`).
+- **Fix:** `hle_ldn.c`, off unless the run has `DM_LDN=lan` (the launcher's Local wireless; [the player's view](../online.md#local-wireless)), carries the network over the local network the device is on. Without it every call keeps the offline answer.
+  - **The network's state:** the Switch's own records (`NetworkInfo`, `NodeInfo`, `NetworkConfig`, `SecurityConfig`, `ScanFilter`) at their SDK layouts; the state machine from Initialize to AccessPointCreated or StationConnected, with its system event signalled on each change; `GetNetworkInfo`'s per-node updates (connected, disconnected).
+  - **The link:** one host UDP socket (`DM_LDN_LINK`) and a protocol of the file's own (`ANXL` v1): scan, join, the network's state each second to every station, keepalives, leave, reject, and the game's datagrams. A device not heard from for 5 seconds has left (`SignalLost` for a station).
+  - **Discovery:** DNS-SD (`_aethernx-ldn._udp`) on the link thread only, or only the `DM_LDN_PEERS` addresses when that is set.
+  - **Joining:** HMAC-SHA256 of the passphrase over the access point's random value and the station's nonce (CommonCrypto), never the passphrase; the accept policy and filter, the node limit and the local communication version are the access point's checks, refused with the ldn module's results (203) with the descriptions Ryujinx's service uses, so the SDK shows its own error (112 to 127: update the software).
+  - **The game's UDP** (`hle_net.c`): addresses of the network's subnet (`169.254.X.0/24`; the access point is `.1`, node k `.k+1`), its broadcast and `255.255.255.255` route through the link to the node that has the address, or to every node for a broadcast (`EACCES` without `SO_BROADCAST`, `ENETUNREACH` for an address no node has). A datagram from the link reaches the local socket that would receive it on a real network.
+  - **Not with online play:** online play moves the sockets to the host's own (`hle_net_host.c`), which the link does not reach, so `DM_ONLINE` wins and local wireless logs `[RED]` and stays off.
+  - **Limits:** UDP only (a TCP socket on the network logs `[RED]`); the data is not encrypted; `CreateNetworkPrivate`'s address entries are not used (`[RED]`); the `NetworkInfo` version byte stays 0.
+- **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_ldn`: an access point in a child process and a station in the test, both on loopback with DNS-SD off. It covers the scan and its filter, a wrong passphrase, a newer version, the join, the addresses, the per-node updates, unicast, broadcast with and without `SO_BROADCAST`, a missing node, an address outside the network, leaving, and the offline answers with `DM_LDN` unset. It passed on Linux, with ASan and UBSan, over a stand-in for CommonCrypto; the DNS-SD path needs a Mac or an iPhone.
+- **Found on:** no game yet. Mario Kart 8 Deluxe's local play is the first target, with a Mac and an iPhone on the same Wi-Fi.
+
 ### The SDK's two `addrinfo` layouts
 
 - **Symptom:** none was seen; this was found by disassembly before name lookups were answered online. Getting it wrong would hand the game its `sockaddr` where it reads `ai_canonname`, and the reverse.
@@ -1568,7 +1583,7 @@ Most service calls can be found before they crash, before the first boot or the 
 ### Network interface, LDN, socket and play report calls
 
 - **Symptom:** play report calls met entering the save select (3D World); undefined `nn::ldn::` / `nn::socket::` imports with no hook, found from the import list before they were met (Big Brain Academy).
-- **Fix:** hooked (`hle_net.c`, `hle_offline.c`): the `nifm` IP queries with SDK 10's `socket::InAddr` / `in_addr` mangling; `prepo::AddSessionId` / `AddInternetConnectionStatus`; `ldn::GetNetworkConfig`; SDK 11's socket overloads with plain `sockaddr` / `int` arguments (`Connect`, `Accept`, `GetSockName`, `Get` / `SetSockOpt`, `Fcntl`, `Recv`, `Send`).
+- **Fix:** hooked (`hle_net.c`, `hle_offline.c`; the ldn calls are in `hle_ldn.c` since [local wireless](#local-wireless-over-the-local-network)): the `nifm` IP queries with SDK 10's `socket::InAddr` / `in_addr` mangling; `prepo::AddSessionId` / `AddInternetConnectionStatus`; `ldn::GetNetworkConfig`; SDK 11's socket overloads with plain `sockaddr` / `int` arguments (`Connect`, `Accept`, `GetSockName`, `Get` / `SetSockOpt`, `Fcntl`, `Recv`, `Send`).
 - **Found on:** [Super Mario 3D World + Bowser's Fury](../../dm/games/010028600EBDA000/README.md) (SDK 10: `nifm`, `prepo`); [Big Brain Academy: Brain vs. Brain](../../dm/games/0100620012D6E000/README.md) (SDK 11.4.3: LDN, sockets).
 
 ### Play report upload status

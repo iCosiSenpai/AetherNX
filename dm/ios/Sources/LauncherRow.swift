@@ -229,7 +229,7 @@ struct GameTint {
 /// What a game controller can focus, in screen order: Play, the summary strip's cells (one stop going up or down), the rows, then the screen's own controls.
 enum LauncherFocus: Hashable {
     case controller(ObjectIdentifier)
-    case play, summary(String), row(String), advanced, cloud, cloudOff, cloudAuto, reset, showAtLaunch, quit, support(String)
+    case play, summary(String), row(String), advanced, cloud, cloudOff, cloudAuto, reset, showAtLaunch, quit, support(String), online, onlineAccount
     var isSummary: Bool { if case .summary = self { return true } else { return false } }
     /// The id the screen's vertical scroll brings into view
     var scrollID: String {
@@ -243,6 +243,7 @@ enum LauncherFocus: Hashable {
         case .advanced: return "advanced"
         case .showAtLaunch, .quit: return "footer"
         case .support(let e): return "support." + e
+        case .online, .onlineAccount: return "online"
         }
     }
 }

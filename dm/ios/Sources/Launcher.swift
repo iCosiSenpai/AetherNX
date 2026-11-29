@@ -6,6 +6,7 @@
 // locked. Choices that differ from the game's default are kept in UserDefaults; Reset to tested defaults shows the defaults, and Play then forgets them. DM_LAUNCHER=0 in
 // Documents/env.txt starts the game at once with the saved choices; DM_SAVED_CHOICES=0 ignores them (and keeps them). A game controller moves through the screen (LauncherNav):
 // up and down, left and right to change a value, A to choose, Menu to play.
+import AuthenticationServices
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -238,8 +239,11 @@ private struct LauncherView: View {
     @StateObject private var controllers = ControllerListModel()
     @StateObject private var cloud = CloudSavesState()
     @StateObject private var extras = GameExtrasState()
+    @ObservedObject private var online = GameOnline.shared
     @State private var memory = os_proc_available_memory()
     @State private var checking = false
+    @State private var connecting = false   // Play asks Nextendo for what the game needs online (GameOnline.prepare)
+    @State private var offlineReason: String?   // why the game would start offline: the player picks
     @State private var check = 0   // which Play the running check is for: one the player went on from without it is dropped
     @State private var report: SaveSyncReport?
     @State private var asking: SaveSyncReport.Step?
@@ -247,6 +251,7 @@ private struct LauncherView: View {
     @Environment(\.verticalSizeClass) private var vertical
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     private let icon = appIcon()
     private let tint = GameTint.from(appIcon()?.cgImage)
@@ -269,12 +274,32 @@ private struct LauncherView: View {
             if !cloud.container.isEmpty && !cloud.usingICloud { o.append(.cloudAuto) }
             if !cloud.folder.isEmpty || cloud.usingICloud { o.append(.cloudOff) }
         }
+        o.append(.online)
+        if online.isOn { o.append(.onlineAccount) }
         o += SupportLink.allCases.map { .support($0.rawValue) }
         return o
     }
 
-    /// The game starts with these settings and controller choices
-    private func launch() { controllers.merge = m.values["DM_PAD_MERGE"] == "1"; controllers.apply(); play() }
+    /// The game starts with these settings and controller choices; with online play on, once Nextendo has answered (GameOnline.prepare), or offline when the player says so
+    private func launch() {
+        controllers.merge = m.values["DM_PAD_MERGE"] == "1"; controllers.apply()
+        guard online.isOn else { play(); return }
+        connecting = true
+        Task { @MainActor in
+            let start = await online.prepare()
+            connecting = false
+            if case .offline(let why) = start { offlineReason = why } else { play() }
+        }
+    }
+
+    /// Nextendo's sign-in page in the system's sheet, sharing the browser's sign-in to nextendo.network; its answer comes back to aethernx://oauth/callback
+    private func signInOnline() {
+        Task { @MainActor in
+            await online.signIn { url in
+                try await webAuthenticationSession.authenticate(using: url, callback: .customScheme(Nextendo.callbackScheme), preferredBrowserSession: .shared, additionalHeaderFields: [:])
+            }
+        }
+    }
 
     private func isAsking(_ step: SaveSyncReport.Step) -> Binding<Bool> {
         Binding(get: { asking == step }, set: { if !$0 && asking == step { asking = nil } })
@@ -335,11 +360,12 @@ private struct LauncherView: View {
             .keyboardShortcut(.defaultAction)   // Return on an iPad keyboard, as in the Mac window
             .focusCapsule(nav.isFocused(.play), tint)
             .accessibilityHint("Starts the game with these settings")
-            .disabled(checking)
+            .disabled(checking || connecting)
             if checking {   // the cloud save is being compared (start)
                 HStack(spacing: 6) { ProgressView(); Text("Checking the cloud save…").font(.callout).foregroundStyle(.secondary) }
                 Button("Play Without It") { check += 1; go("offline") }.font(.callout)   // the check still reads the folder: the cloud buttons stay off until the game starts
             }
+            if connecting { HStack(spacing: 6) { ProgressView(); Text("Connecting to Nextendo…").font(.callout).foregroundStyle(.secondary) } }
         }
     }
 
@@ -398,6 +424,7 @@ private struct LauncherView: View {
                         }
                         CloudSavesSection(state: cloud, name: name, tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), autoFocused: nav.isFocused(.cloudAuto), checking: checking)
                         GameExtrasSection(state: extras, titleID: String(cString: dm_save_title()))
+                        OnlineSection(online: online, tint: tint, focused: nav.isFocused(.online), accountFocused: nav.isFocused(.onlineAccount), signIn: signInOnline)
                         if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
                             Section { PrewarmUploadSetting() }
                         }
@@ -429,6 +456,7 @@ private struct LauncherView: View {
                         Button(action: start) { Text("Play").fontWeight(.semibold) }
                             .buttonStyle(.glassProminent).tint(tint.fill)   // a toolbar draws its own glass: only the prominent glass style takes the tint there
                             .accessibilityHint("Starts the game with these settings")
+                            .disabled(checking || connecting)
                     }
                 }
             }
@@ -456,6 +484,10 @@ private struct LauncherView: View {
                 case .cloudOff: if !checking { cloud.turnOff(); nav.focus = .cloud }
                 case .cloudAuto: if !checking { cloud.useICloud(); nav.focus = .cloud }
                 case .support(let e): if let l = SupportLink(rawValue: e) { openURL(l.url) }
+                case .online: online.setOn(!online.isOn)
+                case .onlineAccount:
+                    guard !online.busy else { return }
+                    if online.isSignedIn { Task { await online.signOut() } } else { signInOnline() }
                 default: break
                 }
             }
@@ -473,6 +505,10 @@ private struct LauncherView: View {
         .onChange(of: cloud.inUse) { _, folder in extras.refresh(cloud: folder) }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in extras.refresh(cloud: cloud.inUse) }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("DMPlayLink"))) { _ in if dm_take_play_link() { start() } }   // aethernx-<title ID>://play while the launcher shows
+        .alert("Play Offline?", isPresented: Binding(get: { offlineReason != nil }, set: { if !$0 { offlineReason = nil } }), presenting: offlineReason) { _ in
+            Button("Play Offline") { offlineReason = nil; play() }   // the settings and controllers are in place already (launch)
+            Button("Cancel", role: .cancel) {}
+        } message: { Text($0) }
         .confirmationDialog(SaveSyncReport.chooseTitle, isPresented: isAsking(.choose), titleVisibility: .visible, presenting: report) { r in
             Button(r.localLabel(here: "iPhone")) { go(r.localChoice) }
             Button(r.cloudLabel) { go(r.cloudChoice) }

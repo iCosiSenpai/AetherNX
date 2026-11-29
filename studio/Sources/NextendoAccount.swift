@@ -3,7 +3,7 @@ import AuthenticationServices
 import Foundation
 import Observation
 
-/// The person's Nextendo Network account in Studio (Settings → Online, docs/online.md), over the routes of companion/Sources/Core/Nextendo.swift.
+/// The person's Nextendo Network account in Studio (Settings → Online, docs/online.md), over the routes of dm/ios/Sources/Nextendo.swift (the engine's, which the game apps on iPhone and iPad sign in with too).
 /// Off until the person turns online play on: until then nothing here reads the Keychain or contacts Nextendo. The sign-in happens on Nextendo's
 /// own page, in the system's sign-in window; Studio keeps the tokens it gets back in this Mac's Keychain, and the game token in memory only.
 /// A game Nextendo takes at its version starts with what it needs to play online in its environment (`onlineStart`, docs/online.md).
@@ -336,7 +336,7 @@ final class NextendoAccount {
     /// Whether Nextendo takes this game at the version this Mac has; nil while online play is off or the catalog is not read.
     func availability(of game: Game) -> NextendoAvailability? {
         guard isOn, let catalog, let titleID = game.titleId else { return nil }
-        return catalog.availability(titleID: titleID, version: game.displayVersion)
+        return catalog.availability(titleID: titleID, version: game.displayVersion, guideVersion: game.nextendoVersion)
     }
 }
 
