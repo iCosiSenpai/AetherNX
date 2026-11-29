@@ -122,6 +122,23 @@ When moving, backing up or restoring an app's local saves, preserve the registry
 
 The Mac game window's **Controllers** menu applies button layout and stick dead zone live and writes the same `launcher.<env>` keys, removing defaults and respecting fixed values and `DM_SAVED_CHOICES=0`. It reads defaults from the app's `dm/launcher.json`. A bare host without that list or a bundle preferences domain changes only the running session. The iPhone's in-game menu uses the same saved-choice rules; player swaps are session choices.
 
+## Online play
+
+Online play goes through Nextendo Network, a community service, and is off unless a front end turns it on for one start. The engine signs in to nothing itself: the front end signs the player in, gets the game token, and starts the game with these in its environment. What the engine then does is in [Online play through Nextendo Network](reference/services.md#online-play-through-nextendo-network).
+
+| Variable | Value |
+|---|---|
+| `DM_ONLINE` | `nextendo` turns it on; anything else, or no token, leaves it off |
+| `DM_NEXTENDO_TOKEN` | The nx2 game token (`GET /api/nex-token`, valid 24 hours). It is secret: put it only in the launch environment, never in an `env.txt`, the saved choices, a command line, a URL or a log. The engine never logs it. It stays in the environment of the next program of a multi-program application. |
+| `DM_NEXTENDO_PID` | The account's PID (decimal). It is the network service account id the game sees. |
+| `DM_NEXTENDO_NSA` | Optional, 16 hex digits: the BAAS user id from `/api/me`, presented instead of the PID (Animal Crossing: New Horizons) |
+| `DM_NEXTENDO_NAME` | The Nextendo user name: user 1's nickname, which other players see |
+| `DM_NEXTENDO_SERVER`, `DM_NEXTENDO_NAT` | `server_host` and `nat_host` of `GET /api/developers/network-config` (default `nex.nextendo.network`, `nat.nextendo.network`) |
+| `DM_NEXTENDO_CA` | The path of a PEM file with that answer's `ca_pem`. These are the only roots that TLS to a redirected name is verified against; without the file, those connections fail. |
+| `DM_NEXTENDO_VERSION` | The game's display version, for the id token's `tv` claim, when the game's control data has none |
+
+Only one session per Nextendo account can be online at a time ("online elsewhere"), so a front end checks `/api/online-status` before it starts the game. The engine has no way to tell the front end that the token ran out during a session: a session longer than 24 hours needs a new start.
+
 ## Saved choices
 
 Each app keeps the player's choices in its own preferences domain, its bundle ID (`CFBundleIdentifier` in `Info.plist`, `io.github.icosisenpai.horizonnative.<title ID>` unless the app was packed with another): one string per setting, under the key `launcher.<env>` (`launcher.DM_FPS_TARGET` = `"30"`). The iPhone app's settings screen keeps them there, and a Mac app's launcher (`dm/mac/launcher.c`) reads them at every start, so a start from Finder or the Dock has them too. A front end writes the same keys (`CFPreferencesSetAppValue` with the app's bundle ID, or `defaults write io.github.icosisenpai.horizonnative.<title ID> launcher.DM_FPS_TARGET -string 30`), and a settings window inside the app would too: there is one set of choices, and every view of it agrees.

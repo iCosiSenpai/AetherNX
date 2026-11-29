@@ -1,8 +1,9 @@
 // nn::account: durable local profiles, process-local open sessions, and the native user selector.
-// Online accounts remain unavailable. DM_NICK names user 1 (default Player).
+// Online accounts are unavailable unless the front end turned online play on (hle_online.h): then user 1 is the Nextendo account. DM_NICK names user 1 (default Player).
 #include "hle.h"
 #include "front.h"
 #include "account_users.h"
+#include "hle_online.h"
 
 typedef struct { uint64_t v[2]; } Uid;
 typedef struct { uint64_t v[3]; } UserHandle;
@@ -51,10 +52,15 @@ static int list_users(Uid *out, int max, unsigned mask) {
     for (int i = 0; out && i < DM_USERS && n < max; i++) if (mask & (1u << i)) out[n++] = user_uid(i);
     return n;
 }
+// Nickname = char[33], UTF-8. Online, user 1 is called as the Nextendo account is, the name the other players see ("GetNickname returns the username"); a name longer
+// than 32 bytes is cut at a character boundary
 static void user_nickname(char *nick, int i) {
     memset(nick, 0, 33);
-    if (i) snprintf(nick, 33, "Player %d", i + 1);
-    else { const char *e = getenv("DM_NICK"); strncpy(nick, e ? e : "Player", 32); }
+    if (i) { snprintf(nick, 33, "Player %d", i + 1); return; }
+    const char *e = dm_online_name(); if (!e) e = getenv("DM_NICK");
+    size_t n = strlen(e ? e : "Player");
+    if (n > 32) { n = 32; while (n && ((unsigned char)e[n] & 0xc0) == 0x80) n--; }
+    memcpy(nick, e ? e : "Player", n);
 }
 static Result open_user(UserHandle *h, const Uid *uid) {
     int i = dm_account_user(uid); if (i < 0) return RES_FAIL;
@@ -158,15 +164,32 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "DM_NICK for
     user_nickname(nick, i); return RES_OK;
 }
 
-// ---------- Online accounts: cut ----------
-// The host has only local accounts. Return the result of cancelling the SDK account applet,
-// ResultCancelledByUser (2124-0001). See "The network account check is cancelled offline" in docs/reference/services.md.
-HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "offline network account check returns applet cancellation", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return RES_ACC_CANCELED; }
-HLE_FORCE("_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE", "network service account, out of scope; cut", Result, h_acc_GetNsaId, void *id, const UserHandle *h) { (void)id; (void)h; return RES_FAIL; }
-HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE", "network service account token, out of scope; cut", Result, h_acc_LoadTok, uint64_t *n, char *buf, uint64_t sz, const UserHandle *h) {
-    (void)buf; (void)sz; (void)h; if (n) *n = 0; return RES_FAIL;
+// ---------- Online accounts: cut offline; user 1's is the Nextendo account while online play is on ----------
+// Offline the host has only local accounts: the check returns the result of cancelling the SDK account applet, ResultCancelledByUser (2124-0001). See "The network account
+// check is cancelled offline" in docs/reference/services.md. Online, user 1 has a network service account: its id is the Nextendo PID (or DM_NEXTENDO_NSA), and its id token
+// the BAAS token that carries the game token (dm_online_id_token); the other users stay offline, as on a console where only one is linked
+static int nsa_user(const UserHandle *h) { return dm_online() && h && dm_uid_user(h) == 0; }
+HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "user 1 online: available; otherwise the account applet's cancellation", Result, h_acc_EnsureNsa,
+          const UserHandle *h) { return nsa_user(h) ? RES_OK : RES_ACC_CANCELED; }
+// NetworkServiceAccountId = {u64}
+HLE_FORCE("_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE", "user 1 online: the Nextendo account's id; otherwise cut", Result, h_acc_GetNsaId,
+          uint64_t *id, const UserHandle *h) {
+    if (!nsa_user(h) || !id) return RES_FAIL;
+    *id = dm_online_nsa(); return RES_OK;
 }
-HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet, out of scope; cut", Result, h_acc_ShowLic, const UserHandle *h) { (void)h; return RES_FAIL; }
+// The token and its length without the NUL; a buffer too small for it fails as the cache's copy would
+HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE", "user 1 online: the BAAS id token with the game token; otherwise cut", Result, h_acc_LoadTok,
+          uint64_t *n, char *buf, uint64_t sz, const UserHandle *h) {
+    if (n) *n = 0;
+    if (!nsa_user(h) || !buf) return RES_FAIL;
+    size_t len = dm_online_id_token(buf, sz);
+    if (!len) { LOG("[RED] account: the id token does not fit the game's %llu-byte buffer", (unsigned long long)sz); return RES_FAIL; }
+    if (n) *n = len;
+    return RES_OK;
+}
+// The membership notice: Nextendo has no paid membership, so online there is nothing to show
+HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet: nothing to show online; offline cut", Result, h_acc_ShowLic,
+          const UserHandle *h) { return nsa_user(h) ? RES_OK : RES_FAIL; }
 // The Nintendo Account's cached profile (birthday, country): no Nintendo Account is linked on the host, so loading fails and the game skips its getters (Big Brain Academy: Brain vs. Brain, main+0xab8bc)
 HLE_FORCE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAccountInfoERKNS0_10UserHandleEPvm", "cached Nintendo Account info: none linked, fails", Result, h_acc_LoadNaInfo,
           void *info, const UserHandle *h, void *buf, uint64_t sz) { (void)info; (void)h; (void)buf; (void)sz; return RES_FAIL; }
@@ -178,9 +201,26 @@ HLE_FORCE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAc
 // in main (main+0x5b64f0), which the D1Ev takeover below never sees. A host constructor that wrote no memory left the allocator's bytes in the vtable word,
 // and that call jumped through them (docs/reference/services.md, "An account AsyncContext needs its SDK constructor").
 // NintendoAccountAuthorizationRequestContext has no vtable: its constructor writes no memory, and its contents are read and written only by the interfaces below.
-HLE_FORCE("_ZN2nn7account44EnsureNetworkServiceAccountIdTokenCacheAsyncEPNS0_12AsyncContextERKNS0_10UserHandleE", "network service account token, out of scope; cut", Result, h_acc_EnsureTokAsync, void *ctx, const UserHandle *h) { (void)ctx; (void)h; return RES_FAIL; }
+// Online, the token request of user 1 succeeds: the token is made on demand (LoadNetworkServiceAccountIdTokenCache), so the context is done at once and its result is success.
+// The contexts started that way are remembered by address; every other context's result stays a failure
+enum { ACC_OK_CTX = 32 };
+static void *g_ok_ctx[ACC_OK_CTX]; static unsigned g_ok_next;
+static int ok_ctx(void *ctx, int add) {   // with g_account_lock
+    for (int i = 0; i < ACC_OK_CTX; i++) if (g_ok_ctx[i] == ctx) { if (add < 0) g_ok_ctx[i] = NULL; return 1; }
+    if (add > 0) g_ok_ctx[g_ok_next++ % ACC_OK_CTX] = ctx;
+    return 0;
+}
+HLE_FORCE("_ZN2nn7account44EnsureNetworkServiceAccountIdTokenCacheAsyncEPNS0_12AsyncContextERKNS0_10UserHandleE", "user 1 online: done at once, succeeds; otherwise cut", Result, h_acc_EnsureTokAsync,
+          void *ctx, const UserHandle *h) {
+    if (!nsa_user(h)) return RES_FAIL;
+    pthread_mutex_lock(&g_account_lock); ok_ctx(ctx, 1); pthread_mutex_unlock(&g_account_lock);
+    return RES_OK;
+}
 HLE_FORCE("_ZN2nn7account12AsyncContext14GetSystemEventEPNS_2os11SystemEventE", "async completion event; fires immediately", Result, h_acc_AcGetEv, void *self, void *ev) { (void)self; hle_signal_system_event(ev); return RES_OK; }
-HLE_FORCE("_ZN2nn7account12AsyncContext9GetResultEv", "async result; networking is cut, always fails", Result, h_acc_AcGetRes, void *self) { (void)self; return RES_FAIL; }
+HLE_FORCE("_ZN2nn7account12AsyncContext9GetResultEv", "async result: success for an online token request, else a failure (networking is cut)", Result, h_acc_AcGetRes, void *self) {
+    pthread_mutex_lock(&g_account_lock); int ok = ok_ctx(self, 0); pthread_mutex_unlock(&g_account_lock);
+    return ok ? RES_OK : RES_FAIL;
+}
 HLE_FORCE("_ZN2nn7account42NintendoAccountAuthorizationRequestContextC1Ev", "Nintendo Account authorization, out of scope; the constructor writes no memory", void, h_acc_NaCtor, void *self) { (void)self; }
 HLE_FORCE("_ZN2nn7account42NintendoAccountAuthorizationRequestContextD1Ev", "Nintendo Account authorization, out of scope", void, h_acc_NaDtor, void *self) { (void)self; }
 HLE_FORCE("_ZN2nn7account41CreateNintendoAccountAuthorizationRequestEPNS0_42NintendoAccountAuthorizationRequestContextERKNS0_10UserHandleERKNS0_45NintendoAccountAuthorizationRequestParametersEPvm",
@@ -236,7 +276,8 @@ HLE_FORCE("_ZN2nn7account27StoreSaveDataThumbnailImageERKNS0_3UidEPKvm", "save-d
     (void)uid; (void)img; (void)n; return RES_OK;
 }
 HLE_FORCE("_ZN2nn7account28DeleteSaveDataThumbnailImageERKNS0_3UidE", "save-data thumbnail; the host keeps none", Result, h_acc_DeleteThumb, const Uid *uid) { (void)uid; return RES_OK; }
-HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account, out of scope; always unavailable", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = 0; return RES_OK; }
+HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account: user 1's while online play is on, otherwise none", Result, h_acc_NsaAvail,
+          uint8_t *out, const UserHandle *h) { *out = (uint8_t)nsa_user(h); return RES_OK; }
 HLE_FORCE("_ZN2nn7account9CloseUserERKNS0_10UserHandleE", "close exactly this session; other opens remain live", void, h_acc_CloseUser, const UserHandle *h) {
     if (!h) return;
     int user = dm_uid_user(h);
@@ -248,5 +289,7 @@ HLE_FORCE("_ZN2nn7account9CloseUserERKNS0_10UserHandleE", "close exactly this se
 }
 HLE_FORCE("_ZN2nn7account12AsyncContext6CancelEv", "async context cancel; no request", Result, h_acc_AcCancel, void *self) { (void)self; return RES_OK; }
 HLE_FORCE("_ZN2nn7account12AsyncContext7HasDoneEPb", "async context: always done", Result, h_acc_AcHasDone, void *self, uint8_t *done) { (void)self; *done = 1; return RES_OK; }
-HLE_FORCE("_ZN2nn7account12AsyncContextD1Ev", "async context destructor; no session to close", void, h_acc_AcDtor, void *self) { (void)self; }
+HLE_FORCE("_ZN2nn7account12AsyncContextD1Ev", "async context destructor; no session to close", void, h_acc_AcDtor, void *self) {
+    pthread_mutex_lock(&g_account_lock); ok_ctx(self, -1); pthread_mutex_unlock(&g_account_lock);
+}
 HLE_FORCE("_ZN2nn7account12AsyncContextaSEOS1_", "async context move assignment; the object holds no host state", void *, h_acc_AcMove, void *self, void *other) { (void)other; return self; }
