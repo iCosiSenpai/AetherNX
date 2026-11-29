@@ -280,7 +280,7 @@ int main(void) {
     printf("(9) a fetch abandoned at its time limit\n");
     {   char dl[1400], cloudf[1400]; snprintf(dl, sizeof dl, "%s/download", root); snprintf(cloudf, sizeof cloudf, "%s/unused.dmsync", root);
         atomic_store(&hook_fetch_mode, 1); atomic_store(&hook_fetch_ready, 0); atomic_store(&hook_fetch_release, 0);
-        int r = fetch_timed(cloudf, dl, 20);
+        int r = fetch_timed(cloudf, dl, 20, NULL);
         for (int i = 0; i < 2000 && !atomic_load(&hook_fetch_ready); i++) usleep(1000);
         char part[4096]; snprintf(part, sizeof part, "%s", hook_fetch_dest);
         CHECK(r == -1 && atomic_load(&hook_fetch_ready) && strcmp(part, dl) && !exists(dl), "-1 at the limit; the download went to a file of its own (%s), nothing at the path", part);
@@ -295,10 +295,10 @@ int main(void) {
     printf("(10) a fetch in time\n");
     {   char dl[1400], cloudf[1400]; snprintf(dl, sizeof dl, "%s/download2", root); snprintf(cloudf, sizeof cloudf, "%s/c.dmsync", root);
         put(cloudf, "CLOUD"); put(dl, "STALE");
-        int r = fetch_timed(cloudf, dl, 5000);
+        int r = fetch_timed(cloudf, dl, 5000, NULL);
         CHECK(r == 1 && same(dl, "CLOUD") && !exists(hook_fetch_dest), "1: its file is at the path, nothing else left");
         unlink(cloudf);
-        r = fetch_timed(cloudf, dl, 5000);
+        r = fetch_timed(cloudf, dl, 5000, NULL);
         CHECK(r == 0 && !exists(dl), "no cloud file: 0, and what an earlier fetch left at the path is gone");
     }
 
@@ -505,7 +505,8 @@ int main(void) {
             write_base(f.save, f.cfile, NONE, 0); pack_remote(&f, now - 5000); mark_restored(f.cfile, now - 10); set_mtime(f.prog, now - 1000); set_mtime(f.isl, now - 1000);
             snprintf(q, sizeof q, "%s-backups", f.save); snprintf(want, sizeof want, " crestored=%lld", (long long)(now - 10));
             CHECK(!save_sync_report(f.save, "0100abc", f.cloud, 0, line, sizeof line) && strstr(line, "conflict=1") && strstr(line, want), "the report: a conflict, and when the cloud's was restored (%s)", line);
-            CHECK(start(&f, "ask") == NOT_IN_STEP && local_intact(&f, 1) && cloud_value(f.cfile, "REMOTE") && !exists(q), "a front end asks and no choice yet: neither replaces the other");
+            CHECK(start(&f, "ask") == NOT_IN_STEP && local_intact(&f, 1) && cloud_value(f.cfile, "REMOTE") && count_dirs(q, " local") == 0 && count_dirs(q, " cloud") == 0,
+                  "a front end asks and no choice yet: neither replaces the other");   // only the start's own backup of the save (keep_start_copy) is made
             ss_read(f.cfile, NULL, &r); char choice[64]; snprintf(choice, sizeof choice, "cloud:%s", r.hash);
             CHECK(start(&f, choice) == 0 && same(f.prog, "REMOTE") && cloud_value(f.cfile, "REMOTE"), "the player picks the restored save: it comes in");
         }

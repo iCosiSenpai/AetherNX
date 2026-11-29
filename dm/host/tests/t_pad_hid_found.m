@@ -5,6 +5,7 @@
 // first button press) are not covered. Neither are that entry's two open cases, in which one controller holds two player slots: they are run and printed as a note, not checked.
 #import <Foundation/Foundation.h>
 #import <IOKit/hid/IOHIDManager.h>
+#import <IOKit/hidsystem/IOHIDLib.h>
 #import <GameController/GameController.h>
 #import <GameController/GCSyntheticDeviceKeys.h>
 #include <stdarg.h>
@@ -28,6 +29,7 @@
 @property NSString *name; @property int vid, pid, hint, synthetic; @property long loc; @property uint64_t entry; @property NSArray<TestEl *> *els;
 @property IOHIDValueCallback valueCallback; @property void *valueContext;   // the callback it registered: set while it is read
 @property int attached, detached, reads; @property uint64_t buttons;        // what the front end was told of it
+@property int opens;                                                         // IOHIDDeviceOpen calls less IOHIDDeviceClose calls
 @end
 @implementation TestDev
 @end
@@ -62,6 +64,17 @@ static uint32_t test_element_page(IOHIDElementRef e) { return ((__bridge TestEl 
 static uint32_t test_element_usage(IOHIDElementRef e) { return ((__bridge TestEl *)e).usage; }
 static CFIndex test_element_min(IOHIDElementRef e) { (void)e; return 0; }
 static CFIndex test_element_max(IOHIDElementRef e) { return ((__bridge TestEl *)e).max; }
+static IOHIDElementRef test_element_parent(IOHIDElementRef e) { (void)e; return NULL; }   // no collections: every element counts as a pad's (hidpad_collection_flags)
+static Boolean test_element_relative(IOHIDElementRef e) { (void)e; return false; }
+static IOHIDElementType test_element_type(IOHIDElementRef e) { (void)e; return kIOHIDElementTypeInput_Button; }
+static uint32_t test_element_report(IOHIDElementRef e) { (void)e; return 0; }   // report 0: not Nintendo's descriptor (pad_hid_nin_bit)
+static uint32_t test_element_report_size(IOHIDElementRef e) { (void)e; return 8; }
+// hidpad_open opens and schedules each device it reads (or counts as a twin); every open succeeds here
+static IOReturn test_open(IOHIDDeviceRef d, IOOptionBits o) { (void)o; ((__bridge TestDev *)d).opens++; return kIOReturnSuccess; }
+static IOReturn test_close(IOHIDDeviceRef d, IOOptionBits o) { (void)o; ((__bridge TestDev *)d).opens--; return kIOReturnSuccess; }
+static void test_schedule(IOHIDDeviceRef d, CFRunLoopRef rl, CFStringRef mode) { (void)d; (void)rl; (void)mode; }
+static void test_unschedule(IOHIDDeviceRef d, CFRunLoopRef rl, CFStringRef mode) { (void)d; (void)rl; (void)mode; }
+static IOHIDAccessType test_access(IOHIDRequestType t) { (void)t; return kIOHIDAccessTypeGranted; }
 
 static char g_log[16384];   // every line the header logs, to find the ones a case expects
 __attribute__((format(printf, 1, 2))) static void test_log(const char *fmt, ...) {
@@ -86,6 +99,16 @@ uint64_t now_ns(void) { return 1000000000; }
 #define IOHIDElementGetUsage test_element_usage
 #define IOHIDElementGetLogicalMin test_element_min
 #define IOHIDElementGetLogicalMax test_element_max
+#define IOHIDElementGetParent test_element_parent
+#define IOHIDElementIsRelative test_element_relative
+#define IOHIDElementGetType test_element_type
+#define IOHIDElementGetReportID test_element_report
+#define IOHIDElementGetReportSize test_element_report_size
+#define IOHIDDeviceOpen test_open
+#define IOHIDDeviceClose test_close
+#define IOHIDDeviceScheduleWithRunLoop test_schedule
+#define IOHIDDeviceUnscheduleFromRunLoop test_unschedule
+#define IOHIDCheckAccess test_access
 #define GCController TestGC
 #include "../pad_hid_mac.h"
 
@@ -93,7 +116,8 @@ uint64_t now_ns(void) { return 1000000000; }
 static void hidpad_attach(hid_pad *d) { ((__bridge TestDev *)d->hid).attached++; }
 static void hidpad_detach(hid_pad *d) { ((__bridge TestDev *)d->hid).detached++; }
 static void hidpad_read(hid_pad *d) { TestDev *t = (__bridge TestDev *)d->hid; t.reads++; t.buttons = pad_hid_buttons(&d->st); }
-static void hidpad_motion(hid_pad *d, const pro_motion_sample *s, int n) { (void)d; (void)s; (void)n; }
+static void hidpad_motion(hid_pad *d, const float acc[3], const float rot[3], uint64_t ns) { (void)d; (void)acc; (void)rot; (void)ns; }
+static int hidpad_player(const hid_pad *d) { (void)d; return -1; }   // no player slots here: a pad has none before it joins
 static void hidpad_models_changed(void) { hidpad_twins_eval(nil); hidpad_twins_release(); hidpad_twins_take(nil); }   // front_mac.m's pads_changed, without its slots
 
 static int checks, fails, told;
@@ -130,7 +154,7 @@ int main(void) { @autoreleasepool {
     // A pad GameController does not know (the hint says NO) is read at once, and its buttons reach the front end
     TestDev *gen = dev(@"USB Gamepad", 0x0079, 0x0006, 0, 31); found(gen);
     hid_pad *g = in(g_hidpads, gen);
-    CHECK(g && gen.attached == 1 && gen.valueCallback && !g_hidpads_waiting && !g_hidpads_gc);
+    CHECK(g && gen.attached == 1 && gen.valueCallback && gen.opens == 1 && !g_hidpads_waiting && !g_hidpads_gc);   // opened on its own (hidpad_open)
     CHECK(g && g->st.has[PH_X] && g->st.has[PH_Y] && !g->st.has[PH_Z]);        // the axes its elements declare
     CHECK(logged("controller 'USB Gamepad' (HID, 0079:0006): buttons use 8BitDo's numbering"));
     CHECK(gen.reads == 0);                                                      // nothing pressed yet: the front end has no button to make it a player with
@@ -140,7 +164,7 @@ int main(void) { @autoreleasepool {
 
     // IOHIDManager hands one device over once per matching dictionary, each time as a new reference to the same registry entry: it stays one pad
     TestDev *again = dev(@"USB Gamepad", 0x0079, 0x0006, 0, 31); found(again);
-    CHECK(count(g_hidpads) == 1 && !in(g_hidpads, again) && again.attached == 0 && !again.valueCallback);
+    CHECK(count(g_hidpads) == 1 && !in(g_hidpads, again) && again.attached == 0 && !again.valueCallback && again.opens == 0);
     TestDev *synthetic = dev(@"Synthetic", 0x1234, 0x0020, 0, 41); synthetic.synthetic = 1; found(synthetic);
     TestDev *failed = dev(@"Failed", 0x1234, 0x0021, 0, 42); hidpad_found(NULL, kIOReturnError, NULL, ref(failed));
     CHECK(count(g_hidpads) == 1 && synthetic.attached == 0 && failed.attached == 0);   // GameController's own synthetic device and a failed match are skipped
@@ -151,7 +175,7 @@ int main(void) { @autoreleasepool {
     TestDev *xbox = dev(@"Xbox Wireless Controller", 0x045e, 0x0b13, 1, 33); found(xbox);
     TestDev *ds4 = dev(@"Wireless Controller", 0x054c, 0x09cc, 1, 34); found(ds4);       // listed as "DUALSHOCK 4 Wireless Controller": the name cannot vouch for it
     CHECK(in(g_hidpads_gc, xbox) && in(g_hidpads_gc, ds4) && xbox.attached == 0 && ds4.attached == 0 && !xbox.valueCallback && !ds4.valueCallback);
-    button(xbox, 2, 1); CHECK(xbox.reads == 0);
+    button(xbox, 2, 1); CHECK(xbox.reads == 0 && xbox.opens == 0 && ds4.opens == 0);   // GameController's own vendors: not even opened to count twins
     // Another vendor's pad that GameController lists under its HID product name is left to it at once too
     listed(@"Acme MFi Pad");
     TestDev *mfi = dev(@"Acme MFi Pad", 0x1234, 0x0010, 1, 35); found(mfi);
@@ -172,7 +196,7 @@ int main(void) { @autoreleasepool {
     TestDev *gone = dev(@"Acme Gone", 0x1234, 0x0004, 1, 38); found(gone);                     // unplugged during the wait
     TestDev *other = dev(@"Acme Wireless Pad", 0x1234, 0x0005, 1, 43); found(other);           // open case: listed under another name
     CHECK(count(g_hidpads_waiting) == 5 && in(g_hidpads_waiting, u2c) && !in(g_hidpads_waiting, u2c_again));
-    CHECK(u2c.attached == 0 && !u2c.valueCallback && late.attached == 0 && soon.attached == 0);
+    CHECK(u2c.attached == 0 && !u2c.valueCallback && u2c.opens == 0 && late.attached == 0 && soon.attached == 0);   // a waiting pad is opened only when it is read
     button(u2c, 2, 1); CHECK(u2c.reads == 0);                                   // a press during the wait reaches nothing
     TestGC *soon_gc = listed(@"Acme Soon"); hidpad_gc_connected(soon_gc);
     listed(@"Acme Controller");
@@ -206,7 +230,7 @@ int main(void) { @autoreleasepool {
 
     // Unplugged: the front end is told once for a pad that was read, and nothing is kept
     removed(gen);
-    CHECK(gen.detached == 1 && !gen.valueCallback && !in(g_hidpads, gen));
+    CHECK(gen.detached == 1 && !gen.valueCallback && gen.opens == 0 && !in(g_hidpads, gen));   // and closed
     removed(xbox); CHECK(xbox.detached == 0 && !in(g_hidpads_gc, xbox));        // one GameController read: the front end was never told of it
     for (TestDev *d in @[ds4, mfi, r1, r2, u2c, late, soon, other, denied]) removed(d);
     CHECK(!g_hidpads && !g_hidpads_waiting && !g_hidpads_gc);

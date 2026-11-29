@@ -1,9 +1,12 @@
 // Mac app launcher: the settings window shown before the game starts, in the launcher's own process (launcher.c calls dm_mac_launcher before it starts the host). Its settings come from the
 // app's Resources/dm/launcher.json (dm/games/settings.py with SETTINGS_PLATFORM=mac); the model and the shared parts are the iOS launcher's (dm/ios/Sources/LauncherSettings.swift,
-// LauncherRow.swift), and so is the store: launcher.<VAR> in the app's preferences, which launcher.c reads when the window is not shown (docs/frontends.md, Saved choices).
+// LauncherRow.swift), and so is the store: launcher.<VAR> in the app's preferences, which LauncherModel reads on both windowed and no-window launches (docs/frontends.md, Saved choices).
 // The Mac window presents settings by category. Play sets the environment the host inherits. Closing the window ends the app before the game starts.
-// Holding Option shows the window even when the player's preference is to skip it. A background launch leaves the window behind the active app.
+// "Show this window at launch" off: no window unless Option is held at launch, and LauncherModel applies the saved choices and launcher.json defaults without saving. A background launch
+// leaves the window behind the active app.
 import AppKit
+import AVFAudio
+import CoreAudio
 import QuartzCore
 import SwiftUI
 
@@ -20,13 +23,17 @@ private func save_sync_report(_ save: UnsafePointer<CChar>, _ title: UnsafePoint
 enum SaveCheck {
     enum Outcome { case play(String?), retry, cancel }
 
+    /// The folder as launcher.c will pass it (cloud_saves_folder, dm_mac_resolve_cloud_folder): DM_SAVE_SYNC from the launch environment or an env file, else the window's route; "" or "0" = off.
+    static func effectiveFolder(defaults: UserDefaults = .standard) -> String {
+        getenv("DM_SAVE_SYNC").map { String(cString: $0) } ?? MacCloudRoute.current(defaults: defaults).active
+    }
+
     /// Blocks while the cloud's file comes (SaveSyncReport.waitMs at most): call it off the main thread. nil: no report (sync is then left to the host as before)
-    static func report() -> SaveSyncReport? {
+    static func report(folder: String? = nil) -> SaveSyncReport? {
         // getenv, not ProcessInfo.environment: launcher.c sets DM_SAVE and applies the env files in this process before the window
         guard let save = getenv("DM_SAVE") else { fputs("launcher: save sync: no DM_SAVE\n", stderr); return nil }
         guard let id = info("DMTitleID"), !id.isEmpty else { fputs("launcher: save sync: no DMTitleID\n", stderr); return nil }
-        // the folder as launcher.c will pass it (cloud_saves_folder): DM_SAVE_SYNC from the launch environment or an env file, else the window's choice; "0" = off
-        let folder = getenv("DM_SAVE_SYNC").map { String(cString: $0) } ?? MacCloudRoute.current().active
+        let folder = folder ?? effectiveFolder()
         var buf = [CChar](repeating: 0, count: 1024)
         let r = (folder.isEmpty ? "0" : folder).withCString { save_sync_report(save, id, $0, SaveSyncReport.waitMs, &buf, buf.count) }
         let line = String(cString: buf)
@@ -55,6 +62,24 @@ enum SaveCheck {
             case .alertSecondButtonReturn: return .play(r.cloudChoice)
             default: return .cancel
             }
+        case .missing:
+            guard let r else { return .play(nil) }
+            let a = NSAlert()
+            a.messageText = SaveSyncReport.missingTitle
+            a.informativeText = r.missingMessage(here: "Mac")
+            a.alertStyle = .warning
+            a.addButton(withTitle: String(localized: "Try Again"))
+            a.addButton(withTitle: String(localized: "Play Without Sending"))
+            a.addButton(withTitle: r.sendLabel(here: "Mac"))
+            a.addButton(withTitle: cancel)
+            a.buttons[2].hasDestructiveAction = true
+            a.buttons[3].keyEquivalent = "\u{1b}"
+            switch a.runModal() {
+            case .alertFirstButtonReturn: return .retry
+            case .alertSecondButtonReturn: return .play("offline")   // this Mac's save, not sent: the next start compares again
+            case .alertThirdButtonReturn: return .play(r.localChoice)   // local:none
+            default: return .cancel
+            }
         case .unreadable:
             let a = NSAlert()
             a.messageText = SaveSyncReport.unreadableTitle
@@ -78,14 +103,16 @@ enum SaveCheck {
     }
 
     /// With the window off: the check and its question before the game, the app in front only while it asks. false: the player quit
-    static func withoutWindow() -> Bool {
+    static func withoutWindow(defaults: UserDefaults = .standard) -> Bool {
+        let folder = effectiveFolder(defaults: defaults)
+        guard SaveSyncReport.syncEnabled(folder) else { return true }
         final class Box: @unchecked Sendable { let lock = NSLock(); var report: SaveSyncReport?; var waiting = false }
         let app = NSApplication.shared
         defer { app.setActivationPolicy(.prohibited) }
         while true {
             let box = Box(), sem = DispatchSemaphore(value: 0)
             DispatchQueue.global(qos: .userInitiated).async {
-                let r = report()
+                let r = report(folder: folder)
                 box.lock.lock(); box.report = r; box.lock.unlock()
                 sem.signal()
                 DispatchQueue.main.async { if box.waiting { app.abortModal() } }   // runs inside the waiting alert's modal loop, if there is one
@@ -218,13 +245,16 @@ struct LauncherView: View {
         done(true)
     }
 
+    /// Play, once the cloud's save is compared with this Mac's: a save that changed on both sides is the player's pick, not the newer file's (SaveCheck)
     private func start() {
         guard !checking else { return }
+        let folder = SaveCheck.effectiveFolder()
+        guard SaveSyncReport.syncEnabled(folder) else { play(); return }
         check += 1
         checking = true
         let mine = check
         DispatchQueue.global(qos: .userInitiated).async {
-            let report = SaveCheck.report()
+            let report = SaveCheck.report(folder: folder)
             DispatchQueue.main.async {
                 guard checking, check == mine else { return }
                 checking = false
@@ -248,7 +278,7 @@ struct LauncherView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("This app's settings list cannot be read.", systemImage: "exclamationmark.triangle")
                         .font(.headline)
-                    Text("Play uses your saved choices. Pack the game again to restore its settings. (\(problem))")
+                    Text("Play starts the game with its own defaults. Pack the game again to restore its settings. (\(problem))")
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -340,6 +370,10 @@ struct LauncherView: View {
                                 .padding(.vertical, 10)
                             if setting.id != rows.last?.id { Divider().opacity(0.65) }
                         }
+                        if rows.contains(where: { $0.env == "DM_MIC" }) && m.values["DM_MIC"] == "1" {
+                            Divider().opacity(0.65)
+                            MicrophoneDevicePicker().padding(.vertical, 10)
+                        }
                         if selected == .settings("Controls") {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("Connected Controllers").font(.headline).accessibilityAddTraits(.isHeader)
@@ -352,6 +386,10 @@ struct LauncherView: View {
                     }
                 case .cloud:
                     CloudSavesSection(tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), choose: $choosing)
+                    if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+                        Divider().opacity(0.65)
+                        PrewarmUploadSetting().padding(.vertical, 10)
+                    }
                 case .support:
                     VStack(alignment: .leading, spacing: 14) {
                         ForEach(SupportLink.allCases) { link in
@@ -499,6 +537,103 @@ private struct LauncherHero: View {
     }
 }
 
+/// The microphone the game hears (DM_MIC_DEVICE, a CoreAudio device UID; launcher.c microphone_at_launch passes the saved one). A DM_MIC_DEVICE set at launch is shown, not changed
+private struct MicrophoneDevicePicker: View {
+    @AppStorage("launcher.DM_MIC_DEVICE") private var savedDevice = "default"
+    @State private var devices = MicrophoneInputDevices.list()
+
+    var body: some View {
+        Group {
+            if let uid = getenv("DM_MIC_DEVICE") {
+                let value = String(cString: uid)
+                LabeledContent("Microphone input", value: devices.first { $0.uid == value }?.name ?? String(localized: "System Default"))
+            } else {
+                Picker("Microphone input", selection: $savedDevice) {
+                    Text("System Default").tag("default")
+                    if savedDevice != "default", !devices.contains(where: { $0.uid == savedDevice }) {
+                        Text("Selected device unavailable").tag(savedDevice)
+                    }
+                    ForEach(devices) { Text($0.name).tag($0.uid) }
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            devices = MicrophoneInputDevices.list()
+        }
+    }
+}
+
+private struct MicrophoneInputDevice: Identifiable, Hashable {
+    let uid: String
+    let name: String
+    var id: String { uid }
+}
+
+private enum MicrophoneInputDevices {
+    static func list() -> [MicrophoneInputDevice] {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size) == noErr,
+              size >= UInt32(MemoryLayout<AudioDeviceID>.size) else { return [] }
+        var ids = [AudioDeviceID](repeating: kAudioObjectUnknown, count: Int(size) / MemoryLayout<AudioDeviceID>.stride)
+        let status = ids.withUnsafeMutableBytes { bytes in
+            AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, bytes.baseAddress!)
+        }
+        guard status == noErr else { return [] }
+        return ids.compactMap { device in
+            guard hasInput(device), let uid = string(device, selector: kAudioDevicePropertyDeviceUID),
+                  let name = string(device, selector: kAudioObjectPropertyName), !uid.isEmpty else { return nil }
+            return MicrophoneInputDevice(uid: uid, name: dualSenseOverUSB(device) ? "\(name) (USB)" : name)
+        }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private static func hasInput(_ device: AudioDeviceID) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreamConfiguration,
+                                                 mScope: kAudioDevicePropertyScopeInput,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(device, &address, 0, nil, &size) == noErr,
+              size >= UInt32(MemoryLayout<AudioBufferList>.size) else { return false }
+        let data = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment)
+        defer { data.deallocate() }
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, data) == noErr else { return false }
+        let buffers = UnsafeMutableAudioBufferListPointer(data.assumingMemoryBound(to: AudioBufferList.self))
+        return buffers.contains { $0.mNumberChannels > 0 }
+    }
+
+    /// A DualSense or DualSense Edge on USB: CoreAudio exposes its USB VID:PID at the end of ModelUID ("<name>:054C:0CE6" / ":0DF2").
+    private static func dualSenseOverUSB(_ device: AudioDeviceID) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyTransportType,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var transport: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &transport) == noErr,
+              transport == kAudioDeviceTransportTypeUSB,
+              let model = string(device, selector: kAudioDevicePropertyModelUID) else { return false }
+        let parts = model.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count >= 3,
+              let vid = UInt32(parts[parts.count - 2], radix: 16),
+              let pid = UInt32(parts[parts.count - 1], radix: 16) else { return false }
+        return vid == 0x054C && (pid == 0x0CE6 || pid == 0x0DF2)
+    }
+
+    private static func string(_ device: AudioDeviceID, selector: AudioObjectPropertySelector) -> String? {
+        var address = AudioObjectPropertyAddress(mSelector: selector,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var value: CFString?
+        var size = UInt32(MemoryLayout<CFString?>.size)
+        let status = withUnsafeMutablePointer(to: &value) { pointer in
+            AudioObjectGetPropertyData(device, &address, 0, nil, &size, UnsafeMutableRawPointer(pointer))
+        }
+        guard status == noErr, let value else { return nil }
+        return value as String
+    }
+}
+
 /// Cloud saves: a folder the save is synced through (dm/host/save_sync.h), the one the iPhone app picks in its launcher's Cloud Saves section. It is kept in this app's
 /// preferences as cloudSaves.folder, which launcher.c puts into DM_SAVE_SYNC before the host starts; a DM_SAVE_SYNC an env file or the launch environment set wins, and is shown here.
 struct CloudSavesSection: View {
@@ -619,30 +754,80 @@ enum LauncherWindowLayout {
     }
 }
 
-// 1: Play (the window's settings are in the environment), 0: the player quit, 2: start without the window's settings (no launcher.json, "Show this window at launch" off, or Play in a window
-// whose settings list could not be read): launcher.c applies the saved choices
+// Called on the main thread after settings and cloud-save decisions (launcher.c microphone_at_launch). The OS can present its consent alert even when the settings window is suppressed.
+@_cdecl("dm_mac_microphone_consent")
+public func dmMacMicrophoneConsent() -> Int32 {
+    switch AVAudioApplication.shared.recordPermission {
+    case .granted: return 1
+    case .undetermined:
+        _ = NSApplication.shared
+        var allowed: Bool?
+        AVAudioApplication.requestRecordPermission { granted in
+            DispatchQueue.main.async { allowed = granted }
+        }
+        while allowed == nil {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        if allowed == true {
+            fputs("launcher: microphone permission allowed\n", stderr)
+            return 1
+        }
+    default: break
+    }
+    fputs("launcher: microphone permission denied\n", stderr)
+    return 0
+}
+
+/// dm/launcher.json, read once: settings nil when the app was packed without it; problem set when it is there but cannot be read
+private struct LauncherSettingsFile { var settings: [Setting]?; var problem: String? }
+private var cachedLauncherSettings: LauncherSettingsFile?
+
+private func launcherSettings() -> LauncherSettingsFile {
+    if let cachedLauncherSettings { return cachedLauncherSettings }
+    var file = LauncherSettingsFile()
+    if let url = Bundle.main.resourceURL?.appendingPathComponent("dm/launcher.json"), let data = try? Data(contentsOf: url) {   // packed without settings: nothing to choose
+        do { file.settings = try JSONDecoder().decode(SettingsFile.self, from: data).settings }
+        catch { file.problem = "dm/launcher.json: \(error.localizedDescription)"; fputs("[RED] launcher: \(file.problem!)\n", stderr) }
+    }
+    cachedLauncherSettings = file
+    return file
+}
+
+// Record which settings in dm/launcher.json are already set in the launch environment, before launcher.c reads env.txt.
+@_cdecl("dm_mac_record_launch_keys")
+public func dmMacRecordLaunchKeys() {
+    let keys = (launcherSettings().settings ?? []).map(\.env).filter { getenv($0) != nil }
+    setenv("DM_ENV_LAUNCH_KEYS", keys.joined(separator: " "), 1)
+}
+
+// 1: start the game (the resolved settings of dm/launcher.json are in the environment), 0: the player quit.
+// showWindow == 0 (DM_LAUNCHER=0 or --no-launcher): saved choices and launcher.json defaults are applied without AppKit or SaveCheck (the host takes the newer save).
+// A launcher.json that cannot be read shows the window with the problem; its Play starts the game without these settings.
 @_cdecl("dm_mac_launcher")
-public func dmMacLauncher() -> Int32 {
-    guard let url = Bundle.main.resourceURL?.appendingPathComponent("dm/launcher.json"), let data = try? Data(contentsOf: url) else { return 2 }   // packed without settings: nothing to choose
+public func dmMacLauncher(_ showWindow: Int32) -> Int32 {
+    let file = launcherSettings()
+    let settings = file.settings ?? []
+    if file.problem == nil && settings.isEmpty { return 1 }
+    if showWindow == 0 {
+        LauncherModel(settings).apply(persist: false)
+        return 1
+    }
     if (UserDefaults.standard.object(forKey: "window.show") as? Bool) == false && !NSEvent.modifierFlags.contains(.option) {
         fputs("launcher: settings window off (hold Option at launch to show it)\n", stderr)
-        return SaveCheck.withoutWindow() ? 2 : 0
+        guard SaveCheck.withoutWindow() else { return 0 }
+        LauncherModel(settings).apply(persist: false)
+        return 1
     }
-    var settings: [Setting] = [], problem: String?
-    do { settings = try JSONDecoder().decode(SettingsFile.self, from: data).settings }
-    catch { problem = "dm/launcher.json: \(error.localizedDescription)"; fputs("[RED] launcher: \(problem!)\n", stderr) }
-    if problem == nil && settings.isEmpty { return 2 }
     let model = LauncherModel(settings)
-    let app = NSApplication.shared, launcher = Launcher(model, problem: problem)
+    let app = NSApplication.shared, launcher = Launcher(model, problem: file.problem)
     app.setActivationPolicy(.regular)
     app.delegate = launcher
-    fputs("launcher: \(settings.count) settings shown\(problem == nil ? "" : " (the settings list cannot be read)")\n", stderr)
+    fputs("launcher: \(settings.count) settings shown\(file.problem == nil ? "" : " (the settings list cannot be read)")\n", stderr)
     app.run()
     CATransaction.flush()   // finish's order-out
     app.setActivationPolicy(.prohibited)   // the host is the game's app from here on
     guard launcher.play else { fputs("launcher: quit without starting the game\n", stderr); return 0 }
-    if problem != nil { return 2 }
-    model.apply()
+    if file.problem == nil { model.apply(persist: true) }
     return 1
 }
 
@@ -652,8 +837,7 @@ private struct MacCloudRoute {
     var usesStandby = false
     var hasFallback = false
 
-    static func current() -> Self {
-        let defaults = UserDefaults.standard
+    static func current(defaults: UserDefaults = .standard) -> Self {
         let configured = defaults.string(forKey: "cloudSaves.folder") ?? ""
         guard !configured.isEmpty else { return Self(active: "") }
         let primary = defaults.string(forKey: "cloudSaves.primaryRoot")

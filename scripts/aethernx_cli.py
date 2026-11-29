@@ -258,7 +258,7 @@ def nup_listing(b, path, fam, app):
         metadata = b.pack_nup.app_package(n).meta()
         metadata.update(latest.meta())
         control = metadata.get(b.pack_nup.T_NACP, b'')
-        dlc_base = b.pack_nup.dlc_base(n, app) if dlc else 0
+        dlc_base = (n.aoc_base if n.aoc_base is not None else app + 0x1000) if dlc else 0   # pack_nup.scan's add-on content base ID, as pack_dlc names the images
 
         def package(k):
             return {'name': k.name, 'path': str(path), 'size': n.tree_bytes(k.root)}
@@ -269,7 +269,7 @@ def nup_listing(b, path, fam, app):
             'base': package(base) if base else None,
             'updates': [dict(package(k), version=v) for v, k in updates],
             'dlc': [dict(package(k), title_id=f'{t:016X}', index=t - dlc_base) for t, _, k in dlc],
-        }, nacp.name_from_bytes(control), nacp.version_from_bytes(control) or None
+        }, nacp.name_from_bytes(control), nacp.version_data(control) or None
 
 
 def scan_game(folder):

@@ -64,6 +64,8 @@ private struct CloudSavesSection: View {
     let focused: Bool
     let offFocused: Bool
     let autoFocused: Bool
+    /// Play's save check reads the folder in use until it returns (LauncherView.start): it is not changed meanwhile
+    let checking: Bool
 
     var body: some View {
         Section {
@@ -76,6 +78,7 @@ private struct CloudSavesSection: View {
                     Text(!state.folder.isEmpty ? (state.folder as NSString).lastPathComponent : state.usingICloud ? String(localized: "iCloud (automatic)") : String(localized: "Off")).lineLimit(1).truncationMode(.middle)
                 }
                 Button(state.folder.isEmpty ? "Choose a Cloud Folder…" : "Choose a Different Folder…") { state.picking = true }
+                    .disabled(checking)
                     .focusRing(focused, tint)
                     // The sheet sits on the button, not on the Section: SwiftUI hands a Section's modifiers to every row, so one tap presented a picker per row and they invalidated each other (LNPANDY/NX2Apple#315).
                     .sheet(isPresented: $state.picking) {
@@ -89,10 +92,12 @@ private struct CloudSavesSection: View {
                     }
                 if !state.container.isEmpty && !state.usingICloud {
                     Button("Use iCloud Automatically") { state.useICloud() }
+                        .disabled(checking)
                         .focusRing(autoFocused, tint)
                 }
                 if !state.folder.isEmpty || state.usingICloud {
                     Button("Turn Off Cloud Saves", role: .destructive) { state.turnOff() }
+                        .disabled(checking)
                         .focusRing(offFocused, tint)
                 }
             }
@@ -278,11 +283,13 @@ private struct LauncherView: View {
     /// Play, once the cloud's save is compared with this iPhone's (save_sync_report, SaveSyncReport): a save that changed on both sides is the player's pick, not the
     /// newer file's, and a cloud save that did not come is said so before the game starts without it.
     private func start() {
+        dm_cloud_saves_env()   // DM_SAVE_SYNC from the picked folder, as the game's mount will read it (front_ios.m calls it again at the start)
+        let folder = getenv("DM_SAVE_SYNC").map { String(cString: $0) }
+        guard let folder, SaveSyncReport.syncEnabled(folder) else { go(nil); return }   // cloud saves off: nothing to compare
         check += 1; checking = true; asking = nil
         let mine = check
-        dm_cloud_saves_env()   // DM_SAVE_SYNC from the picked folder, as the game's mount will read it (front_ios.m calls it again at the start)
         DispatchQueue.global(qos: .userInitiated).async {
-            let r = Self.compare()
+            let r = Self.compare(folder: folder)
             DispatchQueue.main.async {
                 guard checking, check == mine else { return }   // the player played without it
                 checking = false
@@ -295,11 +302,12 @@ private struct LauncherView: View {
     }
 
     /// Blocks while the cloud's file downloads (SaveSyncReport.waitMs at most). nil: no report (the host then decides as it always did)
-    private static func compare() -> SaveSyncReport? {
+    private static func compare(folder: String) -> SaveSyncReport? {
         // getenv, not ProcessInfo.environment: main.m sets DM_SAVE and applies env.txt after that snapshot
         guard let save = getenv("DM_SAVE") else { fputs("launcher: save sync: no DM_SAVE\n", stderr); return nil }
         var buf = [CChar](repeating: 0, count: 1024)
-        guard save_sync_report(save, dm_save_title(), nil, SaveSyncReport.waitMs, &buf, buf.count) == 0 else {
+        let r = folder.withCString { save_sync_report(save, dm_save_title(), $0, SaveSyncReport.waitMs, &buf, buf.count) }   // the folder start read, not one changed since
+        guard r == 0 else {
             fputs("launcher: save sync: no report on \(String(cString: save))\n", stderr)
             return nil
         }
@@ -330,7 +338,7 @@ private struct LauncherView: View {
             .disabled(checking)
             if checking {   // the cloud save is being compared (start)
                 HStack(spacing: 6) { ProgressView(); Text("Checking the cloud save…").font(.callout).foregroundStyle(.secondary) }
-                Button("Play Without It") { checking = false; go("offline") }.font(.callout)
+                Button("Play Without It") { check += 1; go("offline") }.font(.callout)   // the check still reads the folder: the cloud buttons stay off until the game starts
             }
         }
     }
@@ -388,8 +396,11 @@ private struct LauncherView: View {
                                 }
                             }
                         }
-                        CloudSavesSection(state: cloud, name: name, tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), autoFocused: nav.isFocused(.cloudAuto))
+                        CloudSavesSection(state: cloud, name: name, tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), autoFocused: nav.isFocused(.cloudAuto), checking: checking)
                         GameExtrasSection(state: extras, titleID: String(cString: dm_save_title()))
+                        if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+                            Section { PrewarmUploadSetting() }
+                        }
                         SupportSection(tint: tint) { nav.isFocused(.support($0.rawValue)) }
                     }
                     .listStyle(.insetGrouped)
@@ -441,15 +452,17 @@ private struct LauncherView: View {
                     guard let s = m.settings.first(where: { $0.env == e }), s.kind != "range" else { return }
                     m.step(s, by: s.kind == "toggle" ? (m.value(s) == s.onValue ? -1 : 1) : 1)
                 case .reset: m.reset()
-                case .cloud: if cloudOverride == nil { cloud.picking = true }
-                case .cloudOff: cloud.turnOff(); nav.focus = .cloud
-                case .cloudAuto: cloud.useICloud(); nav.focus = .cloud
+                case .cloud: if cloudOverride == nil && !checking { cloud.picking = true }
+                case .cloudOff: if !checking { cloud.turnOff(); nav.focus = .cloud }
+                case .cloudAuto: if !checking { cloud.useICloud(); nav.focus = .cloud }
                 case .support(let e): if let l = SupportLink(rawValue: e) { openURL(l.url) }
                 default: break
                 }
             }
+            if let v = m.values["DM_ROTATION"] { dm_rotation_set(v) }   // Rotation turns the screen as soon as it is picked, before Play (front_ios.m dm_rotation_set)
             if dm_take_play_link() { start() }   // the app was opened by aethernx-<title ID>://play (front_ios.m front_ios_open_url)
         }
+        .onChange(of: m.values["DM_ROTATION"]) { _, v in if let v { dm_rotation_set(v) } }
         .task { await nav.run() }
         .onChange(of: m.values["DM_PAD_MERGE"]) { _, v in controllers.merge = v == "1"; controllers.refresh() }
         .task {
@@ -470,6 +483,12 @@ private struct LauncherView: View {
             Button("Try Again") { DispatchQueue.main.async { start() } }
             Button("Cancel", role: .cancel) {}
         } message: { r in Text(r.unreadableMessage(here: "iPhone")) }
+        .confirmationDialog(SaveSyncReport.missingTitle, isPresented: isAsking(.missing), titleVisibility: .visible, presenting: report) { r in
+            Button("Try Again") { DispatchQueue.main.async { start() } }
+            Button("Play Without Sending") { go("offline") }   // this iPhone's save, not sent: the next start compares again
+            Button(r.sendLabel(here: "iPhone"), role: .destructive) { go(r.localChoice) }   // local:none
+            Button("Cancel", role: .cancel) {}
+        } message: { r in Text(r.missingMessage(here: "iPhone")) }
         .task {
             while !Task.isCancelled {
                 memory = os_proc_available_memory()
@@ -503,7 +522,7 @@ public func dmShowLauncher(_ viewController: UnsafeMutableRawPointer, _ done: @c
     if problem == nil && settings.isEmpty { return false }
     if env["DM_LAUNCHER"] == "0" {
         fputs("launcher: off (DM_LAUNCHER=0)\n", stderr)
-        if problem == nil { LauncherModel(settings).applySaved() }
+        if problem == nil { LauncherModel(settings).apply(persist: false) }   // the saved choices, else the tested defaults, without storing anything
         return false
     }
     let parent = Unmanaged<UIViewController>.fromOpaque(viewController).takeUnretainedValue()

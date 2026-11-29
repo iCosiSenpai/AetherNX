@@ -25,6 +25,9 @@ static NvProg *two_stage(uint64_t serial, prog_t *pg) {
 }
 
 int main(void) { @autoreleasepool {
+    // The programs' shaders are in the serial table already: an empty shader map, since a profile commits none (dmsh_build.py writes it beside the libraries)
+    char shmap[] = "/tmp/t_stale_stage_shmap.XXXXXX"; int sfd = mkstemp(shmap); if (sfd < 0 || write(sfd, "# empty\n", 8) != 8) return 2; close(sfd);
+    setenv("DM_NVN_SHMAP", shmap, 1);
     static prog_t all, vf, other;   // guest NVNprogram objects
     NvProg *pall = two_stage(940001, &all), *pvf = two_stage(940002, &vf), *pother = two_stage(940003, &other);
     state_reset();
@@ -42,7 +45,7 @@ int main(void) { @autoreleasepool {
     c = bind_stages(&other, 0x3);   // crashed in keys_hash before: the new combination re-read the freed program's stages
     CHECK(c == &other, "the stages left on the freed program are unbound: the new program alone is effective");
     CHECK(!S.bst[2] && !S.bst[3] && !S.bst[4], "geometry and tessellation are unbound");
-    CHECK(g_red_once[169] == 3, "reported (once in the log; counted per stage)");
+    CHECK(g_red_once[182] == 3, "reported (once in the log; counted per stage)");   // bind_stages' key (nvn_mtl.m RED_ONCE(182, ...))
     NvProg *eff = c ? prog_get(c) : nil;
     CHECK(eff == pother, "the effective program's shaders are its own");
 
@@ -70,6 +73,7 @@ int main(void) { @autoreleasepool {
     static prog_t big = {.magic = MAGIC('P', 'R', 'O', 'G'), .nstage = 40};
     uint8_t key[8]; CHECK(prog_key(&big, 7, key) == 0, "prog_key refuses a stage past the sixth");
 
+    unlink(shmap);
     printf("stale stage bindings: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 } }
