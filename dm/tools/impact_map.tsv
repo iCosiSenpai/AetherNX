@@ -135,6 +135,8 @@ dm/tools/nx_extract_bin/*	*:*	fallback: the extractor binary, when its sources a
 dm/mac/launcher.c	*:*	Mac app resource discovery and host launch
 dm/mac/Launcher.swift	*:*	the Mac settings window, linked into every Mac app
 dm/mac/pack_app.py	*:*	Mac app packaging: every game's bundled resources
+studio/*	-	the Studio app: it starts a game's Mac app with the DM_* settings of docs/frontends.md and runs none of the game's code
+companion/*	-	the Companion app on the iPhone: runs no game
 dm/gfx/tools/cpk.py	shader:stage:*	CRI archive input to shader scanning
 dm/gfx/tools/vbf.py	shader:stage:*	Virtuos archive input to shader scanning
 dm/gfx/tools/kit.py	shader:stage:*	KIT archive input to shader scanning
@@ -155,6 +157,13 @@ dm/host/audio_input_mac.m	hle:*InputStream*	Mac microphone capture and hot-plug 
 dm/host/audio_input_dualsense*	hle:*InputStream*	A DualSense on USB: its matching HID controller selected and unmuted when capture opens
 dm/host/dualsense_mic*	hle:*InputStream*	The DualSense SetState report and USB audio-to-HID matcher
 dm/host/save_sync.*	hle:*fs*	cloud saves: the first save mount and every Commit (hle_fs.c)
+dm/host/hle_net.h	hle:_ZN2nn6socket*	the socket layer's descriptor table, shared by its offline and online paths
+dm/host/hle_net_host.*	hle:_ZN2nn6socket*	host sockets and the resolver behind nn::socket while online play is on (docs/online.md)
+dm/host/hle_tls.*	hle:_ZN2nn3ssl*	nn::ssl over SecureTransport while online play is on, its contexts and connections beyond the static caller graph
+dm/host/hle_online.h	hle:_ZN2nn6socket*	online play's settings and name redirect, read by the socket layer
+dm/host/hle_online.h	hle:_ZN2nn3ssl*	online play's settings, roots and ALPN rule, read by nn::ssl
+dm/host/hle_online.h	hle:_ZN2nn4nifm*	online play's settings, read by nifm's network state
+dm/host/hle_online.h	hle:_ZN2nn7account*	online play's network service account and id token
 dm/host/Makefile	*:*	the shared host build
 dm/host/hle_thread.c	svc:*	threads and synchronization
 dm/host/hle_svc.c	svc:*	SVCs
