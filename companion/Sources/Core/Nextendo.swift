@@ -50,6 +50,26 @@ enum Nextendo {
         return a.trimmingCharacters(in: .whitespaces) == b.trimmingCharacters(in: .whitespaces)
     }
 
+    /// A host name as a network configuration may give it: lower-case letters, digits, hyphens and dots, in labels of 63 at most.
+    static func isHostName(_ name: String) -> Bool {
+        let labels = name.split(separator: ".", omittingEmptySubsequences: false)
+        return name.count <= 253 && labels.count >= 2 && labels.allSatisfy { label in
+            (1...63).contains(label.count) && label.first != "-" && label.last != "-"
+                && label.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "-") }
+        }
+    }
+
+    /// What a game needs in its environment to play online (docs/frontends.md, Online play): the engine reads these at its start. The game
+    /// token is secret: it goes into the environment of the game's process and nowhere else, never into a file, a log or a command line.
+    static func gameEnvironment(token: NextendoGameToken, network: NextendoNetworkConfig, rootsFile: String, version: String?) -> [String: String] {
+        var environment = ["DM_ONLINE": "nextendo", "DM_NEXTENDO_TOKEN": token.token, "DM_NEXTENDO_PID": String(token.pid),
+                           "DM_NEXTENDO_SERVER": network.serverHost, "DM_NEXTENDO_CA": rootsFile]
+        if let name = token.username, !name.isEmpty { environment["DM_NEXTENDO_NAME"] = name }
+        if let nat = network.natHost { environment["DM_NEXTENDO_NAT"] = nat }
+        if let version, !version.isEmpty { environment["DM_NEXTENDO_VERSION"] = version }
+        return environment
+    }
+
     /// An ISO 8601 time as Nextendo writes it, with or without fractions of a second (2026-11-29T06:29:20.381129Z).
     static func date(_ text: String?) -> Date? {
         guard let text else { return nil }
@@ -170,10 +190,22 @@ struct NextendoProfile: Codable, Equatable, Sendable {
 }
 
 /// The game token (nx2): what a game sends to Nextendo's game servers, inside the id token the system builds. It lasts 24 hours, opens nothing
-/// of the account but its status, and is kept in memory only.
+/// of the account but its status, and is kept in memory only. `pid` is the account the game sees (its network service account), `username`
+/// the nickname other players see.
 struct NextendoGameToken: Equatable, Sendable {
     var token: String
     var expires: Date
+    var pid: Int64
+    var username: String?
+}
+
+/// Where a game's own connections go, and what they are checked against (GET /api/developers/network-config): `serverHost` takes the
+/// redirected Nintendo names, `natHost` the NAT test's second address and the hosts Nextendo names for it, and `caPEM` holds the roots that TLS
+/// to a redirected name is verified against, in the engine's own store and never the system's.
+struct NextendoNetworkConfig: Equatable, Sendable {
+    var serverHost: String
+    var natHost: String?
+    var caPEM: String
 }
 
 /// Whether the account can play online now (GET /api/online-status with the game token). `reason` when it cannot: unknown, disabled, suspended,
@@ -302,13 +334,59 @@ struct NextendoClient: Sendable {
         return try decode(NextendoProfile.self, data)
     }
 
-    /// A game token (GET /api/nex-token). Nextendo takes 20 a minute at most: ask once and keep it for its 24 hours.
+    /// A game token (GET /api/nex-token), with the account it belongs to. Nextendo takes 20 a minute at most: ask once and keep it for its 24 hours.
     func gameToken(access: String) async throws -> NextendoGameToken {
-        struct Answer: Decodable { var nexToken: String; var expiresIn: Double? }
+        struct Answer: Decodable {
+            var nexToken: String
+            var expiresIn: Double?
+            var pid: Int64?
+            var username: String?
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                nexToken = try c.decode(String.self, forKey: .nexToken)
+                expiresIn = try? c.decodeIfPresent(Double.self, forKey: .expiresIn)
+                pid = (try? c.decodeIfPresent(Int64.self, forKey: .pid)) ?? (try? c.decodeIfPresent(String.self, forKey: .pid)).flatMap { Int64($0) }
+                username = try? c.decodeIfPresent(String.self, forKey: .username)
+            }
+
+            private enum CodingKeys: String, CodingKey { case nexToken, expiresIn, pid, username }
+        }
         let data = try await call(request("api/nex-token", bearer: access), forbidden: .missingScope)
         let answer = try decode(Answer.self, data)
-        guard !answer.nexToken.isEmpty else { throw NextendoError.badResponse }
-        return NextendoGameToken(token: answer.nexToken, expires: now().addingTimeInterval(answer.expiresIn ?? 86_400))
+        // Opaque, but one word of printable ASCII that starts nx2., as the engine takes it (an environment variable it places in the id token)
+        guard answer.nexToken.hasPrefix("nx2."), answer.nexToken.utf8.allSatisfy({ (0x21..<0x7f).contains($0) }), let pid = answer.pid, pid > 0 else {
+            throw NextendoError.badResponse
+        }
+        return NextendoGameToken(token: answer.nexToken, expires: now().addingTimeInterval(answer.expiresIn ?? 86_400), pid: pid, username: answer.username)
+    }
+
+    /// What the player's friends see (POST /api/presence, scope presence): status 0 offline, 1 online, 2 in a game, with the game's title ID.
+    /// Nextendo shows a player offline 90 seconds after the last one.
+    func publishPresence(access: String, status: Int, titleID: String?) async throws {
+        struct Body: Encodable {
+            var status: Int
+            var appID: String?
+            var platform = "emulator"
+            private enum CodingKeys: String, CodingKey { case status, appID = "app_id", platform }
+        }
+        let body = try JSONEncoder().encode(Body(status: status, appID: titleID?.lowercased()))
+        _ = try await call(request("api/presence", bearer: access, json: body))
+    }
+
+    /// Marks this device as connected on the player's account page while a game plays online (POST /api/nex-session, with the game token).
+    func markSession(gameToken: String) async throws {
+        _ = try await call(request("api/nex-session", bearer: gameToken, json: Data("{}".utf8)))
+    }
+
+    /// Where the game's connections go and the roots they are checked against, asked with the access token.
+    func networkConfig(access: String) async throws -> NextendoNetworkConfig {
+        struct Answer: Decodable { var serverHost: String?; var natHost: String?; var caPem: String? }
+        let data = try await call(request("api/developers/network-config", bearer: access))
+        let answer = try decode(Answer.self, data)
+        guard let server = answer.serverHost, Nextendo.isHostName(server), answer.natHost.map(Nextendo.isHostName) ?? true,
+              let roots = answer.caPem, roots.contains("-----BEGIN CERTIFICATE-----") else { throw NextendoError.badResponse }
+        return NextendoNetworkConfig(serverHost: server, natHost: answer.natHost, caPEM: roots)
     }
 
     func onlineStatus(gameToken: String) async throws -> NextendoOnlineStatus {
@@ -330,7 +408,7 @@ struct NextendoClient: Sendable {
         return decoder
     }
 
-    func request(_ path: String, bearer: String? = nil, form: [(String, String)]? = nil) -> URLRequest {
+    func request(_ path: String, bearer: String? = nil, form: [(String, String)]? = nil, json: Data? = nil) -> URLRequest {
         var request = URLRequest(url: site.appending(path: path))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if !clientID.isEmpty { request.setValue(clientID, forHTTPHeaderField: "X-Nextendo-Client-Id") }
@@ -339,6 +417,10 @@ struct NextendoClient: Sendable {
             request.httpMethod = "POST"
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
             request.httpBody = Data(Self.formEncoded(form).utf8)
+        } else if let json {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = json
         }
         return request
     }

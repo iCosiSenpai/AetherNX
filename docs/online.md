@@ -2,7 +2,7 @@
 
 AetherNX's online play goes through [Nextendo Network](https://nextendo.network), a free online service run by its community, not by Nintendo. Its servers speak the games' own online protocols, and its public integration guide for third-party apps and emulators ([wiki.nextendo.network/developers](https://wiki.nextendo.network/developers)) is the source of everything below. AetherNX uses none of Nextendo's code. AetherNX never contacts Nintendo's servers.
 
-This is the first step: Studio signs in to Nextendo and checks the account and the games' versions. **Games do not connect yet**: the engine's network is still offline by design (`dm/host/hle_net.c`, `hle_offline.c`), and opens in a later step ([Plan](#plan)).
+Studio signs in to Nextendo, checks the account and the games' versions, and starts a game Nextendo takes with what it needs to go online. The engine then reaches Nextendo's servers instead of failing every network call ([Online play through Nextendo Network](reference/services.md#online-play-through-nextendo-network)). **No game has been played online in AetherNX yet**: Mario Kart 8 Deluxe and Mario Kart World are the first to be tried ([Plan](#plan)).
 
 ## In Studio
 
@@ -13,6 +13,23 @@ This is the first step: Studio signs in to Nextendo and checks the account and t
 - **Your Games**: the library's games that Nextendo's servers take, each with whether its version is the one they speak.
 
 A game's page has an **Online** fact while online play is on and Nextendo lists the game: *Nextendo takes this version*, or *Nextendo takes version 4.0.1* when the game's version is another one or is not known yet (it shows after the game's first build).
+
+## Starting a game online
+
+When the person starts a game on the Mac with online play on, Studio asks Nextendo, just before the game opens:
+
+1. whether the game is in the signed catalog at the version this Mac has (a game Nextendo does not list starts offline, as always);
+2. for the tokens, renewed if their hour is over, and for a game token with at least four hours left: a game cannot renew its token, so a longer session needs a new start;
+3. whether the account can play online now (`/api/online-status`): not when it is online on another device, for instance;
+4. where the game's connections go and the roots they are checked against (`/api/developers/network-config`), read again after an hour.
+
+If all four are good, the game starts with `DM_ONLINE=nextendo` and the other settings of [Online play](frontends.md#online-play) in its environment, which its app passes to the engine it starts. Otherwise it starts offline, and Studio says why: *Mario Kart 8 Deluxe starts offline: This account is online on another device right now.* A game that is already open comes to the front as it is.
+
+- **The game token goes into the game's environment and nowhere else**: not into its `env.txt`, the saved choices, a command line, a URL or a log, on the Mac or in the engine.
+- **Nextendo's roots** (`ca_pem`) are written to `nextendo-roots.pem` in the app's folder of Application Support (`~/Library/Application Support/<bundle ID>/`). They are public; the engine checks the game's TLS to a redirected name against them alone, never against the system's roots, and never with verification off.
+- **Mods and cheats stay off** while a game plays online: Nextendo bans altered play, and the engine cannot tell a mod that changes only a picture from one that changes the race. They come back at the next start offline.
+- The PID of the game token is the network service account the game sees, and its user name is user 1's nickname, as Nextendo asks. Animal Crossing: New Horizons needs the account's BAAS user id instead (`nsa` of `/api/me`); Studio does not ask for it yet, so that game would present the PID.
+- **While the game runs**, Studio tells Nextendo once a minute that the player is in that game (`POST /api/presence`, status 2 with the title ID, platform `emulator`: Nextendo shows a player offline 90 seconds after the last one), and marks this Mac as connected on the account's page (`POST /api/nex-session`, with the game token). When the game ends, the presence goes back to offline. Friends see AetherNX's name followed by "(Unofficial)", as Nextendo shows every third-party app. Nothing is sent once online play is off or the player signed out, and a failure there changes nothing for the game.
 
 ## What AetherNX keeps and sends
 
@@ -29,13 +46,16 @@ A game's page has an **Online** fact while online play is on and Nextendo lists 
 | `GET /api/oauth/userinfo` | The player's name, PID and friend code |
 | `GET /api/nex-token` | The game token |
 | `GET /api/online-status` | Whether the account can play online now (with the game token) |
+| `GET /api/developers/network-config` | Where a game's connections go and Nextendo's roots, before a game starts online |
+| `POST /api/presence` | What friends see while a game started online runs, once a minute |
+| `POST /api/nex-session` | This Mac shown as connected on the account's page, with the game token |
 | `GET /service-catalog/v1/game-catalog` | Which games and versions the servers take |
 
 ## Games and versions
 
 Nextendo's servers take each game at one version only. Its game catalog says which: an envelope `{key_id, payload, signature}` whose payload, base64 JSON, is signed with Ed25519 by the key `catalog-key-1` (`Nextendo.catalogKey`). AetherNX uses a catalog only when the signature is good, the document is a `game_catalog` of schema 1, and its `expires_at` has not passed; it reads it again after that. An entry needs the version `versions.accepted` names (policy `exact`); an entry that requires a capability AetherNX does not have shows *Needs a newer AetherNX*. Mario Kart World (Switch 2, `0400C3F00006E000`) is not in the catalog: the integration guide opens it at 1.8.0, which `Nextendo.switch2Versions` carries.
 
-The versions of AetherNX's profiles match Nextendo's for the games both have, Mario Kart 8 Deluxe 4.0.1 and Mario Kart World 1.8.0 among them. A game Nextendo takes is not a game that plays online in AetherNX: that needs the engine's network and a test on the game ([Plan](#plan)).
+The versions of AetherNX's profiles match Nextendo's for the games both have, Mario Kart 8 Deluxe 4.0.1 and Mario Kart World 1.8.0 among them. A game Nextendo takes is not yet a game that plays online in AetherNX: that needs a test on the game ([Plan](#plan)).
 
 ## Registering AetherNX
 
@@ -52,8 +72,8 @@ A copy of Studio built and signed ad hoc (`studio/build.sh`) changes signature a
 
 The plan the maintainer approved on 28 November 2026: Nextendo first, then local wireless over the network.
 
-1. **Network base in the engine**, after the engine's sync with nxnative: sockets, `nifm` online, `ssl` with Nextendo's roots in the engine's own store (verification never off), the Nintendo namespace redirected to Nextendo's hosts inside the emulated system, the BAAS id token carrying the game token. Kept in files of its own, so syncs with nxnative stay simple.
-2. **The account in Studio** (this step), then in the iPhone app with the same `companion/Sources/Core/Nextendo.swift`.
+1. **Network base in the engine**, after the engine's sync with nxnative: sockets, `nifm` online, `ssl` with Nextendo's roots in the engine's own store (verification never off), the Nintendo namespace redirected to Nextendo's hosts inside the emulated system, the BAAS id token carrying the game token. Kept in files of its own (`hle_online.c`, `hle_net_host.c`, `hle_tls.c`), so syncs with nxnative stay simple. Written; not yet tried with a game.
+2. **The account in Studio**, and a game started online from it (done on the Mac); then the iPhone app, with the same `companion/Sources/Core/Nextendo.swift`.
 3. **Mario Kart 8 Deluxe** online (NEX).
 4. **Mario Kart World** online (NPLN).
 5. **Local wireless between a Mac and an iPhone**, over the local network.
@@ -64,6 +84,6 @@ Each game is checked on the Mac and the iPhone before it is called online; two N
 ## In the code
 
 - [`companion/Sources/Core/Nextendo.swift`](../companion/Sources/Core/Nextendo.swift): the sign-in (PKCE, the redirect), the routes and their errors, the tokens and the Keychain item, the catalog's check and a game's availability. No view; Studio compiles it too (`studio/build.sh`), as it does the companion's live link.
-- [`studio/Sources/NextendoAccount.swift`](../studio/Sources/NextendoAccount.swift): the account as Studio holds it (on and off, sign-in window, renewals one at a time, the game token in memory), and the messages in the person's words.
+- [`studio/Sources/NextendoAccount.swift`](../studio/Sources/NextendoAccount.swift): the account as Studio holds it (on and off, sign-in window, renewals one at a time, the game token in memory), what a game needs to start online (`onlineStart`), and the messages in the person's words. `AppModel.play` passes that to the game's app.
 - `OnlineSettings` in [`studio/Sources/SettingsView.swift`](../studio/Sources/SettingsView.swift), and the Online fact of a game's page in [`GameDetailView.swift`](../studio/Sources/GameDetailView.swift).
-- Checks: `companion/tests/companion_check.swift` (PKCE against RFC 7636's example, the requests and their answers, the catalog signed with a test key, versions) and `studio/tests/studio_check.swift` (off by default, never on in a read-only run). No network and no Keychain.
+- Checks: `companion/tests/companion_check.swift` (PKCE against RFC 7636's example, the requests and their answers, the network configuration, the presence, a game's environment, the catalog signed with a test key, versions) and `studio/tests/studio_check.swift` (off by default, never on in a read-only run). No network and no Keychain.

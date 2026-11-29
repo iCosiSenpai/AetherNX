@@ -29,6 +29,11 @@ long dm_sk_sendto(int fd, const void *d, unsigned long n, int f, const void *a, 
 int dm_sk_poll(void *fds, uint64_t n, int ms) { (void)fds; (void)n; (void)ms; unexpected++; return -1; }
 int dm_sk_select(int n, uint64_t *r, uint64_t *w, uint64_t *e, const int64_t *tv) { (void)n; (void)r; (void)w; (void)e; (void)tv; unexpected++; return -1; }
 int dm_sk_errno(void) { unexpected++; return 0; }
+int dm_sk_listen(int fd, int backlog) { (void)fd; (void)backlog; unexpected++; return -1; }
+int dm_sk_accept(int fd, void *a, unsigned *n) { (void)fd; (void)a; (void)n; unexpected++; return -1; }
+int dm_sk_getaddrinfo(const char *h, const char *s, const void *hint, void **res, int layout) { (void)h; (void)s; (void)hint; (void)res; (void)layout; unexpected++; return 4; }
+void dm_sk_freeaddrinfo(void *res) { (void)res; unexpected++; }
+const char *dm_sk_gai_strerror(int e) { (void)e; unexpected++; return ""; }
 extern const struct mach_header_64 _mh_execute_header;
 #define CHECK(c, msg) do { checks++; if (!(c)) { failed++; fprintf(stderr, "FAIL: %s\n", msg); } } while (0)
 static void *hook(const char *name) {
