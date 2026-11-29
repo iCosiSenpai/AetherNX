@@ -137,7 +137,7 @@ int main(void) {
     pid_t off = fork();
     if (!off) _exit(offline());
     int probe = socket(AF_INET, SOCK_DGRAM, 0); struct sockaddr_in a = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)}; socklen_t al = sizeof a;
-    if (bind(probe, (struct sockaddr *)&a, sizeof a) || getsockname(probe, (struct sockaddr *)&a, &al)) { fprintf(stderr, "FAIL: no loopback port for the link\n"); return 1; }
+    if (probe < 0 || bind(probe, (struct sockaddr *)&a, sizeof a) || getsockname(probe, (struct sockaddr *)&a, &al)) { fprintf(stderr, "FAIL: no loopback port for the link\n"); return 1; }
     close(probe);
     uint16_t link = ntohs(a.sin_port);
     pid_t ap = fork();
