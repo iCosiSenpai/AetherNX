@@ -41,7 +41,8 @@ void dm_audio_suspend(int on) { (void)on; }
 void guest_clock_freeze_for(int reason, int on) { (void)reason; (void)on; }
 void dm_gfx_suspend(int on) { (void)on; }
 void dm_hid_opmode_changed(void) {}   // hle_oe.c dm_set_opmode: the npads follow the console mode (hle_hid.c); not exercised here
-void dm_gfx_quit_begin(void) {}   // hle_oe.c oe_start: the pipeline archive starts writing as a program ends (hle_nvn.c); no archive here
+static _Atomic int g_quit_begun;   // hle_oe.c oe_start: the pipeline archive starts writing as a program ends (hle_nvn.c); a restart in the process is no end
+void dm_gfx_quit_begin(void) { atomic_fetch_add(&g_quit_begun, 1); }
 unsigned dm_account_pushed_users(void) { return 0; }   // hle_oe.c oe_plan: users account::PushOpenUsers left for the next program (hle_account.c); none here
 __thread uint64_t dm_clock_reads;   // guest clock reads per thread (hle_os.c in the host; thr_yield reads it)
 void dm_host_shutdown_then(const char *why, void (*then)(void *), void *arg) { (void)why; (void)then; (void)arg; abort(); }   // ExecuteProgram of another packed program: none here
@@ -213,12 +214,13 @@ int main(void) {
     assert(g_nlog == 10 && !memcmp(g_log, "SRrabSRrab", 10));
     assert(h_oe_PopLaunchParam(&n, got, sizeof got) == 0 && n == 0);
     assert(h_oe_PrevProgram() == 0 && dm_restart_count() == 2);
+    assert(atomic_load(&g_quit_begun) == 0);   // neither restart stopped the prewarm or wrote the archive as at an end
     assert(svc_thread_main_init() == 0x1001);
     puts("restart: threads ended in a kernel wait, a sleep, a native wait, before starting"
 #ifndef NO_SIGNAL_REDIRECT
          " and in guest code (signal redirect)"
 #endif
-         "; hooks by stage and order; launch parameter popped once; a new program on fresh tables; program 1 restarts program 0 without the parameter; a parameter too large"
+         "; hooks by stage and order; launch parameter popped once; a new program on fresh tables; program 1 restarts program 0 without the parameter; neither restart ends the program for the pipeline archive; a parameter too large"
          " or missing and a thread that does not end stop the process; a thread created during a restart ends unstarted");
     return 0;
 }

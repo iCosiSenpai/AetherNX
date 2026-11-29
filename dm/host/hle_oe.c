@@ -311,12 +311,18 @@ static void oe_start(int index, const void *param, size_t n, int relaunch) {
     if (relaunch) snprintf(call, sizeof call, "%s", what); else snprintf(call, sizeof call, "%s(%d, %zu bytes of parameters:%s)", what, index, n, hex);
     int cur = (int)(DM_GAME_PROGRAM_ID & 0xfff), guest = dm_thread_is_guest();   // the DM_CTL thread is no guest thread: it cannot end the program in place
     if (!relaunch && index == cur && guest) dm_program_execute(index, param, n);   // does not return: the program restarts in this process, or the process stops (hle_restart.c)
-    dm_gfx_quit_begin();   // this program ends: the pipeline archive starts writing now, beside the iPhone's notice (front_program_handoff, 1.5-3 s), and the exit waits for the rest
+    int planned = 0;
 #if !TARGET_OS_IPHONE
     static prog_plan P;
-    if (oe_plan(index, param, n, relaunch, &P, call)) { dm_host_shutdown_then(what, prog_exec, &P); for (;;) pause(); }
+    planned = oe_plan(index, param, n, relaunch, &P, call);
 #endif
     const char *rec = getenv("DM_EXEC_OUT");
+    // this program ends: the pipeline archive starts writing now, beside the iPhone's notice (front_program_handoff, 1.5-3 s), and the exit waits for the rest. Not when it starts
+    // again in this process below (a program that cannot start here): the process goes on, and a stopped prewarm stays stopped (mtl_warm_stop) for the program that starts
+    if (planned || (rec && *rec) || !guest || relaunch) dm_gfx_quit_begin();
+#if !TARGET_OS_IPHONE
+    if (planned) { dm_host_shutdown_then(what, prog_exec, &P); for (;;) pause(); }
+#endif
     if (rec && *rec) {   // the iPhone, an app holding several programs
         const char *name = prog_name(index); int32_t ix = name ? index : 0;
         if (!name) LOG("[RED] %s: this application has no such program here; its first program starts instead", call);
