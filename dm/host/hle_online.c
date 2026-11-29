@@ -191,6 +191,13 @@ size_t dm_online_alpn(const char *host, const uint8_t *in, size_t in_len, uint8_
 // ---------- The host's own address (nifm) ----------
 // The route to the internet decides the interface: a UDP socket connected to an address of the documentation range (198.51.100.1, RFC 5737) picks the default route and sends
 // nothing; getsockname then gives the source address, and getifaddrs that interface's mask
+int dm_online_rules(void) {
+    if (!dm_online()) return 0;
+    const char *overlay = getenv("DM_ROMFS_OVERLAY");
+    if (overlay && *overlay) { LOG("online: mods are off while online play is on (DM_ROMFS_OVERLAY left out)"); unsetenv("DM_ROMFS_OVERLAY"); }
+    return 1;
+}
+
 int dm_online_ipv4(uint32_t *addr, uint32_t *mask) {
     int s = socket(AF_INET, SOCK_DGRAM, 0);
     if (s < 0) return -1;

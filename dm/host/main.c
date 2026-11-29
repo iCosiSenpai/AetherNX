@@ -1,6 +1,7 @@
 // Bootstrap: after loading the modules, initialize the SDK runtime in the real order of nn::init::Start (sdk+0x2b0470) in the SDK, then enter nnMain.
 #include "dm.h"
 #include "front.h"
+#include "hle_online.h"
 #include "../gfx/nvn/dmsh_chain.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdatomic.h>
@@ -180,6 +181,7 @@ void dm_host_preload_start(int argc, char **argv) {
 }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--check-tables")) { int dm_check_tables(void); return dm_check_tables(); }   // build-time check of the linked __DATA,swforce table (loader.c)
+    int online = dm_online_rules();   // before the loading reads the mods: online play takes no mod and no cheat (hle_online.c)
     { int mtl_pso_prebuild_tool(void); int r = mtl_pso_prebuild_tool(); if (r) return r == 2; }   // DM_PSO_PREBUILD=tool: what a first start would build, made with no game (nvn_mtl.m)
     if (getenv("DM_PRELOAD")) dm_host_preload_start(argc, argv);   // Exercise the early-start path on Mac (on iOS it is called from the App's main())
     if (atomic_load(&g_pre.started)) {
@@ -191,7 +193,8 @@ int main(int argc, char **argv) {
     } else host_preload(argc, argv);
     // The Atmosphère cheat files for this build (hle_cheats.c): picked by the first 16 hex digits of main's build ID, which the loader knows now. Here, not in the
     // loading: the iOS app's loading starts at launch, and its launcher sets DM_CHEATS at Play (the game folder's Cheats, GameExtras.swift)
-    dm_cheats_init();
+    if (online) LOG("cheats: off while online play is on");
+    else dm_cheats_init();
     { void dm_fps_state_apply(void); dm_fps_state_apply(); }   // frame rate and render scale into the frame step state page (loader.c): the iOS launcher sets them after the loading began
     front_run(guest_loop);
     return 0;

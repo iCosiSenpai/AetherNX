@@ -31,6 +31,7 @@ final class NextendoAccount {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var gameToken: NextendoGameToken?
     @ObservationIgnored private var network: (config: NextendoNetworkConfig, read: Date)?
+    @ObservationIgnored private var presence: Task<Void, Never>?
     @ObservationIgnored private var renewal: Task<NextendoTokens, Error>?
     @ObservationIgnored private var lastCheck: Date?
     @ObservationIgnored private var catalogLoad: Task<Void, Never>?
@@ -65,6 +66,7 @@ final class NextendoAccount {
             load()
         } else {
             webSession?.cancel()
+            presence?.cancel()
             gameToken = nil
             network = nil
             status = nil
@@ -112,6 +114,7 @@ final class NextendoAccount {
     /// Forgets the sign-in on this Mac at once, then asks Nextendo to end it, so its tokens stop working everywhere.
     func signOut() async {
         guard let tokens = session?.tokens else { return }
+        presence?.cancel()
         save(nil)
         gameToken = nil
         status = nil
@@ -220,6 +223,35 @@ final class NextendoAccount {
         } catch {
             problem = Self.problem(error)
             return OnlineStart(notice: String(localized: "\(game.name) starts offline: \(problem?.message ?? error.localizedDescription)"))
+        }
+    }
+
+    /// While a game started online runs: what friends see, every minute (Nextendo shows a player offline 90 seconds after the last), and this
+    /// device's session on the account page. Offline again when the game ends; nothing more once online play is off or the player signed out.
+    /// A failure here changes nothing for the game.
+    func follow(_ game: Game, isRunning: @escaping @MainActor () -> Bool) {
+        presence?.cancel()
+        guard let client, let titleID = game.titleId else { return }
+        presence = Task { [weak self] in
+            var seen = false
+            var tick = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(tick == 0 ? 10 : 60))
+                tick += 1
+                guard let self, self.isOn, self.session != nil, !Task.isCancelled else { return }
+                if isRunning() {
+                    seen = true
+                } else if seen || tick > 3 {
+                    break   // the game ended, or never showed up
+                } else {
+                    continue
+                }
+                guard let tokens = try? await self.freshTokens(client) else { continue }
+                try? await client.publishPresence(access: tokens.access, status: 2, titleID: titleID)
+                if let token = self.gameToken?.token { try? await client.markSession(gameToken: token) }
+            }
+            guard let self, self.isOn, !Task.isCancelled, let tokens = try? await self.freshTokens(client) else { return }
+            try? await client.publishPresence(access: tokens.access, status: 0, titleID: nil)
         }
     }
 

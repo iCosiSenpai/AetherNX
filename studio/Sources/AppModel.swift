@@ -925,6 +925,7 @@ final class AppModel {
             let online = await nextendo.onlineStart(for: game)
             startingGameIDs.remove(game.id)
             open(app, environment: online.environment)
+            if online.environment != nil { nextendo.follow(game) { [weak self] in self?.playLog.isRunning(game) ?? false } }
             if let notice = online.notice { errorMessage = notice }
         }
     }

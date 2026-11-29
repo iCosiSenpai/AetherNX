@@ -838,7 +838,7 @@
 /* Online play with Nextendo Network (Settings → Online, the game's Online fact) */
 "Online" = "Online";
 "Play online with Nextendo Network" = "Gioca online con Nextendo Network";
-"Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online; the others start offline." = "Nextendo Network è un servizio online gratuito gestito dalla sua comunità, non da Nintendo. Finché questa opzione è disattivata, AetherNX non contatta nessun servizio online per i suoi giochi. Quando è attiva, un gioco che Nextendo accetta nella sua versione si avvia con il tuo account, così può andare online; gli altri si avviano offline.";
+"Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online, without its mods and cheats; the others start offline." = "Nextendo Network è un servizio online gratuito gestito dalla sua comunità, non da Nintendo. Finché questa opzione è disattivata, AetherNX non contatta nessun servizio online per i suoi giochi. Quando è attiva, un gioco che Nextendo accetta nella sua versione si avvia con il tuo account, così può andare online, senza mod né trucchi; gli altri si avviano offline.";
 "Nextendo Account" = "Account Nextendo";
 "Account" = "Account";
 "Signed in" = "Accesso effettuato";

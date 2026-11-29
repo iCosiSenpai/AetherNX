@@ -361,6 +361,24 @@ struct NextendoClient: Sendable {
         return NextendoGameToken(token: answer.nexToken, expires: now().addingTimeInterval(answer.expiresIn ?? 86_400), pid: pid, username: answer.username)
     }
 
+    /// What the player's friends see (POST /api/presence, scope presence): status 0 offline, 1 online, 2 in a game, with the game's title ID.
+    /// Nextendo shows a player offline 90 seconds after the last one.
+    func publishPresence(access: String, status: Int, titleID: String?) async throws {
+        struct Body: Encodable {
+            var status: Int
+            var appID: String?
+            var platform = "emulator"
+            private enum CodingKeys: String, CodingKey { case status, appID = "app_id", platform }
+        }
+        let body = try JSONEncoder().encode(Body(status: status, appID: titleID?.lowercased()))
+        _ = try await call(request("api/presence", bearer: access, json: body))
+    }
+
+    /// Marks this device as connected on the player's account page while a game plays online (POST /api/nex-session, with the game token).
+    func markSession(gameToken: String) async throws {
+        _ = try await call(request("api/nex-session", bearer: gameToken, json: Data("{}".utf8)))
+    }
+
     /// Where the game's connections go and the roots they are checked against, asked with the access token.
     func networkConfig(access: String) async throws -> NextendoNetworkConfig {
         struct Answer: Decodable { var serverHost: String?; var natHost: String?; var caPem: String? }
@@ -390,7 +408,7 @@ struct NextendoClient: Sendable {
         return decoder
     }
 
-    func request(_ path: String, bearer: String? = nil, form: [(String, String)]? = nil) -> URLRequest {
+    func request(_ path: String, bearer: String? = nil, form: [(String, String)]? = nil, json: Data? = nil) -> URLRequest {
         var request = URLRequest(url: site.appending(path: path))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if !clientID.isEmpty { request.setValue(clientID, forHTTPHeaderField: "X-Nextendo-Client-Id") }
@@ -399,6 +417,10 @@ struct NextendoClient: Sendable {
             request.httpMethod = "POST"
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
             request.httpBody = Data(Self.formEncoded(form).utf8)
+        } else if let json {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = json
         }
         return request
     }

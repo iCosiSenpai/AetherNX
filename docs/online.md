@@ -27,8 +27,9 @@ If all four are good, the game starts with `DM_ONLINE=nextendo` and the other se
 
 - **The game token goes into the game's environment and nowhere else**: not into its `env.txt`, the saved choices, a command line, a URL or a log, on the Mac or in the engine.
 - **Nextendo's roots** (`ca_pem`) are written to `nextendo-roots.pem` in the app's folder of Application Support (`~/Library/Application Support/<bundle ID>/`). They are public; the engine checks the game's TLS to a redirected name against them alone, never against the system's roots, and never with verification off.
+- **Mods and cheats stay off** while a game plays online: Nextendo bans altered play, and the engine cannot tell a mod that changes only a picture from one that changes the race. They come back at the next start offline.
 - The PID of the game token is the network service account the game sees, and its user name is user 1's nickname, as Nextendo asks. Animal Crossing: New Horizons needs the account's BAAS user id instead (`nsa` of `/api/me`); Studio does not ask for it yet, so that game would present the PID.
-- Nextendo's heartbeat (`POST /api/nex-session`), which shows the emulator as connected on the account's page, is not sent yet: the guide gives no body or interval for it, and online play does not depend on it.
+- **While the game runs**, Studio tells Nextendo once a minute that the player is in that game (`POST /api/presence`, status 2 with the title ID, platform `emulator`: Nextendo shows a player offline 90 seconds after the last one), and marks this Mac as connected on the account's page (`POST /api/nex-session`, with the game token). When the game ends, the presence goes back to offline. Friends see AetherNX's name followed by "(Unofficial)", as Nextendo shows every third-party app. Nothing is sent once online play is off or the player signed out, and a failure there changes nothing for the game.
 
 ## What AetherNX keeps and sends
 
@@ -46,6 +47,8 @@ If all four are good, the game starts with `DM_ONLINE=nextendo` and the other se
 | `GET /api/nex-token` | The game token |
 | `GET /api/online-status` | Whether the account can play online now (with the game token) |
 | `GET /api/developers/network-config` | Where a game's connections go and Nextendo's roots, before a game starts online |
+| `POST /api/presence` | What friends see while a game started online runs, once a minute |
+| `POST /api/nex-session` | This Mac shown as connected on the account's page, with the game token |
 | `GET /service-catalog/v1/game-catalog` | Which games and versions the servers take |
 
 ## Games and versions
@@ -83,4 +86,4 @@ Each game is checked on the Mac and the iPhone before it is called online; two N
 - [`companion/Sources/Core/Nextendo.swift`](../companion/Sources/Core/Nextendo.swift): the sign-in (PKCE, the redirect), the routes and their errors, the tokens and the Keychain item, the catalog's check and a game's availability. No view; Studio compiles it too (`studio/build.sh`), as it does the companion's live link.
 - [`studio/Sources/NextendoAccount.swift`](../studio/Sources/NextendoAccount.swift): the account as Studio holds it (on and off, sign-in window, renewals one at a time, the game token in memory), what a game needs to start online (`onlineStart`), and the messages in the person's words. `AppModel.play` passes that to the game's app.
 - `OnlineSettings` in [`studio/Sources/SettingsView.swift`](../studio/Sources/SettingsView.swift), and the Online fact of a game's page in [`GameDetailView.swift`](../studio/Sources/GameDetailView.swift).
-- Checks: `companion/tests/companion_check.swift` (PKCE against RFC 7636's example, the requests and their answers, the network configuration, a game's environment, the catalog signed with a test key, versions) and `studio/tests/studio_check.swift` (off by default, never on in a read-only run). No network and no Keychain.
+- Checks: `companion/tests/companion_check.swift` (PKCE against RFC 7636's example, the requests and their answers, the network configuration, the presence, a game's environment, the catalog signed with a test key, versions) and `studio/tests/studio_check.swift` (off by default, never on in a read-only run). No network and no Keychain.

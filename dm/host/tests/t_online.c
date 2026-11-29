@@ -36,6 +36,8 @@ static size_t b64url_decode(const char *in, size_t n, char *out) {
 static void settings(void) {
     dm_online_init_from(k_env, 1);   // the mode without a token: off
     CHECK(!dm_online() && !dm_online_name() && !dm_online_nsa(), "DM_ONLINE alone leaves online play off");
+    setenv("DM_ROMFS_OVERLAY", "/m/a/romfs", 1);
+    CHECK(!dm_online_rules() && getenv("DM_ROMFS_OVERLAY"), "offline, the mods stay");
     const char *bad_pid[] = {"DM_ONLINE=nextendo", "DM_NEXTENDO_TOKEN=nx2.a.b", "DM_NEXTENDO_PID=12x"};
     dm_online_init_from(bad_pid, 3);
     CHECK(!dm_online(), "a PID that is not a number leaves online play off");
@@ -49,6 +51,7 @@ static void settings(void) {
     CHECK(dm_online() && dm_online_pid() == 1798126483 && dm_online_nsa() == 1798126483, "the PID is the network service account id");
     CHECK(dm_online_name() && !strcmp(dm_online_name(), "Senpai\xc3\xa9"), "the Nextendo user name");
     CHECK(!dm_online_ca_path(), "no CA file given");
+    CHECK(dm_online_rules() && !getenv("DM_ROMFS_OVERLAY"), "online play takes no mod");
 }
 
 static void names(void) {

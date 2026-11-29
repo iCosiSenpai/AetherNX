@@ -268,7 +268,7 @@ private struct OnlineSettings: View {
             Section {
                 Toggle("Play online with Nextendo Network", isOn: Binding(get: { account.isOn }, set: { account.setOn($0) }))
             } footer: {
-                Text("Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online; the others start offline.")
+                Text("Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online, without its mods and cheats; the others start offline.")
             }
             if account.isOn {
                 NextendoAccountSection()

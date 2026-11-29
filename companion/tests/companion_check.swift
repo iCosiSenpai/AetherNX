@@ -460,6 +460,19 @@ canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.
 expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "no roots, no online play: TLS would fail")
 expect(Nextendo.isHostName("nex.nextendo.network") && Nextendo.isHostName("a-1.b") && !Nextendo.isHostName("Nex.nextendo.network") && !Nextendo.isHostName("nextendo")
        && !Nextendo.isHostName("-a.b") && !Nextendo.isHostName("a..b") && !Nextendo.isHostName("a.b/c"), "host names")
+canned.answers["/api/presence"] = (200, #"{"ok": true, "platform": "emulator", "pf": 1}"#, [:])
+_ = blocking { try await client.publishPresence(access: "A1", status: 2, titleID: "0100152000022000") }
+let presence = canned.last.flatMap { $0.httpBody }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+expect(canned.last?.httpMethod == "POST" && canned.last?.value(forHTTPHeaderField: "Content-Type") == "application/json"
+       && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && presence?["status"] as? Int == 2
+       && presence?["app_id"] as? String == "0100152000022000" && presence?["platform"] as? String == "emulator" && presence?.count == 3,
+       "what friends see: in a game, which one, from an emulator")
+_ = blocking { try await client.publishPresence(access: "A1", status: 0, titleID: nil) }
+expect(canned.last.flatMap { $0.httpBody }.map { String(decoding: $0, as: UTF8.self) }.map { !$0.contains("app_id") } == true, "offline names no game")
+canned.answers["/api/nex-session"] = (200, #"{"ok": true, "session_id": "s"}"#, [:])
+_ = blocking { try await client.markSession(gameToken: "nx2.T0K3N") }
+expect(canned.last?.url?.path == "/api/nex-session" && canned.last?.httpMethod == "POST" && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer nx2.T0K3N",
+       "the device's session, with the game token")
 if let gameToken, let network {
     let environment = Nextendo.gameEnvironment(token: gameToken, network: network, rootsFile: "/r/nextendo-roots.pem", version: "4.0.1")
     expect(environment == ["DM_ONLINE": "nextendo", "DM_NEXTENDO_TOKEN": "nx2.T0K3N", "DM_NEXTENDO_PID": "1234567890", "DM_NEXTENDO_NAME": "player",

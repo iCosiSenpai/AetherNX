@@ -37,6 +37,9 @@ size_t dm_online_alpn(const char *host, const uint8_t *in, size_t in_len, uint8_
 
 // The host's IPv4 address on the interface its route to the internet takes, and that interface's mask (NULL to skip): 0, or -1 when the host has no IPv4 route
 int dm_online_ipv4(uint32_t *addr, uint32_t *mask);
+// Online play keeps to the servers' rules: with it on, no mod (code or RomFS) and no cheat runs, since Nextendo bans altered play (docs/online.md). Called first thing in
+// main, before the loading reads DM_ROMFS_OVERLAY for code mods; main also leaves dm_cheats_init out. Returns dm_online().
+int dm_online_rules(void);
 // The application's display version (hle_sdk16.c; empty when control data and profile have none), for the id token's tv claim
 void dm_display_version(char v[16]);
 
