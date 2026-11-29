@@ -24,6 +24,8 @@ import UIKit
     /// The base title ID, in lower case, and the game's display version, which is the app's (build_ipa.sh)
     let titleID: String
     let version: String?
+    /// For a game Nextendo's catalog does not list, the version its integration guide opens it at (the profile's nextendo_version), else nil
+    private let guideVersion: String?
     private let clientID: String?
     private let store: NextendoSessionStore
     private let defaults: UserDefaults
@@ -40,6 +42,7 @@ import UIKit
         clientID = (info["AetherNXNextendoClientID"] as? String).flatMap { Nextendo.isClientID($0) ? $0 : nil }   // public by design (docs/online.md, Registering AetherNX)
         titleID = ((info["DMTitleID"] as? String) ?? "").lowercased()
         version = info["CFBundleShortVersionString"] as? String
+        guideVersion = (info["DMNextendoVersion"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         isOn = defaults.bool(forKey: Self.preference)
         if isOn { session = store.load() }
     }
@@ -70,7 +73,7 @@ import UIKit
         busy = true
         defer { busy = false }
         do {
-            availability = try await currentCatalog(client).availability(titleID: titleID, version: version)
+            availability = try await currentCatalog(client).availability(titleID: titleID, version: version, guideVersion: guideVersion)
             guard session != nil else { problem = nil; return }
             let tokens = try await freshTokens(client)
             if let profile = try? await client.profile(access: tokens.access), var current = session, current.profile != profile {
@@ -128,7 +131,7 @@ import UIKit
         guard let client else { return .offline(NextendoError.notConfigured.message) }
         guard session != nil else { return .offline(String(localized: "Sign in with Nextendo in the Online section to play this game online.")) }
         do {
-            let found = try await currentCatalog(client).availability(titleID: titleID, version: version)
+            let found = try await currentCatalog(client).availability(titleID: titleID, version: version, guideVersion: guideVersion)
             availability = found
             switch found {
             case .ready: break

@@ -95,6 +95,13 @@ class Scan(Base):
         games, errors = scan(game)
         self.assertEqual(len(errors), 1)
 
+    def test_a_game_the_nextendo_guide_opens_gets_its_version_from_its_profile(self):   # docs/online.md, Games and versions: the client names no game
+        lib = self.root / 'lib'
+        nsp(lib / 'MKW/MKW [0400C3F00006E000][v0].nsp'); nsp(lib / 'TotK/TotK [0100F2C0115B6000][v0].nsp'); nsp(lib / 'Other/Other [0100000000110000][v0].nsp')
+        games, errors = scan(lib)
+        self.assertEqual(errors, [])
+        self.assertEqual({g['title_id']: g['nextendo_version'] for g in games.values()}, {'0400C3F00006E000': '1.8.0', '0100F2C0115B6000': None, '0100000000110000': None})
+
     def test_a_single_games_folder_with_its_update_in_a_subfolder_is_one_game(self):
         single = self.root / 'Single'
         nsp(single / 'Single [0100000000440000][v0].nsp'); nsp(single / 'Update/Single [0100000000440800][v65536].nsp')

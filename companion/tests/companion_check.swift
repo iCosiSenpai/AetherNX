@@ -523,8 +523,12 @@ if let catalog {
     expect(catalog.availability(titleID: "0100AAAA00000000", version: "1.0.0") == .paused, "an entry that is not open now, by a title ID in upper case")
     expect(catalog.availability(titleID: "0100BBBB00000000", version: "1.0.0") == .unsupported, "an entry that needs what this build cannot do")
     expect(catalog.availability(titleID: "0100F2C0115B6000", version: "1.4.2") == .notListed, "a game Nextendo does not list")
-    expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8") == .ready && catalog.availability(titleID: "0400C3F00006E000", version: "1.7.0") == .needsVersion("1.8.0"),
-           "Mario Kart World, opened by the guide and not in the catalog, at 1.8.0")
+    expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8", guideVersion: "1.8.0") == .ready
+           && catalog.availability(titleID: "0400C3F00006E000", version: "1.7.0", guideVersion: "1.8.0") == .needsVersion("1.8.0"),
+           "Mario Kart World, opened by the guide (its profile's nextendo_version) and not in the catalog, at 1.8.0")
+    expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8.0") == .notListed && catalog.availability(titleID: "0400C3F00006E000", version: "1.8.0", guideVersion: " ") == .notListed,
+           "without a guide version, a game the catalog does not list is not listed")
+    expect(catalog.availability(titleID: "0100152000022000", version: "4.0.1", guideVersion: "9.9.9") == .ready, "the catalog's entry wins over a guide version")
 } else {
     expect(false, "the signed catalog")
 }

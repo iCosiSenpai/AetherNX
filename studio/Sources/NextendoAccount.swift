@@ -336,7 +336,7 @@ final class NextendoAccount {
     /// Whether Nextendo takes this game at the version this Mac has; nil while online play is off or the catalog is not read.
     func availability(of game: Game) -> NextendoAvailability? {
         guard isOn, let catalog, let titleID = game.titleId else { return nil }
-        return catalog.availability(titleID: titleID, version: game.displayVersion)
+        return catalog.availability(titleID: titleID, version: game.displayVersion, guideVersion: game.nextendoVersion)
     }
 }
 

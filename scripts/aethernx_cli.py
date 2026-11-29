@@ -332,6 +332,7 @@ def scan_game(folder):
         'work_moves_to': str(wanted) if online and work.exists() and wanted != work else None,   # where move-build would put it (the builds folder, or back beside the game)
         'extracted_versions': extracted,
         'display_version': display_version,
+        'nextendo_version': (prof.get('nextendo_version', '') or None) if prof else None,   # the version Nextendo's guide opens a game its catalog does not list at (dm/games/README.md)
         'icon': str(newest / 'icon.jpg') if newest and (newest / 'icon.jpg').is_file() else None,
         'mac_apps': built_apps(folder, tid) + (built_apps(work.parent, tid) if work.parent != folder and online else []),   # a build elsewhere writes its app beside it
         'ipas': [str(p) for d in dict.fromkeys([folder, work.parent]) if d == folder or online for p in sorted(d.glob('*.ipa')) if p.is_file()],
