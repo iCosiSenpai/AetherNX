@@ -329,5 +329,169 @@ MainActor.assumeIsolated {
     expect(scripted.job == nil, "a job that ended is put away")
 }
 
+// MARK: Nextendo Network (Core/Nextendo.swift): the sign-in, the routes against canned answers, the signed catalog. No network, no Keychain.
+
+/// An async call run to its end from this top-level code, which is not async: on the cooperative pool, while this thread waits.
+final class Outcome<T>: @unchecked Sendable {
+    var result: Result<T, Error>?
+}
+func blocking<T>(_ work: @escaping @Sendable () async throws -> T) -> Result<T, Error> {
+    let outcome = Outcome<T>()
+    let done = DispatchSemaphore(value: 0)
+    Task.detached {
+        do { outcome.result = .success(try await work()) } catch { outcome.result = .failure(error) }
+        done.signal()
+    }
+    done.wait()
+    return outcome.result!
+}
+
+/// Canned answers by path, and the requests they answered.
+final class CannedNextendo: @unchecked Sendable {
+    private let lock = NSLock()
+    var answers: [String: (Int, String, [String: String])] = [:]
+    private(set) var requests: [URLRequest] = []
+
+    func send(_ request: URLRequest) throws -> (Data, HTTPURLResponse) {
+        lock.lock()
+        defer { lock.unlock() }
+        requests.append(request)
+        let path = request.url?.path ?? ""
+        guard let answer = answers[path] else { throw NextendoError.network("no answer for \(path)") }
+        return (Data(answer.1.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.0, httpVersion: "HTTP/1.1", headerFields: answer.2)!)
+    }
+
+    var last: URLRequest? { lock.lock(); defer { lock.unlock() }; return requests.last }
+}
+
+func formFields(_ request: URLRequest?) -> [String: String] {
+    let body = request?.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""
+    var out: [String: String] = [:]
+    for pair in body.split(separator: "&") {
+        let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? "" }
+        if parts.count == 2 { out[parts[0]] = parts[1] }
+    }
+    return out
+}
+
+let rfc = NextendoAuthorization(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", state: "s1")
+expect(rfc.challenge == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "the PKCE challenge of RFC 7636's own example")
+let fresh = NextendoAuthorization()
+expect(fresh.verifier.count == 43 && fresh.verifier.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } && fresh.verifier != NextendoAuthorization().verifier,
+       "a new verifier: 43 base64url characters, never the same twice")
+let signInURL = URLComponents(url: rfc.url(clientID: "nxc_test"), resolvingAgainstBaseURL: false)!
+let signInItems = Dictionary(uniqueKeysWithValues: (signInURL.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+expect(signInURL.host == "nextendo.network" && signInURL.path == "/api/oauth/authorize" && signInItems["client_id"] == "nxc_test"
+       && signInItems["response_type"] == "code" && signInItems["redirect_uri"] == "aethernx://oauth/callback" && signInItems["code_challenge"] == rfc.challenge
+       && signInItems["code_challenge_method"] == "S256" && signInItems["scope"] == Nextendo.scopes && signInItems["state"] == "s1",
+       "the sign-in page asks for a code with PKCE, the app's redirect, its scopes and the state")
+expect((try? rfc.code(from: URL(string: "aethernx://oauth/callback?code=C0DE&state=s1")!)) == "C0DE", "the code of the answer to this sign-in")
+func codeError(_ callback: String) -> NextendoError? {
+    do { _ = try rfc.code(from: URL(string: callback)!); return nil } catch { return error as? NextendoError }
+}
+expect(codeError("aethernx://oauth/callback?code=C0DE&state=other") == .stateMismatch, "an answer to another sign-in is refused")
+expect(codeError("aethernx://oauth/callback?error=access_denied&state=s1") == .declined, "the player said no")
+expect(codeError("https://example.org/callback?code=C0DE&state=s1") == .badResponse, "a redirect that is not the app's")
+expect(Nextendo.isClientID("nxc_AbC-12_x") && !Nextendo.isClientID("nxc_") && !Nextendo.isClientID("abc") && !Nextendo.isClientID("nxc_a b"),
+       "a client ID as the developer portal gives it")
+expect(Nextendo.sameVersion("1.8", "1.8.0") && Nextendo.sameVersion("4.0.1", " 4.0.1") && !Nextendo.sameVersion("4.0.0", "4.0.1") && !Nextendo.sameVersion("1.10", "1.1"),
+       "versions compare by their numbers")
+
+let clock = Date(timeIntervalSince1970: 1_800_000_000)
+let canned = CannedNextendo()
+let client = NextendoClient(clientID: "nxc_test", send: { try canned.send($0) }, now: { clock })
+canned.answers["/api/oauth/token"] = (200, #"{"access_token": "A1", "refresh_token": "R1", "token_type": "Bearer", "expires_in": 3600, "scope": "game.matchmaking identity"}"#, [:])
+let signedIn = try? blocking { try await client.exchange(code: "C0DE", verifier: rfc.verifier) }.get()
+let exchange = canned.last
+expect(signedIn == NextendoTokens(access: "A1", refresh: "R1", expires: clock.addingTimeInterval(3600), scope: "game.matchmaking identity") && signedIn?.allowsOnlinePlay == true,
+       "a code exchanged for tokens that last an hour")
+expect(exchange?.httpMethod == "POST" && exchange?.value(forHTTPHeaderField: "X-Nextendo-Client-Id") == "nxc_test"
+       && exchange?.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded"
+       && formFields(exchange) == ["grant_type": "authorization_code", "client_id": "nxc_test", "code": "C0DE", "code_verifier": rfc.verifier,
+                                   "redirect_uri": "aethernx://oauth/callback"],
+       "the exchange is a form with the verifier and the same redirect, and names the app")
+canned.answers["/api/oauth/token"] = (200, #"{"access_token": "A2", "refresh_token": "R2", "expires_in": 3600}"#, [:])
+let renewed = try? blocking { try await client.refreshed(signedIn!) }.get()
+expect(renewed?.access == "A2" && renewed?.refresh == "R2" && renewed?.scope == "game.matchmaking identity" && formFields(canned.last)["refresh_token"] == "R1",
+       "a renewal sends the refresh token and keeps the new one")
+func failure<T>(_ result: Result<T, Error>) -> NextendoError? {
+    if case .failure(let error) = result { return error as? NextendoError }
+    return nil
+}
+canned.answers["/api/oauth/token"] = (400, #"{"error": "invalid_grant"}"#, [:])
+expect(failure(blocking { try await client.refreshed(signedIn!) }) == .signedOut, "a refused renewal means signing in again")
+canned.answers["/api/oauth/token"] = (403, #"{"error": "access_denied", "code": "app_suspended"}"#, [:])
+expect(failure(blocking { try await client.refreshed(signedIn!) }) == .appRefused("app_suspended"), "a suspended app, as Nextendo names it")
+canned.answers["/api/oauth/token"] = (429, "", ["Retry-After": "30"])
+expect(failure(blocking { try await client.refreshed(signedIn!) }) == .rateLimited(30), "too many requests, with the wait Nextendo asks for")
+canned.answers["/api/oauth/token"] = (503, "", [:])
+expect(failure(blocking { try await client.refreshed(signedIn!) }) == .unavailable, "a server that does not answer as it should")
+
+canned.answers["/api/oauth/userinfo"] = (200, #"{"scope": "identity", "pid": 1234567890, "username": "player", "friend_code": "SW-0000-0000-0001"}"#, [:])
+let profile = try? blocking { try await client.profile(access: "A1") }.get()
+expect(profile == NextendoProfile(pid: 1_234_567_890, username: "player", friendCode: "SW-0000-0000-0001") && profile?.name == "player"
+       && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && canned.last?.url?.query == nil,
+       "who signed in, asked with the token in its header and never in the address")
+canned.answers["/api/nex-token"] = (200, #"{"nex_token": "NX2", "pid": 1234567890, "username": "player", "expires_in": 86400}"#, [:])
+let gameToken = try? blocking { try await client.gameToken(access: "A1") }.get()
+expect(gameToken == NextendoGameToken(token: "NX2", expires: clock.addingTimeInterval(86_400)), "a game token for 24 hours")
+canned.answers["/api/nex-token"] = (403, "{}", [:])
+expect(failure(blocking { try await client.gameToken(access: "A1") }) == .missingScope, "no game token without game.matchmaking")
+canned.answers["/api/online-status"] = (200, #"{"allow": false, "reason": "discord_unlinked"}"#, [:])
+let onlineStatus = try? blocking { try await client.onlineStatus(gameToken: "NX2") }.get()
+expect(onlineStatus == NextendoOnlineStatus(allow: false, reason: "discord_unlinked") && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer NX2",
+       "the account's status, asked with the game token")
+
+let catalogKey = Curve25519.Signing.PrivateKey()
+let catalogKeyText = catalogKey.publicKey.rawRepresentation.base64EncodedString()
+func catalogEnvelope(_ payload: String, keyID: String = Nextendo.catalogKeyID, signedBy key: Curve25519.Signing.PrivateKey = catalogKey, tamper: Bool = false) -> Data {
+    let bytes = Data(payload.utf8)
+    let signature = try! key.signature(for: bytes)
+    let sent = tamper ? Data(payload.replacingOccurrences(of: "4.0.1", with: "4.0.0").utf8) : bytes
+    return Data(#"{"key_id": "\#(keyID)", "payload": "\#(sent.base64EncodedString())", "signature": "\#(signature.base64EncodedString())"}"#.utf8)
+}
+let catalogPayload = #"""
+{"revision": 7, "document_type": "game_catalog", "schema_version": 1, "issued_at": "2027-01-15T08:00:00.123456Z", "expires_at": "2027-01-15T20:00:00.381129Z",
+ "games": [
+  {"title_ids": ["0100152000022000"], "name": "Mario Kart 8 Deluxe", "enabled": true, "protocol": "nex", "required_capabilities": ["versions.exact.v1"],
+   "versions": {"policy": "exact", "accepted": ["4.0.1"], "recommended": "4.0.1"}},
+  {"title_ids": ["0100aaaa00000000"], "name": "Paused Game", "enabled": false, "versions": {"policy": "exact", "accepted": ["1.0.0"], "recommended": "1.0.0"}},
+  {"title_ids": ["0100bbbb00000000"], "name": "Newer Rules", "enabled": true, "required_capabilities": ["versions.range.v2"]},
+  {"title_ids": "not a list", "name": "Odd Entry"}
+ ]}
+"""#
+let catalog = try? NextendoCatalog(verifying: catalogEnvelope(catalogPayload), key: catalogKeyText, now: clock)
+expect(catalog?.revision == "7" && catalog?.games.count == 3 && catalog?.expires == Nextendo.date("2027-01-15T20:00:00Z")
+       && catalog?.issued == Nextendo.date("2027-01-15T08:00:00Z"),
+       "a signed catalog is read, its times with fractions of a second, an entry of an unknown shape left out")
+func catalogError(_ envelope: Data, now: Date = clock) -> NextendoError? {
+    do { _ = try NextendoCatalog(verifying: envelope, key: catalogKeyText, now: now); return nil } catch { return error as? NextendoError }
+}
+expect(catalogError(catalogEnvelope(catalogPayload, tamper: true)) == .untrustedCatalog, "a changed catalog fails its signature")
+expect(catalogError(catalogEnvelope(catalogPayload, signedBy: Curve25519.Signing.PrivateKey())) == .untrustedCatalog, "a catalog signed by another key")
+expect(catalogError(catalogEnvelope(catalogPayload, keyID: "catalog-key-2")) == .untrustedCatalog, "a catalog that names another key")
+expect(catalogError(catalogEnvelope(catalogPayload), now: Nextendo.date("2027-01-16T00:00:00Z")!) == .untrustedCatalog, "a catalog whose time is over")
+expect(catalogError(catalogEnvelope(catalogPayload.replacingOccurrences(of: "game_catalog", with: "npln_title_index"))) == .untrustedCatalog,
+       "a signed document of another kind")
+if let catalog {
+    expect(catalog.availability(titleID: "0100152000022000", version: "4.0.1") == .ready, "Mario Kart 8 Deluxe at 4.0.1 is taken")
+    expect(catalog.availability(titleID: "0100152000022000", version: "4.0.0") == .needsVersion("4.0.1")
+           && catalog.availability(titleID: "0100152000022000", version: nil) == .needsVersion("4.0.1"), "another version, or one not read yet, needs 4.0.1")
+    expect(catalog.availability(titleID: "0100AAAA00000000", version: "1.0.0") == .paused, "an entry that is not open now, by a title ID in upper case")
+    expect(catalog.availability(titleID: "0100BBBB00000000", version: "1.0.0") == .unsupported, "an entry that needs what this build cannot do")
+    expect(catalog.availability(titleID: "0100F2C0115B6000", version: "1.4.2") == .notListed, "a game Nextendo does not list")
+    expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8") == .ready && catalog.availability(titleID: "0400C3F00006E000", version: "1.7.0") == .needsVersion("1.8.0"),
+           "Mario Kart World, opened by the guide and not in the catalog, at 1.8.0")
+} else {
+    expect(false, "the signed catalog")
+}
+
+let sessionStore = MemoryNextendoSessionStore()
+sessionStore.save(NextendoSession(tokens: signedIn!, profile: profile))
+let roundTrip = try? JSONDecoder().decode(NextendoSession.self, from: JSONEncoder().encode(sessionStore.load()!))
+expect(roundTrip == sessionStore.load(), "a session survives the store's encoding")
+sessionStore.save(nil)
+expect(sessionStore.load() == nil, "signing out forgets it")
+
 print("companion check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

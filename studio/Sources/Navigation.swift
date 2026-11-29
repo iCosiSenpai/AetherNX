@@ -8,7 +8,7 @@ enum Page: Hashable {
 
 /// The groups of Settings, each a pane of the Settings page.
 enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
-    case general, library, keys, building, cloud
+    case general, library, keys, building, cloud, online
 
     var id: String { rawValue }
 
@@ -19,6 +19,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .keys: "Keys"
         case .building: "Building"
         case .cloud: "Saves, Mods & Cheats"
+        case .online: "Online"
         }
     }
 
@@ -29,6 +30,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .keys: "key"
         case .building: "hammer"
         case .cloud: "icloud"
+        case .online: "globe"
         }
     }
 }
