@@ -332,7 +332,8 @@ uint32_t dm_tls_cert_size(void *self, uint32_t *n) {
 }
 
 // ---------- The socket under the TLS records ----------
-// Reads never wait (a blocking Read waits outside the context's lock, so a Write of another thread is not held up); writes wait for room up to SO_SNDTIMEO
+// Reads never wait (a blocking Read waits outside the context's lock, so a Write of another thread is not held up); writes of a blocking connection wait for room up to
+// SO_SNDTIMEO, those of a nonblocking one never (SSLWrite keeps what the socket did not take and sends it at the next call)
 static OSStatus io_read(SSLConnectionRef c, void *data, size_t *len) {
     tls_conn *t = (tls_conn *)c; size_t want = *len, got = 0;
     while (got < want) {
@@ -355,6 +356,7 @@ static OSStatus io_write(SSLConnectionRef c, const void *data, size_t *len) {
         if (r >= 0) { put += (size_t)r; continue; }
         if (errno == EINTR) continue;
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            if (t->nonblock) { *len = put; return errSSLWouldBlock; }   // the game's nonblocking connection never waits here, with the connection's lock held
             int w = dm_hsk_wait(t->host, POLLOUT, t->snd_ns);
             if (w > 0) continue;
             *len = put;
@@ -402,6 +404,7 @@ static int verify_peer(tls_conn *t) {   // t->m held
     return ok;
 }
 static uint32_t handshake_step(tls_conn *t) {   // t->m held
+    if (t->verify) return t->verify;   // a refused certificate ends the connection: another SSLHandshake would resume past the check and finish it unverified
     if (t->done) return 0;
     if (t->host < 0) { LOG("[RED] ssl: a handshake without a socket (SetSocketDescriptor)"); return DM_TLS_INTERNAL; }
     if (!t->ssl) {

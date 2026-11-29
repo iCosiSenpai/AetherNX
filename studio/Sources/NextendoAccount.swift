@@ -219,6 +219,8 @@ final class NextendoAccount {
             let config = try await networkConfig(client, access: tokens.access)
             let roots = try Self.writeRoots(config.caPEM)
             problem = nil
+            // The person may have turned online play off or signed out while Nextendo answered: setOn and signOut forget the game token, so it starts offline
+            guard isOn, session != nil, gameToken?.token == token.token else { return OnlineStart() }
             return OnlineStart(environment: Nextendo.gameEnvironment(token: token, network: config, rootsFile: roots.path, version: game.displayVersion))
         } catch {
             problem = Self.problem(error)
