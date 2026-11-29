@@ -88,6 +88,27 @@ class LauncherSettingsTests(unittest.TestCase):
                 listed = settings.build(BOTW, first, first / 'control.nacp', other_programs=[second])
                 self.assertEqual({r['env']: r for r in listed['settings']}['DM_HDR']['options'], options)
 
+    def test_local_wireless_is_listed_only_when_a_module_imports_ldn(self):
+        """ldn: any rewritten module imports a call of nn::ldn (hle_ldn.c serves them); off by default, and the host turns it on only for DM_LDN=lan"""
+        schema = json.loads((ROOT / 'docs/launcher.schema.json').read_text(encoding='utf-8'))
+        for case, files, listed in [
+                ('no modules', {}, False),
+                ('main imports ldn', {'main.patched.bin': module(LDN_CALL)}, True),
+                ('a subsdk imports ldn', {'main.patched.bin': module('x'), 'subsdk0.patched.bin': module(LDN_CALL)}, True),
+                ('main imports another service', {'main.patched.bin': module(HDR_QUERY)}, False),
+                ('main defines it', {'main.patched.bin': module(LDN_CALL, defined=True)}, False)]:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(settings.nacp, 'languages', return_value=['en-US']), patch.dict(os.environ, {'GFXAPI': 'nvn'}):
+                for name, data in files.items(): (Path(tmp) / name).write_bytes(data)
+                out = settings.build(BOTW, tmp, Path(tmp) / 'control.nacp')
+                rows = {r['env']: r for r in out['settings']}
+                self.assertEqual('DM_LDN' in rows, listed)
+                if listed:
+                    s = rows['DM_LDN']
+                    self.assertEqual((s['kind'], s['section'], s['on'], s['off'], s['default']), ('toggle', 'Game', 'lan', 'off', 'off'))
+                self.assertEqual(conforms(out, schema, schema), [])
+        self.assertIn('!strcmp(v, "lan")', (ROOT / 'dm/host/hle_ldn.c').read_text(encoding='utf-8'))
+
     def test_launcher_and_host_ask_for_the_same_hdr_query(self):   # settings.py's vi-hdr and nvn_mtl.m mtl_hdr_game_native
         prefix = '_ZN2nn2vi21QueryDisplayHdrStatus'
         self.assertTrue(HDR_QUERY.startswith(prefix))
@@ -296,6 +317,7 @@ class LauncherSettingsTests(unittest.TestCase):
 
 
 HDR_QUERY = '_ZN2nn2vi21QueryDisplayHdrStatusEPbPNS0_15HdrOutputFormatEPtPKNS0_7DisplayE'
+LDN_CALL = '_ZN2nn3ldn10InitializeEv'
 
 
 def module(symbol, defined=False):

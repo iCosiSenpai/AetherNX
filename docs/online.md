@@ -68,6 +68,15 @@ Nextendo only signs in an app registered on its developer portal. The maintainer
 
 A copy of Studio built and signed ad hoc (`studio/build.sh`) changes signature at each build, so macOS may ask whether it can read the Keychain item made by the one before. A release, signed with the Developer ID, keeps its access.
 
+## Local wireless
+
+A game's local wireless (`nn::ldn`: one console makes a network of its own and the others nearby join it) plays between Macs, iPhones and iPads on the same network when **Local wireless** is on in the game's settings (`DM_LDN=lan`, [settings](settings.md#local-wireless)). It needs no Nextendo account and no internet, and it is never on together with online play: a start with both plays online, and the engine logs a `[RED]` line for local wireless ([Local wireless over the local network](reference/services.md#local-wireless-over-the-local-network)).
+
+- **Finding a network.** A device that creates one advertises it on the local network with DNS-SD as `_aethernx-ldn._udp`; a scan asks every device it finds for its network, and the game's own scan filter picks from the answers. The system asks once for access to the local network (the apps' `NSLocalNetworkUsageDescription` and `NSBonjourServices`). On a network that does not carry multicast DNS (some guest and office Wi-Fi), `DM_LDN_PEERS=<host>:<port>,…` names the devices a scan asks instead, and `DM_LDN_LINK=:<port>` fixes the port each one listens on.
+- **Joining.** The joining device proves that it knows the network's passphrase with an HMAC-SHA256 over a random value the creating device sends: the passphrase itself never leaves the device. The creating device applies the game's accept policy, its player limit (8 at most) and its local communication version, and refuses with the Switch's own result codes, so the game shows its own message.
+- **The game's traffic.** Each device gets the address a Switch would have on that network (`169.254.x.1` for the one that created it, `.2` and up for the others), and the game's UDP sockets send and receive on it as on a Switch; a broadcast reaches every other device of the network. One UDP socket per device carries it, together with the network's state once a second; a device not heard from for 5 seconds has left.
+- **Limits.** UDP only: a TCP socket on the network logs `[RED]`. The traffic is not encrypted, as a Switch's is with the passphrase: another device on the same Wi-Fi can read it. Wi-Fi through a router adds latency that a Switch's direct link does not have. **No game has been played over local wireless yet.**
+
 ## Plan
 
 The plan the maintainer approved on 28 November 2026: Nextendo first, then local wireless over the network.
@@ -76,7 +85,7 @@ The plan the maintainer approved on 28 November 2026: Nextendo first, then local
 2. **The account in Studio**, and a game started online from it (done on the Mac); then the iPhone app, with the same `companion/Sources/Core/Nextendo.swift`.
 3. **Mario Kart 8 Deluxe** online (NEX).
 4. **Mario Kart World** online (NPLN).
-5. **Local wireless between a Mac and an iPhone**, over the local network.
+5. **Local wireless between a Mac and an iPhone**, over the local network ([Local wireless](#local-wireless)). Written (`hle_ldn.c`); not yet tried with a game.
 6. **Local wireless over the internet**, through a relay.
 
 Each game is checked on the Mac and the iPhone before it is called online; two Nextendo accounts are needed for a Mac against an iPhone, since an account is online on one device at a time.

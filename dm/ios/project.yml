@@ -64,6 +64,9 @@ targets:
             NSUbiquitousContainerSupportedFolderLevels: Any
         GCSupportsControllerUserInteraction: true   # Physical controllers (GameController)
         NSBluetoothAlwaysUsageDescription: "Plays Nintendo Switch 2 controllers over Bluetooth while you hold Sync on one."   # pad_switch2_apple.m (DM_SW2); without it the transport stays off
+        NSLocalNetworkUsageDescription: "Plays local wireless with other devices running this game on the same network."   # hle_ldn.c (DM_LDN=lan): the link socket and DNS-SD
+        NSBonjourServices:                  # the service the ldn link advertises and browses; iOS refuses DNS-SD for a type not listed here
+          - _aethernx-ldn._udp
         GCSupportedGameControllers:
           - ProfileName: ExtendedGamepad
         CADisableMinimumFrameDurationOnPhone: true

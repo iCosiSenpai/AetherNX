@@ -2,6 +2,7 @@
 // EventFd transports, which offline engines use for their own threads; online, its IPv4 sockets are the host's own (hle_net_host.c) in the same descriptor namespace.
 #include "hle.h"
 #include "hle_net.h"
+#include "hle_ldn.h"
 #include "hle_net_host.h"
 #include "hle_online.h"
 #include "hle_tls.h"
@@ -53,6 +54,12 @@ HLE_FORCE("nnsslFinalize", "pairs with nnsslInitialize (cut)", Result, h_ssl_Fin
 // Local transports are used even by offline games: RakNet sends a startup datagram to itself in Divinity: Original Sin 2. No host socket is opened. Descriptors belong to
 // this service, not Darwin's fd table, and stay small enough for games' fd_set arrays. Address/flag/error constants below are the Horizon/FreeBSD ABI (libnx's BSD service passes
 // these structures/flags unchanged; FreeBSD11 sys/socket.h and netinet/in.h). IPv4 payloads retain packet boundaries; the per-endpoint queue holds at most256 packets/1MiB.
+// With local wireless on (hle_ldn.h), the same UDP sockets also reach the other consoles of the network: a datagram to an address of its subnet goes through the ldn link,
+// and the link hands this service the datagrams other consoles send (dm_sk_ldn_deliver). Without hle_ldn.c (the tests of the offline paths) there is no network:
+__attribute__((weak)) uint32_t dm_ldn_self(void) { return 0; }
+__attribute__((weak)) int dm_ldn_route(uint32_t addr) { (void)addr; return 0; }
+__attribute__((weak)) int dm_ldn_send(uint32_t src, uint16_t sport, uint32_t dst, uint16_t dport, const void *data, size_t n) { (void)src; (void)sport; (void)dst; (void)dport; (void)data; (void)n; return -51; }
+__attribute__((weak)) int dm_ldn(void) { return 0; }
 #define SK_ENETDOWN 50
 static __thread int t_skerr = SK_ENETDOWN;
 static int sk_error(int error) { t_skerr = error; return -1; }
@@ -138,6 +145,7 @@ int dm_sk_socket(int family, int type, int protocol) {
         int h = dm_hsk_socket(kind, protocol);
         return h < 0 ? sk_error(-h) : sk_host_add(h, type & SK_TYPE_NONBLOCK);
     }
+    if (family == 2 && kind == 1 && dm_ldn_self()) LOG("[RED] net: a TCP socket on the local wireless network: only UDP is carried over it (hle_ldn.c)");
     if (family != 2 || type != 2 || (protocol && protocol != 17)) return sk_fail();
     dm_host_mutex_lock(&g_efd_m); int fd = sk_new_locked(SK_UDP); pthread_mutex_unlock(&g_efd_m); return fd;
 }
@@ -177,7 +185,7 @@ static int sk_addr_read(const void *a, unsigned n, uint32_t *addr, uint16_t *por
     if (b[1] != 2 || (b[0] && b[0] != 16)) return sk_error(SK_EINVAL);
     *port = (uint16_t)((unsigned)b[2] << 8 | b[3]);
     *addr = (uint32_t)b[4] << 24 | (uint32_t)b[5] << 16 | (uint32_t)b[6] << 8 | b[7];
-    if (*addr && (*addr >> 24) != 127) return sk_fail();
+    if (*addr && (*addr >> 24) != 127 && !dm_ldn_route(*addr)) return sk_fail();
     return 0;
 }
 static int sk_addr_write(void *a, unsigned *n, uint32_t addr, uint16_t port) {
@@ -312,6 +320,30 @@ int dm_sk_getopt(int fd, int level, int option, void *value, unsigned *size) {
     }
     pthread_mutex_unlock(&g_efd_m); return r;
 }
+// One datagram to the socket that receives it, as an IPv4 stack picks it: bound to the destination port and to that address or to any, a connected socket only from its peer,
+// the most specific first. UDP drops a datagram when the receive queue is full; the sender still succeeds, as it has no delivery acknowledgement. -1 only without memory
+static int sk_deliver_locked(uint32_t src, uint16_t sport, uint32_t dst, uint16_t dport, const void *data, size_t n) {
+    int target = -1, specificity = -1;
+    for (int i = 0; i < EFD_MAX; i++) if (sk_udp_locked(i) && !g_efd[i].shut_read && g_efd[i].port == dport && (!g_efd[i].addr || g_efd[i].addr == dst)) {
+        if (g_efd[i].connected && (g_efd[i].peer_addr != src || g_efd[i].peer_port != sport)) continue;
+        int score = (g_efd[i].addr != 0) + 2 * g_efd[i].connected;
+        if (score > specificity) { target = i; specificity = score; }
+    }
+    if (target < 0) return 0;
+    int i = target;
+    if (g_efd[i].packets < SK_PACKET_MAX && n <= (size_t)g_efd[i].rcvbuf && g_efd[i].queued <= (size_t)g_efd[i].rcvbuf - n) {
+        sk_packet *p = malloc(sizeof *p + n);
+        if (!p) return -1;
+        p->next = NULL; p->addr = src; p->port = sport; p->size = n; if (n) memcpy(p->data, data, n);
+        if (g_efd[i].tail) g_efd[i].tail->next = p; else g_efd[i].head = p;
+        g_efd[i].tail = p; g_efd[i].queued += n; g_efd[i].packets++; sk_wake_locked();
+    }
+    return 0;
+}
+void dm_sk_ldn_deliver(uint32_t src, uint16_t sport, uint32_t dst, uint16_t dport, const void *data, size_t n) {
+    if (n > SK_UDP_MAX) return;
+    dm_host_mutex_lock(&g_efd_m); sk_deliver_locked(src, sport, dst, dport, data, n); pthread_mutex_unlock(&g_efd_m);
+}
 long dm_sk_sendto(int fd, const void *data, unsigned long n, int flags, const void *a, unsigned al) {
     dm_hsk h; if (sk_host_get(fd, &h)) return sk_host_ret(dm_hsk_send(&h, data, n, flags, a, al));
     if ((!data && n) || n > SK_UDP_MAX) return sk_error(n > SK_UDP_MAX ? SK_EMSGSIZE : SK_EINVAL);
@@ -324,24 +356,20 @@ long dm_sk_sendto(int fd, const void *data, unsigned long n, int flags, const vo
     if (!port) { t_skerr = SK_EINVAL; goto done; }
     if (!addr) addr = 0x7f000001;
     if (!g_efd[fd].port && sk_bind_locked(fd, 0, 0)) goto done;
-    uint32_t src = g_efd[fd].addr ? g_efd[fd].addr : 0x7f000001;
-    int target = -1, specificity = -1;
-    for (int i = 0; i < EFD_MAX; i++) if (sk_udp_locked(i) && !g_efd[i].shut_read && g_efd[i].port == port && (!g_efd[i].addr || g_efd[i].addr == addr)) {
-        if (g_efd[i].connected && (g_efd[i].peer_addr != src || g_efd[i].peer_port != g_efd[fd].port)) continue;
-        int score = (g_efd[i].addr != 0) + 2 * g_efd[i].connected;
-        if (score > specificity) { target = i; specificity = score; }
+    uint32_t src = g_efd[fd].addr ? g_efd[fd].addr : 0x7f000001, self = (addr >> 24) == 127 ? 0 : dm_ldn_self();
+    int bcast = self && (addr == 0xffffffffu || addr == (self | 0xff)), remote = self && !bcast && addr != self;
+    if (self) {   // the local wireless network: this console's own address is the source, a broadcast needs SO_BROADCAST, as on FreeBSD
+        if (bcast && !g_efd[fd].broadcast) { t_skerr = 13; goto done; }   // EACCES
+        if (!g_efd[fd].addr || g_efd[fd].addr == self) src = self;
     }
-    if (target >= 0) { int i = target;
-        // UDP drops a datagram when the receive queue is full; the sender still succeeds, as it has no delivery acknowledgement.
-        if (g_efd[i].packets < SK_PACKET_MAX && n <= (size_t)g_efd[i].rcvbuf && g_efd[i].queued <= (size_t)g_efd[i].rcvbuf - n) {
-            sk_packet *p = malloc(sizeof *p + n);
-            if (!p) { t_skerr = 55; goto done; }   // ENOBUFS
-            p->next = NULL; p->addr = src; p->port = g_efd[fd].port; p->size = n; if (n) memcpy(p->data, data, n);
-            if (g_efd[i].tail) g_efd[i].tail->next = p; else g_efd[i].head = p;
-            g_efd[i].tail = p; g_efd[i].queued += n; g_efd[i].packets++; sk_wake_locked();
-        }
-    }
+    uint16_t sport = g_efd[fd].port;
+    if (!remote && sk_deliver_locked(src, sport, addr, port, data, n)) { t_skerr = 55; goto done; }   // ENOBUFS
     r = (long)n;
+    if (remote || bcast) {   // the link sends without this lock, which its thread takes to deliver
+        pthread_mutex_unlock(&g_efd_m);
+        int e = dm_ldn_send(src, sport, addr, port, data, n);
+        return e < 0 && !bcast ? sk_error(-e) : r;
+    }
 done:
     pthread_mutex_unlock(&g_efd_m); return r;
 }

@@ -139,6 +139,10 @@ Online play goes through Nextendo Network, a community service, and is off unles
 
 Only one session per Nextendo account can be online at a time ("online elsewhere"), so a front end checks `/api/online-status` before it starts the game. The engine has no way to tell the front end that the token ran out during a session: a session longer than 24 hours needs a new start.
 
+### Local wireless
+
+Local wireless (`nn::ldn`) between devices on the same network is a launcher setting, so a front end needs nothing of its own: `DM_LDN=lan` in the game's environment turns it on, `off` or no value leaves it off, and the settings list carries the row only for games whose modules call `nn::ldn` (condition `ldn`). A start with `DM_ONLINE=nextendo` stays online and never plays local wireless. The game apps carry `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_aethernx-ldn._udp`), which the system needs before it lets the engine advertise and find networks; an app that hosts the engine needs the same keys. `DM_LDN_PEERS` and `DM_LDN_LINK` are for networks without multicast DNS and for tests ([env switches](env_switches.tsv)). What the engine does: [Local wireless over the local network](reference/services.md#local-wireless-over-the-local-network).
+
 ## Saved choices
 
 Each app keeps the player's choices in its own preferences domain, its bundle ID (`CFBundleIdentifier` in `Info.plist`, `io.github.icosisenpai.horizonnative.<title ID>` unless the app was packed with another): one string per setting, under the key `launcher.<env>` (`launcher.DM_FPS_TARGET` = `"30"`). The iPhone app's settings screen keeps them there, and a Mac app's launcher (`dm/mac/launcher.c`) reads them at every start, so a start from Finder or the Dock has them too. A front end writes the same keys (`CFPreferencesSetAppValue` with the app's bundle ID, or `defaults write io.github.icosisenpai.horizonnative.<title ID> launcher.DM_FPS_TARGET -string 30`), and a settings window inside the app would too: there is one set of choices, and every view of it agrees.

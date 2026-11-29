@@ -93,6 +93,7 @@ def build(gid, patched, control, other_programs=()):
     mac_mic = platform == 'mac' and nso_syms.audio_input_capable(
         p for folder in (patched, *other_programs) for p in Path(folder).glob('*.patched.bin'))
     vi_hdr = []   # read once, when a row asks: main is large
+    ldn = []   # the same, for nn::ldn in any rewritten module
     have = nacp.languages(control)
     langs = [(c, n) for c, n in nacp.LANGUAGES if not have or c in have]   # no list (a dump or a NUP has no control data, none of its packages may): any language may be the game's, as DM_LANG and the NSP script's check take it
 
@@ -107,6 +108,9 @@ def build(gid, patched, control, other_programs=()):
         if cond == 'vi-hdr':
             if not vi_hdr: vi_hdr.append(nso_syms.imports_prefix((m for folder in (patched, *other_programs) for m in game_modules(folder)), '_ZN2nn2vi21QueryDisplayHdrStatus'))
             return vi_hdr[0]
+        if cond == 'ldn':
+            if not ldn: ldn.append(nso_syms.imports_prefix((p for folder in (patched, *other_programs) for p in sorted(Path(folder).glob('*.patched.bin'))), '_ZN2nn3ldn'))
+            return ldn[0]
         if cond == 'languages>1': return len(langs) > 1
         if cond.startswith('fixups:'): return cond[7:] in keys
         if cond.startswith('gfxapi:'): return os.environ.get('GFXAPI', '') in cond[7:].split('|')
