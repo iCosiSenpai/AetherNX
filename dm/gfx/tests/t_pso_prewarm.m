@@ -108,6 +108,8 @@ int main(int argc, char **argv) { @autoreleasepool {
         if (getenv("T_PERIOD")) g_arch_period_max = atoi(getenv("T_PERIOD"));
         // T_HARVEST_HOLD=<ms>: the harvest queue (arch_harvest) busy that long, as a slow capture of a compute pipeline the MTLDevice built makes it
         if (getenv("T_HARVEST_HOLD")) { useconds_t us = (useconds_t)atoi(getenv("T_HARVEST_HOLD")) * 1000; dispatch_async(arch_harvest_q(), ^{ usleep(us); }); }
+        // T_TIMER: the archive timer's flush at every millisecond of the run, where the 10 s timer falls on a long one
+        if (getenv("T_TIMER")) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ for (;;) { if (g_arch_q && g_ep) (void)arch_hand_over(nil, ARCH_FLUSH_TIMER); usleep(1000); } });
         return mtl_pso_prebuild_tool() == 1 ? 0 : 1;
     }
     if (argc >= 3 && !strcmp(argv[1], "--open")) { mtl_init(); shmap_load(); return open_run(@(argv[2])); }
@@ -195,6 +197,10 @@ int main(int argc, char **argv) { @autoreleasepool {
     EXPECT("device form: exit 0", 0, run_self(@[@"--tool", root], @{@"DM_PSO_PREBUILD": @"tool", @"DM_PSO_ARCHIVE": devarch, @"DM_PSO_PREBUILD_OUT": @"", @"DM_PSO_MANIFEST": @"", @"DM_PSO_BUNDLE": @"off"}, [root stringByAppendingPathComponent:@"tool4.log"]));
     EXPECT("device form: the 5 bases compiled into the device's archive", 1, [slurp([root stringByAppendingPathComponent:@"tool4.log"]) containsString:@"(bases 5 compiled, 0 from the archives)"] && mtl4a(devarch).count > 0);
     EXPECT("device form: no pipelines script", 0, [[NSFileManager.defaultManager contentsOfDirectoryAtPath:devarch error:nil] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self ENDSWITH '.mtl4-json'"]].count);
+    // the timer during the lists (g_pre_lists): one file of the 5 bases, not one per flush, or a long list leaves more than PSO_ARCH_COMPACT small files and the next start compacts them
+    NSString *timed = [root stringByAppendingPathComponent:@"timed"];
+    EXPECT("timer in the lists: exit 0", 0, run_self(@[@"--tool", root], @{@"DM_PSO_PREBUILD": @"tool", @"DM_PSO_PREBUILD_THREADS": @"1", @"DM_PSO_ARCHIVE": timed, @"DM_PSO_PREBUILD_OUT": @"", @"DM_PSO_MANIFEST": @"", @"T_TIMER": @"1", @"DM_PSO_BUNDLE": @"off"}, [root stringByAppendingPathComponent:@"tool7.log"]));
+    EXPECT("timer in the lists: the 5 bases in one file", 1, [slurp([root stringByAppendingPathComponent:@"tool7.log"]) containsString:@"(bases 5 compiled, 0 from the archives)"] && mtl4a(timed).count == 1);
     // DM_PSO_PREBUILD_WARM=0: the lists are left to the first start
     NSString *nowarm = [root stringByAppendingPathComponent:@"nowarm"];
     EXPECT("warm 0: exit 0", 0, run_self(@[@"--tool", root], @{@"DM_PSO_PREBUILD": @"tool", @"DM_PSO_PREBUILD_WARM": @"0", @"DM_PSO_ARCHIVE": nowarm, @"DM_PSO_PREBUILD_OUT": @"", @"DM_PSO_MANIFEST": @"", @"DM_PSO_BUNDLE": @"off"}, [root stringByAppendingPathComponent:@"tool5.log"]));

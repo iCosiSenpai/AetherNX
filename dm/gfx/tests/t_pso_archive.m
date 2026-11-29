@@ -1284,6 +1284,24 @@ static void batch_wave(void) {
     EXPECT("wave tail: all 5 period files written", 5, names.count);
     EXPECT("wave tail: unwritten count drained", 0, atomic_load(&g_arch_new));
 
+    // The prebuild tool's lists (pre_warm_lists sets g_pre_lists): the 10 s timer hands no part of a period over, a full period goes, and the flush after the lists writes the rest
+    char ldir[] = "/tmp/t_pso_lists.XXXXXX"; if (!mkdtemp(ldir)) abort();
+    g_arch_dir = @(ldir); g_arch_period_max = 4; g_arch_ser_batch = 1;
+    atomic_store(&g_pre_lists, 1);
+    for (int i = 0; i < 6; i++) {
+        MTLRenderPipelineDescriptor *cd = desc(MTLPixelFormatRGBA8Unorm, 0, MTLPixelFormatRGBA8Unorm, MTLColorWriteMaskAll, 1);
+        cd.vertexDescriptor.layouts[16].stride = 16 * (i + 400);
+        EXPECT("lists: pipeline built", 1, pso_build(cd, 0, &err) != nil);
+        EXPECT("lists: the timer's flush is held, not deferred", 0, arch_hand_over(nil, ARCH_FLUSH_TIMER));
+    }
+    dispatch_group_wait(g_arch_pending, DISPATCH_TIME_FOREVER);
+    EXPECT("lists: one file, the full period's", 1, archive_files(@(ldir)).count);
+    atomic_store(&g_pre_lists, 0); arch_flush_wait();
+    EXPECT("lists: the flush after them writes the rest as one file", 2, archive_files(@(ldir)).count);
+    EXPECT("lists: unwritten count drained", 0, atomic_load(&g_arch_new));
+    [NSFileManager.defaultManager removeItemAtPath:@(ldir) error:nil];
+    g_arch_dir = @(bdir); g_arch_period_max = 2; g_arch_ser_batch = 3;
+
     // Every base from the parallel wave is usable through Metal's archive open.
     NSMutableArray<id<MTL4Archive>> *opened = [NSMutableArray array];
     for (NSString *n in names) {
