@@ -1,6 +1,7 @@
 // Local wireless over the local network (hle_ldn.c, with the socket layer of hle_net.c): an access point in a child process and a station in this one, both links on loopback
 // (DM_LDN_LINK) and DNS-SD off (DM_LDN_PEERS set), so nothing leaves the machine. Checks the scan and its filter, the refusals (passphrase, version), the join, the game's UDP between the two consoles' network
-// addresses (unicast, broadcast with and without SO_BROADCAST, a node that is not there), leaving, and that with DM_LDN unset every call answers as the offline host did.
+// addresses (unicast to one of two sockets sharing a port with SO_REUSEPORT, broadcast to both, a broadcast without SO_BROADCAST, a node that is not there), leaving, and that with DM_LDN unset
+// every call answers as the offline host did.
 #include "../hle_ldn.c"
 #include "../hle_net.h"
 __thread _Atomic int dm_host_work;
@@ -30,15 +31,16 @@ static void sockaddr_v4(uint8_t a[16], uint32_t ip, uint16_t port) {
     uint8_t b[16] = {16, 2, (uint8_t)(port >> 8), (uint8_t)port, (uint8_t)(ip >> 24), (uint8_t)(ip >> 16), (uint8_t)(ip >> 8), (uint8_t)ip}; memcpy(a, b, 16);
 }
 static uint32_t sockaddr_ip(const uint8_t a[16]) { return be32(a + 4); }
-static int udp(uint16_t port, int broadcast) {
-    int s = dm_sk_socket(2, 2, 0); uint8_t a[16]; sockaddr_v4(a, 0, port);
+static int udp(uint16_t port, int broadcast, int reuseport) {
+    int s = dm_sk_socket(2, 2, 0), on = 1; uint8_t a[16]; sockaddr_v4(a, 0, port);
+    if (s >= 0 && reuseport) dm_sk_setopt(s, 0xffff, 0x200, &on, sizeof on);
     if (s < 0 || dm_sk_bind(s, a, 16)) return -1;
     int64_t tv[2] = {5, 0}; dm_sk_setopt(s, 0xffff, 0x1006, tv, sizeof tv);
-    if (broadcast) { int on = 1; dm_sk_setopt(s, 0xffff, 0x20, &on, sizeof on); }
+    if (broadcast) dm_sk_setopt(s, 0xffff, 0x20, &on, sizeof on);
     return s;
 }
 
-// The access point: answers every datagram with "re:" and its text, until the station has left
+// The access point: two sockets share port 5000 (SO_REUSEPORT); each answers every datagram it gets with "re:" and its text, until the station has left
 static int access_point(uint16_t link) {
     char at[32]; snprintf(at, sizeof at, "127.0.0.1:%u", link);
     setenv("DM_LDN", "lan", 1); setenv("DM_LDN_LINK", at, 1); setenv("DM_LDN_PEERS", "", 1);
@@ -51,24 +53,29 @@ static int access_point(uint16_t link) {
     CHECK(h_ldn_Create(cfg, sec, u) == RES_OK && h_ldn_State() == ST_AP_CREATED, "network created");
     uint32_t ip = 0, mask = 0;
     CHECK(h_ldn_Ip(&ip, &mask) == RES_OK && (ip >> 16) == 0xa9fe && (ip & 0xff) == 1 && mask == 0xffffff00u, "the access point is 169.254.X.1/24");
-    int s = udp(5000, 0); CHECK(s >= 0, "access point: UDP socket on port 5000");
-    int answered = 0;
+    int sk[2] = {udp(5000, 0, 1), udp(5000, 0, 1)}; CHECK(sk[0] >= 0 && sk[1] >= 0, "access point: two UDP sockets on port 5000");
+    int64_t tv[2] = {0, 50000}; dm_sk_setopt(sk[0], 0xffff, 0x1006, tv, sizeof tv); dm_sk_setopt(sk[1], 0xffff, 0x1006, tv, sizeof tv);
+    int pings = 0, bcasts[2] = {0}, answered = 0;
     for (int64_t until = mono_ms() + 15000; mono_ms() < until;) {
-        uint8_t from[16]; unsigned fl = 16; char b[64];
-        long n = dm_sk_recvfrom(s, b, sizeof b - 1, 0, from, &fl);
-        if (n > 0) {
+        for (int j = 0; j < 2; j++) {
+            uint8_t from[16]; unsigned fl = 16; char b[64];
+            long n = dm_sk_recvfrom(sk[j], b, sizeof b - 1, 0, from, &fl);
+            if (n <= 0) continue;
             char r[80]; int k = snprintf(r, sizeof r, "re:%.*s", (int)n, b);
             CHECK((sockaddr_ip(from) & 0xffffff00u) == (ip & 0xffffff00u) && sockaddr_ip(from) != ip, "a datagram from the station's network address");
-            CHECK(dm_sk_sendto(s, r, (unsigned long)k, 0, from, 16) == k, "access point: answer sent");
+            CHECK(dm_sk_sendto(sk[j], r, (unsigned long)k, 0, from, 16) == k, "access point: answer sent");
+            if (n == 4 && !memcmp(b, "ping", 4)) pings++;
+            if (n == 5 && !memcmp(b, "bcast", 5)) bcasts[j]++;
             answered++;
         }
         uint8_t info[NI_SIZE], upd[8 * NODES];
         if (answered && h_ldn_NetInfoH(info, upd, NODES) == RES_OK && info[NI_NODECOUNT] == 1) break;
     }
-    CHECK(answered == 2, "access point: the unicast and the broadcast datagram arrived");
+    CHECK(pings == 1, "access point: the unicast datagram reached one of the two sockets");
+    CHECK(bcasts[0] == 1 && bcasts[1] == 1 && answered == 3, "access point: the broadcast reached both sockets on its port");
     uint8_t info[NI_SIZE]; CHECK(h_ldn_NetInfo(info) == RES_OK && info[NI_NODECOUNT] == 1, "the station left the network");
     CHECK(h_ldn_Destroy() == RES_OK && h_ldn_State() == ST_AP && h_ldn_CloseAp() == RES_OK && h_ldn_State() == ST_INIT, "network destroyed, access point closed");
-    dm_sk_close(s); h_ldn_Fini();
+    dm_sk_close(sk[0]); dm_sk_close(sk[1]); h_ldn_Fini();
     CHECK(h_ldn_State() == ST_NONE && g_bound == 1 && g_signals > 0, "finalized; the state change event fired");
     return failed;
 }
@@ -100,7 +107,7 @@ static void station(uint16_t link) {
     CHECK(h_ldn_NetInfoH(info, upd, NODES) == RES_OK && info[NI_NODECOUNT] == 2 && upd[0] == UPD_CONNECT && upd[8] == UPD_CONNECT && upd[16] == 0, "two nodes, both new to this station");
     CHECK(h_ldn_NetInfoH(info, upd, NODES) == RES_OK && upd[0] == 0 && upd[8] == 0, "the changes are reported once");
 
-    int s = udp(0, 0); CHECK(s >= 0, "station: UDP socket");
+    int s = udp(0, 0, 0); CHECK(s >= 0, "station: UDP socket");
     uint8_t to[16], from[16]; unsigned fl = 16; char b[64];
     sockaddr_v4(to, ap, 5000);
     CHECK(dm_sk_sendto(s, "ping", 4, 0, to, 16) == 4, "unicast to the access point's address");
@@ -110,8 +117,10 @@ static void station(uint16_t link) {
     CHECK(dm_sk_sendto(s, "bcast", 5, 0, to, 16) == -1 && dm_sk_errno() == 13, "a broadcast needs SO_BROADCAST (EACCES)");
     int on = 1; dm_sk_setopt(s, 0xffff, 0x20, &on, sizeof on);
     CHECK(dm_sk_sendto(s, "bcast", 5, 0, to, 16) == 5, "broadcast sent");
-    fl = 16; k = dm_sk_recvfrom(s, b, sizeof b, 0, from, &fl);
-    CHECK(k == 8 && !memcmp(b, "re:bcast", 8), "the access point got the broadcast");
+    for (int j = 0; j < 2; j++) {
+        fl = 16; k = dm_sk_recvfrom(s, b, sizeof b, 0, from, &fl);
+        CHECK(k == 8 && !memcmp(b, "re:bcast", 8) && sockaddr_ip(from) == ap && (from[2] << 8 | from[3]) == 5000, "both of the access point's sockets on the port got the broadcast");
+    }
     sockaddr_v4(to, (ap & 0xffffff00u) | 9, 5000);
     CHECK(dm_sk_sendto(s, "x", 1, 0, to, 16) == -1 && dm_sk_errno() == 51, "no node at .9 (ENETUNREACH)");
     sockaddr_v4(to, 0x0a000001, 5000);
