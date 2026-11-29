@@ -152,11 +152,11 @@ struct GameContextMenu: View {
         Divider()
         Button("Show in Finder") { Finder.reveal(game.kind == .archives ? game.id : game.folder) }
         Divider()
-        Button("Remove Everything…", role: .destructive) {
+        Button("Remove…", role: .destructive) {
             model.measure(game)
-            model.removalRequest = RemovalRequest(game: game, kinds: Set(RemovalPlan.Kind.allCases.filter(\.inEverything)))
+            model.removalRequest = .choose(game)
         }
-        .disabled(model.jobFor(game)?.isRunning == true)
+        .disabled(model.jobFor(game)?.isRunning == true || model.removingGameID == game.id)
     }
 }
 

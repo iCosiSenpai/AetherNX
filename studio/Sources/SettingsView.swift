@@ -158,7 +158,7 @@ private struct LibrarySettings: View {
             } header: {
                 Text("Library Folders")
             } footer: {
-                Text("Choose a game folder or a library of game folders. Keep one NUP per game folder.")
+                Text("Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
             }
 
             BuildsFolderSection()
@@ -468,6 +468,8 @@ private struct BuildingSettings: View {
                     ForEach(BuildTarget.menuOrder) { target in
                         Text(target.title).tag(target.rawValue)
                     }
+                    Divider()
+                    Text("Ask Each Time").tag(BuildTarget.askEachTime)
                 }
                 Picker("Game language", selection: $language) {
                     Text("Game default").tag("")
@@ -477,7 +479,7 @@ private struct BuildingSettings: View {
                     }
                 }
             } footer: {
-                Text((BuildTarget(rawValue: defaultTarget) ?? .mac).detail)
+                Text(BuildTarget.buttonDetail(defaultTarget))
             }
 
             Section {

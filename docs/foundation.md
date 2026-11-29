@@ -33,6 +33,6 @@ For rebuilding and checking the shipped translator, see [release tools](release-
 4. Review upstream fixes and issue reports through the [update process](upstream.md), porting useful changes with focused tests.
 5. Compare compatibility, correctness and frame times on the same games and devices before claiming an improvement over the imported base.
 
-The MIT notice in [LICENSE](../LICENSE) and all [third-party notices](../dm/third_party/README.md) remain part of the reusable foundation.
+The engine's MIT notice ([LICENSES/MIT.txt](../LICENSES/MIT.txt), mapped in [LICENSE](../LICENSE)) and all [third-party notices](../dm/third_party/README.md) remain part of the reusable foundation.
 
 GitHub Actions workflows are retained in `.github/workflows/`; Actions starts disabled in this private repository. Local validation is recorded in [validation.md](validation.md). Enable Actions in the repository settings when ready to run the inherited Mac/iOS build matrix and nightly fuzzing.

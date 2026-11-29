@@ -24,6 +24,14 @@ enum StageGuide {
             return Entry(title: String(localized: "Freeing the old disk"),
                          detail: String(localized: "The original build folder and Mac app are deleted; the game now uses the copy."))
         }
+        if starts("gather the packages") {
+            return Entry(title: String(localized: "Gathering game files"),
+                         detail: String(localized: "Each game's base, updates and DLC go into its own folder: moved on the same disk, copied from another disk, where the original stays."))
+        }
+        if starts("check every game folder") {
+            return Entry(title: String(localized: "Checking the game folders"),
+                         detail: String(localized: "Every package is in its game's folder at its full size, and each folder holds one game."))
+        }
         if starts("decompress") {
             return Entry(title: String(localized: "Decompressing the packages"),
                          detail: String(localized: "Compressed packages (.nsz, .xcz) are turned into plain ones, once: the next builds reuse them."))

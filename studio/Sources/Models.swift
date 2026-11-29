@@ -233,6 +233,15 @@ enum BuildTarget: String, CaseIterable, Identifiable {
         case .xcode: String(localized: "Preparing Xcode project")
         }
     }
+
+    /// The value of Pref.defaultTarget that makes the Build button ask each time, from the list of targets, what to make.
+    static let askEachTime = "ask"
+
+    /// What Settings says under its choice of what the Build button makes.
+    static func buttonDetail(_ setting: String) -> LocalizedStringKey {
+        if setting == askEachTime { return "The Build button opens the list of what it can make, and you choose each time." }
+        return (BuildTarget(rawValue: setting) ?? .mac).detail
+    }
 }
 
 /// Languages the packing script accepts for `--language`.
@@ -263,4 +272,61 @@ struct SetupReport: Decodable {
     var version: String
     var ok: Bool
     var checks: [Check]
+}
+
+/// `./aethernx gather --dry-run --json`: how the parts of each game the person added come together, one folder per game in a library folder.
+struct GatherPlan: Decodable, Equatable {
+    struct Part: Decodable, Equatable, Identifiable {
+        var path: String
+        var name: String
+        /// base, update or dlc
+        var kind: String
+        var version: Int
+        var size: Int64
+        /// move, copy, stays (in the game's folder already), drop (the same file is there: this second copy is removed), there (the same file is there, this one
+        /// stays: another disk, or copying) or conflict (another file has its name there)
+        var action: String
+        var id: String { path }
+    }
+
+    struct Entry: Decodable, Equatable, Identifiable {
+        var titleId: String
+        var name: String
+        var folder: String
+        var newFolder: Bool
+        var parts: [Part]
+        var id: String { titleId }
+    }
+
+    struct Unknown: Decodable, Equatable, Identifiable {
+        var path: String
+        /// missing, not-a-package, nup, unreadable, no-title-id, two-games or other-game; `why` is the tool's English
+        var reason: String?
+        var why: String
+        var id: String { path }
+    }
+
+    var library: String
+    var games: [Entry]
+    var unknown: [Unknown]
+
+    /// Whether anything would move, be copied or be removed as a second copy: otherwise the folders join the library as they are.
+    var hasWork: Bool { games.contains { $0.parts.contains { ["move", "copy", "drop"].contains($0.action) } } }
+}
+
+/// A gather waiting for the person's OK (GatherSheet): its plan, and what they chose, which the gather itself is given again.
+struct GatherRequest: Identifiable {
+    let id = UUID()
+    var plan: GatherPlan
+    var paths: [String]
+    var selectsGames: Bool
+}
+
+/// An install of the setup, checked again once it has ended (AppModel.startSetupJob): what it was for, and which of those the check still finds missing.
+struct InstallCheck: Equatable {
+    enum Outcome: Equatable { case finished, failed, stopped }
+    var outcome: Outcome
+    /// The checks it installed for, by name, and those of them still not in place after it.
+    var names: [String]
+    var stillMissing: [String]
 }

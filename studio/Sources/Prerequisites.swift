@@ -97,20 +97,22 @@ extension AppModel {
     /// Installs what one check is missing, as its `install` field says, then checks again.
     func installPrerequisite(_ check: SetupReport.Check) {
         guard let install = check.install, !install.isEmpty else { return }
-        installPrerequisites([install], title: String(localized: "Installing \(check.name)"))
+        installPrerequisites([check], title: String(localized: "Installing \(check.name)"))
     }
 
     /// Installs everything a report says can be installed without a terminal: the Homebrew packages in one go, then the rest in turn.
     func installMissing(_ report: SetupReport) {
-        let specs = report.checks.filter { !$0.ok && ($0.required || ["afcclient", "xcodegen", "ios-sdk"].contains($0.key ?? "")) }
-            .compactMap(\.install).filter { !$0.isEmpty && !$0.hasPrefix("open:") }
-        installPrerequisites(specs, title: String(localized: "Installing what the builds need"))
+        let checks = report.checks.filter { !$0.ok && ($0.required || ["afcclient", "xcodegen", "ios-sdk"].contains($0.key ?? "")) }
+            .filter { !($0.install ?? "").isEmpty && !($0.install ?? "").hasPrefix("open:") }
+        installPrerequisites(checks, title: String(localized: "Installing what the builds need"))
     }
 
-    private func installPrerequisites(_ specs: [String], title: String) {
+    /// One job for the checks' installs; once it ends, the setup check runs again and says which of them are in place (startSetupJob). A website or the
+    /// App Store opens instead, and is checked when the person comes back and checks again.
+    private func installPrerequisites(_ checks: [SetupReport.Check], title: String) {
         let safe = #/^[A-Za-z0-9@._+\-]+$/#
         var formulas: [String] = [], casks: [String] = [], commands: [[String]] = []
-        for spec in specs {
+        for spec in checks.compactMap(\.install) {
             if spec.hasPrefix("open:"), let url = URL(string: String(spec.dropFirst(5))) { NSWorkspace.shared.open(url); continue }
             if spec.hasPrefix("brew:"), (try? safe.wholeMatch(in: String(spec.dropFirst(5)))) != nil { formulas.append(String(spec.dropFirst(5))); continue }
             if spec.hasPrefix("cask:"), (try? safe.wholeMatch(in: String(spec.dropFirst(5)))) != nil { casks.append(String(spec.dropFirst(5))); continue }
@@ -135,6 +137,6 @@ extension AppModel {
         guard !steps.isEmpty, job?.isRunning != true else { return }
         // One job, the steps one after the other: a shell runs them, each word quoted, and stops at the first that fails
         let script = steps.map { $0.map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }.joined(separator: " ") }.joined(separator: " && ")
-        startSetupJob(Job(title: title, gameID: nil, target: nil), script: script)
+        startSetupJob(Job(title: title, gameID: nil, target: nil), script: script, for: checks.filter { !($0.install ?? "").hasPrefix("open:") })
     }
 }
