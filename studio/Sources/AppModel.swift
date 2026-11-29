@@ -925,7 +925,7 @@ final class AppModel {
             let online = await nextendo.onlineStart(for: game)
             startingGameIDs.remove(game.id)
             open(app, environment: online.environment)
-            if online.environment != nil { nextendo.follow(game) { [weak self] in self?.playLog.isRunning(game) ?? false } }
+            if online.environment != nil { let playLog = playLog; nextendo.follow(game) { playLog.isRunning(game) } }   // the presence loop holds the play log, not the model
             if let notice = online.notice { errorMessage = notice }
         }
     }
