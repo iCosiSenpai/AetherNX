@@ -24,7 +24,7 @@ struct RemovalPlan: Equatable {
             case .buildFolder: "Extracted game files and the shader cache. The next build starts from scratch."
             case .apps: "The Mac app and the IPAs built from the game."
             case .saves: "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build."
-            case .iCloudSaves: "The saves the game shares through iCloud: removed from every device."
+            case .iCloudSaves: "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device."
             case .logsAndSettings: "The game's log, its caches and the choices made in its launcher."
             }
         }
@@ -246,7 +246,14 @@ struct DangerZoneSection: View {
         .padding(16)
         .background(Color.red.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.red.opacity(0.55), lineWidth: 1))
-        .task(id: game) { model.measure(game) }
+        // Measured again whenever the plan is gone: every scan of the library drops the plans, and a game that comes back from it unchanged (after a
+        // stopped build) kept Remove Everything waiting for good
+        .task(id: MeasureKey(game: game, missing: plan == nil)) { model.measure(game) }
+    }
+
+    private struct MeasureKey: Equatable {
+        let game: Game
+        let missing: Bool
     }
 
     private func row<Action: View>(title: LocalizedStringKey, detail: LocalizedStringKey, size: Int64?, @ViewBuilder action: () -> Action) -> some View {
@@ -270,11 +277,15 @@ struct DangerZoneSection: View {
     }
 }
 
-/// What the confirmation sheet removes: one game, the kinds ticked first.
+/// What the confirmation sheet removes: one game, the kinds ticked first. `choosing` (Remove…) lists every part of the game, none ticked, under an
+/// "everything on this Mac" checkbox: the person ticks all or only some.
 struct RemovalRequest: Identifiable {
     let id = UUID()
     let game: Game
     let kinds: Set<RemovalPlan.Kind>
+    var choosing = false
+
+    static func choose(_ game: Game) -> RemovalRequest { RemovalRequest(game: game, kinds: [], choosing: true) }
 }
 
 // MARK: - Confirmation
@@ -287,10 +298,11 @@ struct RemovalSheet: View {
     @State private var confirmsPermanent = false
 
     private var plan: RemovalPlan? { model.removalPlans[request.game.id] }
-    private var isEverything: Bool { request.kinds.count > 1 }
+    private var isEverything: Bool { request.kinds.count > 1 && !request.choosing }
+    private var listsEverything: Bool { request.kinds.count > 1 || request.choosing }
     private var shown: [RemovalPlan.Item] {
         guard let plan else { return [] }
-        return isEverything ? plan.items : plan.items.filter { request.kinds.contains($0.kind) }
+        return listsEverything ? plan.items : plan.items.filter { request.kinds.contains($0.kind) }
     }
     private var selectedItems: [RemovalPlan.Item] { shown.filter { chosen.contains($0.kind) } }
     private var selectedSize: Int64 { selectedItems.reduce(0) { $0 + $1.size } }
@@ -313,9 +325,25 @@ struct RemovalSheet: View {
             if plan == nil {
                 ProgressView("Measuring…").frame(maxWidth: .infinity, minHeight: 120)
             } else {
+                // Scrolls past 300 points: with every part, iCloud saves and a warning the sheet was taller than the smallest window (520 points)
+                ScrollView {
                 VStack(spacing: 0) {
+                    if listsEverything {
+                        // All of what is on this Mac in one tick, or some of it below; a mix shows as a dash. iCloud saves reach every device: their own tick only
+                        let local = shown.filter(\.kind.inEverything)
+                        Toggle(sources: local.map { ticked($0.kind) }, isOn: \.self) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Everything on this Mac").fontWeight(.semibold)
+                                Text("The game's files, build folder, apps, saves, log and settings: AetherNX forgets the game.")
+                                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                        .padding(.vertical, 9)
+                        Divider()
+                    }
                     ForEach(shown) { item in
-                        Toggle(isOn: Binding(get: { chosen.contains(item.kind) }, set: { on in if on { chosen.insert(item.kind) } else { chosen.remove(item.kind) } })) {
+                        Toggle(isOn: ticked(item.kind)) {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Image(systemName: item.kind.systemImage).frame(width: 18).foregroundStyle(.secondary)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -329,11 +357,16 @@ struct RemovalSheet: View {
                         }
                         .toggleStyle(.checkbox)
                         .padding(.vertical, 7)
+                        .padding(.leading, listsEverything ? 20 : 0)
                         .help(item.paths.map { ($0 as NSString).abbreviatingWithTildeInPath }.joined(separator: "\n"))
                         if item.id != shown.last?.id { Divider() }
                     }
                 }
                 .padding(.horizontal, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 300)
+                .fixedSize(horizontal: false, vertical: true)
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             if isRunning {
@@ -364,9 +397,9 @@ struct RemovalSheet: View {
         }
         .padding(22)
         .frame(width: 560)
-        .onAppear {
-            chosen = request.kinds
-            model.measure(request.game)
+        .onAppear { chosen = request.kinds }
+        .task(id: plan == nil) {   // and again when a scan of the library drops it while the sheet is open
+            if plan == nil { model.measure(model.games.first { $0.id == request.game.id } ?? request.game) }
         }
         .confirmationDialog("Delete \(selectedSize.fileSize) permanently?", isPresented: $confirmsPermanent) {
             Button("Delete Permanently", role: .destructive) { run(permanently: true) }
@@ -374,6 +407,10 @@ struct RemovalSheet: View {
         } message: {
             Text("This cannot be undone.")
         }
+    }
+
+    private func ticked(_ kind: RemovalPlan.Kind) -> Binding<Bool> {
+        Binding(get: { chosen.contains(kind) }, set: { on in if on { chosen.insert(kind) } else { chosen.remove(kind) } })
     }
 
     private func run(permanently: Bool) {

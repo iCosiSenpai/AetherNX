@@ -2,7 +2,10 @@
 scan: a game package dropped at the top of a library folder hides none of the game folders in it, a single game's folder with its update in a subfolder is one game, a
 folder that cannot be read is an error beside the other folders' games, a game's Mac apps are only those built from it (DMTitleID), and the unpack hint names the archive.
 unpack: a compressed tar comes out whole whatever 7-Zip is on the Mac, archives that give nothing a build takes are kept, --delete-archives deletes every volume, and an
-encrypted archive fails at once. doctor checks the Metal compiler the shaders were tested with. setup installs the versions CI pins, and ios-slim keeps the extracted files."""
+encrypted archive fails at once. doctor checks the Metal compiler the shaders were tested with. setup installs the versions CI pins and imports each module it installed
+(installing one that does not import again, once), and ios-slim keeps the extracted files. gather puts each game's base, updates and DLC in one folder of the
+library (moved on one disk, copied with --copy, checked after), removes a second copy of the same file and the folders left empty, leaves what it does not
+recognize and another file of the same name, never puts another game in a game's own folder, and a dry run moves nothing."""
 import contextlib
 import importlib
 import io
@@ -223,6 +226,60 @@ class Pins(unittest.TestCase):
         self.assertEqual(set(self.pins(REPO / 'scripts/requirements.txt')) - set(ci), {'backports.zstd'})   # only Pythons before 3.14 need it, which CI does not run
 
 
+class SetupCheck(Base):
+    """./aethernx setup checks what pip installed by importing it, and installs again what does not import; the doctor counts a module only when it imports"""
+
+    def setup(self, answers):
+        """cmd_setup with pip and the import check faked: answers are the import check's results in turn. The commands it ran, as lists of words."""
+        venv_py = self.root / '.venv/bin/python3'
+        venv_py.parent.mkdir(parents=True); venv_py.touch()
+        (self.root / 'scripts').mkdir()
+        (self.root / 'scripts/requirements.txt').write_text((REPO / 'scripts/requirements.txt').read_text())
+        calls, answers = [], list(answers)
+
+        def fake_run(cmd, **_):
+            calls.append([str(c) for c in cmd])
+            if '-c' in cmd: return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(answers.pop(0)), stderr='')
+            return subprocess.CompletedProcess(cmd, 0)
+        with mock.patch.object(cli, 'ROOT', self.root), mock.patch.object(cli.subprocess, 'run', fake_run), contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            try: return cli.cmd_setup(mock.Mock(tools=False)), calls
+            except cli.CliError as e: return str(e), calls
+
+    def test_everything_imports(self):
+        result, calls = self.setup([{}])
+        self.assertEqual(result, 0)
+        self.assertEqual(len(calls), 2)   # pip, then the import check: nothing installed again
+        self.assertEqual(json.loads(calls[1][-1]), cli.BUILD_MODULES)
+
+    def test_a_module_that_does_not_import_is_installed_again_once(self):
+        result, calls = self.setup([{'zbic': 'ImportError: dlopen failed'}, {}])
+        self.assertEqual(result, 0)
+        again = calls[2]
+        self.assertEqual(again[again.index('install'):], ['install', '--disable-pip-version-check', '--force-reinstall', '--no-deps', cli.pinned_requirement('zbic')])
+        self.assertRegex(cli.pinned_requirement('zbic'), r'^zbic==')
+
+    def test_still_broken_after_the_second_install_is_an_error(self):
+        result, calls = self.setup([{'zbic': 'ImportError: dlopen failed'}, {'zbic': 'ImportError: dlopen failed'}])
+        self.assertEqual(result, 'installed, but these do not import: zbic (ImportError: dlopen failed)')
+        self.assertEqual(sum('--force-reinstall' in c for c in calls), 1)
+
+    def test_every_build_module_has_its_requirement(self):
+        for name in cli.BUILD_MODULES:
+            with self.subTest(name=name):
+                self.assertTrue(cli.pinned_requirement(name), name)
+        self.assertEqual(cli.pinned_requirement('backports.zstd').split(';')[1].strip(), 'python_version < "3.14"')
+
+    def test_the_doctor_counts_a_module_only_when_it_imports(self):
+        broken = self.root / 'mods/aethernx_broken_module'
+        broken.mkdir(parents=True)
+        (broken / '__init__.py').write_text('raise ImportError("built for another Python")\n')
+        sys.path.insert(0, str(broken.parent)); self.addCleanup(sys.path.remove, str(broken.parent))
+        self.assertTrue(cli.importable('aethernx_broken_module'))   # found
+        self.assertFalse(cli.imports('aethernx_broken_module'))     # and broken
+        self.assertTrue(cli.imports('json'))
+
+
 class Targets(unittest.TestCase):
     def test_ios_slim_keeps_the_extracted_files(self):   # the build refuses --romfs separate without them: the image stays for the copy to the phone
         self.assertEqual(cli.TARGETS['ios-slim'][-1], '--keep-extracted')
@@ -294,6 +351,138 @@ class Devices(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Gather(Base):   # gather: a game's base, updates and DLC in one folder per game in a library folder (Studio's Add Folder), and nothing moved by a dry run
+    A, B, C = '0100000000110000', '0100000000220000', '0100000000330000'
+
+    def gather(self, *argv):
+        code, out, err = run('gather', *map(str, argv))
+        self.assertEqual(code, 0, err)
+        return out
+
+    def plan(self, *argv):
+        return json.loads(self.gather('--dry-run', '--json', *argv))
+
+    def listing(self, folder):
+        return sorted(str(p.relative_to(folder)) for p in folder.rglob('*') if p.is_file())
+
+    def test_an_update_and_a_dlc_beside_the_game_join_its_folder(self):
+        lib = self.root / 'lib'
+        nsp(lib / f'Game A/Game A [{self.A}][v0].nsp'); nsp(lib / 'Game A Update/Game A [0100000000110800][v65536].nsp')
+        nsp(lib / 'Game A DLC/Game A Costume [0100000000111001][v0].nsp'); nsp(lib / f'Game B/Game B [{self.B}][v0].nsp')
+        before = self.listing(lib)
+        plan = self.plan(lib)
+        self.assertEqual(self.listing(lib), before)   # a dry run moves nothing
+        a = next(g for g in plan['games'] if g['title_id'] == self.A)
+        self.assertEqual((a['name'], a['folder'], a['new_folder']), ('Game A', str(lib / 'Game A'), False))
+        self.assertEqual([(r['kind'], r['action']) for r in a['parts']], [('base', 'stays'), ('update', 'move'), ('dlc', 'move')])
+        self.assertEqual([r['action'] for g in plan['games'] if g['title_id'] == self.B for r in g['parts']], ['stays'])
+        _, errors = scan(lib)
+        self.assertEqual([e['folder'] for e in errors], [str(lib / 'Game A DLC'), str(lib / 'Game A Update')])   # before: an update and a DLC with no base, beside a game without them
+        (lib / 'Game A DLC/.DS_Store').write_bytes(b'\0' * 16)   # Finder's: the folder counts as empty
+        code, out, err = run('gather', str(lib), '--progress', 'json')
+        self.assertEqual(code, 0, err)
+        events = [json.loads(line) for line in out.splitlines()]
+        self.assertEqual([e['name'] for e in events if e['ev'] == 'stage'], ['gather the packages', 'check every game folder'])
+        self.assertTrue(all(e['ok'] for e in events if e['ev'] == 'stage_end'))
+        self.assertEqual(self.listing(lib / 'Game A'), sorted(['Game A Costume [0100000000111001][v0].nsp', 'Game A [0100000000110800][v65536].nsp', f'Game A [{self.A}][v0].nsp']))
+        self.assertEqual(sorted(p.name for p in lib.iterdir()), ['Game A', 'Game B'])   # the folders the moves left empty are removed
+        self.assertEqual(events[-1]['msg'], f'2 games in {lib}, 2 packages gathered, 2 empty folders removed')
+        games, errors = scan(lib)
+        self.assertEqual((sorted(games), errors), (['Game A', 'Game B'], []))
+        self.assertEqual([u['version'] for u in games['Game A']['updates']], [65536])
+
+    def test_the_loose_packages_of_several_games_get_a_folder_each(self):
+        lib = self.root / 'lib'
+        nsp(lib / f'Game B [{self.B}][v0].nsp'); nsp(lib / 'Game B [0100000000220800][v131072].nsp'); nsp(lib / f'Game C [{self.C}][v0].nsp')
+        nsp(lib / 'Mystery.nsp'); (lib / 'notes.txt').write_text('x')   # no title ID: left where it is
+        plan = self.plan(lib)
+        self.assertEqual([u['reason'] for u in plan['unknown']], ['no-title-id'])
+        self.assertEqual([(g['name'], g['folder'], g['new_folder']) for g in plan['games']], [('Game B', str(lib / 'Game B'), True), ('Game C', str(lib / 'Game C'), True)])
+        self.assertEqual([u['path'] for u in plan['unknown']], [str(lib / 'Mystery.nsp')])
+        self.assertIn(f'[RED] the top of {lib} still holds Mystery.nsp', self.gather(lib))
+        self.assertEqual(self.listing(lib), sorted(['Game B/Game B [0100000000220800][v131072].nsp', f'Game B/Game B [{self.B}][v0].nsp', f'Game C/Game C [{self.C}][v0].nsp', 'Mystery.nsp', 'notes.txt']))
+        games, _ = scan(lib / 'Game B', lib / 'Game C')
+        self.assertEqual(sorted(games), ['Game B', 'Game C'])
+
+    def test_a_profile_names_the_new_folder_without_a_colon(self):
+        lib, totk = self.root / 'lib', '0100F2C0115B6000'
+        nsp(self.root / f'Downloads/totk [{totk}][v0].nsp')
+        plan = self.plan(self.root / 'Downloads', '--into', lib)   # a library folder that is not there yet
+        self.assertEqual(plan['games'][0]['folder'], str(lib / 'The Legend of Zelda - Tears of the Kingdom'))
+        nsp(lib / 'The Legend of Zelda - Tears of the Kingdom/other.nsp')   # that name is another folder's
+        plan = self.plan(self.root / 'Downloads', '--into', lib)
+        self.assertEqual(plan['games'][0]['folder'], str(lib / f'The Legend of Zelda - Tears of the Kingdom [{totk}]'))
+
+    def test_packages_from_elsewhere_join_the_librarys_folder_of_their_game(self):
+        lib, downloads = self.root / 'lib', self.root / 'Downloads'
+        nsp(lib / f'Game A/Game A [{self.A}][v0].nsp'); nsp(downloads / 'Game A [0100000000110800][v65536].nsp'); nsp(downloads / 'Game A [0100000000111002][v0].nsp')
+        plan = self.plan(downloads, '--into', lib, '--copy')
+        self.assertEqual([(g['folder'], [r['action'] for r in g['parts']]) for g in plan['games']], [(str(lib / 'Game A'), ['copy', 'copy'])])
+        self.assertEqual(plan['games'][0]['name'], 'Game A')   # no base among them: the name of the base in the game's folder
+        update = (downloads / 'Game A [0100000000110800][v65536].nsp').read_bytes()
+        self.gather(downloads, '--into', lib, '--copy')
+        self.assertEqual(len(self.listing(downloads)), 2)   # copied: the originals stay
+        self.assertEqual((lib / 'Game A/Game A [0100000000110800][v65536].nsp').read_bytes(), update)
+        self.assertFalse(any(p.suffix == '.partial' for p in lib.rglob('*')))
+        plan = self.plan(downloads, '--into', lib, '--copy')   # now the same files are there: copying leaves them
+        self.assertEqual([r['action'] for r in plan['games'][0]['parts']], ['there', 'there'])
+        (downloads / 'Game A [0100000000111002][v0].nsp').write_bytes(b'PFS0' + bytes(200))   # another file of that name
+        (lib / 'Game A/Game A [0100000000111002][v0].nsp').write_bytes(b'PFS0' + bytes(199) + b'x')   # and one of the same size, not the same bytes
+        plan = self.plan(downloads, '--into', lib)   # moving: a second copy of the same file is removed
+        self.assertEqual([r['action'] for r in plan['games'][0]['parts']], ['drop', 'conflict'])
+        code, out, err = run('gather', str(downloads), '--into', str(lib))
+        self.assertEqual(code, 0, err); self.assertIn('[RED] left as it is', out)
+        self.assertEqual(self.listing(downloads), ['Game A [0100000000111002][v0].nsp'])   # the folder given stays
+        self.assertEqual((lib / 'Game A/Game A [0100000000110800][v65536].nsp').read_bytes(), update)
+        self.assertEqual(len(self.listing(lib / 'Game A')), 3)
+        self.assertIn(f'1 game in {lib}, 0 packages gathered', out)
+
+    def test_one_games_packages_at_the_top_of_a_library_get_a_folder(self):   # the scan reads that top as one game with the folders in it: no game listed
+        lib = self.root / 'lib'
+        nsp(lib / f'Game A/Game A [{self.A}][v0].nsp'); nsp(lib / f'Game B [{self.B}][v0].nsp'); nsp(lib / 'Game B [0100000000220800][v65536].nsp')
+        plan = self.plan(lib)
+        b = next(g for g in plan['games'] if g['title_id'] == self.B)
+        self.assertEqual((b['folder'], b['new_folder'], [r['action'] for r in b['parts']]), (str(lib / 'Game B'), True, ['move', 'move']))
+        self.gather(lib)
+        games, errors = scan(lib)
+        self.assertEqual((sorted(games), errors), (['Game A', 'Game B'], []))
+
+    def test_a_single_games_folder_keeps_its_subfolders_and_takes_no_other_game(self):
+        game, downloads = self.root / 'Game A', self.root / 'Downloads'
+        nsp(game / f'Game A [{self.A}][v0].nsp'); nsp(game / 'Update/Game A [0100000000110800][v65536].nsp'); nsp(game / 'DLC/Game A Costume [0100000000111001][v0].nsp')
+        nsp(downloads / 'Game A [0100000000110800][v131072].nsp'); nsp(downloads / f'Game B [{self.B}][v0].nsp')
+        plan = self.plan(game)
+        self.assertEqual([r['action'] for g in plan['games'] for r in g['parts']], ['stays'] * 3)   # its subfolders are its own
+        plan = self.plan(downloads, '--into', game)   # a game's own folder: another game's folder in it would hide both
+        self.assertEqual([(g['folder'], [r['action'] for r in g['parts']]) for g in plan['games']], [(str(game), ['move'])])
+        self.assertEqual([u['reason'] for u in plan['unknown']], ['other-game'])
+
+    def test_a_tidy_library_has_nothing_to_gather(self):
+        lib = self.root / 'lib'
+        nsp(lib / f'Game A/Game A [{self.A}][v0].nsp'); nsp(lib / 'Game A/Update/Game A [0100000000110800][v65536].nsp'); nsp(lib / f'Game B/Game B [{self.B}][v0].nsp')
+        plan = self.plan(lib)
+        self.assertEqual({r['action'] for g in plan['games'] for r in g['parts']}, {'stays'})
+        self.assertEqual([g['folder'] for g in plan['games']], [str(lib / 'Game A'), str(lib / 'Game B')])   # Game A's folder, not its Update subfolder
+        self.assertIn('0 packages gathered', self.gather(lib))
+
+    def test_a_copy_that_cannot_finish_leaves_the_original_and_no_partial_file(self):
+        lib, downloads = self.root / 'lib', self.root / 'Downloads'
+        nsp(lib / f'Game A/Game A [{self.A}][v0].nsp'); nsp(downloads / 'Game A [0100000000110800][v65536].nsp')
+        with mock.patch.object(cli.shutil, 'copystat', side_effect=OSError(28, 'No space left on device')):
+            code, _, err = run('gather', str(downloads), '--into', str(lib), '--copy')
+        self.assertEqual(code, 1); self.assertIn('No space left on device', err)
+        self.assertTrue((downloads / 'Game A [0100000000110800][v65536].nsp').is_file())
+        self.assertEqual(self.listing(lib), [f'Game A/Game A [{self.A}][v0].nsp'])
+
+    def test_a_switch_2_nup_and_a_missing_path_are_left_as_they_are(self):
+        nup = self.root / 'Game.nup'; nup.write_bytes(b'x' * 64)
+        plan = self.plan(nup, self.root / 'gone', '--into', self.root / 'lib')
+        self.assertEqual([(u['path'], u['reason'], u['why']) for u in plan['unknown']], [(str(nup), 'nup', 'a Switch 2 NUP holds the whole game already'), (str(self.root / 'gone'), 'missing', 'not there')])
+        self.assertEqual(plan['games'], [])
+        code, _, err = run('gather', str(nup), str(self.root / 'gone'))
+        self.assertEqual(code, 1); self.assertIn('--into', err)   # two places and no library folder named
 
 
 class Builds(Base):   # a builds folder (AETHERNX_BUILDS, Studio's Settings → Storage): where builds go, the record of where each is, move-build

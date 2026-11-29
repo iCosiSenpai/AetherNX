@@ -50,7 +50,13 @@ struct SetupAssistantView: View {
                         .keyboardShortcut(.cancelAction)
                 }
                 Spacer()
-                if let hint { Text(hint).font(.callout).foregroundStyle(.secondary) }
+                if let note = blocker ?? hint {
+                    Text(note)
+                        .font(.callout)
+                        .foregroundStyle(blocker == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if step == .preferences {
                     Button("Start Using AetherNX") { finish() }
                         .buttonStyle(.borderedProminent)
@@ -59,21 +65,32 @@ struct SetupAssistantView: View {
                     Button(step == .welcome ? "Get Started" : "Continue") { go(1) }
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.defaultAction)
+                        .disabled(blocker != nil)
                 }
             }
             .padding(16)
         }
         .frame(width: 640, height: 560)
         .interactiveDismissDisabled()
+        .sheet(item: Binding(get: { model.gatherRequest }, set: { model.gatherRequest = $0 })) { GatherSheet(request: $0) }
     }
 
-    /// Why Continue may not be the best idea yet; Continue still works, everything can be set later.
+    /// Why Continue waits. The Tools step lets the setup go on only once AetherNX is there, its setup check has run and found everything a build needs,
+    /// and no download or install of the setup is running: going on with a piece missing, or with an install half done, would end at the first build.
+    /// The keys and the library can be set later (a dump folder needs no keys), and Skip Setup on the first step still leaves the assistant.
+    private var blocker: LocalizedStringKey? {
+        if step == .library, let job = model.job, job.isRunning, job.gameID == nil { return "Wait for the game files to be gathered." }
+        guard step == .tools else { return nil }
+        if let job = model.job, job.isRunning, job.gameID == nil { return "Wait for the download or install to finish." }
+        if model.engine == nil { return "Download AetherNX or choose its folder to continue." }
+        if model.isCheckingSetup { return "Checking this Mac…" }
+        guard let report = model.setupReport else { return "The setup check has to run to continue." }
+        return report.ok ? nil : "Install what is missing to continue."
+    }
+
+    /// Why Continue may not be the best idea yet, where it still works.
     private var hint: LocalizedStringKey? {
-        switch step {
-        case .tools where model.engine == nil: "Without the tools nothing can be built."
-        case .library where model.libraryFolders.isEmpty: "You can add folders later."
-        default: nil
-        }
+        step == .library && model.libraryFolders.isEmpty ? "You can add folders later." : nil
     }
 
     private func go(_ delta: Int) {
@@ -110,9 +127,11 @@ private struct StepBar: View {
                         .font(.callout.weight(step == current ? .semibold : .regular))
                         .foregroundStyle(step == current ? .primary : .secondary)
                         .lineLimit(1)
+                        .fixedSize()   // whole: the lines between the steps take what is left ("Be…", "Str…" when they shared the width)
                 }
+                .layoutPriority(1)
                 if step != SetupAssistantView.Step.allCases.last {
-                    Rectangle().fill(.quaternary).frame(height: 1).frame(maxWidth: .infinity)
+                    Rectangle().fill(.quaternary).frame(height: 1).frame(minWidth: 8, maxWidth: .infinity)
                 }
             }
         }
@@ -190,6 +209,9 @@ private struct ToolsStep: View {
             if let job = model.job, job.gameID == nil, job.isRunning || job.state == .failed {
                 JobCard(job: job)
             }
+            if let check = model.installCheck, model.job?.isRunning != true {
+                InstallCheckNote(check: check)
+            }
             if model.engine != nil {
                 Divider()
                 HStack(alignment: .firstTextBaseline) {
@@ -206,8 +228,14 @@ private struct ToolsStep: View {
                         Label("Everything a build needs is in place.", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                     } else {
-                        Label("\(missing.count) things a build needs are missing:", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                        Group {
+                            if missing.count == 1 {
+                                Label("One thing a build needs is missing:", systemImage: "exclamationmark.triangle.fill")
+                            } else {
+                                Label("\(missing.count) things a build needs are missing:", systemImage: "exclamationmark.triangle.fill")
+                            }
+                        }
+                        .foregroundStyle(.orange)
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(missing) { CheckRow(check: $0) }
                         }
@@ -283,7 +311,15 @@ private struct LibraryStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            StepHeader(title: "Where your games are", detail: "Choose a game folder or a library of game folders. Keep one NUP per game folder.")
+            StepHeader(title: "Where your games are", detail: "Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+            Label("When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so.",
+                  systemImage: "square.stack.3d.down.right")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let job = model.job, job.gameID == nil, job.isRunning || job.state == .failed {
+                JobCard(job: job)
+            }
             if model.libraryFolders.isEmpty {
                 StatusRow(ok: false, title: Text("No library folders yet"), detail: nil) {
                     Button("Add Folder…") { model.chooseLibraryFolder() }
@@ -342,6 +378,8 @@ private struct PreferencesStep: View {
             Form {
                 Picker("Build button makes", selection: $defaultTarget) {
                     ForEach(BuildTarget.menuOrder) { Text($0.title).tag($0.rawValue) }
+                    Divider()
+                    Text("Ask Each Time").tag(BuildTarget.askEachTime)
                 }
                 Picker("Game language", selection: $language) {
                     Text("Game default").tag("")
