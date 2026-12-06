@@ -85,16 +85,16 @@ Use your own game files and, for encrypted packages, the `prod.keys` from your o
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/updates-dark.png">
-  <img src="docs/images/studio/updates-light.png" alt="The Updates page: the app, the engine and nxnative, each with what changed">
+  <img src="docs/images/studio/updates-light.png" alt="The Updates page: an update is ready, with an Update Now button, and the app and the engine below it">
 </picture>
-<p><b>Updates you can read.</b> The app and the engine update apart, each saying what changed in plain words; nxnative's newest work arrives as an engine update, without a new app.</p>
+<p><b>Updates in one button.</b> One card says whether AetherNX is up to date. Update Now installs the engine's new changes and the new app together, the engine first.</p>
 </td>
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/settings-dark.png">
   <img src="docs/images/studio/settings-light.png" alt="Settings as a page of the window: saves, mods and cheats">
 </picture>
-<p><b>Settings in the same window.</b> General, Library, Keys, Building, and Saves, Mods &amp; Cheats: a page of the window, like everything else, no extra windows.</p>
+<p><b>Settings in the same window.</b> General, Appearance, Library, Keys, Building, Saves, Mods &amp; Cheats, and Online: a page of the window, like everything else, no extra windows.</p>
 </td>
 </tr>
 </table>
@@ -135,7 +135,8 @@ One window holds everything, and it follows its width: grids take as many column
 - **Builds on another disk.** Settings → Library → *Builds and Mac apps* puts every new build folder and Mac app in a folder on an external drive or a network share, so they take no room on this Mac; a game's page shows where its build is, with **Move to** that disk (or back), checked file by file before the original goes. Keep the games there too by adding a folder of that disk to the library.
 - **Room for the first build.** Before a first build the app checks the free space the build needs. When it is short only because macOS keeps it in local Time Machine snapshots of files you deleted, it offers to remove those snapshots and start the build.
 - **Play time.** Time played and the last session of each game, counted whenever its Mac app runs while AetherNX is open, also when opened from Finder; Home and Console Mode put the last played game first.
-- **Updates**, checked at launch and from AetherNX → Check for Updates: a new release of the app (downloaded, checked against the release's checksum and for its Developer ID signature, installed and reopened; a copy you built yourself opens the release page instead), new changes of the engine (**Update** pulls them), and how far nxnative has moved since AetherNX's engine last synced with it. The menu bar item shows them, and a running build.
+- **Updates**, checked at launch and from AetherNX → Check for Updates: one card says whether a new release of the app or new changes of the engine are waiting, and **Update Now** installs them, the engine first. The app is downloaded, checked against the release's checksum and for its Developer ID signature, installed and reopened; a copy you built yourself opens the release page instead. **What is new** shows the release notes. The menu bar item shows the same, and a running build.
+- **Themes.** Settings → Appearance: Aether, Arcade, Sakura, Lagoon, Ember, Grove and Classic (the system's colours). Each gives the window its accent colour and a backdrop that moves behind the pages: stars and shooting stars, a neon grid, falling petals, bubbles under rays of light, rising sparks, fireflies. Light or dark follows the Mac or stays fixed. **Background effects** and **Animations** turn off on their own; the backdrop stands still while AetherNX is not in front and with Reduce Motion, and the system plays it, so it takes no processor time from AetherNX.
 - **Saves.** Each game's page shows its save on this Mac and its **cloud saves**: the folder its Mac app syncs through (iCloud Drive › AetherNX, which gives each game a folder with its name; iCloud Drive › HorizonNative; another folder; or off), when the cloud's copy last changed and what the last session said about the sync. **Back Up Now** and **Restore** use the backups kept beside the save (the cloud sync's own, before it replaces a save, and yours); a restore sets this Mac's save aside first. One folder for the whole library is in Settings → Saves, Mods & Cheats; a game with a choice of its own keeps it ([Cloud saves](docs/settings.md#cloud-saves)).
 - **A build queue.** Press Build or Install on other games while one builds: they wait their turn under the running job and start one after the other; a stopped job pauses the queue until Continue.
 - **Online play, first step.** Settings → Online signs you in to [Nextendo Network](https://nextendo.network), a community online service, on its own page (your password never passes through AetherNX), checks that your account can play online, and shows which of your games its servers take at the version you have. It is off until you turn it on, and games do not connect yet ([Online play](docs/online.md)).

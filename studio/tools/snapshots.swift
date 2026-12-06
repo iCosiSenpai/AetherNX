@@ -31,7 +31,7 @@ func render(_ view: some View, name: String, size: NSSize) {
     let window = FrontWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
     window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
     // the accent colour as the app has it in front (offscreen it resolves to grey)
-    let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height).background(Color(nsColor: .windowBackgroundColor))
+    let host = NSHostingView(rootView: view.studioLook().frame(width: size.width, height: size.height).background(Color(nsColor: .windowBackgroundColor))
         .tint(Color(red: 0.04, green: 0.52, blue: 1.0)))
     host.frame = NSRect(origin: .zero, size: size)
     window.contentView = host
@@ -49,9 +49,18 @@ MainActor.assumeIsolated {
     UserDefaults.standard.set(true, forKey: Pref.setupCompleted)
     if let root = ProcessInfo.processInfo.environment["AETHERNX_ROOT"] { UserDefaults.standard.set(root, forKey: Pref.enginePath) }   // the app finds it beside itself
     UserDefaults.standard.set(false, forKey: Pref.checkUpdatesAtLaunch)
+    // The look a new copy of the app has, standing still: offscreen there is no window server to play the moving backdrop
+    UserDefaults.standard.set(Theme.aether.rawValue, forKey: Pref.theme)
+    UserDefaults.standard.set(Appearance.system.rawValue, forKey: Pref.appearance)
+    UserDefaults.standard.set(true, forKey: Pref.themeEffects)
+    UserDefaults.standard.set(false, forKey: Pref.animations)
     // Never the app's own live link: it would read the app's link key and phones and show this Mac on the network. The card below has its own.
     UserDefaults.standard.set(false, forKey: Pref.companionLink)
     NSApplication.shared.setActivationPolicy(.prohibited)
+    // The app's icon, which the Updates page shows (this program has none of its own)
+    if let root = ProcessInfo.processInfo.environment["AETHERNX_ROOT"], let icon = NSImage(contentsOfFile: root + "/assets/AppIcon.icns") {
+        NSApplication.shared.applicationIconImage = icon
+    }
     try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
     // Before the model: its first scan is what would write (a start of Studio prepares every game's cloud folder and its app's settings)
