@@ -47,6 +47,15 @@ void dm_display_version(char v[16]);
 // token in its nnex claim and the game's version in tv. Writes the token and a NUL; returns its length, 0 when online play is off or it did not fit
 size_t dm_online_id_token(char *out, size_t cap);
 
+// nn::ssl::BuiltInManager while online play is on. Nextendo's guide: a game that runs its gRPC TLS in its own OpenSSL, as Mario Kart World does, reads its authorities from
+// its built-in certificates (GetBuiltInCertificates), "so serve ca_pem there too". The built-in store is then Nextendo's roots (DM_NEXTENDO_CA, as DER), all trusted:
+// with CaCertificateId All (-1) in ids, one entry per root; otherwise one entry per id asked, in order, each with the next root in turn.
+// The answer is the ssl service's layout with its offsets made addresses, as the SDK hands it over: 0x18-byte entries (s32 id, s32 status, u64 size, data address), an end
+// entry (id All, status Invalid, size 0, no data), then the certificates. The service gives the count apart; the end entry is this engine's, for a caller that asked for All,
+// and was not checked against a game (docs/online.md)
+uint32_t dm_online_builtin_size(const int32_t *ids, unsigned n);   // the buffer GetBuiltInCertificates needs; 0 when online play is off or no root was given
+void *dm_online_builtin_certs(uint8_t *buf, uint32_t cap, const int32_t *ids, unsigned n);   // fills buf: its first entry, or NULL (off, no root, buf too small)
+
 // For the unit tests (dm/host/tests/t_online.c): settings from a list of KEY=VALUE strings instead of the environment, and a fixed clock and randomness
 void dm_online_init_from(const char *const *env, int count);
 void dm_online_test_clock(int64_t unix_seconds, uint64_t seed);

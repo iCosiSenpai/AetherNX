@@ -608,8 +608,14 @@ SSF("_ZN2nn3ssl7Context9RemovePkiEm", h_ssl_CtxRemovePki, void *self, uint64_t i
 SSF("_ZN2nn3ssl7Context9SetOptionENS1_13ContextOptionEi", h_ssl_CtxSetOpt, void *self, int o, int v) { (void)self; (void)o; (void)v; return ON ? RES_OK : RES_FAIL; }
 SSF("_ZN2nn3ssl7Context9GetOptionEPiNS1_13ContextOptionE", h_ssl_CtxGetOpt, void *self, int *v, int o) { (void)self; (void)o; if (v) *v = 0; return ON ? RES_OK : RES_FAIL; }
 SSF("_ZN2nn3ssl7Context12AddPolicyOidEPKcj", h_ssl_CtxOid, void *self, const char *oid, unsigned n) { (void)self; (void)oid; (void)n; return ON ? RES_OK : RES_FAIL; }
-SSF("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", h_ssl_BiBufSize, uint32_t *o, void *ids, unsigned n) { (void)ids; (void)n; if (o) *o = 0; return RES_FAIL; }
-SSF("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS1_22BuiltInCertificateInfoEPhjPNS0_15CaCertificateIdEj", h_ssl_BiCerts, void **o, uint8_t *b, unsigned bs, void *ids, unsigned n) { (void)o; (void)b; (void)bs; (void)ids; (void)n; return RES_FAIL; }
+// Online the built-in certificates are Nextendo's roots (dm_online_builtin_certs); the other SDK's GetBuiltInCertificates is in hle_offline.c
+SSF("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", h_ssl_BiBufSize, uint32_t *o, const int32_t *ids, unsigned n) {
+    uint32_t s = ON ? dm_online_builtin_size(ids, n) : 0; if (o) *o = s; return s ? RES_OK : RES_FAIL;
+}
+SSF("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS1_22BuiltInCertificateInfoEPhjPNS0_15CaCertificateIdEj", h_ssl_BiCerts, void **o, uint8_t *b, unsigned bs, const int32_t *ids, unsigned n) {
+    if (!ON) return RES_FAIL;
+    void *p = dm_online_builtin_certs(b, bs, ids, n); if (o) *o = p; return p ? RES_OK : RES_FAIL;
+}
 SSF("_ZN2nn3ssl10Connection6CreateEPNS0_7ContextE", h_ssl_CnCreate, void *self, void *ctx) { return ON ? dm_tls_create(self, ctx) : RES_FAIL; }
 SSF("_ZN2nn3ssl10Connection7DestroyEv", h_ssl_CnDestroy, void *self) { return ON ? dm_tls_destroy(self) : RES_FAIL; }
 SSF("_ZN2nn3ssl10Connection11DoHandshakeEv", h_ssl_CnHandshake, void *self) { return ON ? dm_tls_handshake(self, NULL, NULL, NULL, 0) : RES_FAIL; }

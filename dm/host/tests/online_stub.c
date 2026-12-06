@@ -12,6 +12,8 @@ const char *dm_online_name(void) { return NULL; }   // read for user 1's nicknam
 size_t dm_online_id_token(char *out, size_t cap) { (void)out; (void)cap; NOT_RUN(0); }
 int dm_online_ipv4(uint32_t *addr, uint32_t *mask) { (void)addr; (void)mask; NOT_RUN(-1); }
 int dm_online_sni(uint32_t addr, char *host, size_t cap) { (void)addr; (void)host; (void)cap; NOT_RUN(0); }
+uint32_t dm_online_builtin_size(const int32_t *ids, unsigned n) { (void)ids; (void)n; NOT_RUN(0); }
+void *dm_online_builtin_certs(uint8_t *buf, uint32_t cap, const int32_t *ids, unsigned n) { (void)buf; (void)cap; (void)ids; (void)n; NOT_RUN((void *)0); }
 int dm_hsk_socket(int type, int protocol) { (void)type; (void)protocol; NOT_RUN(-50); }
 int dm_hsk_close(int host) { (void)host; NOT_RUN(-9); }
 int dm_hsk_bind(const dm_hsk *s, const void *a, unsigned n) { (void)s; (void)a; (void)n; NOT_RUN(-50); }

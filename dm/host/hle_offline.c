@@ -114,8 +114,10 @@ HLE_FORCE("_ZN2nn3ssl7Context15ImportServerPkiEPmPKcjNS0_17CertificateFormatE", 
 HLE_FORCE("_ZN2nn3ssl7Context9ImportCrlEPmPKcj", "SSL: accepted and unused online; offline (cut)", Result, h_ssl_ImpCrl, void *self, uint64_t *id, const char *a, unsigned n) {
     (void)self; (void)a; (void)n; if (id) *id = dm_online() ? 0x3000 : 0; return dm_online() ? RES_OK : RES_FAIL;
 }
-HLE_FORCE("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj", "SSL (cut)", Result, h_ssl_Certs,
-          void **out, uint8_t *buf, unsigned bn, void *ids, unsigned n) { (void)buf; (void)bn; (void)ids; (void)n; if (out) *out = NULL; return RES_FAIL; }
+HLE_FORCE("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj", "SSL: online, Nextendo's roots; offline (cut)", Result, h_ssl_Certs,
+          void **out, uint8_t *buf, unsigned bn, const int32_t *ids, unsigned n) {
+    void *p = dm_online() ? dm_online_builtin_certs(buf, bn, ids, n) : NULL; if (out) *out = p; return p ? RES_OK : RES_FAIL;
+}
 
 // ---------- nifm / nsd: offline ----------
 HLE_FORCE("_ZN2nn4nifm19SetLocalNetworkModeEb", "offline: the local network mode switch is ignored", void, h_nifm_LocalMode, unsigned on) { (void)on; }

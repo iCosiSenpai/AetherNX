@@ -101,12 +101,12 @@ The plan the maintainer approved on 28 November 2026: Nextendo first, then local
 
 1. **Network base in the engine**, after the engine's sync with nxnative: sockets, `nifm` online, `ssl` with Nextendo's roots in the engine's own store (verification never off), the Nintendo namespace redirected to Nextendo's hosts inside the emulated system, the BAAS id token carrying the game token. Kept in files of its own (`hle_online.c`, `hle_net_host.c`, `hle_tls.c`), so syncs with nxnative stay simple. Written; not yet tried with a game.
 2. **The account in Studio**, and a game started online from it (done on the Mac); then each game app on the iPhone and iPad, which signs in by itself ([On the iPhone and iPad](#on-the-iphone-and-ipad); written, not yet tried on a device).
-3. **Mario Kart 8 Deluxe** online (NEX).
-4. **Mario Kart World** online (NPLN).
+3. **Mario Kart 8 Deluxe** online (NEX). Nothing of its own: the network base covers what Nextendo's guide asks for it. Not yet tried.
+4. **Mario Kart World** online (NPLN). Written: besides the base, its own TLS library finds Nextendo's roots among the console's built-in certificates ([the reference](reference/services.md#online-play-through-nextendo-network)). Not yet tried.
 5. **Local wireless between a Mac and an iPhone**, over the local network ([Local wireless](#local-wireless)). Written (`hle_ldn.c`); not yet tried with a game.
-6. **Local wireless over the internet**, through a relay.
+6. **Local wireless over the internet**, through a relay. Not written: a relay is a server that someone keeps running, which is the maintainer's choice to make.
 
-Each game is checked on the Mac and the iPhone before it is called online; two Nextendo accounts are needed for a Mac against an iPhone, since an account is online on one device at a time.
+Each game is checked on the Mac and the iPhone before it is called online; two Nextendo accounts are needed for a Mac against an iPhone, since an account is online on one device at a time. On 6 December 2026 the maintainer stopped the tests: what is written stays as it is, untried with a game, until someone with the games runs it.
 
 ## In the code
 

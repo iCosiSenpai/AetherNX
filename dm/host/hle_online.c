@@ -328,3 +328,91 @@ size_t dm_online_id_token(char *out, size_t cap) {
     if (!s) return 0;
     return n + 1 + s;
 }
+
+// ---------- The built-in authorities ----------
+// Nextendo's roots as DER, read from DM_NEXTENDO_CA (a PEM bundle the front end wrote from network-config's ca_pem) the first time a game asks, and again if the path changes
+enum { ROOTS_MAX = 16, ROOTS_FILE_MAX = 1 << 20, BUILTIN_ENTRY = 0x18 };
+static struct { char path[1024]; int loaded, n; uint8_t *der[ROOTS_MAX]; uint32_t len[ROOTS_MAX]; } g_roots;   // g_lock held
+static atomic_int g_roots_said;
+static size_t b64_decode(const char *in, size_t n, uint8_t *out) {   // skips whitespace and padding
+    uint32_t acc = 0; int bits = 0; size_t o = 0;
+    for (size_t i = 0; i < n; i++) {
+        int c = (unsigned char)in[i], v = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '+' ? 62 : c == '/' ? 63 : -1;
+        if (v < 0) continue;
+        acc = acc << 6 | (uint32_t)v; bits += 6;
+        if (bits >= 8) { bits -= 8; out[o++] = (uint8_t)(acc >> bits); }
+    }
+    return o;
+}
+static void roots_load_locked(void) {
+    const char *path = dm_online_ca_path();
+    if (!path) path = "";
+    if (g_roots.loaded && !strcmp(path, g_roots.path)) return;
+    for (int i = 0; i < g_roots.n; i++) free(g_roots.der[i]);
+    memset(&g_roots, 0, sizeof g_roots);
+    g_roots.loaded = 1; snprintf(g_roots.path, sizeof g_roots.path, "%s", path);
+    FILE *f = path[0] ? fopen(path, "rb") : NULL;
+    char *text = f ? malloc(ROOTS_FILE_MAX) : NULL;
+    size_t len = text ? fread(text, 1, ROOTS_FILE_MAX - 1, f) : 0;
+    if (f) fclose(f);
+    if (!text) return;
+    text[len] = 0;
+    static const char begin[] = "-----BEGIN CERTIFICATE-----", end[] = "-----END CERTIFICATE-----";
+    for (const char *p = text; g_roots.n < ROOTS_MAX && (p = strstr(p, begin));) {
+        const char *b = p + sizeof begin - 1, *e = strstr(b, end);
+        if (!e) break;
+        uint8_t *der = malloc((size_t)(e - b) * 3 / 4 + 3);
+        size_t n = der ? b64_decode(b, (size_t)(e - b), der) : 0;
+        if (n) { g_roots.der[g_roots.n] = der; g_roots.len[g_roots.n++] = (uint32_t)n; } else free(der);
+        p = e + sizeof end - 1;
+    }
+    free(text);
+}
+static unsigned builtin_count(const int32_t *ids, unsigned n, int *all) {   // g_lock held, roots loaded
+    *all = 0;
+    for (unsigned i = 0; i < n; i++) if (ids[i] == -1) *all = 1;
+    return *all ? (unsigned)g_roots.n : n;
+}
+static uint64_t builtin_size_locked(const int32_t *ids, unsigned n, int *all, unsigned *count) {
+    roots_load_locked();
+    if (!g_roots.n) {
+        if (!atomic_exchange(&g_roots_said, 1)) LOG("[RED] ssl: the game asks for its built-in certificates, but no Nextendo root certificate was given (DM_NEXTENDO_CA): none answered");
+        return 0;
+    }
+    *count = builtin_count(ids, n, all);
+    uint64_t size = (uint64_t)(*count + 1) * BUILTIN_ENTRY;
+    for (unsigned k = 0; k < *count; k++) size += g_roots.len[k % (unsigned)g_roots.n];
+    return size;
+}
+uint32_t dm_online_builtin_size(const int32_t *ids, unsigned n) {
+    if (!dm_online() || (n && !ids)) return 0;
+    int all; unsigned count = 0;
+    pthread_mutex_lock(&g_lock);
+    uint64_t size = builtin_size_locked(ids, n, &all, &count);
+    pthread_mutex_unlock(&g_lock);
+    return size <= UINT32_MAX ? (uint32_t)size : 0;
+}
+void *dm_online_builtin_certs(uint8_t *buf, uint32_t cap, const int32_t *ids, unsigned n) {
+    if (!dm_online() || !buf || (n && !ids)) return NULL;
+    int all; unsigned count = 0;
+    pthread_mutex_lock(&g_lock);
+    uint64_t size = builtin_size_locked(ids, n, &all, &count);
+    if (!size || size > cap) { pthread_mutex_unlock(&g_lock); return NULL; }
+    uint64_t data = (uint64_t)(count + 1) * BUILTIN_ENTRY;
+    for (unsigned k = 0; k <= count; k++) {
+        uint8_t *e = buf + (size_t)k * BUILTIN_ENTRY;
+        int32_t id = -1, status = -1;   // the end entry: All, Invalid
+        uint64_t len = 0, at = 0;
+        if (k < count) {
+            unsigned r = k % (unsigned)g_roots.n;
+            id = all ? 1 + (int32_t)k : ids[k]; status = 1;   // TrustedCertStatus EnabledTrusted; with All the roots take Nintendo's ids from 1 (NintendoCAG3) on
+            len = g_roots.len[r]; at = (uint64_t)(uintptr_t)(buf + data);
+            memcpy(buf + data, g_roots.der[r], g_roots.len[r]); data += len;
+        }
+        memcpy(e, &id, 4); memcpy(e + 4, &status, 4); memcpy(e + 8, &len, 8); memcpy(e + 16, &at, 8);
+    }
+    int roots = g_roots.n;
+    pthread_mutex_unlock(&g_lock);
+    if (!atomic_exchange(&g_roots_said, 1)) LOG("ssl: the game's built-in certificates are Nextendo's %d root certificate%s", roots, roots == 1 ? "" : "s");
+    return buf;
+}
