@@ -11,6 +11,7 @@ struct AetherNXApp: App {
         Window("AetherNX", id: "main") {
             ContentView()
                 .environment(model)
+                .studioLook()
                 .onAppear { appDelegate.model = model }
         }
         .defaultSize(width: 1080, height: 720)
@@ -23,6 +24,7 @@ struct AetherNXApp: App {
         Window("Console Mode", id: "console") {
             ConsoleView()
                 .environment(model)
+                .studioLook(forcesDark: true)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)

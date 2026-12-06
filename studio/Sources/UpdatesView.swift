@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// The Updates page: what can be newer and what each update does. AetherNX is two things that update apart: the app (this window), from its
-/// GitHub releases, and the engine, the AetherNX folder that builds the games, from its Git remote, so an engine change does not wait for a
-/// new version of the app. nxnative, the project the engine comes from, is shown for what it has that AetherNX has not taken yet. The launch
-/// notice opens this page when something new turns up.
+/// The Updates page: is there something new, and one button that installs it. AetherNX is two things that update apart, the app (this window,
+/// from its GitHub releases) and the engine (the AetherNX folder that builds the games, from its Git remote), but the player sees one status and
+/// one Update Now: the engine first, then the app, which opens again in its new version. nxnative's work arrives as an engine update once
+/// AetherNX has synced with it (docs/upstream.md). The launch notice opens this page when something new turns up.
 struct UpdatesPage: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.checkUpdatesAtLaunch) private var checkAtLaunch = true
@@ -13,25 +13,17 @@ struct UpdatesPage: View {
         let updates = model.updates
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Updates")
-                            .font(.largeTitle.weight(.bold))
-                        Text("AetherNX has two parts that update on their own: the app you are using, and the engine that builds your games. The engine updates in a few seconds, without a new version of the app.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 16)
-                    if updates.isChecking { ProgressView().controlSize(.small) }
-                    Button("Check Now") { model.checkForUpdates(userInitiated: true) }
-                        .disabled(updates.isChecking || updates.phase != .idle)
+                Text("Updates")
+                    .pageTitle()
+                UpdateStatusCard()
+                VStack(spacing: 0) {
+                    AppPartRow()
+                    Divider().padding(.leading, 62)
+                    EnginePartRow()
                 }
-                AppUpdateCard()
-                EngineUpdateCard()
-                UpstreamCard()
+                .studioCard()
                 HStack {
-                    Toggle("Check at launch", isOn: $checkAtLaunch)
+                    Toggle("Check for updates at launch", isOn: $checkAtLaunch)
                     Spacer()
                     if let date = updates.lastChecked {
                         Text("Checked \(date.formatted(.relative(presentation: .named)))")
@@ -41,95 +33,187 @@ struct UpdatesPage: View {
                 }
             }
             .padding(28)
-            .frame(maxWidth: 980, alignment: .leading)
+            .frame(maxWidth: 820, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Updates")
     }
 }
 
-/// A card of the Updates page: an icon, a title, what stands now, and below what the update brings.
-private struct UpdateCard<Body: View, Actions: View>: View {
-    let systemImage: String
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
-    let status: Text
-    var highlighted = false
-    @ViewBuilder let content: Body
-    @ViewBuilder let actions: Actions
+/// Where things stand, in one sentence, with the one button that does what comes next.
+private struct UpdateStatusCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.studioLook) private var look
+    @State private var showsNotes = false
+    @State private var checks = 0
+
+    private enum Status: Equatable {
+        case checking, installing(String), ready, failed(String), unchecked, current
+    }
+
+    private var status: Status {
+        let updates = model.updates
+        if case .installing(let step) = updates.phase { return .installing(step) }
+        if model.isUpdatingEngine { return .installing(String(localized: "Updating the engine…")) }
+        if updates.isChecking { return .checking }
+        if updates.hasUpdates { return .ready }
+        if let error = updates.appError ?? updates.toolsError { return .failed(error) }
+        return updates.lastChecked == nil ? .unchecked : .current
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 26))
-                    .foregroundStyle(highlighted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 36)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.title3.weight(.semibold))
-                    Text(subtitle).font(.callout).foregroundStyle(.secondary)
-                    status
-                        .font(.callout.weight(highlighted ? .semibold : .regular))
-                        .foregroundStyle(highlighted ? .primary : .secondary)
-                        .padding(.top, 2)
+        let status = status
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 18) {
+                symbol(status)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title(status))
+                        .font(.title2.weight(.semibold))
+                        .fontDesign(look.theme.titleDesign)
+                    if let detail = detail(status) {
+                        Text(detail)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 12)
-                actions
+                action(status)
             }
-            content
-        }
-        .padding(18)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(highlighted ? AnyShapeStyle(.tint.opacity(0.5)) : AnyShapeStyle(.clear), lineWidth: 1))
-    }
-}
-
-private struct AppUpdateCard: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let updates = model.updates
-        let release = updates.appRelease
-        UpdateCard(systemImage: release == nil ? "app" : "app.badge", title: "AetherNX app",
-                   subtitle: "The library, the settings and this window. Its versions come from GitHub releases, signed and notarized.",
-                   status: release.map { Text("Version \($0.version) is out. You have \(UpdateCenter.currentVersion).") }
-                       ?? updates.appError.map { Text($0) } ?? Text("Version \(UpdateCenter.currentVersion) is the newest."),
-                   highlighted: release != nil) {
-            if let release {
-                VStack(alignment: .leading, spacing: 8) {
-                    if case .installing(let step) = updates.phase {
-                        Label(step, systemImage: "arrow.down.circle")
-                            .font(.callout)
-                    }
-                    Text("What is new")
-                        .font(.headline)
-                    ScrollView {
-                        Text(Self.notes(release.notes))
-                            .font(.callout)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 260)
-                    Text(updates.isRelease
-                         ? "Install and Relaunch downloads the release, checks its checksum and its Apple signature, puts it in place of this app and opens it. Your library, settings and games stay as they are."
-                         : "This copy was built on this Mac, so it does not replace itself: Download opens the release page.")
+            if case .installing = status {
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .accessibilityLabel(Text(title(status)))
+            }
+            if let message = model.updates.appError, status == .ready {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let release = model.updates.appRelease, status == .ready {
+                if !model.updates.isRelease {
+                    Text("This copy of AetherNX was built on this Mac, so it does not replace itself: Update Now opens the release page to download the new version.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-        } actions: {
-            if let release {
-                if updates.isRelease {
-                    Button("Install and Relaunch") { updates.installApp() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(updates.phase != .idle || model.job?.isRunning == true)
-                        .help(model.job?.isRunning == true ? Text("Wait for the build to finish") : Text("Downloads the release, checks its checksum and signature, and replaces this app"))
-                } else {
-                    Button("Download") { NSWorkspace.shared.open(release.page) }
-                        .buttonStyle(.borderedProminent)
+                if !release.notes.isEmpty {
+                    DisclosureGroup(isExpanded: $showsNotes) {
+                        Text(Self.notes(release.notes))
+                            .font(.callout)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 6)
+                    } label: {
+                        Text("What is new")
+                            .font(.callout.weight(.medium))
+                    }
                 }
             }
+        }
+        .padding(20)
+        .studioCard(cornerRadius: StudioMetrics.heroRadius)
+        .overlay {
+            if status == .ready {
+                RoundedRectangle(cornerRadius: StudioMetrics.heroRadius, style: .continuous)
+                    .strokeBorder(.tint.opacity(0.55), lineWidth: 1.5)
+            }
+        }
+        .animation(look.animation(.easeOut(duration: 0.25)), value: status)
+        .onChange(of: model.updates.isChecking) { _, checking in if !checking { checks += 1 } }
+    }
+
+    private func symbol(_ status: Status) -> some View {
+        let name = switch status {
+        case .checking: "arrow.triangle.2.circlepath"
+        case .installing: "arrow.down.circle"
+        case .ready: "arrow.down.circle.fill"
+        case .failed: "exclamationmark.triangle.fill"
+        case .unchecked: "questionmark.circle"
+        case .current: "checkmark.seal.fill"
+        }
+        let style: AnyShapeStyle = switch status {
+        case .failed: AnyShapeStyle(.orange)
+        case .current: AnyShapeStyle(.green)
+        case .unchecked: AnyShapeStyle(.secondary)
+        default: AnyShapeStyle(.tint)
+        }
+        return ZStack {
+            Circle()
+                .fill(style)
+                .opacity(look.effects ? 0.16 : 0.1)
+                .frame(width: 64, height: 64)
+            Image(systemName: name)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(style)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: look.motion && status == .checking)
+                .symbolEffect(.breathe, options: .repeat(.continuous), isActive: look.motion && status == .ready)
+                .symbolEffect(.bounce, options: .nonRepeating, value: look.motion && status == .current ? checks : 0)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func title(_ status: Status) -> LocalizedStringKey {
+        switch status {
+        case .checking: "Checking for updates…"
+        case .installing: "Updating…"
+        case .ready: "An update is ready"
+        case .failed: "The check for updates did not work"
+        case .unchecked: "Not checked yet."
+        case .current: "Everything is up to date"
+        }
+    }
+
+    private func detail(_ status: Status) -> String? {
+        let updates = model.updates
+        switch status {
+        case .checking: return nil
+        case .installing(let step): return step
+        case .failed(let message): return message
+        case .unchecked: return String(localized: "Check Now looks for a new version of the app and of the engine that builds your games.")
+        case .current:
+            return String(localized: "AetherNX \(UpdateCenter.currentVersion), with the newest engine.")
+        case .ready:
+            let engine = updates.engineUpdateReady
+            let rebuild = updates.tools?.touchesEngine == true
+            if let release = updates.appRelease {
+                return engine ? String(localized: "AetherNX \(release.version) and a newer engine for your games.")
+                              : String(localized: "Version \(release.version) is out. You have \(UpdateCenter.currentVersion).")
+            }
+            return rebuild ? String(localized: "A newer engine for your games. The games you built keep working; build one again to give it the improvements.")
+                           : String(localized: "A newer engine for your games.")
+        }
+    }
+
+    @ViewBuilder
+    private func action(_ status: Status) -> some View {
+        switch status {
+        case .ready:
+            Button {
+                model.installUpdates()
+            } label: {
+                Text("Update Now")
+                    .padding(.horizontal, 6)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .disabled(model.updates.engineUpdateReady && !model.canStartJob && model.updates.appRelease == nil)
+            .help(model.isJobBusy ? Text("Wait for the build to finish") : Text("Installs every update: the engine in a few seconds, then the app, which opens again"))
+        case .checking, .installing:
+            EmptyView()
+        case .failed:
+            Button("Try Again") { model.checkForUpdates(userInitiated: true) }
+                .controlSize(.large)
+        case .unchecked:
+            Button("Check Now") { model.checkForUpdates(userInitiated: true) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+        case .current:
+            Button("Check Again") { model.checkForUpdates(userInitiated: true) }
+                .controlSize(.large)
         }
     }
 
@@ -148,119 +232,98 @@ private struct AppUpdateCard: View {
     }
 }
 
-private struct EngineUpdateCard: View {
-    @Environment(AppModel.self) private var model
-    @State private var showsAll = false
+/// A line of the two parts that update: its picture, its name and version, and where it stands.
+private struct PartRow<Picture: View, Trailing: View>: View {
+    let title: LocalizedStringKey
+    let version: String?
+    @ViewBuilder let picture: Picture
+    @ViewBuilder let trailing: Trailing
 
     var body: some View {
-        let updates = model.updates
-        if model.engine == nil {
-            UpdateCard(systemImage: "shippingbox", title: "AetherNX engine",
-                       subtitle: "The tools that build your games: the HorizonNative engine, the shader translator, the packers.",
-                       status: Text("Not set: choose or download it in Settings → General.")) { EmptyView() } actions: {
-                Button("Settings…") { model.showSettings(.general) }
-            }
-        } else if let tools = updates.tools, tools.behind > 0 {
-            UpdateCard(systemImage: "shippingbox.fill", title: "AetherNX engine",
-                       subtitle: "The tools that build your games: the HorizonNative engine, the shader translator, the packers.",
-                       status: Text(tools.newestVersion.map { String(localized: "\(tools.behind) new changes (version \($0)). You have \(model.engineVersion ?? "?").") }
-                                    ?? String(localized: "\(tools.behind) new changes.")),
-                       highlighted: true) {
-                VStack(alignment: .leading, spacing: 10) {
-                    impact(tools)
-                    let shown = showsAll ? tools.newCommits : Array(tools.newCommits.prefix(6))
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach(shown) { commit in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(commit.date)
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 78, alignment: .leading)
-                                Text(commit.subject)
-                                    .font(.callout)
-                                    .lineLimit(2)
-                                    .textSelection(.enabled)
-                            }
-                        }
-                        if tools.newCommits.count > 6 {
-                            Button(showsAll ? "Show Fewer" : "Show All \(tools.newCommits.count)") { showsAll.toggle() }
-                                .buttonStyle(.link)
-                                .font(.callout)
-                        }
-                    }
-                    if !tools.canUpdate {
-                        Label("This folder has changes of its own (branch \(tools.branch)): update it from Terminal with git.", systemImage: "exclamationmark.triangle")
-                            .font(.callout)
-                            .foregroundStyle(.orange)
-                    }
-                }
-            } actions: {
-                Button("Update Engine") { model.updateEngine() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!tools.canUpdate || !model.canStartJob)
-                    .help("Brings the AetherNX folder to the newest version (git pull). Games you built keep working as they are.")
-            }
-        } else {
-            UpdateCard(systemImage: "shippingbox", title: "AetherNX engine",
-                       subtitle: "The tools that build your games: the HorizonNative engine, the shader translator, the packers.",
-                       status: updates.toolsError.map { Text($0) }
-                           ?? (updates.tools == nil ? Text("Not checked yet.") : Text("Version \(model.engineVersion ?? "?") is the newest."))) {
-                if let tools = updates.tools, tools.ahead > 0 {
-                    Text("\(tools.ahead) changes of this folder are not in \(tools.tracking).")
-                        .font(.footnote)
+        HStack(spacing: 14) {
+            picture
+                .frame(width: 34, height: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                if let version {
+                    Text(version)
+                        .font(.callout)
                         .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .textSelection(.enabled)
                 }
-            } actions: { EmptyView() }
+            }
+            Spacer(minLength: 12)
+            trailing
+                .font(.callout)
         }
-    }
-
-    @ViewBuilder
-    private func impact(_ tools: UpdateCenter.Tools) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if tools.touchesEngine {
-                Label("Engine changes: rebuild a game to give it the fixes. Games you built keep working until then.", systemImage: "hammer")
-            }
-            if tools.touchesShaderChain {
-                Label("The shader translator changed: the next build of each game translates its shaders again, which takes longer once.", systemImage: "sparkles")
-            }
-            if tools.touchesApp {
-                Label("Some changes are for the app itself: they arrive with its next release.", systemImage: "app.badge")
-            }
-            if !tools.touchesEngine && !tools.touchesShaderChain && !tools.touchesApp {
-                Label("Documentation and tools only: nothing to rebuild.", systemImage: "doc.text")
-            }
-        }
-        .font(.callout)
-        .foregroundStyle(.secondary)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 }
 
-private struct UpstreamCard: View {
+private struct UpToDate: View {
+    var body: some View {
+        Label("Up to date", systemImage: "checkmark.circle.fill")
+            .foregroundStyle(.secondary)
+    }
+}
+
+private struct AppPartRow: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let updates = model.updates
-        let upstream = updates.upstream
-        UpdateCard(systemImage: "arrow.triangle.branch", title: "nxnative",
-                   subtitle: "The open-source project the AetherNX engine is built on (seedds/nxnative). Nothing to install here.",
-                   status: upstream.map { u in
-                       u.aheadBy > 0 ? Text("\(u.aheadBy) changes since AetherNX took it last (\(u.syncedDate ?? u.synced)).")
-                                     : Text("AetherNX's engine has all of its changes.")
-                   } ?? updates.upstreamError.map { Text($0) } ?? Text("Not checked yet.")) {
-            if let upstream, upstream.aheadBy > 0 {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("AetherNX reviews and takes these changes in a sync; they then reach you as an engine update above.")
-                    if let subject = upstream.newestSubject {
-                        Text("Newest: \(subject)")
-                            .lineLimit(2)
-                    }
-                }
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        PartRow(title: "AetherNX app", version: String(localized: "Version \(UpdateCenter.currentVersion)")) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .accessibilityHidden(true)
+        } trailing: {
+            if let release = updates.appRelease {
+                Label("Version \(release.version) is ready", systemImage: "arrow.down.circle.fill")
+                    .foregroundStyle(.tint)
+            } else if updates.appError != nil {
+                Label("Not checked", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.secondary)
+                    .help(updates.appError ?? "")
+            } else if updates.lastChecked != nil {
+                UpToDate()
             }
-        } actions: {
-            if let upstream, upstream.aheadBy > 0 {
-                Button("Show Changes") { NSWorkspace.shared.open(upstream.page) }
+        }
+    }
+}
+
+private struct EnginePartRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let updates = model.updates
+        PartRow(title: "AetherNX engine", version: model.engine == nil ? nil : String(localized: "Version \(model.engineVersion ?? "?")")) {
+            Image(systemName: "shippingbox.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 34, height: 34)
+                .background(.tint, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityHidden(true)
+        } trailing: {
+            if model.engine == nil {
+                Button("Settings…") { model.showSettings(.general) }
+                    .help("Choose or download the engine in Settings → General")
+            } else if let tools = updates.tools, tools.behind > 0, !tools.canUpdate {
+                Label("Changed in this folder", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .help(Text("This folder has changes of its own (branch \(tools.branch)): update it from Terminal with git."))
+            } else if updates.engineUpdateReady {
+                Label(updates.tools?.newestVersion.map { String(localized: "Version \($0) is ready") } ?? String(localized: "A newer version is ready"),
+                      systemImage: "arrow.down.circle.fill")
+                    .foregroundStyle(.tint)
+            } else if updates.toolsError != nil {
+                Label("Not checked", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.secondary)
+                    .help(updates.toolsError ?? "")
+            } else if updates.tools != nil {
+                UpToDate()
             }
         }
     }
@@ -280,23 +343,14 @@ struct MenuBarContent: View {
             Text(job.fraction.map { "\(job.title): \(Int($0 * 100)) %" } ?? job.title)
         }
         Divider()
-        if let release = updates.appRelease {
-            Button("Install AetherNX \(release.version)…") { show(); }
-        } else {
-            Text("AetherNX Studio is up to date")
-        }
-        if let tools = updates.tools, tools.behind > 0 {
-            Button(tools.canUpdate ? "Update the Tools (\(tools.behind) changes)" : "Tools: \(tools.behind) new changes…") {
-                if tools.canUpdate { model.updateEngine() } else { show() }
+        if updates.hasUpdates {
+            Button("Update Now") {
+                show()
+                model.installUpdates()
             }
-            .disabled(!model.canStartJob)
-        } else if updates.tools != nil {
-            Text("The tools are up to date")
-        }
-        if let upstream = updates.upstream, upstream.aheadBy > 0 {
-            Button("nxnative: \(upstream.aheadBy) New Changes…") { NSWorkspace.shared.open(upstream.page) }
-        } else if updates.upstream != nil {
-            Text("nxnative: nothing new")
+            .disabled(updates.isInstalling || model.isUpdatingEngine)
+        } else if updates.lastChecked != nil {
+            Text("Everything is up to date")
         }
         Button(updates.isChecking ? "Checking…" : "Check for Updates") { model.checkForUpdates(userInitiated: true) }
             .disabled(updates.phase != .idle)

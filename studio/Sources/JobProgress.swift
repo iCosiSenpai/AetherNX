@@ -151,7 +151,9 @@ struct JobCard: View {
     let job: Job
     var showsGameName: String? = nil
     @Environment(AppModel.self) private var model
+    @Environment(\.studioLook) private var look
     @State private var showsStages = false
+    @State private var finished = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -160,9 +162,15 @@ struct JobCard: View {
             case .running:
                 running
             case .succeeded:
-                Label(doneText, systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .font(.callout.weight(.medium))
+                Label {
+                    Text(doneText)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                        .symbolEffect(.bounce, options: .nonRepeating, value: finished)
+                }
+                .foregroundStyle(.green)
+                .font(.callout.weight(.medium))
+                .onAppear { if look.motion { finished += 1 } }
             case .failed:
                 failed
             case .cancelled:
@@ -185,7 +193,7 @@ struct JobCard: View {
         .padding(16)
         .background(background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
-        .animation(.easeOut(duration: 0.25), value: job.state)
+        .animation(look.animation(.easeOut(duration: 0.25)), value: job.state)
     }
 
     private var header: some View {
@@ -342,7 +350,7 @@ struct JobCard: View {
         switch job.state {
         case .succeeded: AnyShapeStyle(Color.green.opacity(0.08))
         case .failed: AnyShapeStyle(Color.orange.opacity(0.08))
-        default: AnyShapeStyle(.background.secondary)
+        default: look.effects ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.background.secondary)
         }
     }
 

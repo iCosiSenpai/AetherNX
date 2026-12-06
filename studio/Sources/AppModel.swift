@@ -42,6 +42,11 @@ enum Pref {
     static let onlinePlay = "onlinePlay"
     /// A Nextendo client ID in place of the one in Info.plist (docs/online.md, Registering AetherNX), set with `defaults write`; no setting shows it.
     static let nextendoClientID = "nextendoClientID"
+    /// Settings → Appearance: the theme, light or dark, the theme's effects (lights, motif, frosted cards) and animations.
+    static let theme = "theme"
+    static let appearance = "appearance"
+    static let themeEffects = "themeEffects"
+    static let animations = "animations"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -53,6 +58,10 @@ enum Pref {
             notifyBuilds: true,
             checkUpdatesAtLaunch: true,
             showsMenuBarItem: true,
+            theme: Theme.aether.rawValue,
+            appearance: Appearance.system.rawValue,
+            themeEffects: true,
+            animations: true,
         ])
     }
 }
@@ -374,18 +383,40 @@ final class AppModel {
         }
     }
 
-    func updateEngine() {
-        guard let engine else { return }
-        startJob(Job(title: String(localized: "Updating AetherNX"), gameID: nil, target: nil),
-                 executable: URL(filePath: "/usr/bin/git"), arguments: ["pull", "--ff-only"], directory: engine) { [weak self] _ in
+    /// Brings the engine folder to its remote's newest version (a fast-forward pull); `then` runs once it ended, with whether it did.
+    func updateEngine(then: (@MainActor (Bool) -> Void)? = nil) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Updating the engine"), gameID: nil, target: nil)
+        engineUpdateJobID = job.id
+        startJob(job, executable: URL(filePath: "/usr/bin/git"), arguments: ["pull", "--ff-only"], directory: engine) { [weak self] ok in
             self?.readEngineVersion()
-            self?.checkForUpdates(userInitiated: true)
+            if let then { then(ok) } else { self?.checkForUpdates(userInitiated: true) }
         }
     }
 
     // MARK: Updates
 
-    /// Checks the app, the tools and nxnative. At launch the window shows what turned up, once per new finding;
+    private var engineUpdateJobID: UUID?
+    /// The engine's update is under way (the Updates page shows it as its own progress).
+    var isUpdatingEngine: Bool { job.map { $0.id == engineUpdateJobID && $0.isRunning } ?? false }
+
+    /// Update: everything there is to install, in one go. The engine first (a job, a few seconds), then the app, whose install ends by
+    /// opening the new version. A copy of the app built on this Mac opens the release page for the app instead.
+    func installUpdates() {
+        let updates = updates
+        guard updates.hasUpdates, !updates.isInstalling, !updates.isChecking else { return }
+        let app = updates.appRelease != nil
+        if updates.engineUpdateReady, canStartJob {
+            updateEngine { [weak self] ok in
+                guard let self else { return }
+                if ok && app { self.updates.installApp() } else { self.checkForUpdates(userInitiated: true) }
+            }
+        } else if app {
+            updates.installApp()
+        }
+    }
+
+    /// Checks the app and the engine. At launch the window shows what turned up, once per new finding;
     /// asked for, it always shows.
     func checkForUpdates(userInitiated: Bool) {
         if userInitiated { showsUpdates = true }

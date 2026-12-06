@@ -36,7 +36,7 @@ struct HomeView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Your Library")
-                .font(.largeTitle.weight(.bold))
+                .pageTitle()
             Text(summary)
                 .font(.title3)
                 .foregroundStyle(.secondary)
@@ -146,6 +146,7 @@ private struct FeaturedGame: View {
     let game: Game
     @Environment(AppModel.self) private var model
     @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.studioLook) private var look
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -159,7 +160,7 @@ private struct FeaturedGame: View {
                         .foregroundStyle(.white.opacity(0.75))
                         .textCase(.uppercase)
                     Text(game.name)
-                        .font(.system(size: layoutWidth == .compact ? 24 : 32, weight: .bold))
+                        .font(.system(size: layoutWidth == .compact ? 24 : 32, weight: .bold, design: look.theme.titleDesign))
                         .foregroundStyle(.white)
                         .lineLimit(2)
                     if let record = model.playLog.record(for: game), !record.summary.isEmpty {
@@ -185,6 +186,7 @@ private struct FeaturedGame: View {
                 }
             }
             .padding(22)
+            .environment(\.colorScheme, .dark)   // over the darkened picture, in light appearance too
         }
         .frame(height: layoutWidth == .wide ? 300 : 240)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -212,7 +214,7 @@ private struct StatusTiles: View {
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 220, maximum: 360), spacing: 12)], alignment: .leading, spacing: 12) {
-            tile(title: "AetherNX Engine", value: engineValue, systemImage: "shippingbox", ok: model.engine != nil && !model.updates.toolsUpdateAvailable) {
+            tile(title: "AetherNX Engine", value: engineValue, systemImage: "shippingbox", ok: model.engine != nil && !model.updates.engineUpdateReady) {
                 model.sidebarSelection = .page(.updates)
             }
             if model.keys.isUsable || model.games.contains(where: \.requiresKeys) {
@@ -234,7 +236,7 @@ private struct StatusTiles: View {
 
     private var engineValue: String {
         guard model.engine != nil else { return String(localized: "Not found") }
-        if model.updates.toolsUpdateAvailable, let tools = model.updates.tools { return String(localized: "\(tools.behind) new changes to install") }
+        if model.updates.engineUpdateReady { return String(localized: "A newer version is ready") }
         return model.engineVersion.map { String(localized: "Version \($0)") } ?? String(localized: "Ready")
     }
 
@@ -254,9 +256,8 @@ private struct StatusTiles: View {
         if model.updates.isChecking { return String(localized: "Checking…") }
         guard model.updates.lastChecked != nil else { return String(localized: "Check for Updates") }
         if let release = model.updates.appRelease { return String(localized: "AetherNX \(release.version) is out") }
-        if model.updates.toolsUpdateAvailable { return String(localized: "Engine changes to install") }
+        if model.updates.engineUpdateReady { return String(localized: "An update is ready") }
         if model.updates.appError != nil || model.updates.toolsError != nil { return String(localized: "Update check failed") }
-        if model.updates.upstreamChanges > 0 { return String(localized: "Up to date; nxnative has \(model.updates.upstreamChanges) new changes") }
         return String(localized: "Everything is up to date")
     }
 
@@ -283,7 +284,7 @@ private struct StatusTiles: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 70, alignment: .leading)
-            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .studioCard(cornerRadius: StudioMetrics.tileRadius)
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -294,9 +295,11 @@ private struct StatusTiles: View {
 private struct GameTile: View {
     let game: Game
     @Environment(AppModel.self) private var model
+    @Environment(\.studioLook) private var look
     @State private var hovering = false
 
     var body: some View {
+        let lifted = hovering && look.motion
         Button {
             model.selectedGameID = game.id
         } label: {
@@ -308,6 +311,8 @@ private struct GameTile: View {
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator, lineWidth: 0.5))
                         .shadow(color: .black.opacity(hovering ? 0.3 : 0.12), radius: hovering ? 12 : 5, y: hovering ? 6 : 2)
+                        // The theme's light under the tile the pointer is on
+                        .shadow(color: look.effects && hovering ? (look.theme.accent ?? .accentColor).opacity(0.45) : .clear, radius: 18)
                     if let job = model.jobFor(game), job.isRunning {
                         ProgressView(value: job.fraction ?? 0)
                             .progressViewStyle(.circular)
@@ -336,8 +341,9 @@ private struct GameTile: View {
                     }
                 }
             }
-            .scaleEffect(hovering ? 1.02 : 1)
-            .animation(.easeOut(duration: 0.15), value: hovering)
+            .scaleEffect(lifted ? 1.03 : 1)
+            .offset(y: lifted ? -3 : 0)
+            .animation(look.animation(.spring(duration: 0.3, bounce: 0.35)), value: hovering)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

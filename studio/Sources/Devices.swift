@@ -214,7 +214,7 @@ struct DeviceSettings: View {
                 Text("An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. An iCloud container your team owns gives the installed games automatic iCloud saves; without one, choose a folder in each game's Cloud saves. Neither leaves this Mac.")
             }
         }
-        .formStyle(.grouped)
+        .studioForm()
         .onAppear { if !center.hasLoaded { center.refresh(engine: model.engine) } }
     }
 

@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.studioLook) private var look
 
     var body: some View {
         @Bindable var model = model
@@ -39,6 +40,7 @@ struct SettingsPage: View {
                         }
                     }
                     .listStyle(.sidebar)
+                    .scrollContentBackground(look.effects ? .hidden : .automatic)
                     .plainForSnapshots(model.snapshotMode)
                     .frame(width: 220)
                     Divider()
@@ -56,6 +58,7 @@ struct SettingsPage: View {
     private func pane(_ pane: SettingsPane) -> some View {
         switch pane {
         case .general: GeneralSettings()
+        case .appearance: AppearanceSettings()
         case .library: LibrarySettings()
         case .keys: KeysSettings()
         case .building: BuildingSettings()
@@ -118,7 +121,63 @@ private struct GeneralSettings: View {
                 Text("The assistant checks what the builds need on this Mac (Xcode, Python, Git and the rest), says what each one is for, and installs what it can.")
             }
         }
-        .formStyle(.grouped)
+        .studioForm()
+    }
+}
+
+// MARK: - Appearance
+
+/// The theme, light or dark, and how much moves: Studio's own window and Console Mode (the game apps keep their launcher's look).
+private struct AppearanceSettings: View {
+    @AppStorage(Pref.theme) private var themeName = Theme.aether.rawValue
+    @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
+    @AppStorage(Pref.themeEffects) private var effects = true
+    @AppStorage(Pref.animations) private var animations = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.studioLook) private var look
+
+    var body: some View {
+        Form {
+            Section {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14)], alignment: .leading, spacing: 16) {
+                    ForEach(Theme.allCases) { theme in
+                        ThemeSwatch(theme: theme, isSelected: themeName == theme.rawValue) {
+                            withAnimation(look.animation(.easeOut(duration: 0.3))) { themeName = theme.rawValue }
+                        }
+                    }
+                }
+                .padding(.vertical, 6)
+            } header: {
+                Text("Theme")
+            } footer: {
+                Text("A theme colours the buttons and switches and puts its lights and motif behind the pages. Classic keeps the system's colours.")
+            }
+
+            Section {
+                Picker("Light or Dark", selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Toggle(isOn: $effects) {
+                    Text("Background effects")
+                    Text("The theme's lights and motif behind the pages, and frosted cards over them.")
+                }
+                .disabled(themeName == Theme.classic.rawValue)
+                Toggle(isOn: $animations) {
+                    Text("Animations")
+                    Text("The motif moving, one page fading into the next, cards rising under the pointer, icons that answer.")
+                }
+                if reduceMotion {
+                    Label("Reduce Motion is on in System Settings › Accessibility › Display, so nothing moves.", systemImage: "figure.walk.motion")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Effects")
+            } footer: {
+                Text("With effects or animations off, AetherNX keeps the theme's colours and stays still. The motif also stops while AetherNX is not the app in front, so a game you play gets the whole Mac.")
+            }
+        }
+        .studioForm()
     }
 }
 
@@ -179,7 +238,7 @@ private struct LibrarySettings: View {
             }
 
         }
-        .formStyle(.grouped)
+        .studioForm()
     }
 }
 
@@ -251,7 +310,7 @@ private struct CloudSettings: View {
                 Text("Both folders sit next to the game's save: in iCloud Drive › AetherNX › the game's name when the cloud is on, so every Mac, iPhone and iPad of yours plays with the same ones (an iPhone or iPad app reads them when that folder is its Cloud saves); else on this Mac. Code mods (exefs) and mods that need a loader do not work with the engine.")
             }
         }
-        .formStyle(.grouped)
+        .studioForm()
     }
 }
 
@@ -275,7 +334,7 @@ private struct OnlineSettings: View {
                 NextendoGamesSection()
             }
         }
-        .formStyle(.grouped)
+        .studioForm()
         .task(id: account.isOn) {
             await account.refresh()
             await account.loadCatalog()
@@ -413,7 +472,7 @@ private struct KeysSettings: View {
                 Text("Dump the keys from your own Switch. AetherNX passes this file to the build on this Mac; it is never uploaded or put into the apps. Without a choice here, ~/.switch/prod.keys is used.")
             }
         }
-        .formStyle(.grouped)
+        .studioForm()
         .onAppear { model.keys = KeysStatus.current() }
     }
 
@@ -500,7 +559,7 @@ private struct BuildingSettings: View {
                 Text("A Developer ID identity lets the Mac app open on other Macs. Extra options go to scripts/build_ipa_from_nsp.py as written.")
             }
         }
-        .formStyle(.grouped)
+        .studioForm()
     }
 }
 

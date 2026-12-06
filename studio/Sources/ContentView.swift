@@ -4,7 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.studioLook) private var look
     @State private var search = ""
 
     var body: some View {
@@ -16,6 +16,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 DetailContainer(search: search)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background { ThemeBackdrop() }
                 if model.showsActivity {
                     Divider()
                     ActivityView()
@@ -45,7 +46,7 @@ struct ContentView: View {
             Text(confirmation.message)
         }
         .modifier(CompanionRequestAlert())
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.showsActivity)
+        .animation(look.animation(.easeOut(duration: 0.2)), value: model.showsActivity)
         .onChange(of: model.page) { old, _ in if old == .updates { model.dismissUpdateNotice() } }
         .onChange(of: model.consoleRequested) { _, requested in
             guard requested else { return }
@@ -59,15 +60,22 @@ struct ContentView: View {
 private struct DetailContainer: View {
     let search: String
     @Environment(AppModel.self) private var model
+    @Environment(\.studioLook) private var look
 
     var body: some View {
-        switch model.page {
-        case .settings: SettingsPage()
-        case .updates: UpdatesPage()
-        case .activity: ActivityPage()
-        case .devices: DevicesPage()
-        case .home, .game: library
+        // One page fades into the next when animations are on
+        Group {
+            switch model.page {
+            case .settings: SettingsPage()
+            case .updates: UpdatesPage()
+            case .activity: ActivityPage()
+            case .devices: DevicesPage()
+            case .home, .game: library
+            }
         }
+        .id(model.page)
+        .transition(.opacity)
+        .animation(look.animation(.easeOut(duration: 0.18)), value: model.page)
     }
 
     @ViewBuilder
