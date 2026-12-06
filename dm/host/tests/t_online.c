@@ -1,6 +1,6 @@
 // Online play (docs/online.md): the run's settings, Nextendo's name rules, the BAAS id token (hle_online.c), and the BSD service on the host's own sockets (hle_net.c with
 // hle_net_host.c). Every socket is on loopback and the redirected names resolve to test servers on this machine (DM_NEXTENDO_SERVER=localhost, DM_NEXTENDO_NAT=127.0.0.1),
-// so nothing leaves it. TLS (hle_tls.c) is checked only for its refusals: a handshake needs a server.
+// so nothing leaves it. TLS (hle_tls.c) is checked only for its refusals: a handshake needs a server. The built-in certificates online are Nextendo's roots.
 #include "../hle_net.c"
 __thread _Atomic int dm_host_work;
 #include <arpa/inet.h>
@@ -239,6 +239,49 @@ static void tls_refusals(void) {
     CHECK(dm_tls_ctx_import(ctx, NULL, "not a certificate", 17, 2) == DM_TLS_INTERNAL, "a certificate that does not parse is refused");
 }
 
+// The built-in certificates online: Nextendo's roots in the ssl service's layout, through both hooks of hle_net.c
+static void builtin_certs(void) {
+    static const uint8_t r1[] = {0x30, 0x03, 0x02, 0x01, 0x07}, r2[] = {0x30, 0x06, 0x04, 0x04, 'n', 'x', 't', 'o'};
+    char path[] = "/tmp/t_online_roots_XXXXXX";
+    int fd = mkstemp(path);
+    FILE *f = fd >= 0 ? fdopen(fd, "w") : NULL;
+    CHECK(f != NULL, "a PEM file for the roots");
+    if (!f) return;
+    fputs("junk before\n-----BEGIN CERTIFICATE-----\nMAMCAQc=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMAYE\nBG54dG8=\n-----END CERTIFICATE-----\n", f);
+    fclose(f);
+    const int32_t two[] = {1, 1000}, three[] = {3, 1001, 1002}, all[] = {-1};
+    uint8_t buf[512];
+    uint32_t size = 7;
+    dm_online_init_from(k_env, (int)(sizeof k_env / sizeof *k_env));   // online, no CA file
+    CHECK(dm_online_builtin_size(two, 2) == 0 && !dm_online_builtin_certs(buf, sizeof buf, two, 2), "without Nextendo's roots there is none");
+    char ca[96]; snprintf(ca, sizeof ca, "DM_NEXTENDO_CA=%s", path);
+    const char *env[sizeof k_env / sizeof *k_env + 1];
+    memcpy(env, k_env, sizeof k_env); env[sizeof k_env / sizeof *k_env] = ca;
+    dm_online_init_from(env, (int)(sizeof env / sizeof *env));
+    CHECK(h_ssl_BiBufSize(&size, two, 2) == RES_OK && size == 3 * 0x18 + 5 + 8, "the size: two entries, the end entry and both roots");
+    CHECK(h_ssl_BiCerts(NULL, buf, size - 1, two, 2) == RES_FAIL, "a buffer one byte short is refused");
+    void *out = NULL;
+    memset(buf, 0xee, sizeof buf);
+    CHECK(h_ssl_BiCerts(&out, buf, size, two, 2) == RES_OK && out == buf, "the entries start the buffer");
+    int32_t id, st; uint64_t len, at;
+    memcpy(&id, buf, 4); memcpy(&st, buf + 4, 4); memcpy(&len, buf + 8, 8); memcpy(&at, buf + 16, 8);
+    CHECK(id == 1 && st == 1 && len == 5 && at == (uint64_t)(uintptr_t)(buf + 3 * 0x18) && !memcmp(buf + 3 * 0x18, r1, 5), "entry 0: the id asked, trusted, the first root as DER");
+    memcpy(&id, buf + 0x18, 4); memcpy(&st, buf + 0x1c, 4); memcpy(&len, buf + 0x20, 8); memcpy(&at, buf + 0x28, 8);
+    CHECK(id == 1000 && st == 1 && len == 8 && at == (uint64_t)(uintptr_t)(buf + 3 * 0x18 + 5) && !memcmp(buf + 3 * 0x18 + 5, r2, 8), "entry 1: the next id, the second root");
+    memcpy(&id, buf + 0x30, 4); memcpy(&st, buf + 0x34, 4); memcpy(&len, buf + 0x38, 8); memcpy(&at, buf + 0x40, 8);
+    CHECK(id == -1 && st == -1 && len == 0 && at == 0, "the end entry: All, Invalid, nothing");
+    CHECK(dm_online_builtin_size(three, 3) == 4 * 0x18 + 5 + 8 + 5 && dm_online_builtin_certs(buf, sizeof buf, three, 3) == buf, "three ids take the roots in turn");
+    memcpy(&id, buf + 0x30, 4); memcpy(&len, buf + 0x38, 8);
+    CHECK(id == 1002 && len == 5, "the third id has the first root again");
+    CHECK(dm_online_builtin_size(all, 1) == 3 * 0x18 + 5 + 8 && dm_online_builtin_certs(buf, sizeof buf, all, 1) == buf, "All: one entry per root");
+    memcpy(&id, buf, 4); int32_t id2; memcpy(&id2, buf + 0x18, 4);
+    CHECK(id == 1 && id2 == 2, "with All the roots take Nintendo's ids from 1");
+    dm_online_init_from(k_env, 1);   // offline
+    size = 7; out = buf;
+    CHECK(h_ssl_BiBufSize(&size, two, 2) == RES_FAIL && size == 0 && h_ssl_BiCerts(&out, buf, sizeof buf, two, 2) == RES_FAIL && out == buf, "offline: no built-in certificate, as before");
+    unlink(path);
+}
+
 int main(void) {
     settings();
     names();
@@ -246,6 +289,7 @@ int main(void) {
     sockets();
     resolver();
     tls_refusals();
+    builtin_certs();
     if (failed) { fprintf(stderr, "t_online: %d of %d checks failed\n", failed, checks); return 1; }
     printf("t_online: %d checks pass\n", checks);
     return 0;
