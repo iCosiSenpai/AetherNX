@@ -362,7 +362,7 @@ struct CompanionCard: View {
             }
         }
         .padding(16)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .studioCard(cornerRadius: StudioMetrics.cardRadius)
         .onChange(of: isOn) { _, on in host.setOn(on) }
         .sheet(isPresented: $showsPairing) { PairingSheet() }
     }

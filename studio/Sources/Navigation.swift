@@ -8,13 +8,14 @@ enum Page: Hashable {
 
 /// The groups of Settings, each a pane of the Settings page.
 enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
-    case general, library, keys, building, cloud, online
+    case general, appearance, library, keys, building, cloud, online
 
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
         case .general: "General"
+        case .appearance: "Appearance"
         case .library: "Library"
         case .keys: "Keys"
         case .building: "Building"
@@ -26,6 +27,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     var systemImage: String {
         switch self {
         case .general: "gearshape"
+        case .appearance: "paintpalette"
         case .library: "books.vertical"
         case .keys: "key"
         case .building: "hammer"

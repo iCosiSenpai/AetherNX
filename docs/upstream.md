@@ -2,7 +2,7 @@
 
 HorizonNative is an independently maintained repository owned by iCosiSenpai. Source-monitor configuration, import revision and original issue URLs are private local metadata in `.git/horizonnative-upstream-review.json` and the associated automation. They are not product configuration or versioned project files. Required notices remain in [LICENSE](../LICENSE), [LICENSES/MIT.txt](../LICENSES/MIT.txt) and the third-party license files.
 
-The one place the application reads the source repository is AetherNX Studio's update check: it takes the nxnative commit from the subject of the last sync commit (`Sync with seedds/nxnative up to <commit> (<date>)`, so keep that form) and asks GitHub's public compare API how many commits the source has made since, read-only and without credentials. The review below stays local.
+The application does not read the source repository: AetherNX Studio's update check covers the app's releases and this repository's engine, since a sync is a hand-adapted commit that the application cannot make. Keep the subject form of a sync commit, `Sync with seedds/nxnative up to <commit> (<date>)`: it is how the history says which nxnative commit the engine has reached. The review below stays local.
 
 Mentions of an **upstream PR #N** or **upstream issue #N** in inherited notes record the original evidence. They are not HorizonNative issue numbers and do not establish that measurements have been repeated here. The local review metadata identifies the corresponding source tracker.
 

@@ -5,8 +5,9 @@ import Observation
 import Security
 import zlib
 
-/// Where AetherNX stands against the newest versions: the Studio app (GitHub releases), the AetherNX tools checkout
-/// (its Git remote), and nxnative, the engine AetherNX is built on (its commits since AetherNX's last sync).
+/// Where AetherNX stands against the newest versions: the Studio app (GitHub releases) and the AetherNX tools checkout, the engine (its Git
+/// remote). nxnative's changes reach the engine through AetherNX's syncs (docs/upstream.md), so they come as an engine update: an engine folder
+/// cannot take them by itself (the histories are apart and a sync adapts them), and the app does not show what it cannot install.
 @MainActor
 @Observable
 final class UpdateCenter {
@@ -19,13 +20,6 @@ final class UpdateCenter {
     }
 
     struct Tools: Equatable {
-        struct Commit: Equatable, Identifiable {
-            var id: String { hash }
-            var hash: String
-            var date: String
-            var subject: String
-        }
-
         var behind: Int
         var ahead: Int
         var hasLocalChanges: Bool
@@ -33,26 +27,14 @@ final class UpdateCenter {
         var tracking: String
         var isTracking: Bool
         var newestCommit: String
-        var newestSubject: String?
         var newestVersion: String?
-        /// The changes an update brings, newest first (at most 40).
-        var newCommits: [Commit] = []
-        /// What they touch: the engine (games are rebuilt to get it), the shader chain (every game's shaders are translated again at its next
+        /// What the changes touch: the engine (games are rebuilt to get it), the shader chain (every game's shaders are translated again at its next
         /// build), the Studio app's own sources (they come with a new release of the app, not with this update).
         var touchesEngine = false
         var touchesShaderChain = false
         var touchesApp = false
         /// A fast-forward pull applies: the folder follows its remote branch and has no changes of its own.
         var canUpdate: Bool { isTracking && ahead == 0 && !hasLocalChanges }
-    }
-
-    struct Upstream: Equatable {
-        var aheadBy: Int
-        var synced: String
-        var syncedDate: String?
-        var page: URL
-        var newestSubject: String?
-        var newestDate: Date?
     }
 
     enum Phase: Equatable { case idle, checking, installing(String) }
@@ -64,26 +46,24 @@ final class UpdateCenter {
     private(set) var appError: String?
     private(set) var tools: Tools?
     private(set) var toolsError: String?
-    private(set) var upstream: Upstream?
-    private(set) var upstreamError: String?
 
     nonisolated static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     nonisolated static let releasesAPI = URL(string: "https://api.github.com/repos/iCosiSenpai/AetherNX/releases/latest")!
-    nonisolated static let commitsAPI = URL(string: "https://api.github.com/repos/iCosiSenpai/AetherNX/commits?per_page=100")!
-    nonisolated static let upstreamRepository = "seedds/nxnative"
     /// Releases are signed with this Developer ID team; an update must be too.
     nonisolated static let publisherRequirement = #"identifier "io.github.icosisenpai.aethernx" and anchor apple generic and certificate leaf[subject.OU] = "6KV8L8WQ9D""#
 
+    /// The engine's remote has changes this folder has not.
     var toolsUpdateAvailable: Bool { (tools?.behind ?? 0) > 0 }
-    var upstreamChanges: Int { upstream?.aheadBy ?? 0 }
-    /// Something the user can install now.
-    var hasUpdates: Bool { appRelease != nil || toolsUpdateAvailable }
+    /// ... and Update can bring them (a folder with changes of its own is updated with git, by whoever made them).
+    var engineUpdateReady: Bool { toolsUpdateAvailable && tools?.canUpdate == true }
+    /// Something Update installs now.
+    var hasUpdates: Bool { appRelease != nil || engineUpdateReady }
     var isChecking: Bool { phase == .checking }
+    var isInstalling: Bool { if case .installing = phase { true } else { false } }
 
     /// What was found, to show the launch notice once per new finding.
     var findings: String {
-        [appRelease.map { "app \($0.version)" }, toolsUpdateAvailable ? tools.map { "tools \($0.newestCommit)" } : nil,
-         upstreamChanges > 0 ? "nxnative \(upstreamChanges)" : nil].compactMap { $0 }.joined(separator: ", ")
+        [appRelease.map { "app \($0.version)" }, engineUpdateReady ? tools.map { "tools \($0.newestCommit)" } : nil].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// A build of this app that the publisher signed (a release), not one made on this Mac.
@@ -97,7 +77,6 @@ final class UpdateCenter {
         Task {
             async let release = Self.latestRelease()
             async let toolsResult = Self.toolsStatus(engine: engine)
-            async let upstreamResult = Self.upstreamStatus(engine: engine)
             switch await release {
             case .success(let r): appRelease = r; appError = nil
             case .failure(let e): appError = e.message
@@ -105,10 +84,6 @@ final class UpdateCenter {
             switch await toolsResult {
             case .success(let t): tools = t; toolsError = nil
             case .failure(let e): tools = nil; toolsError = e.message
-            }
-            switch await upstreamResult {
-            case .success(let u): upstream = u; upstreamError = nil
-            case .failure(let e): upstreamError = e.message
             }
             lastChecked = .now
             phase = .idle
@@ -198,17 +173,10 @@ final class UpdateCenter {
         guard counts.count == 2 else { return .failure(CheckError(message: String(localized: "The tools' history could not be compared with \(tracking).")) ) }
         let changes = await git(engine, ["status", "--porcelain", "--untracked-files=no"]).out
         let newest = await git(engine, ["rev-parse", "--short", tracking]).out
-        let subject = await git(engine, ["log", "-1", "--format=%s", tracking]).out
         let version = await git(engine, ["show", "\(tracking):VERSION"])
         var tools = Tools(behind: counts[1], ahead: counts[0], hasLocalChanges: !changes.isEmpty, branch: branch, tracking: tracking,
-                          isTracking: upstreamRef.ok, newestCommit: newest, newestSubject: subject.isEmpty ? nil : subject,
-                          newestVersion: version.ok ? version.out : nil)
+                          isTracking: upstreamRef.ok, newestCommit: newest, newestVersion: version.ok ? version.out : nil)
         if counts[1] > 0 {
-            let log = await git(engine, ["log", "--format=%h%x09%as%x09%s", "-n", "40", "HEAD..\(tracking)"]).out
-            tools.newCommits = log.split(separator: "\n").compactMap { line in
-                let parts = line.split(separator: "\t", maxSplits: 2).map(String.init)
-                return parts.count == 3 ? Tools.Commit(hash: parts[0], date: parts[1], subject: parts[2]) : nil
-            }
             let files = await git(engine, ["diff", "--name-only", "HEAD...\(tracking)"]).out.split(separator: "\n").map(String.init)
             (tools.touchesEngine, tools.touchesShaderChain, tools.touchesApp) = Self.impact(of: files)
         }
@@ -221,49 +189,6 @@ final class UpdateCenter {
         let chain = files.contains { $0 == "dm/gfx/nvn/dmsh_chain.h" || $0.hasPrefix("dm/gfx/tools/dmsh_xlate") || $0 == "dm/gfx/tools/dmsh_chain.lock" }
         let app = files.contains { $0.hasPrefix("studio/") }
         return (engine, chain, app)
-    }
-
-    /// The nxnative commit of AetherNX's last sync: the subject "Sync with seedds/nxnative up to <commit> (<date>)" in the
-    /// tools' history, else in the AetherNX repository's recent commits (a shallow download keeps no history).
-    private nonisolated static func lastSync(engine: URL?) async -> (commit: String, date: String?)? {
-        func parse(_ subject: String) -> (String, String?)? {
-            guard let match = subject.firstMatch(of: #/up to ([0-9a-f]{7,40})(?: \((\d{4}-\d{2}-\d{2})\))?/#) else { return nil }
-            return (String(match.1), match.2.map(String.init))
-        }
-        if let engine {
-            let local = await git(engine, ["log", "-1", "--format=%s", "--grep=^Sync with seedds/nxnative up to "])
-            if local.ok, let found = parse(local.out) { return found }
-        }
-        guard case .success(let object) = await json(commitsAPI), let commits = object as? [[String: Any]] else { return nil }
-        for commit in commits {
-            guard let message = (commit["commit"] as? [String: Any])?["message"] as? String,
-                  message.hasPrefix("Sync with seedds/nxnative up to "), let found = parse(message) else { continue }
-            return found
-        }
-        return nil
-    }
-
-    private nonisolated static func upstreamStatus(engine: URL?) async -> Result<Upstream?, CheckError> {
-        guard let sync = await lastSync(engine: engine) else {
-            return .failure(CheckError(message: String(localized: "The nxnative version of AetherNX's engine could not be found.")))
-        }
-        guard let compare = URL(string: "https://api.github.com/repos/\(upstreamRepository)/compare/\(sync.commit)...main") else { return .success(nil) }
-        switch await json(compare) {
-        case .failure(let e): return .failure(e)
-        case .success(let object):
-            guard let info = object as? [String: Any], let ahead = info["ahead_by"] as? Int else {
-                return .failure(CheckError(message: String(localized: "nxnative's changes could not be read.")))
-            }
-            let page = (info["html_url"] as? String).flatMap(URL.init(string:)) ?? URL(string: "https://github.com/\(upstreamRepository)/commits/main")!
-            var result = Upstream(aheadBy: ahead, synced: sync.commit, syncedDate: sync.date, page: page)
-            if ahead > 0, let newest = URL(string: "https://api.github.com/repos/\(upstreamRepository)/commits?per_page=1"),
-               case .success(let list) = await json(newest), let first = (list as? [[String: Any]])?.first,
-               let commit = first["commit"] as? [String: Any] {
-                result.newestSubject = (commit["message"] as? String)?.split(separator: "\n").first.map(String.init)
-                if let date = (commit["committer"] as? [String: Any])?["date"] as? String { result.newestDate = ISO8601DateFormatter().date(from: date) }
-            }
-            return .success(result)
-        }
     }
 
     // MARK: Installing the app

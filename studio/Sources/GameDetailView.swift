@@ -95,7 +95,7 @@ private struct GameFacts: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .studioCard(cornerRadius: StudioMetrics.chipRadius)
                     .help(fact.value)
                 }
             }
@@ -167,6 +167,7 @@ private struct GameBanner: View {
 private struct GameHeader: View {
     let game: Game
     @Environment(AppModel.self) private var model
+    @Environment(\.studioLook) private var look
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -188,6 +189,7 @@ private struct GameHeader: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(game.name)
                     .font(.title.weight(.bold))
+                    .fontDesign(look.theme.titleDesign)
                     .lineLimit(3)
                     .textSelection(.enabled)
                 Text(subtitle)
@@ -420,7 +422,7 @@ private struct OutcomeBanner: View {
             Button("Close") { model.dismissOutcome(gameID) }
         }
         .padding(16)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .studioCard(cornerRadius: StudioMetrics.tileRadius)
     }
 }
 

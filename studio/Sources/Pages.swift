@@ -58,7 +58,7 @@ struct DevicesPage: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("iPhone and iPad")
-                        .font(.largeTitle.weight(.bold))
+                        .pageTitle()
                     Text("Games built on this Mac install straight onto your devices, signed with your own Apple team. Saves, mods and cheats travel through the game's iCloud Drive folder.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -145,7 +145,7 @@ private struct DeviceCard: View {
             }
         }
         .padding(16)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .studioCard(cornerRadius: StudioMetrics.cardRadius)
     }
 }
 
