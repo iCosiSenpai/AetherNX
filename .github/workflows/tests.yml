@@ -217,7 +217,7 @@ jobs:
   tool-tests:
     name: Tool tests
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 25   # 12 min 52 s on 2026-12-07 and past 15 min on 2026-12-17's slower runner (setup 50 s, not 28): the same budget as the coverage job's pass over these tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

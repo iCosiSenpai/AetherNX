@@ -822,9 +822,12 @@ class MoveBuildSafety(Signals, Base):   # audit 2026-12-17, findings 6 to 10 and
         work = self.folder / f'{self.TID}_build'; (work / 'logs').mkdir(parents=True)
         bundle = self.folder / 'Mario + Rabbids (Kingdom) [Battle].app'; app(bundle, self.TID)
         exe = bundle / 'Contents/MacOS/HorizonNative'; exe.parent.mkdir()
-        shutil.copy2(os.path.realpath(sys.executable), exe)   # a real executable inside the bundle, as a running game's is
-        proc = subprocess.Popen([str(exe), '-c', 'import time; time.sleep(60)'])
+        # a real executable inside the bundle, as a running game's is, built here: a copied Python whose libpython is found through its own folder exits at once on
+        # GitHub's runners (the test then saw no open app), and macOS refuses to run a copy of /bin/sleep
+        subprocess.run(['cc', '-x', 'c', '-o', str(exe), '-'], input=b'#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n', check=True)
+        proc = subprocess.Popen([str(exe)])
         self.addCleanup(proc.wait); self.addCleanup(proc.kill)
+        time.sleep(0.2); self.assertIsNone(proc.poll(), 'the stand-in game did not stay running')
         code, _, err = run('move-build', str(self.folder))
         self.assertEqual(code, 1, err); self.assertIn('is open', err)
         self.assertTrue(exe.is_file()); self.assertTrue(work.is_dir())
