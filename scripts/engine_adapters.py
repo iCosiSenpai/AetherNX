@@ -515,7 +515,8 @@ def check_manifest(folder, version, digests, checks):
     if man.get('platform') != 'macos': raise EngineError('platform', f'the release is for {man.get("platform")!r}, not macos')
     if man.get('arch') != 'arm64': raise EngineError('arch', f'the release is for {man.get("arch")!r}, not arm64 (Apple silicon)')
     if man.get('version') != version: raise EngineError('version', f'MANIFEST.json says version {man.get("version")!r}, the release folder {version}')
-    files = man.get('files') if isinstance(man.get('files'), dict) else {}
+    files = man.get('files')
+    if not isinstance(files, dict): files = {}
     for p in PROGRAMS:
         if str(files.get(p, '')).lower() != digests[p]: raise EngineError('manifest-hash', f'MANIFEST.json gives {p} another checksum than the file has')
     if version_tuple(man.get('macos_min', '')) is None: raise EngineError('manifest', f'MANIFEST.json has no readable macos_min ({man.get("macos_min")!r})')
@@ -891,7 +892,7 @@ def translate(raw, redact):
     try: e = json.loads(text)
     except ValueError: e = None
     if not isinstance(e, dict) or not isinstance(e.get('ev'), str): return {'ev': 'say', 'msg': redact(text), 't': round(time.time(), 3)}
-    e = scrub(e, redact)
+    e = {k: scrub(v, redact) for k, v in e.items()}
     if e['ev'] == 'say':
         msg = str(e.get('msg', ''))
         if e.get('severity') == 'error' and not msg.startswith('[RED] '): msg = '[RED] ' + msg
@@ -1152,7 +1153,8 @@ def link_variant(engine_id, checkout, remove=False):
 
 def linked_variants():   # variants.json's variants as written, for a read-modify-write
     cfg = read_json(engines_home() / 'variants.json', {})
-    return cfg.get('variants') if isinstance(cfg, dict) and isinstance(cfg.get('variants'), dict) else {}
+    variants = cfg.get('variants') if isinstance(cfg, dict) else None
+    return variants if isinstance(variants, dict) else {}
 
 
 # ---- the records with their state on this Mac ----

@@ -725,7 +725,7 @@ class UnpackSafety(Signals, Base):   # audit 2026-12-17, findings 3, 11 and 12
                 pid_file = self.root / f'seven-{sig}.pid'
                 arc = self.root / f'Game{sig}.zip'; arc.write_bytes(b'PK\x03\x04')
                 with self.which(stalling_seven(self.root, pid_file)):
-                    signal_self_when(lambda: pid_file.is_file() and pid_file.read_text().strip(), sig)
+                    signal_self_when(lambda p=pid_file: p.is_file() and p.read_text().strip(), sig)
                     code, _, err = run('unpack', str(arc))
                 pid = int(pid_file.read_text()); self.addCleanup(kill_if_running, pid)
                 self.assertEqual(code, status, err)
@@ -798,7 +798,7 @@ class MoveBuildSafety(Signals, Base):   # audit 2026-12-17, findings 6 to 10 and
                           'sys.stderr.write("ditto: a file it cannot read: Permission denied\\n" * 25000)\n'
                           f'shutil.copytree(sys.argv[1], sys.argv[2])\nsys.exit({rc})\n')
                 result = {}
-                def copy():
+                def copy(dst=dst, result=result):
                     try: cli.copy_bundle(src, dst, lambda n: None); result['ok'] = True
                     except cli.CliError as e: result['error'] = str(e)
                 with fake_ditto(self.root, script):

@@ -423,7 +423,7 @@ class Build(Base):
                 code, out, _ = self.build(mode=f'fail:{status}')
                 last = events(out)[-1]['msg']
                 self.assertEqual(code, status)
-                self.assertTrue(last.startswith(f'[RED] nxkit: ') and words in last and f'(exit {status})' in last and 'the build could not go on' in last, last)
+                self.assertTrue(last.startswith('[RED] nxkit: ') and words in last and f'(exit {status})' in last and 'the build could not go on' in last, last)
                 self.assertTrue(any(e['msg'].startswith('---- last lines of ') for e in events(out) if e['ev'] == 'say'))
                 self.assertFalse(self.out.with_name(self.out.name + '.partial').exists())
         code, out, _ = self.build(mode='args')   # an argument error: only a say, then exit 2
