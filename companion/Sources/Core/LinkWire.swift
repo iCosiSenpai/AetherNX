@@ -16,10 +16,32 @@ enum LinkWire {
     /// How long the code the Mac shows stays good, and how many failed tries it survives.
     static let codeLifetime: TimeInterval = 120
     static let codeTries = 5
-    /// The service's TXT record: the format, the Mac's own ID (a renamed Mac is still the paired one), and `1` while it shows a code.
+    /// The service's TXT record: the format, the Mac's tag of the day (`macTag`: a renamed Mac is still the paired one), and `1` while it shows
+    /// a code. A Mac with no paired phone gives no tag.
     static let txtFormat = "v"
     static let txtMac = "id"
     static let txtPairing = "pair"
+
+    /// What the service says of the Mac's own ID: 16 hex digits of an HMAC of the day (UTC) keyed by the ID, so the service shows another value
+    /// each day and the same Mac is not followed from one network or day to the next by anyone who never paired with it. A phone that paired
+    /// knows the ID (the `paired` and `hello` lines carry it, inside the link) and finds its Mac by it (`macTagMatches`). The ID itself is never
+    /// on the network: a Studio older than this showed it as it is, and `macTagMatches` still takes that.
+    static func macTag(id: String, day: Int) -> String {
+        let code = HMAC<SHA256>.authenticationCode(for: Data("AetherNX Companion mac tag \(day)".utf8), using: SymmetricKey(data: Data(id.utf8)))
+        return Data(code).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The day `macTag` takes: whole days since 1970 in UTC, the same on every device whatever its time zone.
+    static func day(of date: Date) -> Int { Int((date.timeIntervalSince1970 / 86_400).rounded(.down)) }
+
+    /// Whether a service's tag is the Mac of this ID: the tag of the day before, of the day, or of the day after, for clocks a little apart and a
+    /// service made just before midnight; or the ID itself, as an older Studio gave it.
+    static func macTagMatches(_ tag: String, id: String, at date: Date) -> Bool {
+        guard !tag.isEmpty, !id.isEmpty else { return false }
+        if LinkKeys.same(tag, id) { return true }
+        let today = day(of: date)
+        return (today - 1...today + 1).contains { LinkKeys.same(macTag(id: id, day: $0), tag) }
+    }
 }
 
 /// One line of the link that is not a build event: a JSON object on a line of its own. From the Mac it has `link` (`hello`, `paired`, `refused`,
@@ -49,7 +71,8 @@ struct LinkLine: Codable, Equatable, Sendable {
     var to: String?
     /// `job`: running, succeeded, failed, cancelled. `answer`: asked, started, queued, declined, refused.
     var state: String?
-    /// `refused`, and an `answer` that is `refused`: unpaired, format, no-game, no-device, no-engine, busy, mac.
+    /// `refused`, and an `answer` that is `refused`: unpaired, format, no-game, no-device, no-engine, busy, mac, expired (no one answered on the
+    /// Mac in time).
     var why: String?
     /// `job`: install or build, and the build's target (device, mac, ios, ios-slim, xcode).
     var kind: String?

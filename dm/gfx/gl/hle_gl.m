@@ -4519,14 +4519,20 @@ EGL(eglSwapInterval, EGLBoolean, EGLDisplay d, EGLint n) { (void)d; if (n != S.s
 // manager compiles its built-in programs while the renderer starts, before the first frame), at that frame boundary on the thread that renders, and the game converts and
 // compiles them all as it would on first use: the capture gets its own text. The calls come back into this layer (glCreateShader …), which a big-stack entry takes on the host
 // stack it already runs on
+// Whether a job's offsets can be what it says: the two functions start on an instruction in main's code ([0, text_end), 4-byte aligned), and the manager's slot is an aligned
+// pointer in main's data, past its code. The job file is the capture's, but the layer calls into the game through them: an offset anywhere else would jump into data or past main
+static int renderprogs_offsets_ok(const module_t *m, unsigned long long fv, unsigned long long ff, unsigned long long slot) {
+    uint64_t text = m->text_end, data = m->data_off ? m->data_off : text;
+    return text && text <= m->size && fv < text && ff < text && !(fv & 3) && !(ff & 3) && !(slot & 7) && slot >= data && slot < m->size && slot + 8 <= m->size;
+}
 static void renderprogs_job(void) {
     static int done; const char *path = getenv("DM_GL_RENDERPROGS");
     if (done || !path || !g_compiles) return;
     done = 1;
     const module_t *m = NULL; for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main")) m = &g_mod[i];
     FILE *f = fopen(path, "r"); char line[512]; unsigned long long fv = 0, ff = 0, slot = 0;
-    if (!m || !f || !fgets(line, sizeof line, f) || sscanf(line, "renderprogs %llx %llx %llx", &fv, &ff, &slot) != 3 || slot + 8 > m->size) {
-        GLOG("[RED] DM_GL_RENDERPROGS %s: no job (main %s)", path, m ? "found" : "missing"); if (f) fclose(f); return;
+    if (!m || !f || !fgets(line, sizeof line, f) || sscanf(line, "renderprogs %llx %llx %llx", &fv, &ff, &slot) != 3 || !renderprogs_offsets_ok(m, fv, ff, slot)) {
+        GLOG("[RED] DM_GL_RENDERPROGS %s: no job (main %s; the two functions must be in main's code and the manager's slot in its data)", path, m ? "found" : "missing"); if (f) fclose(f); return;
     }
     void *mgr = *(void **)(m->base + slot);
     int (*find_v)(void *, const char *) = (int (*)(void *, const char *))(void *)(m->base + fv), (*find_f)(void *, const char *) = (int (*)(void *, const char *))(void *)(m->base + ff);

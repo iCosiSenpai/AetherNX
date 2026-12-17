@@ -127,7 +127,7 @@ struct PreferencesUpdatesPane: View {
             }
             if let release = updates.appRelease {
                 PreferenceNote(.ok, text: Text("Version \(release.version) is ready"))
-                if !updates.isRelease {
+                if updates.isRelease == false {
                     PreferenceNote(.info, "This copy of AetherNX was built on this Mac, so it does not replace itself: Update Now opens the release page to download the new version.")
                 }
                 if let error = updates.appError {

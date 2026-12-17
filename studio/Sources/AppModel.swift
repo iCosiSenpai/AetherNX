@@ -841,7 +841,9 @@ final class AppModel {
 
     /// Each built game's cloud folder under the library's choice, made where needed; the games' own routes are written here (CFPreferences is
     /// safe off the main thread). Nothing is made under a cloud service that is not there (D-C2): a stand-in folder would never sync.
-    nonisolated static func planCloudFolders(_ games: [Game], _ input: CloudPlanInput) -> [String: String] {
+    /// `domain` is the game app's preferences domain (a check passes throwaway ones).
+    nonisolated static func planCloudFolders(_ games: [Game], _ input: CloudPlanInput,
+                                             domain domainOf: (Game) -> String? = { CloudSaves.domain(for: $0) }) -> [String: String] {
         let folder = input.folder
         let google = CloudSaves.googleFolder(base: input.googleBase)
         let managedRoots = [CloudSaves.automaticFolder(), CloudSaves.aetherFolder(), google].filter { !$0.isEmpty }
@@ -849,18 +851,19 @@ final class AppModel {
         let fallback = input.fallbackOn && managed ? (folder == google ? input.automatic : google) : ""
         let rootThere = !folder.isEmpty && CloudFolders.accessible(URL(fileURLWithPath: folder))
         var targets: [String: String] = [:]
-        for game in games {
-            guard let domain = CloudSaves.domain(for: game), let id = game.titleId, !input.running.contains(domain) else { continue }
+        /// The game folders this plan gave out, by the title ID they went to: a second game of one name takes `<name> [<ID>]` (libraryTarget)
+        var claimed: [String: String] = [:]
+        // By title ID, so which of two games of one name keeps the plain name does not depend on the order of the scan
+        for game in games.sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
+            guard let domain = domainOf(game), let id = game.titleId, !input.running.contains(domain) else { continue }
             let old = CloudSaves.setting(domain: domain)
             if old == .off { continue }
             if case .folder(let path, inherited: false) = old {
-                // The old container root was a built-in choice. Treat it as managed for newly rebuilt apps.
+                // A folder chosen for this game stays as chosen (docs/frontends.md, The cloud saves folder). When it is a managed root itself
+                // (iCloud Drive › AetherNX, My Drive › AetherNX), an app that finds its own folder there by its marker is routed through that root:
+                // its save goes into its own folder of the root, and the choice is not rewritten into that folder
                 if managedRoots.contains(path), CloudSaves.supportsManagedFolders(game), CloudFolders.accessible(URL(fileURLWithPath: path)) {
                     CloudSaves.routes(domain: domain, primary: path, fallback: nil)
-                    if let named = try? CloudFolders.game(in: URL(fileURLWithPath: path), name: game.name, titleID: id) {
-                        CloudSaves.choose(named.path, domain: domain)
-                        CloudSaves.routes(domain: domain, primary: path, fallback: nil)
-                    }
                 }
                 continue
             }
@@ -876,7 +879,8 @@ final class AppModel {
                 }
             } else {
                 if managed && folder == google { continue }
-                let target = CloudSaves.libraryTarget(folder, gameName: game.name)
+                let target = CloudSaves.libraryTarget(folder, gameName: game.name, titleID: id, claimed: claimed)
+                if target != folder { claimed[target] = id.uppercased() }
                 if !target.isEmpty && rootThere && CloudSaves.makeFolder(target) { GameExtras.prepare(folder: target, game: game) }
                 CloudSaves.routes(domain: domain, primary: nil, fallback: nil)
                 targets[domain] = target

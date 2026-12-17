@@ -99,6 +99,10 @@ typedef struct {
     uint8_t *c1;             // c1 constant segment as-is (B): c1_len bytes, malloc'd by nvn_refl_from_json (NULL without one). It was a 4 KB array; Hyrule Warriors: Age of Calamity has 6 KB segments (its soldiers' vertex shaders)
 } nvn_refl;
 
+// Whether a first-invocation store (first[i]: a 32-bit word at byte 4 * word) lies inside the storage buffer bound at its slot, of `size` bytes: the reflection names the word, the
+// game binds the buffer, so a store past the binding would write whatever memory follows it (G10 of the 2026-12-17 audit)
+static inline int nvn_first_store_fits(uint32_t word, uint64_t size) { return 4ull * word + 4 <= size; }
+
 #ifdef __OBJC__
 #import <Foundation/Foundation.h>
 // 0 on success; on failure returns non-0 and writes the reason into err (unknown binding type, fixed-length limit exceeded, missing field)

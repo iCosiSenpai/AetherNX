@@ -230,6 +230,42 @@ int main(void) { @autoreleasepool {
         check("refl: {loc, comp} read", 1, nvn_refl_loc_comp(@{@"loc": @3, @"comp": @"z"}, &loc, &comp)); check("refl: loc", 3, loc); check("refl: comp", 'z', comp);
         for (id bad in @[@{@"loc": @3}, @{@"comp": @"x"}, @{@"loc": @3, @"comp": @"q"}, @{@"loc": @3, @"comp": @"xy"}, @{@"loc": @"3", @"comp": @"x"}, @{@"loc": @-1, @"comp": @"x"}, @"x", @3])
             check("refl: a {loc, comp} missing a key or of another type is refused", 0, nvn_refl_loc_comp(bad, &loc, &comp));
+        // Every other field read as its JSON type (G6 of the 2026-12-17 audit): one of another type fails the load, it never raises an exception
+        NSArray *wrong = @[@[@1], @{@"x": @1}, @"7"];
+        NSDictionary *ubo = @{@"kind": @"tex_ubo", @"reg": @0, @"arg_id": @0, @"off": @0, @"msl_name": @"fp_t_cb14_0", @"msl_type": @"texture2d<float>"};
+        NSDictionary *img = @{@"kind": @"img", @"reg": @2, @"arg_id": @0, @"msl_name": @"cp_i_cb2_4C_r32ui", @"msl_type": @"texture_buffer<uint, access::read_write>"};
+        NSDictionary *fieldOf = @{@"arg_id": tex, @"fetch1d": tex, @"off": ubo, @"soff": ubo, @"atomic": img, @"tbx": img, @"sbx": tex, @"border_bit": tex};
+        for (NSString *field in fieldOf) for (id value in wrong) {
+            NSMutableDictionary *b = [fieldOf[field] mutableCopy]; b[field] = value;
+            char m[96]; snprintf(m, sizeof m, "refl: binding field %s of another type fails", field.UTF8String);
+            check(m, 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[b]}, &r, err, sizeof err) != 0);
+        }
+        for (NSString *field in @[@"kind", @"msl_name", @"msl_type"]) {
+            NSMutableDictionary *b = [tex mutableCopy]; b[field] = @3;
+            char m[96]; snprintf(m, sizeof m, "refl: binding %s that is no string fails", field.UTF8String);
+            check(m, 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[b]}, &r, err, sizeof err) != 0);
+        }
+        NSDictionary *wrongTop[] = {
+            @{@"vertex_inputs": @{@"location": @0}}, @{@"vertex_inputs": @[@"x"]}, @{@"vertex_inputs": @[@{@"location": @"0", @"msl_type": @"float4"}]},
+            @{@"vertex_inputs": @[@{@"location": @0, @"msl_type": @[@"float4"]}]}, @{@"c1": @12}, @{@"vin": @[@1]}, @{@"raster": @"x"},
+            @{@"raster": @{@"colors": @[@"0"]}}, @{@"raster": @{@"discard": @[@0]}}, @{@"raster": @{@"uv_affine": @{@"0": @"x"}}}, @{@"fetch": @{@"calls": @[@3]}},
+            @{@"fetch": @{@"outputs": @[@"x"]}}, @{@"threadgroup_size": @[@"8", @1, @1]}, @{@"mesh_spill": @"yes"}, @{@"first_store": @[@"x"]},
+            @{@"first_store": @{@"reg": @0}}, @{@"first_store": @[@{@"reg": @0, @"word": @"1", @"value": @1}]}, @{@"first_store": @[@{@"reg": @0, @"word": @65536, @"value": @1}]},
+        };
+        for (unsigned q = 0; q < sizeof wrongTop / sizeof *wrongTop; q++) {
+            NSMutableDictionary *j = [wrongTop[q] mutableCopy]; j[@"route"] = @"B"; j[@"bindings"] = @[tex];
+            char m[96]; snprintf(m, sizeof m, "refl: top-level field of another type fails (case %u)", q);
+            check(m, 1, nvn_refl_from_json(j, &r, err, sizeof err) != 0);
+        }
+        check("refl: a reflection that is no object fails", 1, nvn_refl_from_json((NSDictionary *)@[@1], &r, err, sizeof err) != 0);
+        check("refl: a first-invocation store of its types is taken", 0, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[tex],
+              @"first_store": @[@{@"reg": @2, @"word": @3, @"value": @7}]}, &r, err, sizeof err));
+        check("refl: its word and value", 3 * 100 + 7, r.first[0].word * 100 + (long)r.first[0].value);
+        // G10: a store is made only inside the storage buffer bound at its slot
+        check("refl: a store at the last word of a binding fits", 1, nvn_first_store_fits(3, 16));
+        check("refl: a store past a binding does not", 0, nvn_first_store_fits(4, 16));
+        check("refl: nor into an empty binding", 0, nvn_first_store_fits(0, 0));
+        check("refl: nor at the largest word into a small one", 0, nvn_first_store_fits(0xffff, 0x3fffc));
         printf("%-60s %s\n", "B reflection fields of another type or out of Metal's range", fail == f1 ? "✓" : "✗");
     }
     printf("== %d checks, %d failed ==\n", n, fail);

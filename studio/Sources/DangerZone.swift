@@ -133,7 +133,7 @@ struct RemovalPlan: Equatable {
         let builtApps = (game.macApps + stagedApps).compactMap { app -> (path: String, bundleID: String?)? in
             guard let info = NSDictionary(contentsOf: URL(filePath: app).appending(path: "Contents/Info.plist")),
                   let id = game.titleId, (info["DMTitleID"] as? String)?.uppercased() == id.uppercased() else { return nil }
-            return (app, info["CFBundleIdentifier"] as? String)
+            return (app, CloudSaves.gameAppDomain(info["CFBundleIdentifier"] as? String))   // another app's settings are never in the plan
         }
         var apps: [String] = []
         for app in builtApps {

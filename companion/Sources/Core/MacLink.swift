@@ -253,7 +253,7 @@ final class MacLink {
             guard case .service(let name, _, _, _) = result.endpoint else { continue }
             var id = name, isPairing = false
             if case .bonjour(let record) = result.metadata {
-                if let mac = record[LinkWire.txtMac], !mac.isEmpty { id = mac }
+                if let tag = record[LinkWire.txtMac], !tag.isEmpty { id = Self.macID(tag: tag, pairings: pairings, at: Date()) }
                 isPairing = record[LinkWire.txtPairing] == "1"
             }
             seen[id] = FoundMac(id: id, name: name, isPairing: isPairing, endpoint: result.endpoint)
@@ -261,6 +261,12 @@ final class MacLink {
         macs = seen.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         failures = 0   // something changed on the network: worth trying again
         connectIfPaired()
+    }
+
+    /// The Mac a service's tag is: the ID of the paired Mac whose tag of the day it is (LinkWire.macTag), else the tag itself, which names a Mac
+    /// this device never paired with for the day.
+    nonisolated static func macID(tag: String, pairings: [MacPairing], at date: Date) -> String {
+        pairings.first { LinkWire.macTagMatches(tag, id: $0.mac, at: date) }?.mac ?? tag
     }
 
     // MARK: The connection

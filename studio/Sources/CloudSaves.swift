@@ -116,10 +116,36 @@ enum CloudSaves {
     }
 
     /// The folder a game takes from the library's setting: the setting itself, or the game's own folder in it when it is iCloud Drive › AetherNX.
-    static func libraryTarget(_ libraryFolder: String, gameName: String, home: String = NSHomeDirectory()) -> String {
+    /// That folder is named after the game; a game whose name another game's folder already has (its `game.json` or its marker names another
+    /// title ID, or `claimed` gives it to another game of this scan) takes `<name> [<title ID>]`, as CloudFolders.game names one on the managed
+    /// path, so two games of one name never share their game.json, Mods and Cheats.
+    static func libraryTarget(_ libraryFolder: String, gameName: String, titleID: String? = nil, claimed: [String: String] = [:],
+                              home: String = NSHomeDirectory()) -> String {
         guard !libraryFolder.isEmpty else { return "" }
         let root = (libraryFolder as NSString).standardizingPath
-        return root == aetherFolder(home: home) ? root + "/" + folderName(for: gameName) : libraryFolder
+        guard root == aetherFolder(home: home) else { return libraryFolder }
+        let named = root + "/" + folderName(for: gameName)
+        guard let id = titleID?.uppercased() else { return named }
+        func takenByAnother(_ folder: String) -> Bool {
+            if let other = claimed[folder], other.uppercased() != id { return true }
+            if let owner = owner(of: folder), owner != id { return true }
+            return false
+        }
+        let alternate = root + "/" + folderName(for: gameName) + " [\(id)]"
+        if owner(of: alternate) == id { return alternate }
+        return takenByAnother(named) ? alternate : named
+    }
+
+    /// The title ID a game folder of iCloud Drive › AetherNX is for: its marker's (CloudFolders), else its game.json's. nil when it says none.
+    static func owner(of folder: String) -> String? {
+        let url = URL(fileURLWithPath: folder, isDirectory: true)
+        if let marked = try? String(contentsOf: url.appendingPathComponent(CloudFolders.marker), encoding: .utf8) {
+            let id = marked.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            if Game.isTitleID(id) { return id }
+        }
+        guard let data = try? Data(contentsOf: url.appendingPathComponent(GameManifest.fileName)),
+              let id = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["titleId"] as? String, Game.isTitleID(id) else { return nil }
+        return id.uppercased()
     }
 
     /// A folder as the Finder names it: iCloud Drive's by their names there, others from the home folder.
@@ -135,16 +161,29 @@ enum CloudSaves {
         return path.hasPrefix(home + "/") ? "~/" + path.dropFirst(home.count + 1) : path
     }
 
-    /// The preferences domain of a game's Mac app: the bundle ID of the app built from it, else the one a build gives it.
+    /// What every bundle ID of a game app AetherNX builds starts with (dm/mac/pack_app.py, and a second team's variant of it).
+    static let gameAppPrefix = "io.github.icosisenpai.horizonnative."
+
+    /// A bundle ID an app in a game's folder gives, as a preferences domain Studio may write and remove: only one of a game app AetherNX
+    /// builds. Any app can name any bundle ID in its Info.plist, so an app put in the folder must not lead Studio into another app's settings
+    /// (this one's cloud saves, mods and cheats keys; the Danger Zone's removal of its preferences). nil for anything else.
+    static func gameAppDomain(_ bundleID: String?) -> String? {
+        guard let bundleID, bundleID.hasPrefix(gameAppPrefix), bundleID.utf8.count > gameAppPrefix.utf8.count, bundleID.utf8.count <= 155,
+              bundleID.utf8.allSatisfy({ $0 == 0x2E || $0 == 0x2D || (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) }),
+              !bundleID.contains("..") else { return nil }
+        return bundleID
+    }
+
+    /// The preferences domain of a game's Mac app: the bundle ID of the app built from it (`gameAppDomain`), else the one a build gives it.
     static func domain(for game: Game) -> String? {
         guard let id = game.titleId else { return nil }
         for app in game.macApps {
             if let info = NSDictionary(contentsOf: URL(filePath: app).appending(path: "Contents/Info.plist")),
-               (info["DMTitleID"] as? String)?.uppercased() == id.uppercased(), let bundle = info["CFBundleIdentifier"] as? String, !bundle.isEmpty {
+               (info["DMTitleID"] as? String)?.uppercased() == id.uppercased(), let bundle = gameAppDomain(info["CFBundleIdentifier"] as? String) {
                 return bundle
             }
         }
-        return "io.github.icosisenpai.horizonnative.\(id.lowercased())"
+        return gameAppPrefix + id.lowercased()
     }
 
     static func setting(domain: String) -> Setting {

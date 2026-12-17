@@ -331,5 +331,26 @@ again.stop()
 server.stop()
 expect(server.state == .off && server.port == nil, "the link turned off: no listener")
 
+// MARK: What the service tells the network (N6 of the 2026-12-17 audit): never the Mac's own ID
+
+let tagged = LinkIdentity(format: LinkIdentity.currentFormat, id: "MAC-ID-1", phones: [PairedPhone(id: "P1", name: "iPhone", token: "t", paired: Date(),
+                          installsWithoutAsking: false, key: Data(repeating: 7, count: 32), keyID: "aethernx-link-2.00")])
+let noon = Date(timeIntervalSince1970: 1_900_000_000)
+let record = CompanionServer.txtRecord(identity: tagged, pairing: false, at: noon)
+expect(record[LinkWire.txtMac] == LinkWire.macTag(id: "MAC-ID-1", day: LinkWire.day(of: noon)) && !record.values.contains("MAC-ID-1"),
+       "the service gives the Mac's tag of the day, never its ID \(record)")
+expect(CompanionServer.txtRecord(identity: tagged, pairing: false, at: noon.addingTimeInterval(86_400))[LinkWire.txtMac] != record[LinkWire.txtMac],
+       "the tag changes from one day to the next")
+expect(CompanionServer.txtRecord(identity: LinkIdentity.new(), pairing: true, at: noon)[LinkWire.txtMac] == nil
+       && CompanionServer.txtRecord(identity: LinkIdentity.new(), pairing: true, at: noon)[LinkWire.txtPairing] == "1", "a Mac with no paired phone gives no tag at all")
+let pairedHere = [MacPairing(mac: "MAC-ID-1", name: "Mac", key: Data(repeating: 1, count: 32), keyID: "k", token: "t", paired: Date())]
+for (shift, found) in [(-86_400.0, true), (0, true), (86_400, true), (2 * 86_400, false)] {
+    let tag = LinkWire.macTag(id: "MAC-ID-1", day: LinkWire.day(of: noon.addingTimeInterval(shift)))
+    expect((MacLink.macID(tag: tag, pairings: pairedHere, at: noon) == "MAC-ID-1") == found, "a paired phone \(found ? "finds" : "does not find") its Mac by the tag of \(Int(shift / 86_400)) day(s) away")
+}
+expect(MacLink.macID(tag: "MAC-ID-1", pairings: pairedHere, at: noon) == "MAC-ID-1", "and by its ID, as an older Studio gave it")
+let strangerTag = LinkWire.macTag(id: "MAC-ID-2", day: LinkWire.day(of: noon))
+expect(MacLink.macID(tag: strangerTag, pairings: pairedHere, at: noon) == strangerTag, "another Mac is known by its tag only")
+
 print("link check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

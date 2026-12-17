@@ -57,8 +57,15 @@ final class UpdateCenter {
 
     nonisolated static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     nonisolated static let releasesAPI = URL(string: "https://api.github.com/repos/iCosiSenpai/AetherNX/releases/latest")!
-    /// Releases are signed with this Developer ID team; an update must be too.
-    nonisolated static let publisherRequirement = #"identifier "io.github.icosisenpai.aethernx" and anchor apple generic and certificate leaf[subject.OU] = "6KV8L8WQ9D""#
+    /// Where the releases are, for a release whose own page GitHub did not give as one of them.
+    nonisolated static let releasesPage = URL(string: "https://github.com/iCosiSenpai/AetherNX/releases")!
+    /// What a release is (studio/release.sh): the app, signed with the publisher team's Developer ID Application certificate (an intermediate
+    /// of Developer ID, 1.2.840.113635.100.6.2.6, and a leaf of Developer ID Application, 1.2.840.113635.100.6.1.13: an Apple Development or
+    /// Apple Distribution certificate of the same team is neither) and notarized. The team ID is quoted: it starts with a digit, and unquoted
+    /// the requirement does not compile. `csreq -r '=<requirement>' -b /dev/null` checks it (studio_check runs it).
+    nonisolated static let publisherRequirement = #"identifier "io.github.icosisenpai.aethernx" and anchor apple generic"#
+        + #" and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13]"#
+        + #" and certificate leaf[subject.OU] = "6KV8L8WQ9D" and notarized"#
 
     /// The engine's remote has changes this folder has not.
     var toolsUpdateAvailable: Bool { (tools?.behind ?? 0) > 0 }
@@ -80,8 +87,20 @@ final class UpdateCenter {
         [appRelease.map { "app \($0.version)" }, engineUpdateReady ? tools.map { "tools \($0.newestCommit)" } : nil].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// A build of this app that the publisher signed (a release), not one made on this Mac.
-    let isRelease = UpdateCenter.satisfiesPublisher(Bundle.main.bundleURL)
+    /// A build of this app that the publisher signed (a release), not one made on this Mac; nil until it is known. The check reads every file of
+    /// the bundle, so it runs off the main thread, once, from the start.
+    private(set) var isRelease: Bool?
+    @ObservationIgnored private let releaseCheck: Task<Bool, Never>
+
+    init() {
+        let bundle = Bundle.main.bundleURL
+        Self.reportStarted()
+        releaseCheck = Task.detached(priority: .utility) { UpdateCenter.satisfiesPublisher(bundle) }
+        Task { [weak self, releaseCheck] in
+            let release = await releaseCheck.value
+            self?.isRelease = release
+        }
+    }
 
     // MARK: Checking
 
@@ -134,20 +153,34 @@ final class UpdateCenter {
         switch await json(releasesAPI) {
         case .failure(let e): return .failure(e)
         case .success(let object):
-            guard let release = object as? [String: Any], let tag = release["tag_name"] as? String,
-                  let page = (release["html_url"] as? String).flatMap(URL.init(string:)) else {
+            guard let release = object as? [String: Any], let tag = release["tag_name"] as? String else {
                 return .failure(CheckError(message: String(localized: "The release information could not be read.")))
             }
+            // The page is opened in the browser and shown as a link: only one of the project's releases on github.com, else the list of them
+            let page = (release["html_url"] as? String).flatMap(URL.init(string:)).flatMap { isProjectURL($0, under: "/iCosiSenpai/AetherNX/releases") ? $0 : nil }
+                ?? releasesPage
             let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
             guard isVersion(version, newerThan: currentVersion) else { return .success(nil) }
             let assets = release["assets"] as? [[String: Any]] ?? []
             func asset(_ name: String) -> URL? {
                 assets.first { $0["name"] as? String == name }.flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init(string:)) }
+                    .flatMap { isProjectURL($0, under: "/iCosiSenpai/AetherNX/releases/download/") ? $0 : nil }
             }
             let zipName = "AetherNX-\(version).zip"
             return .success(AppRelease(version: version, notes: release["body"] as? String ?? "", page: page, zip: asset(zipName),
                                        zipSize: assets.first { $0["name"] as? String == zipName }?["size"] as? Int, sums: asset("SHA256SUMS")))
         }
+    }
+
+    /// Whether `url` is an https page of github.com under `path` (the project's releases): what an answer of the GitHub API may send the person
+    /// to, or the app download from. Any other scheme, host, port or a user in the URL is not.
+    nonisolated static func isProjectURL(_ url: URL, under path: String) -> Bool {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false), parts.scheme?.lowercased() == "https",
+              parts.host?.lowercased() == "github.com", parts.port == nil, parts.user == nil, parts.password == nil else { return false }
+        let route = parts.percentEncodedPath
+        // No dot segment and no percent-encoding (an encoded dot or slash is one a browser may still follow): a release's page and assets have neither
+        guard !route.contains("%"), !route.split(separator: "/", omittingEmptySubsequences: false).contains(where: { $0 == "." || $0 == ".." }) else { return false }
+        return route == path || route.hasPrefix(path.hasSuffix("/") ? path : path + "/")
     }
 
     nonisolated static func isVersion(_ a: String, newerThan b: String) -> Bool {
@@ -213,6 +246,14 @@ final class UpdateCenter {
     /// A build made on this Mac (not signed by the publisher) opens the release page instead.
     func installApp() {
         guard let release = appRelease, !isInstalling else { return }
+        guard let isRelease else {
+            // The check of this copy's signature has not ended yet (it started with the app): the install goes on once it has
+            Task { [releaseCheck] in
+                _ = await releaseCheck.value
+                if self.isRelease != nil { self.installApp() }
+            }
+            return
+        }
         guard isRelease, let zip = release.zip, let sums = release.sums else {
             NSWorkspace.shared.open(release.page)
             return
@@ -244,9 +285,24 @@ final class UpdateCenter {
                 }
                 canCancelInstall = false
                 phase = .installing(String(localized: "Installing…"))
-                _ = try FileManager.default.replaceItemAt(current, withItemAt: app)
-                try? FileManager.default.removeItem(at: made)   // now: relaunch ends this process
-                Self.relaunch(current)
+                let fm = FileManager.default
+                // The version in use is kept until the new one has started: if it does not, the relaunch puts this one back (relaunchScript)
+                let backupName = ".AetherNX-previous-\(UUID().uuidString).app"
+                let placed = try fm.replaceItemAt(current, withItemAt: app, backupItemName: backupName, options: .withoutDeletingBackupItem) ?? current
+                let backup = placed.deletingLastPathComponent().appending(path: backupName)
+                let previous = made.appending(path: "previous").appending(path: "AetherNX.app")
+                var kept: URL?
+                if (try? fm.createDirectory(at: previous.deletingLastPathComponent(), withIntermediateDirectories: true)) != nil,
+                   (try? fm.moveItem(at: backup, to: previous)) != nil {
+                    kept = previous
+                } else {
+                    try? fm.removeItem(at: backup)
+                }
+                for item in (try? fm.contentsOfDirectory(at: made, includingPropertiesForKeys: nil)) ?? [] where item.lastPathComponent != "previous" {
+                    try? fm.removeItem(at: item)   // the archive and what was unpacked: now, since the relaunch ends this process
+                }
+                if kept == nil { try? fm.removeItem(at: made) }
+                Self.relaunch(placed, previous: kept, marker: kept == nil ? nil : made.appending(path: Self.startedMarker))
             } catch {
                 if let folder { try? FileManager.default.removeItem(at: folder) }
                 canCancelInstall = false
@@ -312,6 +368,11 @@ final class UpdateCenter {
             throw CheckError(message: String(localized: "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed."))
         }
         try Task.checkCancellation()
+        // Then with Apple's revocation service, which needs the network the download just used: a certificate Apple revoked is refused
+        guard satisfiesPublisher(app, checkRevocation: true) else {
+            throw CheckError(message: String(localized: "Apple could not confirm that the publisher's certificate is still valid: the update was not installed. Try again later."))
+        }
+        try Task.checkCancellation()
         return app
     }
 
@@ -333,13 +394,15 @@ final class UpdateCenter {
             .first { $0.hasSuffix(" " + name) }?.split(separator: " ").first.map { $0.lowercased() }
     }
 
-    /// Whether the code at `url` is signed by the publisher, nested code included (codesign --verify --deep --strict -R).
-    nonisolated static func satisfiesPublisher(_ url: URL) -> Bool {
+    /// Whether the code at `url` is signed by the publisher, nested code included (codesign --verify --deep --strict -R), and notarized
+    /// (`publisherRequirement`). `checkRevocation` also asks Apple whether a certificate of the chain was revoked, which needs the network.
+    nonisolated static func satisfiesPublisher(_ url: URL, checkRevocation: Bool = false) -> Bool {
         var code: SecStaticCode?
         var requirement: SecRequirement?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code,
               SecRequirementCreateWithString(publisherRequirement as CFString, [], &requirement) == errSecSuccess, let requirement else { return false }
-        let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
+        var flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
+        if checkRevocation { flags.insert(.enforceRevocationChecks) }
         return SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess
     }
 
@@ -437,13 +500,55 @@ final class UpdateCenter {
         }
     }
 
-    /// Opens the app again once this process has ended.
-    private static func relaunch(_ app: URL) {
+    // MARK: Opening the new version, or the previous one again
+
+    /// The file the new version makes, once it has started, in the folder that keeps the previous version (`AETHERNX_UPDATE_STARTED`).
+    nonisolated static let startedMarker = "started"
+    nonisolated static let startedVariable = "AETHERNX_UPDATE_STARTED"
+
+    /// What runs after this process ends (sh, `$0` the app; then this process's ID, the previous version, the marker, the program that opens an
+    /// app, and how many half seconds the new version has to start). It opens the new version and waits for its marker; when it does not open,
+    /// or makes no marker in time, the new version is set aside beside the previous one and the previous one is put back and opened. With no
+    /// previous version kept (or one not at `<folder>/previous/AetherNX.app`), it only opens the app. Every path is an argument, none is part of
+    /// the script's text, and what it removes is that `previous` folder and the marker alone.
+    nonisolated static let relaunchScript = #"""
+        app=$0 pid=$1 previous=$2 marker=$3 opener=$4 tries=$5
+        while /bin/kill -0 "$pid" 2>/dev/null; do /bin/sleep 0.3; done
+        case "$previous" in */previous/AetherNX.app) ;; *) exec "$opener" "$app" ;; esac
+        if [ ! -d "$previous" ]; then exec "$opener" "$app"; fi
+        kept=$(/usr/bin/dirname "$previous")
+        if "$opener" --env "AETHERNX_UPDATE_STARTED=$marker" "$app"; then
+          i=0
+          while [ "$i" -lt "$tries" ]; do
+            if [ -e "$marker" ]; then /bin/rm -rf "$kept"; /bin/rm -f "$marker"; /bin/rmdir "$(/usr/bin/dirname "$kept")" 2>/dev/null; exit 0; fi
+            /bin/sleep 0.5; i=$((i + 1))
+          done
+        fi
+        /bin/mv "$app" "$kept/failed.app" && /bin/mv "$previous" "$app" && exec "$opener" "$app"
+        exit 1
+        """#
+
+    /// Opens the app again once this process has ended (relaunchScript), with a minute for the new version to start.
+    private static func relaunch(_ app: URL, previous: URL?, marker: URL?) {
         let pid = ProcessInfo.processInfo.processIdentifier
         let waiter = Process()
         waiter.executableURL = URL(filePath: "/bin/sh")
-        waiter.arguments = ["-c", "while /bin/kill -0 \(pid) 2>/dev/null; do /bin/sleep 0.3; done; /usr/bin/open \"$0\"", app.path]
+        waiter.arguments = ["-c", relaunchScript, app.path, String(pid), previous?.path ?? "", marker?.path ?? "", "/usr/bin/open", "120"]
         try? waiter.run()
         NSApp.terminate(nil)
+    }
+
+    /// This version started after an update (the relaunch gave it `AETHERNX_UPDATE_STARTED`): it makes the marker the relaunch waits for, so
+    /// the previous version it kept is removed and not put back. The variable is taken out of the environment, so a game or a tool started
+    /// from here does not get it. Only an absent file named `started` in a folder that is there is made.
+    nonisolated static func reportStarted(environment: [String: String] = ProcessInfo.processInfo.environment) {
+        guard let path = environment[startedVariable] else { return }
+        unsetenv(startedVariable)
+        let marker = URL(filePath: path)
+        var isFolder: ObjCBool = false
+        guard path.hasPrefix("/"), marker.lastPathComponent == startedMarker,
+              FileManager.default.fileExists(atPath: marker.deletingLastPathComponent().path, isDirectory: &isFolder), isFolder.boolValue else { return }
+        let fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        if fd >= 0 { close(fd) }
     }
 }

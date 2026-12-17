@@ -239,55 +239,118 @@ final class MemoryNextendoSessionStore: NextendoSessionStore {
     func save(_ session: NextendoSession?) { self.session = session }
 }
 
+/// The Security calls the Keychain store makes: the system's, or a check's own.
+struct KeychainCalls: Sendable {
+    var copy: @Sendable (_ query: [String: Any]) -> (OSStatus, Data?)
+    var add: @Sendable (_ attributes: [String: Any]) -> OSStatus
+    var update: @Sendable (_ query: [String: Any], _ changes: [String: Any]) -> OSStatus
+    var delete: @Sendable (_ query: [String: Any]) -> OSStatus
+
+    static let system = KeychainCalls(
+        copy: { query in
+            var item: CFTypeRef?
+            let status = SecItemCopyMatching(query as CFDictionary, &item)
+            return (status, item as? Data)
+        },
+        add: { SecItemAdd($0 as CFDictionary, nil) },
+        update: { SecItemUpdate($0 as CFDictionary, $1 as CFDictionary) },
+        delete: { SecItemDelete($0 as CFDictionary) })
+}
+
 /// The session in the Keychain of this device only: never in iCloud Keychain, preferences or logs. Its service name carries the app's bundle ID,
 /// so a test copy of the app with an ID of its own never reads or replaces the real app's; a program with no bundle ID uses no Keychain item.
+/// It goes to the data protection keychain (the iOS kind, with a protection class), and on a Mac to the file keychain only while the app may not
+/// use that one: a Mac app needs an application identifier from a provisioning profile for it, which a Developer ID or an ad-hoc build does not
+/// have (errSecMissingEntitlement). An item the file keychain kept is moved over once the other one takes it.
 final class KeychainNextendoSessionStore: NextendoSessionStore {
     private let service: String
+    private let keychain: KeychainCalls
     /// What the Keychain would not take (a build with no signature may get none): kept while the app runs, so the sign-in still works until then.
     private var unsaved: MemoryNextendoSessionStore?
     private(set) var saveFailed = false
+    /// Whether the data protection keychain takes this app's items: nil until it was asked.
+    private(set) var usesDataProtection: Bool?
 
-    init(bundleID: String) {
+    init(bundleID: String, keychain: KeychainCalls = .system) {
         service = bundleID + ".nextendo"
+        self.keychain = keychain
     }
 
-    private var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "session"]
+    private func query(dataProtection: Bool) -> [String: Any] {
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "session"]
+        if dataProtection { query[kSecUseDataProtectionKeychain as String] = true }
+        return query
+    }
+
+    /// The data protection keychain answered: false when it refused this app (no entitlement), and from then on the file keychain is used.
+    private func dataProtection(_ status: OSStatus) -> Bool {
+        if usesDataProtection == nil { usesDataProtection = status != errSecMissingEntitlement }
+        return usesDataProtection == true
+    }
+
+    private func read(dataProtection: Bool) -> (OSStatus, NextendoSession?) {
+        var query = query(dataProtection: dataProtection)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        let (status, data) = keychain.copy(query)
+        return (status, data.flatMap { try? JSONDecoder().decode(NextendoSession.self, from: $0) })
     }
 
     func load() -> NextendoSession? {
         if let unsaved { return unsaved.load() }
-        var query = query
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
-        return try? JSONDecoder().decode(NextendoSession.self, from: data)
+        if usesDataProtection != false {
+            let (status, session) = read(dataProtection: true)
+            if dataProtection(status) {
+                if let session { return session }
+                #if os(macOS)
+                // A sign-in an earlier version kept in the file keychain: moved into this one, then removed there
+                let (_, kept) = read(dataProtection: false)
+                if let kept {
+                    save(kept)
+                    if !saveFailed { _ = keychain.delete(query(dataProtection: false)) }
+                }
+                return kept
+                #else
+                return nil
+                #endif
+            }
+        }
+        return read(dataProtection: false).1
     }
 
     /// Replaces the item in place (SecItemUpdate), or adds it when there is none: the saved sign-in is never deleted before its successor is
-    /// kept, so a refused write leaves the last good one, and `saveFailed` says so. nil deletes it.
+    /// kept, so a refused write leaves the last good one, and `saveFailed` says so. nil deletes it, in both keychains.
     func save(_ session: NextendoSession?) {
         unsaved = nil
         saveFailed = false
         guard let session, let data = try? JSONEncoder().encode(session) else {
-            SecItemDelete(query as CFDictionary)
+            if usesDataProtection != false { _ = dataProtection(keychain.delete(query(dataProtection: true))) }
+            #if os(macOS)
+            _ = keychain.delete(query(dataProtection: false))
+            #endif
             return
         }
-        var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status == errSecItemNotFound {
-            var item = query
-            item[kSecValueData as String] = data
-            item[kSecAttrLabel as String] = "AetherNX: Nextendo Network sign-in"
-            #if os(iOS)
-            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            #endif
-            status = SecItemAdd(item as CFDictionary, nil)
+        var status = write(data, dataProtection: usesDataProtection != false)
+        if usesDataProtection == nil || status == errSecMissingEntitlement, !dataProtection(status) {
+            status = write(data, dataProtection: false)
         }
         if status != errSecSuccess {
             unsaved = MemoryNextendoSessionStore(session)
             saveFailed = true
         }
+    }
+
+    private func write(_ data: Data, dataProtection: Bool) -> OSStatus {
+        let query = query(dataProtection: dataProtection)
+        var status = keychain.update(query, [kSecValueData as String: data])
+        if status == errSecItemNotFound {
+            var item = query
+            item[kSecValueData as String] = data
+            item[kSecAttrLabel as String] = "AetherNX: Nextendo Network sign-in"
+            if dataProtection { item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly }
+            status = keychain.add(item)
+        }
+        return status
     }
 }
 

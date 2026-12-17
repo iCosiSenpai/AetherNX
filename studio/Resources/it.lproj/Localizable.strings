@@ -130,6 +130,8 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion ora dà a ogni dispositivo una chiave propria: %@ deve abbinarsi di nuovo.";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion: %1$@ chiede di installare %2$@ su %3$@.";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion: %@ è abbinato a questo Mac.";
+"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion: %1$@ installa senza chiedere solo su sé stesso, e la richiesta non lo indica come %2$@: viene chiesto qui.";
+"AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion: nessuno ha risposto in tempo alla richiesta di %1$@ di installare %2$@; non è stato installato nulla.";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion: il file del collegamento non si legge. È conservato come %@ e ogni dispositivo deve abbinarsi di nuovo.";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion: non è stato possibile scrivere il file del collegamento (%@). Un dispositivo abbinato ora dovrà abbinarsi di nuovo dopo il riavvio di AetherNX.";
 "AetherNX could not plan where these files go, so nothing was added: %@" = "AetherNX non è riuscito a decidere dove vanno questi file, quindi non è stato aggiunto nulla: %@";
@@ -916,6 +918,7 @@
 "The download holds something other than the app: it was not installed." = "Il download contiene altro oltre all'app: non è stato installato.";
 "The download is not the size the release gives: it was not installed." = "Il download non ha la dimensione indicata dalla release: non è stato installato.";
 "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed." = "L'app scaricata non è firmata dall'autore di AetherNX, oppure è un'altra versione: non è stata installata.";
+"Apple could not confirm that the publisher's certificate is still valid: the update was not installed. Try again later." = "Apple non ha potuto confermare che il certificato dell'autore sia ancora valido: l'aggiornamento non è stato installato. Riprova più tardi.";
 "The engine chosen for this game cannot make it for this destination: choose Automatic or another engine." = "Il motore scelto per questo gioco non può prepararlo per questa destinazione: scegli Automatico o un altro motore.";
 "The engine is not set up yet: see Preferences → Requirements." = "Il motore non è ancora configurato: vedi Preferenze → Requisiti.";
 "The engine is the AetherNX folder that builds your games. Its updates come from AetherNX's Git repository; changes from nxnative reach it once AetherNX has adopted them." = "Il motore è la cartella di AetherNX che compila i tuoi giochi. I suoi aggiornamenti arrivano dal repository Git di AetherNX; le modifiche di nxnative ci arrivano quando AetherNX le ha adottate.";

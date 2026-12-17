@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import Security
 @testable import AetherNXStudio
 
 // Checks of AetherNX Studio's own logic, against its sources compiled as a library. test_studio.py makes the folders and archives and
@@ -771,6 +773,8 @@ final class FakeNextendo: @unchecked Sendable {   // new API
     private let lock = NSLock()   // new API
     private var queues: [String: [(Int, String)]] = [:]   // new API
     private(set) var calls: [String] = []   // new API
+    /// What each request sent: its route and body.
+    private(set) var bodies: [String] = []
     var stall: Set<String> = []   // new API
     func answer(_ path: String, _ answers: [(Int, String)]) { lock.withLock { queues[path] = answers } }   // new API
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {   // new API
@@ -778,6 +782,7 @@ final class FakeNextendo: @unchecked Sendable {   // new API
         if stall.contains(path) { try await Task.sleep(for: .seconds(30)) }   // new API
         let (status, body) = lock.withLock { () -> (Int, String) in   // new API
             calls.append("\(path) \(bearer)")   // new API
+            bodies.append("\(path) \(String(decoding: request.httpBody ?? Data(), as: UTF8.self))")
             guard var queue = queues[path], !queue.isEmpty else { return (404, "{}") }   // new API
             let first = queue.count > 1 ? queue.removeFirst() : queue[0]   // new API
             queues[path] = queue   // new API
@@ -882,6 +887,269 @@ try? fm.createDirectory(at: lockedFolder, withIntermediateDirectories: true)   /
 _ = chmod(lockedFolder.path, 0o500)   // new API
 if case .unavailable = CompanionHost.prepareIdentity(at: lockedFolder.appending(path: "companion-link.json")) { expect(true, "an identity that cannot be written keeps the link off: no pairing that would be lost at the next start") } else { expect(false, "an identity that cannot be written keeps the link off") }   // new API
 _ = chmod(lockedFolder.path, 0o700)   // new API
+
+// MARK: The P3 residuals of the 2026-12-17 audit (audit-net.md, side session of 2026-12-17)
+
+// N12: a title ID names folders and files, so an entry whose ID is anything but 16 hex digits is not read, from whichever engine's scan
+for bad in ["../../../x", "0100000000990000/..", "01000000009900", "010000000099000G", ""] {
+    let json = #"{"id": "/l/a", "kind": "packages", "title_id": "\#(bad)", "name": "Alpha", "folder": "/l/a"}"#
+    expect((try? JSONDecoder.snakeCase.decode(Game.self, from: Data(json.utf8))) == nil, "a scan entry whose title ID is \"\(bad)\" is not read")
+}
+let idScan = #"{"version": 1, "games": [{"id": "/l/a", "kind": "packages", "title_id": "0100000000990000", "name": "Alpha", "folder": "/l/a"}, {"id": "/l/x", "kind": "packages", "title_id": "../x", "name": "Path", "folder": "/l/x"}], "errors": []}"#
+let idScanned = try JSONDecoder.snakeCase.decode(ScanResult.self, from: Data(idScan.utf8))
+expect(idScanned.games.map(\.name) == ["Alpha"] && idScanned.errors.map(\.folder) == ["/l/x"], "it becomes an error of its folder, and the rest of the library shows")
+expect(Game.isTitleID("0100000000990000") && Game.isTitleID("01006f8002326000") && !Game.isTitleID("0100000000990000 "), "16 hex digits, either case, nothing else")
+
+// N13: an app put in a game's folder may name any bundle ID: only a game app's is a preferences domain Studio writes, or the Danger Zone removes
+for (bundle, kept) in [("io.github.icosisenpai.horizonnative.\(title.lowercased())", true), ("io.github.icosisenpai.horizonnative.\(title.lowercased()).a1b2c3d4e5", true),
+                       ("com.apple.Safari", false), ("io.github.icosisenpai.horizonnative.", false), ("io.github.icosisenpai.horizonnative.x/../y", false),
+                       ("io.github.icosisenpai.horizonnative.a..b", false), ("io.github.icosisenpai.horizonnativeX", false)] {
+    expect((CloudSaves.gameAppDomain(bundle) != nil) == kept, "\(bundle) is \(kept ? "" : "not ")a game app's domain")
+}
+let hostileApp = "\(root)/hostile/Evil.app"
+try? fm.createDirectory(atPath: "\(hostileApp)/Contents", withIntermediateDirectories: true)
+try? PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.apple.Safari", "DMTitleID": title], format: .xml, options: 0)
+    .write(to: URL(filePath: "\(hostileApp)/Contents/Info.plist"))
+var hostileGame = game
+hostileGame.macApps = [hostileApp]
+expect(CloudSaves.domain(for: hostileGame) == "io.github.icosisenpai.horizonnative.\(title.lowercased())", "an app that names another app's bundle ID gives the game's own domain \(CloudSaves.domain(for: hostileGame) ?? "nil")")
+let hostilePlan = RemovalPlan.make(for: hostileGame, libraryFolders: [lib])
+expect(!hostilePlan.items.flatMap(\.paths).contains { $0.contains("com.apple.Safari") }, "and the Danger Zone never plans to remove that app's settings")
+
+// N13: two games of one name in iCloud Drive › AetherNX: the second takes "<name> [<title ID>]"
+let homonymHome = "\(root)/homonyms"
+let homonymRoot = CloudSaves.aetherFolder(home: homonymHome)
+let otherTitle = "0100000000880000"
+put("\(homonymRoot)/Stray/\(GameManifest.fileName)", #"{"format": 1, "name": "Stray", "titleId": "\#(otherTitle)"}"#)
+expect(CloudSaves.owner(of: "\(homonymRoot)/Stray") == otherTitle, "a game folder's owner is its game.json's title ID")
+expect(CloudSaves.libraryTarget(homonymRoot, gameName: "Stray", titleID: title, home: homonymHome) == "\(homonymRoot)/Stray [\(title)]",
+       "a second game of one name takes its own folder, named with its title ID")
+expect(CloudSaves.libraryTarget(homonymRoot, gameName: "Stray", titleID: otherTitle, home: homonymHome) == "\(homonymRoot)/Stray", "the first keeps its folder")
+expect(CloudSaves.libraryTarget(homonymRoot, gameName: "Fresh", titleID: title, claimed: ["\(homonymRoot)/Fresh": otherTitle], home: homonymHome) == "\(homonymRoot)/Fresh [\(title)]",
+       "a folder the same scan gave another game of that name is not shared either")
+put("\(homonymRoot)/Marked/\(CloudFolders.marker)", "\(otherTitle)\n")
+expect(CloudSaves.libraryTarget(homonymRoot, gameName: "Marked", titleID: title, home: homonymHome) == "\(homonymRoot)/Marked [\(title)]", "a folder whose marker names another game counts too")
+put("\(homonymRoot)/Stray [\(title)]/\(GameManifest.fileName)", #"{"format": 1, "name": "Stray", "titleId": "\#(title)"}"#)
+expect(CloudSaves.libraryTarget(homonymRoot, gameName: "Stray", titleID: title, home: homonymHome) == "\(homonymRoot)/Stray [\(title)]", "and that game finds its folder again")
+expect(GameManifest.folder(macSetting: nil, libraryFolder: homonymRoot, gameName: "Stray", titleID: title, home: homonymHome) == "\(homonymRoot)/Stray [\(title)]",
+       "a game known only on a device takes the same folder")
+
+// D-C8: a choice made for one game stays as chosen, a managed root included; an app that finds its own folder by its marker is routed through that root
+let dc8 = "\(root)/dc8"
+let dc8App = "\(dc8)/lib/Stray.app"
+try? fm.createDirectory(atPath: "\(dc8App)/Contents", withIntermediateDirectories: true)
+try? PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "io.github.icosisenpai.horizonnative.\(title.lowercased())", "DMTitleID": title, "DMManagedCloudFolders": true],
+                                    format: .xml, options: 0).write(to: URL(filePath: "\(dc8App)/Contents/Info.plist"))
+try? fm.createDirectory(atPath: "\(dc8)/Drive/AetherNX", withIntermediateDirectories: true)
+let googleRoot = CloudSaves.googleFolder(base: "\(dc8)/Drive")
+var managedGame = game
+managedGame.macApps = [dc8App]
+let dc8Domain = "\(checkPreferences)/studio-check.dc8"
+CloudSaves.choose(googleRoot, domain: dc8Domain)
+_ = AppModel.planCloudFolders([managedGame], .init(folder: "", automatic: "", googleBase: "\(dc8)/Drive", fallbackOn: false, running: []), domain: { _ in dc8Domain })
+expect(CloudSaves.setting(domain: dc8Domain) == .folder(googleRoot, inherited: false) && CloudSaves.savedRoots(domain: dc8Domain) == [googleRoot],
+       "a managed root chosen for one game stays as chosen, and the app is routed through it (\(CloudSaves.setting(domain: dc8Domain)), \(CloudSaves.savedRoots(domain: dc8Domain)))")
+CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Domain)
+
+// D-A1: pictures are re-encoded as JPEG or PNG, at most 1024 pixels on a side, named after their kind; anything else is no picture
+func pictureData(width: Int, height: Int, alpha: Bool, type: String) -> Data {
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: alpha ? CGImageAlphaInfo.premultipliedLast.rawValue : CGImageAlphaInfo.noneSkipLast.rawValue)!
+    context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.8, alpha: alpha ? 0.5 : 1))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let out = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(out, type as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return out as Data
+}
+func pictureSize(_ data: Data) -> (Int, Int) {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return (0, 0) }
+    return (image.width, image.height)
+}
+if let transparent = ArtworkStore.picture(from: pictureData(width: 2048, height: 1024, alpha: true, type: "public.png")) {
+    expect(transparent.fileExtension == "png" && pictureSize(transparent.data) == (1024, 512), "a large transparent picture: PNG, 1024 on its longer side \(pictureSize(transparent.data))")
+} else { expect(false, "a PNG is a picture") }
+if let opaque = ArtworkStore.picture(from: pictureData(width: 300, height: 200, alpha: false, type: "public.tiff")) {
+    expect(opaque.fileExtension == "jpg" && pictureSize(opaque.data) == (300, 200) && opaque.data.starts(with: [0xFF, 0xD8, 0xFF]),
+           "an opaque TIFF is saved as a JPEG of its own size")
+} else { expect(false, "a TIFF is a picture") }
+let pdf = NSMutableData()
+var pdfBox = CGRect(x: 0, y: 0, width: 200, height: 200)
+if let consumer = CGDataConsumer(data: pdf), let pdfContext = CGContext(consumer: consumer, mediaBox: &pdfBox, nil) {
+    pdfContext.beginPDFPage(nil); pdfContext.fill(pdfBox); pdfContext.endPDFPage(); pdfContext.closePDF()
+}
+expect(pdf.length > 0 && ArtworkStore.picture(from: pdf as Data) == nil, "a PDF is no picture for the cache or the game's folder")
+expect(ArtworkStore.picture(from: Data(repeating: 0x41, count: 4096)) == nil, "nor is anything else")
+
+final class ArtworkAnswers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var answers: [OnlineArt?]
+    private(set) var asked = 0
+    init(_ answers: [OnlineArt?]) { self.answers = answers }
+    func next() -> OnlineArt? { lock.withLock { asked += 1; return answers.isEmpty ? nil : answers.removeFirst() } }
+    var count: Int { lock.withLock { asked } }
+}
+@MainActor func artworkChecks() async {
+    UserDefaults.standard.register(defaults: [Pref.downloadArtwork: true, Pref.setupCompleted: true])   // the registration domain: nothing is written
+    var found = OnlineArt()
+    found.source = "check"; found.hasIcon = true; found.iconFile = "icon.png"; found.format = OnlineArt.currentFormat
+    let answers = ArtworkAnswers([nil, found])
+    let store = ArtworkStore(folder: URL(filePath: "\(root)/artwork-cache"), monitorsNetwork: false)
+    store.fetcher = { _, _, folder in
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return answers.next()
+    }
+    func settle(_ count: Int) async { for _ in 0..<200 where answers.count < count { try? await Task.sleep(for: .milliseconds(10)) }; try? await Task.sleep(for: .milliseconds(50)) }
+    store.request(game)
+    await settle(1)
+    expect(answers.count == 1 && store.info(for: game) == nil, "a lookup that reached no service records nothing")
+    store.request(game)
+    await settle(2)
+    expect(answers.count == 1, "and it is not asked again at once")
+    store.retryUnreachableAfter = 0
+    store.request(game)
+    await settle(2)
+    expect(answers.count == 2 && store.info(for: game)?.source == "check", "but once the wait is over (or the network is back), it is asked for again (\(answers.count) lookups)")
+    expect(store.icon(for: game)?.hasSuffix("/\(title)/icon.png") == true, "a picture is found by the name it was saved with \(store.icon(for: game) ?? "none")")
+    var old = found
+    old.format = nil
+    expect(!old.isCurrent && found.isCurrent, "pictures saved as the services sent them are asked for again")
+}
+await artworkChecks()
+
+// N5: a phone set to install without asking does so on itself only: of its kind and with its name; any other device is asked at the Mac
+let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "Jane's iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
+expect(CompanionHost.isAskingDevice(ownPhone, name: "jane’s iphone".replacingOccurrences(of: "’", with: "'"), kind: "iPhone"), "the asking device itself, its name in any case")
+expect(!CompanionHost.isAskingDevice(ownPhone, name: "iPhone", kind: "iPhone"), "a request that names only the kind (iOS gives apps \"iPhone\") is asked")
+expect(!CompanionHost.isAskingDevice(ownPhone, name: "Jane's iPhone", kind: "iPad") && !CompanionHost.isAskingDevice(ownPhone, name: nil, kind: "iPhone"),
+       "as is one of another kind, or with no name")
+
+// N8: the updater takes a release signed with the publisher's Developer ID Application certificate and notarized; the requirement compiles, as csreq reads it too
+var compiledRequirement: SecRequirement?
+expect(SecRequirementCreateWithString(UpdateCenter.publisherRequirement as CFString, [], &compiledRequirement) == errSecSuccess, "the publisher requirement compiles")
+for part in [#"certificate 1[field.1.2.840.113635.100.6.2.6]"#, #"certificate leaf[field.1.2.840.113635.100.6.1.13]"#, #"leaf[subject.OU] = "6KV8L8WQ9D""#, "notarized",
+             #"identifier "io.github.icosisenpai.aethernx""#] {
+    expect(UpdateCenter.publisherRequirement.contains(part), "the requirement asks for \(part)")
+}
+let csreq = await CommandRunner.capture(executable: URL(filePath: "/usr/bin/csreq"), arguments: ["-r", "=" + UpdateCenter.publisherRequirement, "-b", "/dev/null"], directory: nil)
+expect(csreq.status == 0, "csreq compiles it (\(csreq.stderr.trimmingCharacters(in: .whitespacesAndNewlines)))")
+
+// N9: the release page and downloads GitHub's answer names are the project's own on https://github.com, and nothing else is opened
+for (url, under, ok) in [("https://github.com/iCosiSenpai/AetherNX/releases/tag/v1.4.0", "/iCosiSenpai/AetherNX/releases", true),
+                         ("https://github.com/iCosiSenpai/AetherNX/releases/download/v1.4.0/AetherNX-1.4.0.zip", "/iCosiSenpai/AetherNX/releases/download/", true),
+                         ("http://github.com/iCosiSenpai/AetherNX/releases/tag/v1", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://github.com.example.net/iCosiSenpai/AetherNX/releases/tag/v1", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://example.net/iCosiSenpai/AetherNX/releases/tag/v1", "/iCosiSenpai/AetherNX/releases", false),
+                         ("file:///Applications/Calculator.app", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://github.com/iCosiSenpai/AetherNX/releases/../../evil/repo", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://user@github.com/iCosiSenpai/AetherNX/releases/tag/v1", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://github.com:8443/iCosiSenpai/AetherNX/releases/tag/v1", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://github.com/iCosiSenpai/AetherNXEvil/releases", "/iCosiSenpai/AetherNX/releases", false),
+                         ("https://github.com/iCosiSenpai/AetherNX/releases/%2e%2e/%2e%2e/evil", "/iCosiSenpai/AetherNX/releases", false)] {
+    expect(UpdateCenter.isProjectURL(URL(string: url)!, under: under) == ok, "\(url) is \(ok ? "" : "not ")opened")
+}
+
+// N9: the new version, opened once this one has quit, makes a marker; without it (it did not open, or did not start in time) the previous version is put back and opened
+let ended = Process()
+ended.executableURL = URL(filePath: "/usr/bin/true")
+try ended.run(); ended.waitUntilExit()
+func relaunchCase(_ name: String, opener script: String) async -> (app: String, failed: String, keptGone: Bool, opened: String) {
+    let base = "\(root)/relaunch/\(name)"
+    let made = "\(base)/made", app = "\(base)/Applications/AetherNX.app", previous = "\(made)/previous/AetherNX.app"
+    put("\(app)/version", "new"); put("\(previous)/version", "old")
+    let opener = "\(base)/open"
+    put(opener, "#!/bin/sh\necho \"$@\" >> \"\(base)/opened\"\n" + script)
+    _ = chmod(opener, 0o755)
+    _ = await CommandRunner.capture(executable: URL(filePath: "/bin/sh"), arguments: ["-c", UpdateCenter.relaunchScript, app, String(ended.processIdentifier), previous,
+                                                                                       "\(made)/\(UpdateCenter.startedMarker)", opener, "4"], directory: nil)
+    return (read("\(app)/version"), read("\(made)/previous/failed.app/version"), !fm.fileExists(atPath: made), read("\(base)/opened"))
+}
+let startedCase = await relaunchCase("starts", opener: "[ \"$1\" = --env ] && : > \"${2#AETHERNX_UPDATE_STARTED=}\"\nexit 0\n")
+expect(startedCase.app == "new" && startedCase.keptGone, "a new version that starts stays, and the previous one is removed (\(startedCase))")
+let refused = await relaunchCase("refused", opener: "[ \"$1\" = --env ] && exit 1\nexit 0\n")
+expect(refused.app == "old" && refused.failed == "new" && refused.opened.hasSuffix("/Applications/AetherNX.app\n"),
+       "one that does not open is set aside, and the previous one is put back and opened (\(refused))")
+let silent = await relaunchCase("silent", opener: "exit 0\n")
+expect(silent.app == "old" && silent.failed == "new", "as is one that opens and never says it started (\(silent))")
+let elsewhereBase = "\(root)/relaunch/elsewhere"
+put("\(elsewhereBase)/Applications/AetherNX.app/version", "new"); put("\(elsewhereBase)/kept/AetherNX.app/version", "kept")
+put("\(elsewhereBase)/open", "#!/bin/sh\necho \"$@\" >> \"\(elsewhereBase)/opened\"\nexit 0\n"); _ = chmod("\(elsewhereBase)/open", 0o755)
+_ = await CommandRunner.capture(executable: URL(filePath: "/bin/sh"), arguments: ["-c", UpdateCenter.relaunchScript, "\(elsewhereBase)/Applications/AetherNX.app",
+                                                                                   String(ended.processIdentifier), "\(elsewhereBase)/kept/AetherNX.app", "\(elsewhereBase)/started",
+                                                                                   "\(elsewhereBase)/open", "2"], directory: nil)
+expect(read("\(elsewhereBase)/kept/AetherNX.app/version") == "kept" && read("\(elsewhereBase)/Applications/AetherNX.app/version") == "new"
+       && read("\(elsewhereBase)/opened").hasSuffix("/Applications/AetherNX.app\n"), "a previous version given at any other place is neither moved nor removed: the app is only opened")
+let markerFolder = "\(root)/relaunch/marker"
+try? fm.createDirectory(atPath: markerFolder, withIntermediateDirectories: true)
+UpdateCenter.reportStarted(environment: [UpdateCenter.startedVariable: "\(markerFolder)/started"])
+UpdateCenter.reportStarted(environment: [UpdateCenter.startedVariable: "\(markerFolder)/other"])
+UpdateCenter.reportStarted(environment: [UpdateCenter.startedVariable: "relative/started"])
+UpdateCenter.reportStarted(environment: [UpdateCenter.startedVariable: "\(markerFolder)/missing/started"])
+expect(entries(markerFolder) == ["started"], "the new version makes the marker it is given, and nothing else \(entries(markerFolder))")
+
+// D-O4: one presence loop for every game started online: it shows the game started last, and offline only once none runs
+let secondGame = scanGame(#"{"id": "/l/second", "kind": "packages", "title_id": "0100000000880000", "name": "Second", "folder": "/l/second"}"#)
+final class Running: @unchecked Sendable { var first = true, second = true }
+@MainActor func presenceChecks() async {
+    let server = FakeNextendo()
+    let account = NextendoAccount(defaults: nextendoDefaults, store: MemoryNextendoSessionStore(signedIn(expires: 3000)), send: server.send)
+    account.presenceDelays = (.milliseconds(20), .milliseconds(60))
+    let running = Running()
+    account.follow(game) { running.first }
+    try? await Task.sleep(for: .milliseconds(5))
+    account.follow(secondGame) { running.second }
+    func presence() -> [String] { server.bodies.filter { $0.hasPrefix("/api/presence") } }
+    try? await Task.sleep(for: .milliseconds(250))
+    expect(presence().last?.contains("0100000000880000") == true && !presence().contains { $0.contains(#""status":0"#) }, "two games online: the one started last is shown \(presence())")
+    running.second = false
+    try? await Task.sleep(for: .milliseconds(250))
+    expect(presence().last?.contains(title.lowercased()) == true && !presence().contains { $0.contains(#""status":0"#) },
+           "the second game ended: the first is shown, and the player is not shown offline while it plays \(presence())")
+    running.first = false
+    try? await Task.sleep(for: .milliseconds(300))
+    expect(presence().filter { $0.contains(#""status":0"#) }.count == 1 && presence().last?.contains(#""status":0"#) == true, "once none runs, offline once \(presence())")
+
+    // N11: online play turned off is not a sign-out, but nothing of the sign-in stays in memory; on again, it is read back
+    account.setOn(false)
+    expect(account.session == nil && !account.isSignedIn, "online play off: the sign-in is not in memory")
+    account.setOn(true)
+    expect(account.isSignedIn, "on again: the sign-in kept in the store is read back")
+}
+await presenceChecks()
+
+// N11: the sign-in goes to the data protection keychain when the app may use it, else to the file keychain; one an earlier version kept there moves over
+final class FakeKeychain: @unchecked Sendable {
+    private let lock = NSLock()
+    var allowsDataProtection: Bool
+    private(set) var items: [String: Data] = [:]
+    init(allowsDataProtection: Bool) { self.allowsDataProtection = allowsDataProtection }
+    func put(_ data: Data, dataProtection: Bool) { lock.withLock { items[dataProtection ? "dp" : "file"] = data } }
+    var kinds: [String] { lock.withLock { items.keys.sorted() } }
+    private func which(_ query: [String: Any]) -> String? {
+        let dp = query[kSecUseDataProtectionKeychain as String] as? Bool == true
+        return dp && !allowsDataProtection ? nil : dp ? "dp" : "file"
+    }
+    var calls: KeychainCalls {
+        KeychainCalls(
+            copy: { query in self.lock.withLock { guard let k = self.which(query) else { return (errSecMissingEntitlement, nil) }; return self.items[k].map { (errSecSuccess, $0) } ?? (errSecItemNotFound, nil) } },
+            add: { item in self.lock.withLock { guard let k = self.which(item) else { return errSecMissingEntitlement }; if self.items[k] != nil { return errSecDuplicateItem }; self.items[k] = item[kSecValueData as String] as? Data; return errSecSuccess } },
+            update: { query, changes in self.lock.withLock { guard let k = self.which(query) else { return errSecMissingEntitlement }; guard self.items[k] != nil else { return errSecItemNotFound }; self.items[k] = changes[kSecValueData as String] as? Data; return errSecSuccess } },
+            delete: { query in self.lock.withLock { guard let k = self.which(query) else { return errSecMissingEntitlement }; return self.items.removeValue(forKey: k) != nil ? errSecSuccess : errSecItemNotFound } })
+    }
+}
+let keptSession = signedIn(expires: 3000)
+let fileOnly = FakeKeychain(allowsDataProtection: false)
+let fileStore = KeychainNextendoSessionStore(bundleID: "studio.check", keychain: fileOnly.calls)
+fileStore.save(keptSession)
+expect(fileOnly.kinds == ["file"] && fileStore.usesDataProtection == false && !fileStore.saveFailed && fileStore.load() == keptSession,
+       "an app the data protection keychain refuses keeps the sign-in in the file keychain \(fileOnly.kinds)")
+let upgraded = FakeKeychain(allowsDataProtection: true)
+upgraded.put(try JSONEncoder().encode(keptSession), dataProtection: false)
+let movingStore = KeychainNextendoSessionStore(bundleID: "studio.check", keychain: upgraded.calls)
+expect(movingStore.load() == keptSession && upgraded.kinds == ["dp"], "one that may use it finds a sign-in an earlier version kept, and moves it over \(upgraded.kinds)")
+movingStore.save(nil)
+expect(upgraded.kinds.isEmpty, "Sign Out removes it")
 
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

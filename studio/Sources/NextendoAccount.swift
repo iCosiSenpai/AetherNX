@@ -31,7 +31,15 @@ final class NextendoAccount {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var gameToken: NextendoGameToken?
     @ObservationIgnored private var network: (config: NextendoNetworkConfig, read: Date)?
+    /// The one loop that tells Nextendo what the player is playing, while any game started online runs (`follow`).
     @ObservationIgnored private var presence: Task<Void, Never>?
+    /// The games started online that the loop follows, by the library's game ID.
+    @ObservationIgnored private var followed: [String: Followed] = [:]
+    /// How long the loop waits before its first report, then between two (Nextendo shows a player offline 90 seconds after the last); a
+    /// check's are shorter.
+    @ObservationIgnored var presenceDelays: (first: Duration, next: Duration) = (.seconds(10), .seconds(60))
+    /// A game that has not shown up as running this long after its start is no longer waited for.
+    @ObservationIgnored var presenceStartWindow: TimeInterval = 190
     @ObservationIgnored private var renewal: Task<NextendoTokens, Error>?
     @ObservationIgnored private var gameTokenRequest: Task<NextendoGameToken, Error>?
     /// The Keychain did not keep the last sign-in: said with every check, until a save works.
@@ -76,8 +84,14 @@ final class NextendoAccount {
         if on {
             load()
         } else {
+            // Off is not a sign-out: the sign-in stays in the Keychain for when online play is on again (Sign Out ends it, with Nextendo too).
+            // Nothing of it stays in memory, and nothing reads or renews it, while online play is off
             webSession?.cancel()
-            presence?.cancel()
+            stopPresence()
+            renewal?.cancel()
+            gameTokenRequest?.cancel()
+            session = nil
+            loaded = false
             gameToken = nil
             network = nil
             status = nil
@@ -136,7 +150,7 @@ final class NextendoAccount {
     /// Forgets the sign-in on this Mac at once, then asks Nextendo to end it, so its tokens stop working everywhere.
     func signOut() async {
         guard let tokens = session?.tokens else { return }
-        presence?.cancel()
+        stopPresence()
         forgetSignIn()
         problem = nil
         lastCheck = nil
@@ -297,33 +311,60 @@ final class NextendoAccount {
         }
     }
 
+    /// A game started online, as the presence loop follows it.
+    private struct Followed {
+        var titleID: String
+        var isRunning: @MainActor () -> Bool
+        var started: Date
+        var seen = false
+    }
+
     /// While a game started online runs: what friends see, every minute (Nextendo shows a player offline 90 seconds after the last), and this
-    /// device's session on the account page. Offline again when the game ends; nothing more once online play is off or the player signed out.
-    /// A failure here changes nothing for the game.
+    /// device's session on the account page. One loop follows every game started online: with two running it shows the one started last, and
+    /// offline only once none runs, never while another still plays. Nothing more once online play is off or the player signed out. A failure
+    /// here changes nothing for the game.
     func follow(_ game: Game, isRunning: @escaping @MainActor () -> Bool) {
+        guard client != nil, let titleID = game.titleId else { return }
+        followed[game.id] = Followed(titleID: titleID, isRunning: isRunning, started: Date())
+        guard presence == nil else { return }   // the loop that runs takes this game at its next report
+        presence = Task { [weak self] in await self?.reportPresence() }
+    }
+
+    private func stopPresence() {
         presence?.cancel()
-        guard let client, let titleID = game.titleId else { return }
-        presence = Task { [weak self] in
-            var seen = false
-            var tick = 0
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(tick == 0 ? 10 : 60))
-                tick += 1
-                guard let self, self.isOn, self.session != nil, !Task.isCancelled else { return }
-                if isRunning() {
-                    seen = true
-                } else if seen || tick > 3 {
-                    break   // the game ended, or never showed up
-                } else {
-                    continue
-                }
-                guard let tokens = try? await self.freshTokens(client) else { continue }
-                try? await client.publishPresence(access: tokens.access, status: 2, titleID: titleID)
-                if let token = self.gameToken?.token { try? await client.markSession(gameToken: token) }
+        presence = nil
+        followed = [:]
+    }
+
+    private func reportPresence() async {
+        var first = true
+        while !Task.isCancelled {
+            try? await Task.sleep(for: first ? presenceDelays.first : presenceDelays.next)
+            first = false
+            guard !Task.isCancelled else { return }
+            guard isOn, session != nil, let client else {
+                followed = [:]
+                presence = nil
+                return
             }
-            guard let self, self.isOn, !Task.isCancelled, let tokens = try? await self.freshTokens(client) else { return }
-            try? await client.publishPresence(access: tokens.access, status: 0, titleID: nil)
+            let now = Date()
+            for (id, game) in followed {
+                if game.isRunning() {
+                    followed[id]?.seen = true
+                } else if game.seen || now.timeIntervalSince(game.started) > presenceStartWindow {
+                    followed[id] = nil   // it ended, or never showed up
+                }
+            }
+            if followed.isEmpty { break }
+            guard let playing = followed.values.filter({ $0.seen }).max(by: { $0.started < $1.started }) else { continue }   // still starting
+            guard let tokens = try? await freshTokens(client) else { continue }
+            try? await client.publishPresence(access: tokens.access, status: 2, titleID: playing.titleID)
+            if let token = gameToken?.token { try? await client.markSession(gameToken: token) }
         }
+        guard !Task.isCancelled else { return }
+        presence = nil   // a game started online from here on starts a loop of its own
+        guard isOn, let client, let tokens = try? await freshTokens(client), followed.isEmpty else { return }
+        try? await client.publishPresence(access: tokens.access, status: 0, titleID: nil)
     }
 
     /// The network configuration, read again after an hour: the servers can move.

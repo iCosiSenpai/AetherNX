@@ -25,14 +25,15 @@ enum GameManifest {
 
     /// The game's folder in iCloud Drive › AetherNX, or nil when it has none. `macSetting` is its Mac app's cloud saves setting (nil when the game is
     /// not built for this Mac): that folder when it is a game folder of AetherNX. A game with no Mac app takes the folder the library's setting gives it.
-    static func folder(macSetting: CloudSaves.Setting?, libraryFolder: String, gameName: String, home: String = NSHomeDirectory()) -> String? {
+    static func folder(macSetting: CloudSaves.Setting?, libraryFolder: String, gameName: String, titleID: String? = nil, claimed: [String: String] = [:],
+                       home: String = NSHomeDirectory()) -> String? {
         let aether = CloudSaves.aetherFolder(home: home)
         let candidate: String
         if let macSetting {
             guard let folder = macSetting.folder else { return nil }
             candidate = folder
         } else {
-            candidate = CloudSaves.libraryTarget(libraryFolder, gameName: gameName, home: home)
+            candidate = CloudSaves.libraryTarget(libraryFolder, gameName: gameName, titleID: titleID, claimed: claimed, home: home)
         }
         let path = (candidate as NSString).standardizingPath
         let parent = (path as NSString).deletingLastPathComponent
@@ -96,11 +97,21 @@ extension AppModel {
         guard !Library.isReadOnly else { return }
         let library = UserDefaults.standard.string(forKey: Pref.cloudSavesFolder) ?? ""
         var items: [GameManifest.Item] = []
-        for game in only ?? games {
+        // The folders the Mac apps' settings give, first: a game known only on a device whose name one of them has takes `<name> [<ID>]`
+        let settings: [String: CloudSaves.Setting] = Dictionary(games.compactMap { game in
+            guard game.macApp != nil, let domain = CloudSaves.domain(for: game) else { return nil }
+            return (game.id, CloudSaves.setting(domain: domain))
+        }, uniquingKeysWith: { first, _ in first })
+        var claimed: [String: String] = [:]
+        for game in games {
+            if let id = game.titleId, let folder = settings[game.id]?.folder { claimed[(folder as NSString).standardizingPath] = id.uppercased() }
+        }
+        for game in (only ?? games).sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
             guard let id = game.titleId, game.macApp != nil || game.deviceInstall != nil || !game.ipas.isEmpty else { continue }
-            let setting = game.macApp == nil ? nil : CloudSaves.domain(for: game).map { CloudSaves.setting(domain: $0) }
+            let setting = game.macApp == nil ? nil : settings[game.id]
             if game.macApp != nil && setting == nil { continue }
-            guard let folder = GameManifest.folder(macSetting: setting, libraryFolder: library, gameName: game.name) else { continue }
+            guard let folder = GameManifest.folder(macSetting: setting, libraryFolder: library, gameName: game.name, titleID: id, claimed: claimed) else { continue }
+            if setting == nil { claimed[folder] = id.uppercased() }
             // A game installed only on a device: its folder, with Mods and Cheats, made the first time (applyCloudSavesFolder makes the Mac apps')
             if game.macApp == nil, !FileManager.default.fileExists(atPath: folder) {
                 guard CloudSaves.makeFolder(folder) else { continue }   // its cloud root is not there now (iCloud Drive off): nothing to describe

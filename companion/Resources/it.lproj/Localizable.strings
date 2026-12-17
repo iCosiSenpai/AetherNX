@@ -126,6 +126,7 @@
 "The Mac did not take this device now. It may be showing a pairing code to another device: try again in a moment, and pair again if it goes on." = "Il Mac non ha accettato questo dispositivo in questo momento. Forse sta mostrando un codice di abbinamento a un altro dispositivo: riprova tra un momento, e abbinalo di nuovo se continua.";
 "The Mac does not see this device: connect it with a cable, or unlock it on the same network." = "Il Mac non vede questo dispositivo: collegalo con un cavo, oppure sbloccalo sulla stessa rete.";
 "The Mac is showing another request: answer it there first." = "Il Mac sta mostrando un'altra richiesta: rispondi prima a quella.";
+"No one answered on the Mac in time. Ask again when someone is at the Mac." = "Nessuno ha risposto sul Mac in tempo. Chiedi di nuovo quando qualcuno è al Mac.";
 "The Mac started the install." = "Il Mac ha avviato l'installazione.";
 "The Mac's library does not have this game." = "La libreria del Mac non ha questo gioco.";
 "The backup could not be read: it may not be on this device yet." = "Non è stato possibile leggere il backup: forse non è ancora su questo dispositivo.";

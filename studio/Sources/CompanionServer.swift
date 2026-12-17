@@ -143,6 +143,8 @@ final class CompanionServer {
     private var pairingTries = 0
     private var pairingTimer: Task<Void, Never>?
     private var restart: Task<Void, Never>?
+    /// Makes the listener again when the day (UTC) changes, so its service shows the new day's tag of the Mac (LinkWire.macTag).
+    private var dayTimer: Task<Void, Never>?
     /// The job running, or the last one that ended, with what a phone that connects later needs to show it.
     private var job: LinkLine?
     private var endedAt: Date?
@@ -180,6 +182,8 @@ final class CompanionServer {
         pairingEnds = nil
         pairingTimer?.cancel()
         pairingTimer = nil
+        dayTimer?.cancel()
+        dayTimer = nil
         listen()
         for session in sessions { session.channel.close() }
         sessions = []
@@ -236,9 +240,9 @@ final class CompanionServer {
             return
         }
         if advertises {
-            var entries = [LinkWire.txtFormat: String(LinkWire.format), LinkWire.txtMac: identity.id]
-            if pairing { entries[LinkWire.txtPairing] = "1" }
-            listener.service = NWListener.Service(name: name, type: LinkWire.serviceType, txtRecord: NWTXTRecord(entries))
+            listener.service = NWListener.Service(name: name, type: LinkWire.serviceType,
+                                                  txtRecord: NWTXTRecord(Self.txtRecord(identity: identity, pairing: pairing, at: Date())))
+            scheduleNewDay()
         }
         listener.newConnectionHandler = { [weak self] connection in
             MainActor.assumeIsolated {
@@ -255,6 +259,28 @@ final class CompanionServer {
         self.listener = listener
         state = .starting
         listener.start(queue: .main)
+    }
+
+    /// What the service tells every device on the network: the format, whether a code shows, and the Mac's tag of the day, only when a phone
+    /// is paired to look for it. Never the Mac's own ID: that would follow the Mac from one network to the next (LinkWire.macTag).
+    nonisolated static func txtRecord(identity: LinkIdentity, pairing: Bool, at date: Date) -> [String: String] {
+        var entries = [LinkWire.txtFormat: String(LinkWire.format)]
+        if !identity.phones.isEmpty { entries[LinkWire.txtMac] = LinkWire.macTag(id: identity.id, day: LinkWire.day(of: date)) }
+        if pairing { entries[LinkWire.txtPairing] = "1" }
+        return entries
+    }
+
+    /// The listener made again a few seconds into the next day (UTC), with that day's tag; the connections stay.
+    private func scheduleNewDay() {
+        dayTimer?.cancel()
+        let next = Double(LinkWire.day(of: Date()) + 1) * 86_400 + 5
+        let wait = max(1, next - Date().timeIntervalSince1970)
+        dayTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled, let self, self.wantsOn else { return }
+            self.listen()
+            self.onChange?()
+        }
     }
 
     private func listenerChanged(_ newState: NWListener.State, of listener: NWListener) {

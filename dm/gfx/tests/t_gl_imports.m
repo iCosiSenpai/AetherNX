@@ -2147,6 +2147,24 @@ static void test_dsa(void) {
     puts("GL 4.5 direct state access: OK");
 }
 
+// DM_GL_RENDERPROGS: the layer calls the game's own functions through the job's offsets, so they must be instructions in main's code and the slot a pointer in its data (G11 of
+// the 2026-12-17 audit: only the slot was bounded, by the module's size)
+static void test_renderprogs_offsets(void) {
+    module_t m; memset(&m, 0, sizeof m);
+    m.size = 0x100000; m.text_end = 0x40000; m.data_off = 0x80000;
+    assert(renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x80010));
+    assert(!renderprogs_offsets_ok(&m, 0x40000, 0x2004, 0x80010));   // a function at the end of the code
+    assert(!renderprogs_offsets_ok(&m, 0x1000, 0x90000, 0x80010));   // a function in the data
+    assert(!renderprogs_offsets_ok(&m, 0x1002, 0x2004, 0x80010));    // not on an instruction
+    assert(!renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x10000));    // the slot in the code
+    assert(!renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x80014));    // the slot not aligned
+    assert(!renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0xffffc));    // the slot past the image
+    assert(!renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0xfffffffffffffff8ull));   // its end wraps around
+    m.text_end = 0; assert(!renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x80010));   // no fixups header: where the code ends is not known
+    m.text_end = 0x40000; m.data_off = 0; assert(renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x40000) && !renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x3fff8));
+    printf("renderprogs job offsets: code, alignment and the slot's place checked\n");
+}
+
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--srgb")) return test_framebuffer_srgb();
     if (argc == 2 && !strcmp(argv[1], "--capture")) return test_capture_shaders();
@@ -2163,6 +2181,7 @@ int main(int argc, char **argv) {
     test_rg_texture_uploads();
     test_sync_names();
     test_table_bounds();
+    test_renderprogs_offsets();
     // The calls from the issue must bind without using a GL loader first.
     GLuint (*create)(GLenum) = import("glCreateShader");
     assert((void *)create == (void *)h_glCreateShader_ctx);

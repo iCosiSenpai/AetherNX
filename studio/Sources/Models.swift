@@ -142,6 +142,11 @@ struct Game: Decodable, Hashable, Identifiable {
         id = try c.decode(String.self, forKey: .id)
         kind = try c.decode(Kind.self, forKey: .kind)
         titleId = try c.decodeIfPresent(String.self, forKey: .titleId)
+        // The title ID names folders and files (the artwork cache, a game's cloud folder, its save folder): an entry whose ID is anything but
+        // 16 hex digits, as `aethernx scan` always writes it, is not read, whichever engine's scan it came from
+        if let id = titleId, !Self.isTitleID(id) {
+            throw DecodingError.dataCorruptedError(forKey: .titleId, in: c, debugDescription: "the title ID is not 16 hex digits")
+        }
         name = try c.decode(String.self, forKey: .name)
         folder = try c.decode(String.self, forKey: .folder)
         profile = try c.decodeIfPresent(Bool.self, forKey: .profile) ?? false
@@ -173,6 +178,11 @@ struct Game: Decodable, Hashable, Identifiable {
     private enum CodingKeys: String, CodingKey {
         case id, kind, titleId, name, folder, profile, base, container, buildInputSize, updates, dlc, compressed, archives, workDir, workReachable, workMovesTo, extractedVersions
         case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, capabilities
+    }
+
+    /// 16 hex digits, the way a scan writes a title ID: nothing that could leave the folder it names a file or a folder in.
+    static func isTitleID(_ id: String) -> Bool {
+        id.utf8.count == 16 && id.utf8.allSatisfy { (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }
     }
 
     var isBuildable: Bool { kind != .archives }

@@ -215,6 +215,7 @@ enum LinkText {
         case "no-device": return String(localized: "The Mac does not see this device: connect it with a cable, or unlock it on the same network.")
         case "no-engine": return String(localized: "AetherNX on the Mac is not set up yet.")
         case "busy": return String(localized: "The Mac is showing another request: answer it there first.")
+        case "expired": return String(localized: "No one answered on the Mac in time. Ask again when someone is at the Mac.")
         default: return String(localized: "The Mac could not start the install: AetherNX on the Mac says why.")
         }
     }

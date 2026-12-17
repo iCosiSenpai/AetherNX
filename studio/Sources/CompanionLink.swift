@@ -42,6 +42,11 @@ final class CompanionHost {
     /// A link of its own in place of the app's, for studio/tools/snapshots.swift to draw the card with: nil is the app's own link.
     @ObservationIgnored var stand: Stand?
     @ObservationIgnored private var resolved: Set<UUID> = []
+    /// The phones whose request waits for the device list (read the first time a request needs it, which can take a while): one each.
+    @ObservationIgnored private var considering: Set<String> = []
+    /// How long an install request's alert waits for an answer at the Mac. Until then every other request is answered `busy`, so one left
+    /// unanswered (no one at the Mac) is answered `refused`, `why: expired`, and the next can be asked.
+    @ObservationIgnored var requestLifetime: Duration = .seconds(180)
 
     /// Where the Mac keeps its link key and its paired phones (LinkIdentity): the app's own folder in Application Support.
     nonisolated static var identityFile: URL {
@@ -277,7 +282,9 @@ final class CompanionHost {
             answer(line, to: phone, "refused", why: "no-engine")
             return
         }
-        guard request == nil else {
+        // One request at a time: the one on show, and for each phone the one waiting for the device list. A phone that asks again meanwhile
+        // is answered at once, and holds nothing on the Mac
+        guard request == nil, !considering.contains(phone.id) else {
             answer(line, to: phone, "refused", why: "busy")
             return
         }
@@ -285,8 +292,22 @@ final class CompanionHost {
             consider(line, from: phone, game: game)
         } else {
             // The devices are read when first needed: a request that comes before the Devices page was ever opened
-            model.devices.refresh(engine: engine) { [weak self] in self?.consider(line, from: phone, game: game) }
+            considering.insert(phone.id)
+            model.devices.refresh(engine: engine) { [weak self] in
+                guard let self else { return }
+                self.considering.remove(phone.id)
+                // Forgotten while the list was read: a phone that is no longer paired installs nothing
+                guard let current = self.phones.first(where: { $0.id == phone.id }) else { return }
+                self.consider(line, from: current, game: game)
+            }
         }
+    }
+
+    /// Whether `device` is the asking device itself: of its kind, with its name. Only then does a phone set to install without asking skip the
+    /// alert; a request the name alone does not settle (iOS gives an app "iPhone" for a name), or that names another device, is asked at the Mac.
+    nonisolated static func isAskingDevice(_ device: AppleDevice, name: String?, kind: String?) -> Bool {
+        guard let name, !name.isEmpty, let kind, !kind.isEmpty, device.kind == kind else { return false }
+        return device.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     private func consider(_ line: LinkLine, from phone: PairedPhone, game: Game) {
@@ -301,11 +322,20 @@ final class CompanionHost {
         let asked = InstallRequest(phone: phone, requestID: line.id, game: game, device: device)
         model.log(String(localized: "AetherNX Companion: \(phone.name) asks to install \(game.name) on \(device.name)."), kind: .info)
         if phone.installsWithoutAsking {
-            start(asked, line: line)
-            return
+            if Self.isAskingDevice(device, name: line.device, kind: line.deviceKind) {
+                start(asked, line: line)
+                return
+            }
+            model.log(String(localized: "AetherNX Companion: \(phone.name) installs without asking on itself only, and the request does not name it as \(device.name): it is asked here."), kind: .info)
         }
         request = asked
         answer(line, to: phone, "asked")
+        let lifetime = requestLifetime
+        Task { [weak self] in
+            try? await Task.sleep(for: lifetime)
+            guard let self, self.request?.id == asked.id else { return }
+            self.expire(asked)
+        }
         if !NSApp.isActive {
             NSApp.requestUserAttention(.informationalRequest)
             if UserDefaults.standard.bool(forKey: Pref.notifyBuilds) {
@@ -351,6 +381,14 @@ final class CompanionHost {
         guard resolved.insert(asked.id).inserted else { return }
         if request?.id == asked.id { request = nil }
         answer(requestLine(asked), to: asked.phone, "declined")
+    }
+
+    /// No one answered the alert in time: it goes, nothing is installed, and the phone may ask again.
+    private func expire(_ asked: InstallRequest) {
+        guard resolved.insert(asked.id).inserted else { return }
+        if request?.id == asked.id { request = nil }
+        model?.log(String(localized: "AetherNX Companion: no one answered \(asked.phone.name)'s request to install \(asked.game.name) in time; nothing was installed."), kind: .info)
+        answer(requestLine(asked), to: asked.phone, "refused", why: "expired")
     }
 
 }
