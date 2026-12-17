@@ -275,12 +275,19 @@ MainActor.assumeIsolated {   // new API
            "a pairing made with the shared key of format 1 is dropped: that key no longer opens anything")   // new API
 }   // new API
 
-// The line buffer stays linear: a peer that sends many short lines costs time in proportion to what it sends
-var bulk = LineBuffer()
-let bulkStart = Date()
-for _ in 0..<64 { _ = bulk.append(Data(repeating: 0x0A, count: 64 * 1024)) }
-let bulkTime = Date().timeIntervalSince(bulkStart)
-expect(bulkTime < 1.0, "4 MiB of empty lines is cut in \(Int(bulkTime * 1000)) ms, under a second")
+// The line buffer stays linear: a peer that sends many short lines costs time in proportion to what it sends. Measured as a ratio, not against a clock,
+// so a slow machine or an unoptimized build passes: four times the lines in one chunk cost about four times as long when the rest is copied once per call,
+// sixteen times when it was copied once per line. Each size takes its best of five runs.
+func emptyLinesTime(_ bytes: Int) -> TimeInterval {
+    (0..<5).map { _ in
+        var buffer = LineBuffer()
+        let start = Date()
+        _ = buffer.append(Data(repeating: 0x0A, count: bytes))
+        return Date().timeIntervalSince(start)
+    }.min()!
+}
+let smallBulk = emptyLinesTime(64 * 1024), largeBulk = emptyLinesTime(256 * 1024)
+expect(largeBulk < max(smallBulk, 0.001) * 10, "256 KiB of empty lines is cut in \(Int(largeBulk * 1000)) ms, 64 KiB in \(Int(smallBulk * 1000)) ms: four times the lines, at most ten times as long")
 
 // MARK: The live link: a job as the phone follows it
 
