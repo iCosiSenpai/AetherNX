@@ -115,6 +115,16 @@ class ForgeTests(unittest.TestCase):
         self.assertEqual(seen, [(b'\x8c\x0aXY', 5)])
         self.assertEqual(forge.read(entry('tiny', []), 0, forge.ENTRY_HEAD + 8, decode), [])
 
+    def test_oodle_chunk_bounded_by_its_block_headers(self):   # Oodle opens each block of up to 0x40000 raw bytes with a 2-byte header: fewer stored bytes cannot hold more
+        def never(c, n): raise AssertionError(f'the decoder was asked for {n:#x} bytes')
+        self.assertEqual(forge.oodle_fits(0x40000, 2), True); self.assertEqual(forge.oodle_fits(0x40001, 2), False); self.assertEqual(forge.oodle_fits(1, 0), False)
+        with self.assertRaises(ValueError): forge.read(entry('t', [block([(5, b'')])]), 0, 0x200, never)   # a Scimitar decoder chunk of no bytes
+        data = bytearray(test_anvil_forge.make_container([(0x40000, b'\x8c\x0c'), (2, b'ok')])); struct.pack_into('<I', data, 11, 0x40000)   # 0x40000-byte chunks
+        self.assertEqual(forge.read(data, 0, len(data), lambda c, n: bytes(n), version=28), [bytes(0x40000) + b'ok'])
+        for raw, stored in ((0x40001, b'\x8c\x0c'), (0xae010000, b'')):   # the fuzz finding (corpus/forge/empty-chunk-expands.bin): 0xae010000 bytes asked of an empty chunk
+            big = bytearray(test_anvil_forge.make_container([(raw, stored)])); struct.pack_into('<I', big, 11, 0xffffffff)   # a chunk size that lets any chunk through
+            with self.subTest(raw=raw), self.assertRaises(ValueError): forge.read(bytes(big), 0, len(big), never, version=28)
+
     def test_nvn_shaders(self):
         ctl, code = shader('vs', 1, 0xa0); ctl2, code2 = shader('ps', 2, 0xc0)
         b = b'material' + ctl + code + b'\0' * 7 + ctl2 + code2 + b'tail'

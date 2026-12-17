@@ -27,6 +27,7 @@ ANVIL_VERSIONS = frozenset((28,))
 KNOWN_VERSIONS = SCIMITAR_VERSIONS | ANVIL_VERSIONS
 OODLE = {4: 'Mermaid', 6: 'Leviathan'}   # v25/v31 block types: Oodle compressors (stored chunks in either)
 LZO = {0: 'LZO1X'}
+OODLE_BLOCK = 1 << 18   # OODLELZ_BLOCK_LEN (Oodle's oodle2.h): every block of up to this many raw bytes in an Oodle stream opens with a 2-byte block header
 NAME_REC, NAME_AT = 0xbc, 0x2c
 ENTRY_HEAD = 0x1b8   # v25/v31 entry FILEDATA header, which the index's size leaves out
 CTL_MAGIC, GFX_MAGIC, CS_MAGIC = bytes.fromhex('34127698'), bytes.fromhex('78563412'), bytes.fromhex('79563412')
@@ -139,6 +140,13 @@ def lzo1x(comp, size):
     return dst.raw
 
 
+def oodle_fits(raw, stored):
+    """Whether an Oodle stream of `stored` bytes can decode to `raw` bytes: each block of up to OODLE_BLOCK raw bytes needs at least its 2-byte header (Oodle's
+    OODLELZ_BLOCK_MAXIMUM_EXPANSION), so a damaged size, or a chunk with no bytes at all, is refused before the decoder allocates its output (fuzz_forge.py: a 261-byte v28
+    forge whose container asked for 0xae010000 bytes from an empty chunk)"""
+    return raw <= (stored // 2) * OODLE_BLOCK
+
+
 def read(d, off, size, decode, what='entry', version=31):
     """The entry's compressed blocks/containers decoded, one bytes each. Version 27 uses LZO1X, the others use the supplied Oodle decoder."""
     if version in ANVIL_VERSIONS:
@@ -149,17 +157,18 @@ def read(d, off, size, decode, what='entry', version=31):
             most, n = struct.unpack_from('<II', d, p + 11)
             q = p + 19 + 8 * n
             if q > end: raise ValueError(f'{what}: the chunk table of the container at {p - off:#x} runs past the entry')
-            b = bytearray()
+            parts = []   # joined once: one copy of the container's data, not two
             for i in range(n):
                 raw, stored = struct.unpack_from('<II', d, p + 19 + 8 * i)
                 if q + 4 + stored > end: raise ValueError(f'{what}: chunk {i} of the container at {p - off:#x} runs past the entry')
                 # the container's chunk size bounds each chunk's raw size: a damaged one must not have the game's decoder allocate up to 4 GB (fuzz_forge.py)
                 if raw > most: raise ValueError(f'{what}: chunk {i} of the container at {p - off:#x} expands to {raw:#x} bytes, more than its {most:#x}-byte chunk size')
+                if raw != stored and not oodle_fits(raw, stored): raise ValueError(f'{what}: chunk {i} of the container at {p - off:#x} cannot decode {stored:#x} bytes to {raw:#x}: an Oodle stream needs 2 bytes per {OODLE_BLOCK:#x}-byte block')
                 c = bytes(d[q + 4:q + 4 + stored]); q += 4 + stored
                 got = c if raw == stored else decode(c, raw)
                 if len(got) != raw: raise ValueError(f'{what}: a container chunk decoded to {len(got):#x} bytes, not {raw:#x}')
-                b += got
-            out.append(bytes(b)); p = q
+                parts.append(got)
+            out.append(b''.join(parts)); p = q
         return out
     if version not in SCIMITAR_VERSIONS:
         raise ValueError(f'{what}: forge version {version} is not known (known: {sorted(KNOWN_VERSIONS)})')
@@ -169,13 +178,14 @@ def read(d, off, size, decode, what='entry', version=31):
         types = LZO
     out = []
     for typ, chunks in blocks(d, off, size, what, version):
-        b = bytearray()
+        parts = []
         for raw, stored, at in chunks:
+            if raw != stored and types is OODLE and not oodle_fits(raw, stored): raise ValueError(f'{what}: a {types[typ]} chunk cannot decode {stored:#x} bytes to {raw:#x}: an Oodle stream needs 2 bytes per {OODLE_BLOCK:#x}-byte block')
             c = bytes(d[at:at + stored])
             got = c if raw == stored else decode(c, raw)
             if len(got) != raw: raise ValueError(f'{what}: a {types[typ]} chunk decoded to {len(got):#x} bytes, not {raw:#x}')
-            b += got
-        out.append(bytes(b))
+            parts.append(got)
+        out.append(b''.join(parts))
     return out
 
 
