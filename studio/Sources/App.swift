@@ -4,44 +4,53 @@ import SwiftUI
 @main
 struct AetherNXApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = AppModel()
+    @State private var model: AppModel
+    @State private var selection: StudioSelection
+    @State private var presentation: StudioPresentation
     @AppStorage(Pref.showsMenuBarItem) private var showsMenuBarItem = true
+
+    init() {
+        let model = AppModel()
+        let selection = StudioSelection()
+        _model = State(initialValue: model)
+        _selection = State(initialValue: selection)
+        _presentation = State(initialValue: StudioPresentation(model: model, selection: selection))
+    }
 
     var body: some Scene {
         Window("AetherNX", id: "main") {
-            ContentView()
+            StudioRootView()
                 .environment(model)
-                .studioLook()
+                .environment(selection)
+                .environment(presentation)
                 .onAppear { appDelegate.model = model }
         }
-        .defaultSize(width: 1080, height: 720)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1280, height: 860)
         .windowResizability(.contentMinSize)
-        .windowToolbarStyle(.unified)
         .commands {
-            AppCommands(model: model)
+            StudioCommands(model: model, selection: selection, presentation: presentation)
         }
 
-        Window("Console Mode", id: "console") {
-            ConsoleView()
+        Settings {
+            PreferencesView()
                 .environment(model)
-                .studioLook(forcesDark: true)
+                .environment(selection)
+                .environment(presentation)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1280, height: 800)
-        .restorationBehavior(.disabled)
-        .defaultLaunchBehavior(.suppressed)
 
         MenuBarExtra(isInserted: $showsMenuBarItem) {
-            MenuBarContent()
+            StudioMenuBarContent()
                 .environment(model)
+                .environment(presentation)
         } label: {
-            MenuBarLabel()
+            StudioMenuBarLabel()
                 .environment(model)
         }
     }
 }
 
-/// Asks before quitting while a build runs: quitting stops it.
+/// Asks before quitting while a job runs: quitting stops it, and waits for the tools to close their stage.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
 
@@ -51,65 +60,107 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model, let job = model.job, job.isRunning else { return .terminateNow }
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
-        alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
-        alert.addButton(withTitle: String(localized: "Stop and Quit"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        // The updater quits to open the new version, which is already in place: that quit is not cancelled (D-P5)
+        if !model.updates.isInstalling {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
+            alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
+            alert.addButton(withTitle: String(localized: "Stop and Quit"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        }
+        // Quit once the job has stopped (its tools close their stage and end their own children), or after the kill delay at most:
+        // quitting at once left the build's tools running without their parent
         job.cancel()
-        return .terminateNow
+        let deadline = Date().addingTimeInterval(CommandRunner.killDelay + 2)
+        Task { @MainActor in
+            while job.isRunning, Date() < deadline { try? await Task.sleep(for: .milliseconds(200)) }
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }
 
-struct AppCommands: Commands {
+/// The menus: the views (⌘1, ⌘2), Search (⌘K), Activity, the selected game's actions, adding games, and Help.
+struct StudioCommands: Commands {
     let model: AppModel
+    let selection: StudioSelection
+    let presentation: StudioPresentation
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some Commands {
-        SidebarCommands()
-
         CommandGroup(after: .appInfo) {
             Button("Check for Updates…") {
-                openWindow(id: "main")
                 model.checkForUpdates(userInitiated: true)
+                PreferencesPane.show(.updates)
+                openSettings()
             }
-        }
-
-        // Settings is a page of the main window, not a window of its own
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…") {
-                openWindow(id: "main")
-                model.showSettings(model.settingsPane)
-            }
-            .keyboardShortcut(",")
         }
 
         CommandGroup(replacing: .newItem) {
-            Button("Add Library Folder…") {
+            Button("Add Games…") {
                 openWindow(id: "main")
                 model.chooseLibraryFolder(selectsGames: true)
             }
-                .keyboardShortcut("o")
+            .keyboardShortcut("o")
+            .disabled(model.engine == nil)
             Button("Unpack Archive…") { model.chooseArchiveToUnpack() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(!model.canStartJob)
             Divider()
             Button("Add Update or DLC…") { model.importPackagesIntoSelectedGame() }
-                .keyboardShortcut("i")
+                .keyboardShortcut("o", modifiers: [.command, .option])
                 .disabled(model.selectedGame?.requiresKeys != true)
+        }
+
+        CommandGroup(before: .toolbar) {
+            Button("Cinema") { selection.view = .cinema }
+                .keyboardShortcut("1")
+            Button("Gallery") { selection.view = .gallery }
+                .keyboardShortcut("2")
+            Button("Activity") { openWindow(id: "main"); presentation.open(.activity) }
+                .keyboardShortcut("l", modifiers: [.command, .option])
+            Button("Couch Mode") {
+                selection.view = .cinema
+                if !FullScreen.toggleMainWindow() { openWindow(id: "main") }
+            }
+            .keyboardShortcut("c", modifiers: [.control, .command])
+            Divider()
+            Button("Search…") { openWindow(id: "main"); presentation.open(.search) }
+                .keyboardShortcut("k")
+                .disabled(model.games.isEmpty)
+            Picker("Destination", selection: Binding(get: { selection.destination }, set: { selection.destination = $0 })) {
+                ForEach(Destination.allCases) { Text($0.title).tag($0) }
+            }
+            Divider()
         }
 
         CommandMenu("Game") {
             let game = model.selectedGame
-            Button("Play") { if let game { model.play(game) } }
+            let action = game.map(presentation.action(for:))
+            Button(action?.title ?? "Play") { if let game, let action { presentation.perform(action, for: game) } }
                 .keyboardShortcut("r")
-                .disabled(game?.macApp == nil)
+                .disabled(action?.isActionable != true)
+            Button("Details") { if let id = selection.selectedID { presentation.open(.details(id)) } }
+                .keyboardShortcut("i")
+                .disabled(game == nil)
+            Button(game.map { selection.isFavorite($0.id) } == true ? "Remove from Favorites" : "Add to Favorites") {
+                if let game { selection.toggleFavorite(game.id) }
+            }
+            .keyboardShortcut("d")
+            .disabled(game == nil)
             Divider()
-            ForEach(BuildTarget.menuOrder) { target in
-                Button(target.commandTitle) { if let game { model.build(game, target: target) } }
-                    .keyboardShortcut(target.shortcut.key, modifiers: target.shortcut.modifiers)
-                    .disabled(game?.isBuildable != true || !model.canQueueBuild)
+            Menu("Build") {
+                ForEach(BuildTarget.menuOrder) { target in
+                    Button(target.commandTitle) {
+                        guard let game else { return }
+                        let engine = target == .mac ? presentation.engine(for: game, at: .mac).engine : nil
+                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+                    }
+                        .keyboardShortcut(target.shortcut.key, modifiers: target.shortcut.modifiers)
+                        .disabled(game?.isBuildable != true || !model.canQueueBuild || (game?.isSwitch2 == true && target != .mac))
+                }
             }
             Button("Unpack") { if let game { model.unpack(game) } }
                 .disabled(game?.kind != .archives || !model.canStartJob)
@@ -117,33 +168,18 @@ struct AppCommands: Commands {
                 .keyboardShortcut(".")
                 .disabled(model.job?.isRunning != true)
             Divider()
-            Button("Show in Finder") { if let game { Finder.reveal(game.folder) } }
+            Button("Show in Finder") { if let game { Finder.reveal(game.kind == .archives ? game.id : game.folder) } }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(game == nil)
-            Button("Rescan Library") { model.rescan() }
+            Button("Read Library Again") { model.rescan() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
         }
 
-        CommandGroup(after: .sidebar) {
-            Button("Home") { model.sidebarSelection = .home }
-                .keyboardShortcut("1")
-            Button("Activity") { model.sidebarSelection = .page(.activity) }
-                .keyboardShortcut("2")
-            Button("Devices") { model.sidebarSelection = .page(.devices) }
-                .keyboardShortcut("3")
-            Button("Updates") { model.sidebarSelection = .page(.updates) }
-                .keyboardShortcut("4")
-            Divider()
-            Button(model.showsActivity ? "Hide Activity Log" : "Show Activity Log") { model.showsActivity.toggle() }
-                .keyboardShortcut("y", modifiers: [.command, .shift])
-            Button("Console Mode") { openWindow(id: "console") }
-                .keyboardShortcut("c", modifiers: [.command, .control])
-            Divider()
-        }
-
         CommandGroup(replacing: .help) {
-            Button("Setup Assistant…") { model.showsSetupAssistant = true }
-            Button("Check Setup…") { model.showsSetupCheck = true }
+            Button("Requirements…") {
+                PreferencesPane.show(.requirements)
+                openSettings()
+            }
             Button("Make Bug Report…") { if let game = model.selectedGame { model.makeBugReport(game) } }
                 .disabled(model.selectedGame?.isExtracted != true || !model.canStartJob)
             Divider()

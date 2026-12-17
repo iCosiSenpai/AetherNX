@@ -531,5 +531,357 @@ let taken = download("taken") { _, destination in put("\(destination)/mine.txt",
 expect(!taken.passed && read("\(taken.destination)/mine.txt") == "mine\n" && fm.fileExists(atPath: taken.partial),
        "a folder that appeared in its place during the download is left as it is, and nothing is moved")
 
+// MARK: The new GUI's state (Cinema and Gallery)
+
+func scanGame(_ json: String) -> Game { try! JSONDecoder.snakeCase.decode(Game.self, from: Data(json.utf8)) }
+let s1 = scanGame(#"{"id": "/l/a", "kind": "packages", "title_id": "0100000000010000", "name": "Alpha", "folder": "/l/a", "mac_apps": ["/l/a/Alpha.app"], "ipas": ["/l/a/alpha.ipa"]}"#)
+let s1bare = scanGame(#"{"id": "/l/b", "kind": "dump", "title_id": "0100000000020000", "name": "beta", "folder": "/l/b"}"#)
+let s2 = scanGame(#"{"id": "/l/c", "kind": "dump", "title_id": "0400000000030000", "name": "Gamma", "folder": "/l/c", "mac_apps": ["/l/c/Gamma.app"]}"#)
+let archive = scanGame(#"{"id": "/l/d.zip", "kind": "archives", "name": "Delta", "folder": "/l"}"#)
+let ready = ActionContext()
+expect(GameAction.derive(for: s1, at: .mac, context: ready) == .play, "a game with its Mac app plays on the Mac")
+expect(GameAction.derive(for: s1, at: .iPhone, context: ready) == .exportIPA(path: "/l/a/alpha.ipa"), "a game with its IPA exports it for iPhone")
+expect(GameAction.derive(for: s1bare, at: .mac, context: ready) == .prepare(.mac), "a game without a Mac app is prepared for the Mac")
+expect(GameAction.derive(for: s1bare, at: .iPad, context: ready) == .prepare(.ios), "a game without an IPA is prepared for iPad as an IPA")
+expect(GameAction.derive(for: s2, at: .iPhone, context: ready) == .unavailable(.switch2MobileUnsupported), "a Switch 2 game is not offered on iPhone, with its reason")
+expect(GameAction.derive(for: s2, at: .mac, context: ready) == .play, "a Switch 2 game plays on the Mac")
+expect(GameAction.derive(for: archive, at: .mac, context: ready) == .resolve(.archive), "an archive is unpacked first")
+expect(GameAction.derive(for: s1bare, at: .mac, context: ActionContext(engineReady: false)) == .resolve(.engineMissing), "no engine: resolve, not prepare")
+expect(GameAction.derive(for: s1bare, at: .mac, context: ActionContext(runningTarget: .mac)) == .showProgress(queued: false), "a running Mac build shows its progress on the Mac")
+expect(GameAction.derive(for: s1bare, at: .iPhone, context: ActionContext(runningTarget: .mac)) == .prepare(.ios), "a Mac build is not the iPhone's progress")
+expect(GameAction.derive(for: s1bare, at: .iPhone, context: ActionContext(queuedTargets: [.device])) == .showProgress(queued: true), "a queued install is the iPhone's progress")
+expect(GameAction.derive(for: s1, at: .mac, context: ActionContext(isPlaying: true)) == .playing, "a running game says so")
+var keyed = s1bare; keyed.kind = .packages
+expect(GameAction.derive(for: keyed, at: .mac, context: ActionContext(keysUsable: false)) == .resolve(.keysMissing), "packages without keys: resolve the keys")
+var offline = s1bare; offline.workReachable = false; offline.workDir = "/Volumes/NoSuchDisk/b/0100000000020000_build"
+expect(GameAction.derive(for: offline, at: .mac, context: ready) == .resolve(.diskOffline(name: "NoSuchDisk")), "a build on a missing disk names the disk")
+expect(!GameAction.unavailable(.switch2MobileUnsupported).isActionable && GameAction.play.isActionable, "only an unavailable action is not a button")
+
+let library = [s1, s1bare, s2, archive]
+let played: [String: Date] = ["/l/c": Date(timeIntervalSince1970: 200), "/l/b": Date(timeIntervalSince1970: 100)]
+expect(StudioSelection.resolve(selected: "/l/a", in: library) { played[$0.id] } == "/l/a", "a saved selection that is still there is kept")
+expect(StudioSelection.resolve(selected: "/gone", in: library) { played[$0.id] } == "/l/c", "a selection that went away falls back to the game played last")
+expect(StudioSelection.resolve(selected: nil, in: library) { _ in nil } == "/l/a", "without play history, the first title (Alpha, beta, Delta, Gamma)")
+expect(StudioSelection.resolve(selected: nil, in: []) { _ in nil } == nil, "an empty library selects nothing")
+let twins = [scanGame(#"{"id": "/z/2", "kind": "dump", "name": "Same", "folder": "/z/2"}"#), scanGame(#"{"id": "/z/1", "kind": "dump", "name": "Same", "folder": "/z/1"}"#)]
+expect(twins.sorted(by: StudioSelection.titleOrder).map(\.id) == ["/z/1", "/z/2"], "two games with one name are ordered by their ID, always the same way")
+expect(LibraryQuery.recent(library, limit: 3) { played[$0.id] }.map(\.id) == ["/l/c", "/l/b", "/l/a"], "the recent row: played games newest first, then by title, up to the limit")
+let all = LibraryQuery.gallery(library, options: GalleryOptions(), query: "", favorites: [], destination: .mac, action: { GameAction.derive(for: $0, at: .mac, context: ready) }) { played[$0.id] }
+expect(all.map(\.name) == ["Alpha", "beta", "Delta", "Gamma"], "the gallery by title, case ignored \(all.map(\.name))")
+var onlyS2 = GalleryOptions(); onlyS2.generation = .switch2
+expect(LibraryQuery.gallery(library, options: onlyS2, query: "", favorites: [], destination: .mac, action: { GameAction.derive(for: $0, at: .mac, context: ready) }) { _ in nil }.map(\.name) == ["Gamma"], "the Switch 2 filter")
+var runs = GalleryOptions(); runs.compatibleOnly = true
+expect(!LibraryQuery.gallery(library, options: runs, query: "", favorites: [], destination: .iPhone, action: { GameAction.derive(for: $0, at: .iPhone, context: ready) }) { _ in nil }.contains { $0.isSwitch2 },
+       "\"runs on iPhone\" leaves the Switch 2 games out")
+var attention = GalleryOptions(); attention.status = .attention
+expect(LibraryQuery.gallery(library, options: attention, query: "", favorites: [], destination: .mac, action: { GameAction.derive(for: $0, at: .mac, context: ready) }) { _ in nil }.map(\.name) == ["Delta"], "the needs-attention filter")
+expect(LibraryQuery.gallery(library, options: GalleryOptions(), query: "0400", favorites: [], destination: .mac, action: { _ in .play }) { _ in nil }.map(\.name) == ["Gamma"], "search by title ID")
+var favs = GalleryOptions(); favs.favoritesOnly = true
+expect(LibraryQuery.gallery(library, options: favs, query: "", favorites: ["/l/b"], destination: .mac, action: { _ in .play }) { _ in nil }.map(\.name) == ["beta"], "the favorites filter")
+expect(LibraryQuery.move(from: 0, count: 7, columns: 3, direction: .left) == 0 && LibraryQuery.move(from: 6, count: 7, columns: 3, direction: .right) == 6, "arrows stop at the ends")
+expect(LibraryQuery.move(from: 4, count: 7, columns: 3, direction: .down) == 6, "down from the middle row lands on the short last row")
+expect(LibraryQuery.move(from: 6, count: 7, columns: 3, direction: .up) == 3 && LibraryQuery.move(from: 1, count: 7, columns: 3, direction: .up) == 1, "up by a row, and not past the top")
+expect(LibraryQuery.move(from: 5, count: 7, columns: 3, direction: .down) == 6, "down from a row's end to a shorter row lands on its last game")
+
+let someHome = "/Users/someone"
+expect(Redaction.redact("/Users/someone/Games/x.nsp", home: someHome) == "~/Games/x.nsp", "the home folder is shown as ~")
+expect(!Redaction.redact("header_key = 0123456789abcdef0123456789abcdef", home: someHome).contains("0123456789abcdef"), "a key line is never shown")
+expect(ArtworkPlaceholder.initials("The Legend of Zelda: Echoes") == "TL" && ArtworkPlaceholder.initials("") == "?", "a game without a picture shows its initials")
+expect(ArtworkPlaceholder.hue(for: "0100000000010000") == ArtworkPlaceholder.hue(for: "0100000000010000"), "its colour is the same at every launch")
+
+// MARK: Which engine builds and plays a game
+
+func engineRecord(_ id: String, _ status: String) -> EngineRecord {
+    try! JSONDecoder.snakeCase.decode(EngineRecord.self, from: Data(#"{"id": "\#(id)", "name": "\#(id)", "role": "r", "verdict": "a", "status": "\#(status)", "build": ["build"]}"#.utf8))
+}
+let builtIn = engineRecord("horizonnative", "built-in"), nxkit = engineRecord("nxkit", "installed")
+let capable = scanGame(#"""
+{"id": "/e/a", "kind": "packages", "title_id": "0100000000E10000", "name": "Echo", "folder": "/e/a", "mac_apps": ["/e/a/Echo.app", "/e/a/Echo (nxkit).app"],
+ "capabilities": {"generation": 1, "engines": {"horizonnative": {"mac": true, "ios": true}, "nxkit": {"mac": true, "ios": false, "apps": ["/e/a/Echo (nxkit).app"]}}}}
+"""#)
+expect(EngineResolver.resolve(capable, at: .mac, chosen: nil, usable: [builtIn, nxkit]) == .init(engine: "horizonnative", reason: EngineResolver.resolve(capable, at: .mac, chosen: nil, usable: [builtIn, nxkit]).reason, app: "/e/a/Echo.app"),
+       "automatic: the built-in engine and its own app, not the other engine's")
+expect(EngineResolver.resolve(capable, at: .mac, chosen: "nxkit", usable: [builtIn, nxkit]).app == "/e/a/Echo (nxkit).app", "a chosen engine plays its own app")
+expect(EngineResolver.resolve(capable, at: .iPhone, chosen: "nxkit", usable: [builtIn, nxkit]).engine == nil, "an engine without iPhone apps is not used for iPhone, and says why")
+let onlyOther = scanGame(#"""
+{"id": "/e/b", "kind": "dump", "title_id": "0100000000E20000", "name": "Fable", "folder": "/e/b", "mac_apps": ["/e/b/Fable (nxkit).app"],
+ "capabilities": {"generation": 1, "engines": {"horizonnative": {"mac": true, "ios": true}, "nxkit": {"mac": true, "ios": false, "apps": ["/e/b/Fable (nxkit).app"]}}}}
+"""#)
+expect(EngineResolver.resolve(onlyOther, at: .mac, chosen: nil, usable: [builtIn, nxkit]).engine == "nxkit", "automatic keeps the engine whose build is there: no silent switch")
+let notBuiltIn = scanGame(#"""
+{"id": "/e/c", "kind": "dump", "title_id": "0400000000E30000", "name": "Grove", "folder": "/e/c",
+ "capabilities": {"generation": 2, "engines": {"horizonnative": {"mac": false, "ios": false, "reason": "not this build"}, "nxkit": {"mac": true, "ios": false}}}}
+"""#)
+expect(EngineResolver.resolve(notBuiltIn, at: .mac, chosen: nil, usable: [builtIn, nxkit]).engine == "nxkit", "a game the built-in engine cannot make goes to an engine that can")
+expect(EngineResolver.resolve(notBuiltIn, at: .mac, chosen: nil, usable: [builtIn]).engine == nil, "and with no such engine on this Mac, none, with the reason")
+expect(notBuiltIn.isSwitch2 && !capable.isSwitch2, "the generation comes from the scan's capabilities")
+expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: "/k", keepExtracted: true, language: "it", pipelineArchive: false, showFPS: false,
+                               macSigningIdentity: "Dev", extra: "--x", engine: "nxkit") == ["build", "/g", "--engine", "nxkit", "--progress", "json", "-k", "/k", "--x"],
+       "another engine's build: its own arguments, none of the built-in engine's options")
+expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtracted: true, language: nil, pipelineArchive: true, showFPS: false,
+                               macSigningIdentity: nil, extra: "", engine: "horizonnative") == ["build", "/g", "--target", "mac", "--progress", "json", "--keep-extracted"],
+       "the built-in engine named explicitly is the usual build")
+
+let twinsInLibrary = [twins[0], twins[1], s1]
+expect(LibraryQuery.homonyms(twinsInLibrary) == ["/z/1": "1", "/z/2": "2"], "two games with one name are labelled by their folders, a unique name is not")
+
+expect(LibraryQuery.visible(twinsInLibrary, hidden: ["/z/1"]).map(\.id) == ["/z/2", "/l/a"], "hiding one copy of a game keeps the other copy")
+expect(Redaction.redact("$ aethernx install /g --device 00008120-001A2B3C4D5E6F70 --team ABCDE12345 --files auto", home: someHome) == "$ aethernx install /g --device … --team … --files auto",
+       "the log copy hides the device and the signing team")
+expect(Storage.volumeName(of: "/Volumes/Share Drive/Games/x") == "Share Drive" && Storage.volumeName(of: "/Users/x/Games") == Storage.volumeName(of: "/tmp"),
+       "a disk's name comes from the path alone")
+
+// MARK: Reading a scan that has entries this version cannot read
+
+let mixedScan = #"{"version": 1, "games": [{"id": "/l/a", "kind": "packages", "name": "Alpha", "folder": "/l/a"}, {"id": "/l/x", "kind": "hologram", "name": "Future", "folder": "/l/x"}], "errors": []}"#
+let mixed = try JSONDecoder.snakeCase.decode(ScanResult.self, from: Data(mixedScan.utf8))
+expect(mixed.games.map(\.name) == ["Alpha"] && mixed.errors.map(\.folder) == ["/l/x"], "an entry of an unknown kind is an error of its folder, and the rest of the library shows")
+
+// MARK: Progress events read as the contract says
+
+let job = Job(title: "t", gameID: nil, target: .mac)
+_ = job.handle(line: #"{"ev": "stage", "t": 1, "k": 2, "n": 4, "name": "mac shaders", "step": ""}"#, isError: false)
+_ = job.handle(line: #"{"ev": "progress", "t": 2, "k": 2, "name": "mac shaders", "step": "", "done": 300, "total": 1200, "unit": "files", "est": true, "frac": null, "eta": null, "elapsed": 3}"#, isError: false)
+expect(job.stageFraction == nil && job.count?.done == 300 && job.count?.estimated == true, "a count with no fraction stays indeterminate, and its total is an estimate")
+_ = job.handle(line: #"{"ev": "stage_end", "t": 3, "k": 2, "name": "pipeline archive", "ok": true, "summary": "no archive", "elapsed": 4, "warn": true}"#, isError: false)
+expect(job.finishedStages.last?.warn == true && job.warnings.count == 1, "a stage that ended without its result is a warning, not a clean success")
+_ = job.handle(line: #"{"ev": "say", "t": 4, "msg": "nxb: error: missing key", "severity": "error", "code": "NXB1006"}"#, isError: false)
+expect(job.failureMessage == "nxb: error: missing key", "an error marked by severity (nxkit) is the failure message")
+job.finish(status: 143)
+expect(job.state == .failed, "a SIGTERM exit the person did not ask for is a failure")
+let stopped = Job(title: "t", gameID: nil, target: .mac)
+stopped.cancel()   // asked for: whatever the tool's exit code (143 for a build, 130 for gather and install), it is a stop
+stopped.finish(status: 143)
+expect(stopped.state == .cancelled, "a stop the person asked for is a stop, also with 143")
+
+// MARK: Play time across a restart of AetherNX
+
+let launch = Date(timeIntervalSince1970: 1000), quit = Date(timeIntervalSince1970: 5000), later = Date(timeIntervalSince1970: 6000)
+expect(PlayLog.start(launch: launch, lastCounted: quit, now: later) == (quit, false), "a game counted until AetherNX quit goes on from there, in the same session")
+expect(PlayLog.start(launch: later, lastCounted: quit, now: later) == (later, true), "a game started after the last count is a new session")
+expect(PlayLog.start(launch: nil, lastCounted: nil, now: later) == (later, true), "a game with no history starts now")
+
+// MARK: Mod archives from the internet
+
+for name in ((try? fm.contentsOfDirectory(atPath: "\(root)/archives")) ?? []).filter({ $0.hasPrefix("mod-") }).sorted() {
+    let data = try Data(contentsOf: URL(filePath: "\(root)/archives/\(name)"))
+    expect(ModInstaller.isSafeModArchive(data) == name.hasPrefix("mod-good"), "mod archive \(name) is \(name.hasPrefix("mod-good") ? "accepted" : "refused")")
+}
+
+// MARK: Output a grandchild keeps open
+
+let held = Date()
+let daemon = await CommandRunner.capture(executable: URL(filePath: "/bin/sh"), arguments: ["-c", "sleep 30 & echo done"], directory: nil)
+let heldFor = Date().timeIntervalSince(held)
+expect(heldFor < 10 && String(decoding: daemon.stdout, as: UTF8.self) == "done\n", "a command whose child keeps its output open returns with what it printed (\(Int(heldFor * 1000)) ms)")
+
+// MARK: Networked parts: the audit of 2026-12-17 (plan-context/research/redesign-2026-12-17/audit-net.md)
+
+// D-C2: with iCloud Drive off there is no CloudDocs folder, and game.json makes no local stand-in for it
+let noDrive = "\(root)/no-icloud/Library/Mobile Documents/com~apple~CloudDocs/AetherNX/Stray"
+expect(!GameManifest.write(.init(folder: noDrive, contents: .init(format: GameManifest.format, name: "Stray", titleId: title), iconSource: nil))
+       && !fm.fileExists(atPath: "\(root)/no-icloud"), "with iCloud Drive off, game.json makes no folder under Mobile Documents")
+
+// D-G6: a picture that could not be written is not named in game.json, and the picture already there stays
+let iconFolder = "\(root)/manifest-check/AetherNX/Icon Game"
+try? fm.createDirectory(atPath: "\(iconFolder)/icon.jpg", withIntermediateDirectories: true)   // a folder named icon.jpg: writing the picture fails
+try? Data("old png".utf8).write(to: URL(filePath: "\(iconFolder)/icon.png"))
+let jpgSource = "\(root)/manifest-check/icon-source.jpg"
+try? Data([0xFF, 0xD8, 0xFF, 1, 2, 3]).write(to: URL(filePath: jpgSource))
+_ = GameManifest.write(.init(folder: iconFolder, contents: .init(format: GameManifest.format, name: "Icon Game", titleId: title), iconSource: jpgSource))
+let iconJSON = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(filePath: "\(iconFolder)/game.json")))) as? [String: Any]
+expect(iconJSON?["icon"] as? String != "icon.jpg" && (try? String(contentsOfFile: "\(iconFolder)/icon.png", encoding: .utf8)) == "old png",
+       "a picture that could not be written is not named, and the one before it is not removed (\(iconJSON?["icon"] as? String ?? "none"))")
+
+// D-C6: a backup and a restore take every local user's save and the user list, never a mix of two times
+let usersSave = "\(root)/sb-users/\(title)"
+put("\(usersSave)/save/slot.bin", "p1-a"); put("\(usersSave)/save_user2/slot.bin", "p2-a"); put("\(usersSave)/save.users", "nxnative-users-1 3\n")
+let withUsers = try SaveBackups.backUp(saveDir: usersSave, now: Date(timeIntervalSince1970: 1_900_000_100))
+expect(read("\(withUsers)/save_user2/slot.bin") == "p2-a" && read("\(withUsers)/save.users") == "nxnative-users-1 3\n",
+       "Back Up Now keeps the other local users' saves and the user list")
+put("\(usersSave)/save/slot.bin", "p1-b"); put("\(usersSave)/save_user2/slot.bin", "p2-b"); put("\(usersSave)/save_user3/slot.bin", "p3-b")
+put("\(usersSave)/save.users", "nxnative-users-1 7\n")
+if let usersBackup = SaveBackups.list(saveDir: usersSave).first(where: { $0.path == withUsers }) {
+    let keptUsers = try? SaveBackups.restore(usersBackup, saveDir: usersSave)
+    expect(read("\(usersSave)/save/slot.bin") == "p1-a" && read("\(usersSave)/save_user2/slot.bin") == "p2-a" && !fm.fileExists(atPath: "\(usersSave)/save_user3")
+           && read("\(usersSave)/save.users") == "nxnative-users-1 3\n", "a restore puts back every user's save and the list as the backup had them")
+    expect(keptUsers.map { read("\($0)/save_user2/slot.bin") == "p2-b" && read("\($0)/save_user3/slot.bin") == "p3-b" && read("\($0)/save.users") == "nxnative-users-1 7\n" } == true,
+           "and keeps every user's save it replaced")
+} else {
+    expect(false, "the backup with the users is listed")
+}
+put("\(usersSave)/save-backups/2026-01-02 10.00.00 local/save/slot.bin", "p1-engine")   // the engine's own: the first user's save only
+if let engineBackup = SaveBackups.list(saveDir: usersSave).first(where: { $0.kind == .local }) {
+    _ = try? SaveBackups.restore(engineBackup, saveDir: usersSave)
+    expect(read("\(usersSave)/save/slot.bin") == "p1-engine" && read("\(usersSave)/save_user2/slot.bin") == "p2-a" && read("\(usersSave)/save.users") == "nxnative-users-1 3\n",
+           "one of the engine's backups holds the first user's save only: the other users' saves stay as they are")
+}
+// A restore that fails half way puts everything back as it was   // new API
+put("\(usersSave)/save/slot.bin", "live-1"); put("\(usersSave)/save_user2/slot.bin", "live-2")   // new API
+let beforeFailure = SaveBackups.list(saveDir: usersSave).count   // new API
+if let usersBackup = SaveBackups.list(saveDir: usersSave).first(where: { $0.path == withUsers }) {   // new API
+    var moves = 0   // new API
+    SaveBackups.move = { from, to in   // new API
+        moves += 1   // new API
+        if moves == 4 { throw CocoaError(.fileWriteUnknown) }   // new API: the fourth move fails, after the live save is set aside
+        try FileManager.default.moveItem(atPath: from, toPath: to)   // new API
+    }   // new API
+    let failed = (try? SaveBackups.restore(usersBackup, saveDir: usersSave)) == nil   // new API
+    SaveBackups.move = { try FileManager.default.moveItem(atPath: $0, toPath: $1) }   // new API
+    expect(failed && read("\(usersSave)/save/slot.bin") == "live-1" && read("\(usersSave)/save_user2/slot.bin") == "live-2"   // new API
+           && read("\(usersSave)/save.users") == "nxnative-users-1 3\n", "a restore that fails half way leaves the save as it was (\(moves) moves)")   // new API
+    expect(SaveBackups.list(saveDir: usersSave).count == beforeFailure   // new API
+           && !((try? fm.contentsOfDirectory(atPath: usersSave)) ?? []).contains { $0.hasPrefix(".restore-") }, "with no folder left behind")   // new API
+}   // new API
+
+// N7, D-U3: Update Now waits while a job runs: the app's update ends by quitting, which would stop the job without asking
+expect(!UpdateCenter.canUpdateNow(isInstalling: false, isChecking: false, isUpdatingEngine: false, isJobBusy: true)   // new API
+       && UpdateCenter.canUpdateNow(isInstalling: false, isChecking: false, isUpdatingEngine: false, isJobBusy: false), "Update Now is off while a job runs")   // new API
+
+// D-U2: the download is checked from a file, off the main thread, streamed, and can be cancelled   // new API
+let updateFolder = URL(filePath: "\(root)/update-check")   // new API
+try? fm.createDirectory(at: updateFolder, withIntermediateDirectories: true)   // new API
+let goodZip = URL(filePath: "\(root)/archives/good-ditto.zip")   // new API
+let goodDigest = try UpdateCenter.sha256(of: goodZip)   // new API
+let shasum = await CommandRunner.capture(executable: URL(filePath: "/usr/bin/shasum"), arguments: ["-a", "256", goodZip.path], directory: nil)   // new API
+expect(String(decoding: shasum.stdout, as: UTF8.self).hasPrefix(goodDigest + " "), "the checksum of a file, read in pieces, is shasum's")   // new API
+func verifyProblem(_ archive: URL, sums: String, size: Int? = nil) async -> String {   // new API
+    do {   // new API
+        let unpack = updateFolder.appending(path: UUID().uuidString)   // new API
+        try fm.createDirectory(at: unpack, withIntermediateDirectories: true)   // new API
+        _ = try await Task.detached { try await UpdateCenter.verifyDownload(archive, sums: Data(sums.utf8), version: "9.9.9", expectedSize: size, in: unpack) }.value   // new API
+        return "accepted"   // new API
+    } catch let error as UpdateCenter.CheckError { return error.message } catch { return "\(type(of: error))" }   // new API
+}   // new API
+let zipName = goodZip.lastPathComponent   // new API
+expect(await verifyProblem(goodZip, sums: "\(String(repeating: "0", count: 64))  \(zipName)\n").contains("checksum"), "a download that does not match SHA256SUMS is refused")   // new API
+expect(await verifyProblem(goodZip, sums: "\(goodDigest)  \(zipName)\n", size: 1).contains("size"), "a download of another size than the release's is refused")   // new API
+expect(await verifyProblem(goodZip, sums: "\(goodDigest)  \(zipName)\n").contains("signed"), "a release archive that is not the publisher's is refused after it is unpacked")   // new API
+let badZip = URL(filePath: "\(root)/archives/" + ((try? fm.contentsOfDirectory(atPath: "\(root)/archives")) ?? []).filter { $0.hasPrefix("bad-") }.sorted()[0])   // new API
+expect(await verifyProblem(badZip, sums: "\(try UpdateCenter.sha256(of: badZip))  \(badZip.lastPathComponent)\n").contains("other than the app"), "an archive with more than the app is refused before it is unpacked")   // new API
+let cancelled = Task.detached { () -> Bool in   // new API
+    withUnsafeCurrentTask { $0?.cancel() }   // new API
+    do { _ = try await UpdateCenter.verifyDownload(goodZip, sums: Data("\(goodDigest)  \(zipName)\n".utf8), version: "9.9.9", expectedSize: nil, in: updateFolder); return false }   // new API
+    catch { return error is CancellationError }   // new API
+}   // new API
+expect(await cancelled.value, "a cancelled update stops")   // new API
+
+// D-O3, D-O1: Nextendo's answers, from a scripted server: no network   // new API
+final class FakeNextendo: @unchecked Sendable {   // new API
+    private let lock = NSLock()   // new API
+    private var queues: [String: [(Int, String)]] = [:]   // new API
+    private(set) var calls: [String] = []   // new API
+    var stall: Set<String> = []   // new API
+    func answer(_ path: String, _ answers: [(Int, String)]) { lock.withLock { queues[path] = answers } }   // new API
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {   // new API
+        let path = request.url!.path, bearer = request.value(forHTTPHeaderField: "Authorization") ?? ""   // new API
+        if stall.contains(path) { try await Task.sleep(for: .seconds(30)) }   // new API
+        let (status, body) = lock.withLock { () -> (Int, String) in   // new API
+            calls.append("\(path) \(bearer)")   // new API
+            guard var queue = queues[path], !queue.isEmpty else { return (404, "{}") }   // new API
+            let first = queue.count > 1 ? queue.removeFirst() : queue[0]   // new API
+            queues[path] = queue   // new API
+            return first   // new API
+        }   // new API
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)   // new API
+    }   // new API
+}   // new API
+let nextendoDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.nextendo")!   // new API
+nextendoDefaults.set(true, forKey: Pref.onlinePlay)   // new API
+nextendoDefaults.set("nxc_check", forKey: Pref.nextendoClientID)   // new API
+func signedIn(expires: TimeInterval) -> NextendoSession {   // new API
+    NextendoSession(tokens: NextendoTokens(access: "A1", refresh: "R1", expires: Date().addingTimeInterval(expires), scope: Nextendo.scopes), profile: NextendoProfile(pid: 5, username: "p"))   // new API
+}   // new API
+final class FailingStore: NextendoSessionStore {   // new API
+    var session: NextendoSession?   // new API
+    init(_ session: NextendoSession?) { self.session = session }   // new API
+    func load() -> NextendoSession? { session }   // new API
+    func save(_ session: NextendoSession?) { self.session = session }   // new API
+    var saveFailed: Bool { true }   // new API
+}   // new API
+@MainActor func nextendoChecks() async {   // new API
+    // A game token Nextendo no longer takes is dropped and asked for again; the sign-in stays   // new API
+    let server = FakeNextendo()   // new API
+    server.answer("/api/oauth/userinfo", [(200, #"{"pid": 5, "username": "p"}"#)])   // new API
+    server.answer("/api/nex-token", [(200, #"{"nex_token": "nx2.T1", "expires_in": 86400, "pid": 5}"#), (200, #"{"nex_token": "nx2.T2", "expires_in": 86400, "pid": 5}"#)])   // new API
+    server.answer("/api/online-status", [(401, "{}"), (200, #"{"allow": true}"#)])   // new API
+    let account = NextendoAccount(defaults: nextendoDefaults, store: MemoryNextendoSessionStore(signedIn(expires: 3000)), send: server.send)   // new API
+    await account.refresh(force: true)   // new API
+    expect(account.isSignedIn && account.problem == nil && account.status?.allow == true && server.calls.contains("/api/online-status Bearer nx2.T2"),   // new API
+           "a game token refused with 401 is asked for again, and the sign-in stays (\(server.calls))")   // new API
+    await account.refresh(force: true)   // new API
+    expect(server.calls.filter { $0.hasPrefix("/api/nex-token") }.count == 2, "the new game token is the one kept")   // new API
+
+    // An access token Nextendo no longer takes: one renewal; a refused renewal signs out for real   // new API
+    let revoked = FakeNextendo()   // new API
+    revoked.answer("/api/oauth/userinfo", [(401, "{}")])   // new API
+    revoked.answer("/api/nex-token", [(401, "{}")])   // new API
+    revoked.answer("/api/oauth/token", [(400, #"{"error": "invalid_grant"}"#)])   // new API
+    let gone = NextendoAccount(defaults: nextendoDefaults, store: MemoryNextendoSessionStore(signedIn(expires: 3000)), send: revoked.send)   // new API
+    await gone.refresh(force: true)   // new API
+    expect(!gone.isSignedIn && gone.problem == .signedOut && revoked.calls.contains { $0.hasPrefix("/api/oauth/token") },   // new API
+           "a refused access token is renewed once; a refused renewal signs this Mac out, and says so (\(revoked.calls))")   // new API
+
+    // Nextendo refusing the app (invalid_client, 401 on the token route) is not the person's sign-in ending   // new API
+    let refusedApp = FakeNextendo()   // new API
+    refusedApp.answer("/api/oauth/token", [(401, #"{"error": "invalid_client"}"#)])   // new API
+    let kept = NextendoAccount(defaults: nextendoDefaults, store: MemoryNextendoSessionStore(signedIn(expires: -10)), send: refusedApp.send)   // new API
+    await kept.refresh(force: true)   // new API
+    expect(kept.isSignedIn && kept.problem == .appRefused("invalid_client"), "a renewal refused for the app keeps the sign-in (\(String(describing: kept.problem)))")   // new API
+
+    // A sign-in the Keychain would not keep is said, not kept quietly in memory   // new API
+    let renewed = FakeNextendo()   // new API
+    renewed.answer("/api/oauth/token", [(200, #"{"access_token": "A2", "refresh_token": "R2", "expires_in": 3600}"#)])   // new API
+    renewed.answer("/api/oauth/userinfo", [(200, #"{"pid": 5, "username": "p"}"#)])   // new API
+    renewed.answer("/api/nex-token", [(200, #"{"nex_token": "nx2.T1", "expires_in": 86400, "pid": 5}"#)])   // new API
+    renewed.answer("/api/online-status", [(200, #"{"allow": true}"#)])   // new API
+    let unsaved = NextendoAccount(defaults: nextendoDefaults, store: FailingStore(signedIn(expires: -10)), send: renewed.send)   // new API
+    await unsaved.refresh(force: true)   // new API
+    expect(unsaved.isSignedIn && unsaved.problem?.message.contains("Keychain") == true, "a renewal the Keychain did not keep is told (\(unsaved.problem?.message ?? "nothing"))")   // new API
+
+    // Play waits for Nextendo a bounded time, then the game starts offline and the person reads why   // new API
+    let silent = FakeNextendo()   // new API
+    silent.stall = ["/service-catalog/v1/game-catalog"]   // new API
+    let waiting = NextendoAccount(defaults: nextendoDefaults, store: MemoryNextendoSessionStore(signedIn(expires: 3000)), send: silent.send)   // new API
+    waiting.onlineStartDeadline = .milliseconds(500)   // new API
+    let started = Date()   // new API
+    let start = await waiting.onlineStart(for: game)   // new API
+    let waited = Date().timeIntervalSince(started)   // new API
+    expect(waited < 3 && start.environment == nil && start.notice?.contains("starts offline") == true,   // new API
+           "a Nextendo that does not answer delays Play \(Int(waited * 1000)) ms, then the game starts offline with a notice (\(start.notice ?? "none"))")   // new API
+}   // new API
+// Without an account: a 401 that names invalid_client is the app refused, not a sign-in that ended
+let clientCheck = NextendoClient(clientID: "nxc_check", send: { request in
+    (Data(#"{"error": "invalid_client"}"#.utf8), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+})
+do {
+    _ = try await clientCheck.refreshed(NextendoTokens(access: "A", refresh: "R", expires: Date(), scope: Nextendo.scopes))
+    expect(false, "a refused client gives an error")
+} catch {
+    expect(error as? NextendoError == .appRefused("invalid_client"), "401 invalid_client on the token route is the app refused, not the person signed out (\(error))")
+}
+await nextendoChecks()   // new API
+
+// D-L1: the link's file. One that cannot be read now keeps the link off and is left as it is; aside copies never replace one another   // new API
+let linkFolder = URL(filePath: "\(root)/link-identity")   // new API
+try? fm.createDirectory(at: linkFolder, withIntermediateDirectories: true)   // new API
+let linkFile = linkFolder.appending(path: "companion-link.json")   // new API
+try? Data("{not json".utf8).write(to: linkFile)   // new API
+if case .ready(_, let note) = CompanionHost.prepareIdentity(at: linkFile) { expect(note != nil, "a damaged file is set aside, and the log says so") } else { expect(false, "a damaged file gives a new identity") }   // new API
+try? Data("{still not json".utf8).write(to: linkFile)   // new API
+_ = CompanionHost.prepareIdentity(at: linkFile)   // new API
+let asides = ((try? fm.contentsOfDirectory(atPath: linkFolder.path)) ?? []).filter { $0.contains("damaged") }   // new API
+expect(asides.count == 2, "a second damaged file is set aside beside the first, not over it \(asides)")   // new API
+_ = chmod(linkFile.path, 0)   // new API
+let before = try? fm.attributesOfItem(atPath: linkFile.path)[.modificationDate] as? Date   // new API
+if case .unavailable(let why) = CompanionHost.prepareIdentity(at: linkFile) { expect(!why.isEmpty, "a file this Mac cannot read now keeps the link off: \(why)") } else { expect(false, "an unreadable file is not replaced") }   // new API
+_ = chmod(linkFile.path, 0o600)   // new API
+expect((try? fm.attributesOfItem(atPath: linkFile.path)[.modificationDate] as? Date) == before, "and it is left as it is")   // new API
+let lockedFolder = linkFolder.appending(path: "locked")   // new API
+try? fm.createDirectory(at: lockedFolder, withIntermediateDirectories: true)   // new API
+_ = chmod(lockedFolder.path, 0o500)   // new API
+if case .unavailable = CompanionHost.prepareIdentity(at: lockedFolder.appending(path: "companion-link.json")) { expect(true, "an identity that cannot be written keeps the link off: no pairing that would be lost at the next start") } else { expect(false, "an identity that cannot be written keeps the link off") }   // new API
+_ = chmod(lockedFolder.path, 0o700)   // new API
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

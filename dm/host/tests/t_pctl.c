@@ -60,6 +60,14 @@ static void aoc_checks(void) {
     int page[4] = {0};
     CHECK(list(page, 1248, 4) == 2 && page[0] == 1249 && page[1] == 2000, "aoc: pagination past end");
     CHECK(list(page, -5, 2) == 2 && page[0] == 1 && page[1] == 2, "aoc: negative offset starts at 0");
+    {   // a folder whose path holds ':' (an app in a Finder folder named "Switch 1/2"), written "::" in the list (path_list.h), after the folder above
+        char colon[300], both[700]; snprintf(colon, sizeof colon, "%s/Switch 1:2", dir); mkdir(colon, 0700);
+        snprintf(path, sizeof path, "%s/1999.img", colon); int fd = open(path, O_CREAT | O_WRONLY, 0600); if (fd >= 0) close(fd);
+        snprintf(both, sizeof both, "%s:%s/Switch 1::2", dir, dir); setenv("DM_AOC_DIR", both, 1); g_naoc = -1;
+        int all[1300] = {0}; int got = list(all, 0, 1300);
+        CHECK(count() == 1251 && got == 1251 && all[1249] == 1999, "aoc: a folder with ':' in its path, written \"::\", is listed too");
+        unlink(path); rmdir(colon); setenv("DM_AOC_DIR", dir, 1); g_naoc = -1;
+    }
     setenv("DM_AOC_OWNED", "0", 1); g_naoc = -1;
     CHECK(count() == 0 && list(page, 0, 2) == 0, "aoc: DM_AOC_OWNED=0 reports none");
     unsetenv("DM_AOC_DIR"); unsetenv("DM_AOC_OWNED"); g_naoc = -1;

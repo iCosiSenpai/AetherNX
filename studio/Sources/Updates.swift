@@ -16,6 +16,8 @@ final class UpdateCenter {
         var notes: String
         var page: URL
         var zip: URL?
+        /// The size GitHub gives for the archive: a download of another size is not checked further.
+        var zipSize: Int?
         var sums: URL?
     }
 
@@ -46,6 +48,12 @@ final class UpdateCenter {
     private(set) var appError: String?
     private(set) var tools: Tools?
     private(set) var toolsError: String?
+    /// The app's install can still be stopped: it has not replaced the app yet.
+    private(set) var canCancelInstall = false
+    @ObservationIgnored private var installTask: Task<Void, Never>?
+    /// Whether a job runs now (AppModel sets it). The app's install ends by quitting AetherNX, which would stop the job without asking
+    /// (App.swift): a checked update waits for the job to end before it replaces the app.
+    @ObservationIgnored var isJobRunning: @MainActor () -> Bool = { false }
 
     nonisolated static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     nonisolated static let releasesAPI = URL(string: "https://api.github.com/repos/iCosiSenpai/AetherNX/releases/latest")!
@@ -60,6 +68,12 @@ final class UpdateCenter {
     var hasUpdates: Bool { appRelease != nil || engineUpdateReady }
     var isChecking: Bool { phase == .checking }
     var isInstalling: Bool { if case .installing = phase { true } else { false } }
+
+    /// Whether Update Now may run. Not while a job runs: the app's update ends by quitting AetherNX, which would stop the job without asking
+    /// (App.swift), and the engine's update is a job of its own.
+    nonisolated static func canUpdateNow(isInstalling: Bool, isChecking: Bool, isUpdatingEngine: Bool, isJobBusy: Bool) -> Bool {
+        !isInstalling && !isChecking && !isUpdatingEngine && !isJobBusy
+    }
 
     /// What was found, to show the launch notice once per new finding.
     var findings: String {
@@ -130,8 +144,9 @@ final class UpdateCenter {
             func asset(_ name: String) -> URL? {
                 assets.first { $0["name"] as? String == name }.flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init(string:)) }
             }
-            return .success(AppRelease(version: version, notes: release["body"] as? String ?? "", page: page,
-                                       zip: asset("AetherNX-\(version).zip"), sums: asset("SHA256SUMS")))
+            let zipName = "AetherNX-\(version).zip"
+            return .success(AppRelease(version: version, notes: release["body"] as? String ?? "", page: page, zip: asset(zipName),
+                                       zipSize: assets.first { $0["name"] as? String == zipName }?["size"] as? Int, sums: asset("SHA256SUMS")))
         }
     }
 
@@ -193,10 +208,11 @@ final class UpdateCenter {
 
     // MARK: Installing the app
 
-    /// Downloads the release, checks its checksum and its signature, puts it in place of this app and opens it.
+    /// Downloads the release, checks its checksum and its signature, puts it in place of this app and opens it. The download goes to a file and
+    /// every check runs off the main thread (`download`, `verifyDownload`); until the app is replaced, `cancelInstall` stops it.
     /// A build made on this Mac (not signed by the publisher) opens the release page instead.
     func installApp() {
-        guard let release = appRelease else { return }
+        guard let release = appRelease, !isInstalling else { return }
         guard isRelease, let zip = release.zip, let sums = release.sums else {
             NSWorkspace.shared.open(release.page)
             return
@@ -209,43 +225,112 @@ final class UpdateCenter {
             NSWorkspace.shared.open(release.page)
             return
         }
+        appError = nil
+        canCancelInstall = true
         phase = .installing(String(localized: "Downloading AetherNX \(release.version)…"))
-        Task {
+        let version = release.version, size = release.zipSize
+        installTask = Task {
+            var folder: URL?
             do {
-                let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: current, create: true)
-                defer { try? FileManager.default.removeItem(at: folder) }
-                let (archive, archiveResponse) = try await Self.session.data(from: zip)
-                let (list, listResponse) = try await Self.session.data(from: sums)
-                guard (archiveResponse as? HTTPURLResponse)?.statusCode == 200, (listResponse as? HTTPURLResponse)?.statusCode == 200 else {
-                    throw CheckError(message: String(localized: "The download did not complete."))
+                let made = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: current, create: true)
+                folder = made
+                let app = try await Self.download(zip: zip, sums: sums, version: version, expectedSize: size, into: made) { step in
+                    if self.isInstalling { self.phase = .installing(step) }
                 }
-                phase = .installing(String(localized: "Checking the download…"))
-                let digest = SHA256.hash(data: archive).map { String(format: "%02x", $0) }.joined()
-                let listed = String(decoding: list, as: UTF8.self).split(whereSeparator: \.isNewline)
-                    .first { $0.hasSuffix(" " + zip.lastPathComponent) }?.split(separator: " ").first.map(String.init)
-                guard listed?.lowercased() == digest else { throw CheckError(message: String(localized: "The download does not match the release's checksum.")) }
-                // What is unpacked before the signature is checked must stay in this folder: only the app (and ditto's __MACOSX copy of its metadata), no path
-                // that leaves the folder and no link a later entry could be written through (the checksum comes from the same release, so it proves nothing about that)
-                guard Self.isSafeAppArchive(archive) else { throw CheckError(message: String(localized: "The download holds something other than the app: it was not installed.")) }
-                let zipFile = folder.appending(path: zip.lastPathComponent)
-                try archive.write(to: zipFile)
-                let unpacked = folder.appending(path: "unpacked")
-                let ditto = await CommandRunner.capture(executable: URL(filePath: "/usr/bin/ditto"), arguments: ["-x", "-k", zipFile.path, unpacked.path], directory: nil)
-                let app = unpacked.appending(path: "AetherNX.app")
-                guard ditto.status == 0, FileManager.default.fileExists(atPath: app.path) else { throw CheckError(message: String(localized: "The download could not be unpacked.")) }
-                guard Self.satisfiesPublisher(app),
-                      Bundle(url: app)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == release.version else {
-                    throw CheckError(message: String(localized: "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed."))
+                try Task.checkCancellation()
+                if isJobRunning() {
+                    phase = .installing(String(localized: "Ready to install: waiting for the running job to end…"))
+                    while isJobRunning() { try await Task.sleep(for: .seconds(2)) }   // a Stop the Update meanwhile ends here
                 }
+                canCancelInstall = false
                 phase = .installing(String(localized: "Installing…"))
                 _ = try FileManager.default.replaceItemAt(current, withItemAt: app)
-                try? FileManager.default.removeItem(at: folder)   // now: relaunch ends this process, and the defer above never runs
+                try? FileManager.default.removeItem(at: made)   // now: relaunch ends this process
                 Self.relaunch(current)
             } catch {
+                if let folder { try? FileManager.default.removeItem(at: folder) }
+                canCancelInstall = false
                 phase = .idle
-                appError = (error as? CheckError)?.message ?? error.localizedDescription
+                // Stopped by the person: nothing to say
+                if !(Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled) {
+                    appError = (error as? CheckError)?.message ?? error.localizedDescription
+                }
             }
+            installTask = nil
         }
+    }
+
+    /// Stops the app's install while it downloads or checks; the app stays as it is.
+    func cancelInstall() {
+        guard canCancelInstall else { return }
+        installTask?.cancel()
+    }
+
+    /// The largest archive a release may be: far over AetherNX's, far under what would fill a disk.
+    nonisolated static let maxArchiveSize = 2 << 30
+
+    /// The archive downloaded into `folder` as a file, SHA256SUMS beside it, then `verifyDownload`. Off the main thread.
+    nonisolated static func download(zip: URL, sums: URL, version: String, expectedSize: Int?, into folder: URL,
+                                     progress: @escaping @MainActor @Sendable (String) -> Void) async throws -> URL {
+        let (temporary, archiveResponse) = try await session.download(from: zip)
+        let archive = folder.appending(path: zip.lastPathComponent)
+        try FileManager.default.moveItem(at: temporary, to: archive)   // the download's own file is not removed for us
+        let (list, listResponse) = try await session.data(from: sums)
+        guard (archiveResponse as? HTTPURLResponse)?.statusCode == 200, (listResponse as? HTTPURLResponse)?.statusCode == 200, list.count < 1 << 16 else {
+            throw CheckError(message: String(localized: "The download did not complete."))
+        }
+        await progress(String(localized: "Checking the download…"))
+        return try await verifyDownload(archive, sums: list, version: version, expectedSize: expectedSize, in: folder)
+    }
+
+    /// Checks a downloaded release archive and unpacks it in `folder`: its size, its SHA-256 against SHA256SUMS (read in pieces), what it holds
+    /// (`isSafeAppArchive`, on the file mapped, not copied), then ditto, the publisher's signature and the version. Returns the app. Off the
+    /// main thread, and it stops at the next step once its task is cancelled.
+    nonisolated static func verifyDownload(_ archive: URL, sums: Data, version: String, expectedSize: Int?, in folder: URL) async throws -> URL {
+        try Task.checkCancellation()
+        let size = ((try? FileManager.default.attributesOfItem(atPath: archive.path))?[.size] as? NSNumber)?.intValue ?? -1
+        guard size > 0, size <= maxArchiveSize, expectedSize.map({ $0 == size }) ?? true else {
+            throw CheckError(message: String(localized: "The download is not the size the release gives: it was not installed."))
+        }
+        let digest = try sha256(of: archive)
+        guard listedDigest(in: sums, for: archive.lastPathComponent) == digest else {
+            throw CheckError(message: String(localized: "The download does not match the release's checksum."))
+        }
+        try Task.checkCancellation()
+        // What is unpacked before the signature is checked must stay in this folder: only the app (and ditto's __MACOSX copy of its metadata), no path
+        // that leaves the folder and no link a later entry could be written through (the checksum comes from the same release, so it proves nothing about that)
+        guard isSafeAppArchive(try Data(contentsOf: archive, options: .alwaysMapped)) else {
+            throw CheckError(message: String(localized: "The download holds something other than the app: it was not installed."))
+        }
+        try Task.checkCancellation()
+        let unpacked = folder.appending(path: "unpacked")
+        let ditto = await CommandRunner.capture(executable: URL(filePath: "/usr/bin/ditto"), arguments: ["-x", "-k", archive.path, unpacked.path], directory: nil)
+        try Task.checkCancellation()
+        let app = unpacked.appending(path: "AetherNX.app")
+        guard ditto.status == 0, FileManager.default.fileExists(atPath: app.path) else { throw CheckError(message: String(localized: "The download could not be unpacked.")) }
+        guard satisfiesPublisher(app), Bundle(url: app)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == version else {
+            throw CheckError(message: String(localized: "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed."))
+        }
+        try Task.checkCancellation()
+        return app
+    }
+
+    /// A file's SHA-256 in lower-case hex, read a megabyte at a time.
+    nonisolated static func sha256(of file: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            if Task.isCancelled { throw CancellationError() }
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The digest SHA256SUMS gives for `name` ("<hex>  <name>"), in lower case.
+    nonisolated static func listedDigest(in sums: Data, for name: String) -> String? {
+        String(decoding: sums, as: UTF8.self).split(whereSeparator: \.isNewline)
+            .first { $0.hasSuffix(" " + name) }?.split(separator: " ").first.map { $0.lowercased() }
     }
 
     /// Whether the code at `url` is signed by the publisher, nested code included (codesign --verify --deep --strict -R).
@@ -279,7 +364,10 @@ final class UpdateCenter {
     /// and each compressed stream must end where its record says. Zip64, encryption and methods other than stored and deflate
     /// are refused: a release is a ditto archive far under 4 GB.
     nonisolated static func zipEntries(_ data: Data) -> [(name: String, mode: UInt16)]? {
-        let bytes = [UInt8](data)
+        data.withUnsafeBytes { zipEntries(bytes: $0) }   // a mapped file is read in place, not copied
+    }
+
+    private nonisolated static func zipEntries(bytes: UnsafeRawBufferPointer) -> [(name: String, mode: UInt16)]? {
         func u16(_ at: Int) -> Int? { at >= 0 && at + 2 <= bytes.count ? Int(bytes[at]) | Int(bytes[at + 1]) << 8 : nil }
         func u32(_ at: Int) -> Int? { u16(at).flatMap { low in u16(at + 2).map { low | $0 << 16 } } }
         // The end record: 22 bytes, then a comment that must reach the end of the file exactly
@@ -302,7 +390,7 @@ final class UpdateCenter {
             guard offset == local, u32(local) == 0x0403_4b50, u16(local + 6) == flags, u16(local + 8) == method,
                   u16(local + 26) == nameLength, let localExtra = u16(local + 28),
                   local + 30 + nameLength + localExtra + packed <= start,
-                  bytes[(local + 30)..<(local + 30 + nameLength)] == name else { return nil }
+                  bytes[(local + 30)..<(local + 30 + nameLength)].elementsEqual(name) else { return nil }
             let body = local + 30 + nameLength + localExtra
             if flags & 8 == 0 {
                 guard u32(local + 18) == packed, u32(local + 22) == unpacked else { return nil }
@@ -329,23 +417,22 @@ final class UpdateCenter {
     /// Whether `count` bytes from `start` are one raw deflate stream that ends on its last byte and inflates to `size` bytes, so
     /// that a reader finding the end by inflating stops where the central directory says. zlib reports what it did not read;
     /// the Compression framework does not.
-    nonisolated static func inflates(_ bytes: [UInt8], from start: Int, count: Int, to size: Int) -> Bool {
+    nonisolated static func inflates(_ bytes: UnsafeRawBufferPointer, from start: Int, count: Int, to size: Int) -> Bool {
         var stream = z_stream()
         guard inflateInit2_(&stream, -MAX_WBITS, zlibVersion(), Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return false }
         defer { inflateEnd(&stream) }
         var scratch = [UInt8](repeating: 0, count: 1 << 16)
-        return bytes.withUnsafeBufferPointer { input in
-            scratch.withUnsafeMutableBufferPointer { output in
-                stream.next_in = UnsafeMutablePointer(mutating: input.baseAddress! + start)
-                stream.avail_in = UInt32(count)
-                while true {
-                    stream.next_out = output.baseAddress
-                    stream.avail_out = UInt32(output.count)
-                    let status = inflate(&stream, Z_NO_FLUSH)
-                    if status == Z_STREAM_END { return stream.avail_in == 0 && stream.total_out == UInt(size) }
-                    // The input ran out before the end, the stream is damaged, or it inflates past the record's size
-                    if status != Z_OK || stream.total_out > UInt(size) { return false }
-                }
+        guard let base = bytes.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return false }
+        return scratch.withUnsafeMutableBufferPointer { output in
+            stream.next_in = UnsafeMutablePointer(mutating: base + start)
+            stream.avail_in = UInt32(count)
+            while true {
+                stream.next_out = output.baseAddress
+                stream.avail_out = UInt32(output.count)
+                let status = inflate(&stream, Z_NO_FLUSH)
+                if status == Z_STREAM_END { return stream.avail_in == 0 && stream.total_out == UInt(size) }
+                // The input ran out before the end, the stream is damaged, or it inflates past the record's size
+                if status != Z_OK || stream.total_out > UInt(size) { return false }
             }
         }
     }

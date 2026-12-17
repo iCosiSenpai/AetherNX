@@ -35,6 +35,14 @@ static int arr_len(NSString *ty, NSString **el) {
 
 // Whether a storage buffer binding may be written: current B reflection carries the translator's write flag ("rw"); old samples without it fall back to SPIRV-Cross's const device qualifier.
 static int sbuf_rw(NSDictionary *b) { id rw = b[@"rw"]; if (rw) return [rw boolValue]; id ty = b[@"msl_type"]; return !([ty isKindOfClass:[NSString class]] && [ty hasPrefix:@"const "]); }
+int nvn_refl_loc_comp(id v, int *loc, char *comp) {
+    if (![v isKindOfClass:[NSDictionary class]]) return 0;
+    id l = v[@"loc"], c = v[@"comp"];
+    if (![l isKindOfClass:[NSNumber class]] || ![c isKindOfClass:[NSString class]] || [c length] != 1 || [l intValue] < 0) return 0;
+    unichar u = [c characterAtIndex:0];
+    if (u != 'x' && u != 'y' && u != 'z' && u != 'w') return 0;
+    *loc = [l intValue]; *comp = (char)u; return 1;
+}
 int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
     memset(o, 0, sizeof *o);
     #define FAIL(...) do { free(o->c1); o->c1 = NULL; snprintf(err, errlen, __VA_ARGS__); return 1; } while (0)
@@ -45,6 +53,7 @@ int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
         if (bs.count > NVN_REFL_MAXB) FAIL("%lu bindings, over the limit %d", (unsigned long)bs.count, NVN_REFL_MAXB);
         o->route_b = 1; o->abi = 0;   // spirv-cross set 0 → [[buffer(0)]]
         for (NSDictionary *b in bs) {
+            if (![b isKindOfClass:[NSDictionary class]]) FAIL("B binding %d is not an object", o->nb);   // a field of another type: a damaged file, never an uncaught exception
             NSString *k = b[@"kind"]; nvn_rbind *r = &o->b[o->nb];
             id rg = b[@"reg"]; int reg = [rg isKindOfClass:[NSNumber class]] ? [rg intValue] : -1, aid = [b[@"arg_id"] intValue];
             r->aid = (uint16_t)aid; r->reg = reg < 0 ? 0 : (uint16_t)reg;
@@ -74,10 +83,12 @@ int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
             // byte offset ÷ 8, an NVN handle being 64-bit). Paper Mario: The Thousand-Year Door's reflection shaders: array<texture2d<float>, 32> fp_t2d_cb14_0, the handles of uniform slot 11
             else if ([k isEqualToString:@DMSH_KIND_TEX_UBO]) { r->kind = NVN_RB_TEXU; dummy_kind(el, &r->dtt, &r->dpf); r->off = (uint16_t)[b[@"off"] intValue]; o->bindless = 1;
                 if (b[@"soff"]) { r->soff = (uint16_t)([b[@"soff"] intValue] + 1); r->sreg = (uint8_t)[b[@"sreg"] intValue]; }
-                if (n) { if (n > 32) FAIL("B binding %s: array of %d", nm.UTF8String, n); r->n = (uint8_t)n; } }
+                if (n < 0 || n > 32) FAIL("B binding %s: array of %d", nm.UTF8String, n);   // array<..., -5> was 251 elements as a uint8_t
+                if (n) r->n = (uint8_t)n; }
             else if ([k isEqualToString:@DMSH_KIND_SAMP_UBO]) { r->kind = NVN_RB_SAMPU; r->off = (uint16_t)[b[@"off"] intValue]; r->raw_id = [b[@"raw_id"] boolValue]; o->bindless = 1;
                 if (b[@"soff"]) { r->soff = (uint16_t)([b[@"soff"] intValue] + 1); r->sreg = (uint8_t)[b[@"sreg"] intValue]; }
-                if (n) { if (n > 32) FAIL("B binding %s: array of %d", nm.UTF8String, n); r->n = (uint8_t)n; } }
+                if (n < 0 || n > 32) FAIL("B binding %s: array of %d", nm.UTF8String, n);   // array<..., -5> was 251 elements as a uint8_t
+                if (n) r->n = (uint8_t)n; }
             else if ([k isEqualToString:@DMSH_KIND_SAMP_ID]) r->kind = NVN_RB_SAMPI;
             // The pools, indexed by the handle's IDs (nvn_refl.h TEXP / SAMPP): which texture is read is known only when the GPU runs the draw
             else if ([k isEqualToString:@DMSH_KIND_TEX_POOL]) { r->kind = NVN_RB_TEXP; dummy_kind(b[@"elem"], &r->dtt, &r->dpf); r->f1d = [b[@"fetch1d"] boolValue]; o->bindless = o->pool = 1; }
@@ -180,7 +191,8 @@ int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
         if (c1.length) { o->has_c1 = 1; o->c1_len = (uint16_t)(c1.length / 2); for (unsigned i = 0; i < o->c1_len; i++) o->c1[i] = (uint8_t)strtoul([[c1 substringWithRange:NSMakeRange(2 * i, 2)] UTF8String], NULL, 16); }
         for (NSDictionary *v in j[@"vertex_inputs"]) {   // [[attribute(n)]]: n is the NVN vertex attribute number
             int loc = [v[@"location"] intValue]; NSString *t = v[@"msl_type"];
-            if (loc < 0 || loc >= NVN_REFL_MAXV || o->nv >= NVN_REFL_MAXV) FAIL("B vertex input %d out of range", loc);
+            // Metal's vertex attributes end at 30: [[attribute(31)]] does not compile, and a vertex descriptor's attributes[31] is an assertion that ends the process
+            if (loc < 0 || loc > 30 || o->nv >= NVN_REFL_MAXV) FAIL("B vertex input %d out of range", loc);
             o->v[o->nv].loc = o->v[o->nv].nvn = (uint8_t)loc;
             o->v[o->nv].ct = [t hasPrefix:@"uint"] ? NVN_CT_UINT : [t hasPrefix:@"int"] ? NVN_CT_INT : NVN_CT_FLOAT;
             memset(o->v[o->nv].sh, 0xff, sizeof o->v[o->nv].sh);
@@ -246,8 +258,11 @@ int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
         }
         NSArray *tg = j[@"threadgroup_size"];
         if ([tg isKindOfClass:[NSArray class]] && tg.count == 3) for (int i = 0; i < 3; i++) o->tg[i] = (uint16_t)[tg[i] intValue];
-        o->tg_spill = (uint32_t)[j[@"tg_spill"] unsignedIntValue];
-        o->loop_sites = (uint32_t)[j[@"loop_sites"] count];
+        id spill = j[@"tg_spill"], sites = j[@"loop_sites"];
+        if (spill && ![spill isKindOfClass:[NSNumber class]]) FAIL("tg_spill is not a number");
+        if (sites && ![sites isKindOfClass:[NSArray class]]) FAIL("loop_sites is not a list");
+        o->tg_spill = (uint32_t)[spill unsignedIntValue];
+        o->loop_sites = (uint32_t)[sites count];
         o->mesh_spill = [j[@"mesh_spill"] boolValue];
         for (NSDictionary *u in j[@"first_store"]) { if (o->nfirst >= 4) FAIL("more than 4 first-invocation stores");
             int reg = [u[@"reg"] intValue]; if (reg < 0 || reg >= 16) FAIL("first-invocation store to storage slot %d", reg);

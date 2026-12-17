@@ -1,18 +1,20 @@
 #!/bin/bash
-# Pictures of AetherNX Studio's pages (studio/tools/snapshots.swift), into docs/images/studio/ by default: the app's sources as a library, then the program.
-#   studio/tools/snapshots.sh [output folder] [light|dark] [width] [height]
-# The program reads this Mac's library and Studio's settings and writes none of them (its header says what it does write).
+# Pictures of AetherNX Studio's windows (studio/tools/snapshots.swift) with a synthetic library, into the folder given:
+#   studio/tools/snapshots.sh <output folder> <scan JSON> [width height]…
+# <scan JSON> is the output of `./aethernx scan --json` over fictional games (no game data). The pictures shown are the ones stored under
+# SNAPSHOT_HOME (default: a new empty folder), used as the program's home folder, so it never reads this Mac's own artwork, library or saves.
 set -euo pipefail
 studio="$(cd "$(dirname "$0")/.." && pwd -P)"
 root="$(cd "$studio/.." && pwd -P)"
-out="${1:-$root/docs/images/studio}"
+out="${1:?output folder}"; scan="${2:?scan JSON}"; shift 2
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+home="${SNAPSHOT_HOME:-$work/home}"; mkdir -p "$home"
 target=arm64-apple-macos26.0
+sources=()
+while IFS= read -r file; do sources+=("$file"); done < <(find "$studio/Sources" -name '*.swift' -type f | LC_ALL=C sort)
 xcrun swiftc -emit-library -enable-testing -parse-as-library -swift-version 5 -target "$target" -module-name AetherNXStudio -emit-module \
-  -emit-module-path "$work/AetherNXStudio.swiftmodule" "$studio"/Sources/*.swift "$root/dm/ios/Sources/CloudFolders.swift" \
+  -emit-module-path "$work/AetherNXStudio.swiftmodule" "${sources[@]}" "$root/dm/ios/Sources/CloudFolders.swift" \
   "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/dm/ios/Sources/Nextendo.swift" -o "$work/libAetherNXStudio.dylib"
-# A version of its own (no bundle ID: it must not write into the app's preferences), the release before this one, so the Updates page shows an update
-printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>%s</string></dict></plist>\n' "${SNAPSHOT_VERSION:-0.2.0}" > "$work/Info.plist"
 xcrun swiftc -swift-version 5 -target "$target" -I "$work" -L "$work" -lAetherNXStudio -Xlinker -rpath -Xlinker "$work" \
-  -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$work/Info.plist" "$studio/tools/snapshots.swift" -o "$work/snapshots"
-AETHERNX_ROOT="$root" "$work/snapshots" "$out" "${2:-dark}" "${3:-1440}" "${4:-900}" -AppleLanguages "(en)" -AppleLocale en_US
+  "$studio/tools/snapshots.swift" -o "$work/snapshots"
+AETHERNX_ROOT="$root" CFFIXED_USER_HOME="$home" "$work/snapshots" "$out" "$scan" "$@" -AppleLanguages "(${SNAPSHOT_LANGUAGE:-en})" -AppleLocale "${SNAPSHOT_LOCALE:-en_US}"

@@ -34,6 +34,8 @@ final class CompanionHost {
     private(set) var justPaired: PairedPhone?
     /// The install a phone asked for, while its alert shows.
     private(set) var request: InstallRequest?
+    /// Why the link cannot start, or cannot keep what it pairs (the link's file cannot be read or written): shown on the Companion pane.
+    private(set) var problem: String?
 
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var server: CompanionServer?
@@ -72,34 +74,37 @@ final class CompanionHost {
             server?.stop()
             server = nil
             request = nil
+            problem = nil
             refresh()
             return
         }
         let file = stand?.identityFile ?? Self.identityFile
         let identity: LinkIdentity
-        let loaded = LinkIdentity.load(file)
-        if case .identity(let kept) = loaded {
-            identity = kept
-        } else {
-            if case .later(let format) = loaded {
-                // A newer AetherNX wrote it: it is kept beside the new one, for that AetherNX to find again
-                let aside = file.deletingPathExtension().appendingPathExtension("format\(format).json")
-                try? FileManager.default.removeItem(at: aside)
-                try? FileManager.default.moveItem(at: file, to: aside)
-            } else if loaded == .damaged {
-                // Unreadable: kept beside the new one for a look. The phones paired with it have to pair again
-                let aside = file.deletingPathExtension().appendingPathExtension("damaged.json")
-                try? FileManager.default.removeItem(at: aside)
-                try? FileManager.default.moveItem(at: file, to: aside)
-                model?.log(String(localized: "AetherNX Companion: the link's file could not be read. It is kept as \(aside.lastPathComponent), and each device has to pair again."), kind: .error)
-            }
-            identity = LinkIdentity.new()
-            identity.save(file)
+        switch Self.prepareIdentity(at: file) {
+        case .unavailable(let why):
+            problem = why
+            model?.log(why, kind: .error)
+            refresh()
+            return
+        case .ready(let ready, let note):
+            identity = ready
+            problem = nil
+            if let note { model?.log(note, kind: .error) }
         }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let shown = stand?.name ?? Self.macName
         let server = CompanionServer(identity: identity, name: shown, appVersion: version, advertises: stand == nil, loopbackOnly: stand != nil)
-        server.onSave = { identity in identity.save(file) }
+        server.onSave = { [weak self] identity in
+            // A pairing or a removal that is not on disk would be undone at the next start: said at once, and written again with the next change
+            guard let self else { return }
+            if identity.save(file) {
+                if self.problem != nil { self.problem = nil }
+            } else {
+                let why = String(localized: "AetherNX Companion: the link's file could not be written (\(file.path)). A device paired now has to pair again after AetherNX restarts.")
+                if self.problem != why { self.model?.log(why, kind: .error) }
+                self.problem = why
+            }
+        }
         server.onChange = { [weak self] in self?.refresh() }
         server.onPaired = { [weak self] phone in self?.paired(phone) }
         server.onRequest = { [weak self] phone, line in self?.received(line, from: phone) }
@@ -108,6 +113,56 @@ final class CompanionHost {
         server.start()
         if let job = model?.job, job.isRunning { jobStarted(job) }   // turned on during a build: the phones hear of it from here on
         refresh()
+    }
+
+    /// What `setOn` starts the link with.
+    enum IdentityStart: Equatable {
+        /// The identity, and a line for the activity log when something was set aside or phones have to pair again.
+        case ready(LinkIdentity, note: String?)
+        /// The file cannot be read now, or a new one cannot be written: the link stays off, and the file stays as it is.
+        case unavailable(String)
+    }
+
+    /// Reads the link's file, or makes a new identity and writes it. A file set aside gets a name of its own (a date and a number), so a later
+    /// one never replaces it. A file that cannot be read now is not set aside: a new identity in its place would unpair every phone for good.
+    nonisolated static func prepareIdentity(at file: URL, now: Date = Date()) -> IdentityStart {
+        let fm = FileManager.default
+        func aside(_ kind: String) -> URL? {
+            let stamp = SaveBackups.stamp.string(from: now)
+            var k = 1
+            var target: URL
+            repeat {
+                target = file.deletingPathExtension().appendingPathExtension("\(kind) \(stamp)\(k == 1 ? "" : " \(k)").json")
+                k += 1
+            } while fm.fileExists(atPath: target.path)
+            return (try? fm.moveItem(at: file, to: target)) != nil ? target : nil
+        }
+        func written(_ identity: LinkIdentity, note: String?) -> IdentityStart {
+            identity.save(file) ? .ready(identity, note: note)
+                : .unavailable(String(localized: "AetherNX Companion is off: its file could not be written (\(file.path)). Check that the folder can be written, then turn it on again."))
+        }
+        switch LinkIdentity.load(file) {
+        case .identity(let kept):
+            return .ready(kept, note: nil)
+        case .none:
+            return written(LinkIdentity.new(), note: nil)
+        case .unreadable:
+            return .unavailable(String(localized: "AetherNX Companion is off: its file cannot be read now (\(file.path)). It is left as it is; turn the link on again once it can be read."))
+        case .later(let format):
+            // A newer AetherNX wrote it: it is kept beside the new one, for that AetherNX to find again
+            guard aside("format\(format)") != nil else {
+                return .unavailable(String(localized: "AetherNX Companion is off: a newer AetherNX's file could not be set aside (\(file.path))."))
+            }
+            return written(LinkIdentity.new(), note: nil)
+        case .damaged:
+            guard let kept = aside("damaged") else {
+                return .unavailable(String(localized: "AetherNX Companion is off: its file is damaged and could not be set aside (\(file.path))."))
+            }
+            return written(LinkIdentity.new(), note: String(localized: "AetherNX Companion: the link's file could not be read. It is kept as \(kept.lastPathComponent), and each device has to pair again."))
+        case .upgraded(let upgraded, let unpaired):
+            let note = unpaired.isEmpty ? nil : String(localized: "AetherNX Companion now gives each device a key of its own: \(unpaired.formatted(.list(type: .and))) must pair again.")
+            return written(upgraded, note: note)
+        }
     }
 
     private func refresh() {
@@ -298,191 +353,4 @@ final class CompanionHost {
         answer(requestLine(asked), to: asked.phone, "declined")
     }
 
-    /// The alert went away. Its buttons answer by themselves; this counts for a dismissal that pressed none, once theirs have run.
-    func alertDismissed() {
-        Task { [weak self] in
-            guard let self, let asked = self.request else { return }
-            self.decline(asked)
-        }
-    }
-}
-
-// MARK: - The Devices page
-
-/// The link's card on the Devices page: the switch, this Mac's state on the network, the phones paired with it, and Pair.
-struct CompanionCard: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage(Pref.companionLink) private var isOn = false
-    @State private var showsPairing = false
-
-    var body: some View {
-        let host = model.companion
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                Image(systemName: "iphone.radiowaves.left.and.right")
-                    .font(.system(size: 34))
-                    .foregroundStyle(host.state == .listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("AetherNX Companion")
-                        .font(.title3.weight(.semibold))
-                    Text(summary(host))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Toggle("Live link with AetherNX Companion", isOn: $isOn)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-            }
-            if isOn {
-                if case .failed(let why) = host.state {
-                    Label(why, systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                }
-                if host.phones.isEmpty {
-                    Text("No iPhone or iPad paired yet. Install AetherNX Companion on the device, then pair it here.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(host.phones) { phone in PairedPhoneRow(phone: phone) }
-                    }
-                }
-                Button("Pair an iPhone or iPad…") { showsPairing = true }
-                    .controlSize(.small)
-                    .disabled(host.state != .listening)
-            } else {
-                Text("Turn it on to let AetherNX Companion on your iPhone or iPad find this Mac on the local network, follow its builds and installs as they run, and ask for an install. A device pairs once, with a code shown here.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(16)
-        .studioCard(cornerRadius: StudioMetrics.cardRadius)
-        .onChange(of: isOn) { _, on in host.setOn(on) }
-        .sheet(isPresented: $showsPairing) { PairingSheet() }
-    }
-
-    private func summary(_ host: CompanionHost) -> String {
-        switch host.state {
-        case .off: String(localized: "The live link is off")
-        case .starting: String(localized: "Starting…")
-        case .listening: String(localized: "On the local network as \(host.name)")
-        case .failed: String(localized: "Not on the network now")
-        }
-    }
-}
-
-private struct PairedPhoneRow: View {
-    let phone: PairedPhone
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let host = model.companion
-        let isConnected = host.connected.contains(phone.id)
-        HStack(spacing: 10) {
-            Image(systemName: "iphone")
-                .font(.title3)
-                .foregroundStyle(isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .frame(width: 32)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(phone.name).lineLimit(1)
-                Text(isConnected ? "Connected now" : "Paired \(phone.paired.formatted(date: .abbreviated, time: .omitted))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Toggle("Installs without asking", isOn: Binding(get: { phone.installsWithoutAsking }, set: { host.setInstallsWithoutAsking($0, for: phone) }))
-                .toggleStyle(.checkbox)
-                .controlSize(.small)
-                .help("An install this device asks for starts at once, without your OK on this Mac")
-            Button("Forget") { host.remove(phone) }
-                .controlSize(.small)
-                .help("This device has to pair again before it connects")
-        }
-    }
-}
-
-/// The code a phone types to pair: shown while the sheet is open, good for one device and for two minutes.
-struct PairingSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        let host = model.companion
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Pair an iPhone or iPad")
-                    .font(.title3.weight(.semibold))
-                Text("In AetherNX Companion on the device, open Mac, choose \(host.name) and type this code. The device and this Mac must be on the same network.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let code = host.pairingCode {
-                Text(verbatim: String(code.prefix(3)) + " " + String(code.suffix(3)))
-                    .font(.system(.largeTitle, design: .rounded).weight(.semibold).monospacedDigit())
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .accessibilityLabel(Text(verbatim: code.map(String.init).joined(separator: " ")))
-                Text("The code is good for one device and for two minutes. Paired devices that are not connected yet wait while it shows.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if let phone = host.justPaired {
-                Label("\(phone.name) is paired.", systemImage: "checkmark.circle.fill")
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.green)
-                Text("An install it asks for waits for your OK on this Mac, until you choose Always Allow for it.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Label("This code is no longer good: its two minutes passed, or it met too many wrong tries.", systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-            }
-            HStack {
-                Spacer()
-                if host.pairingCode == nil && host.justPaired == nil {
-                    Button("Show a New Code") { host.beginPairing() }
-                }
-                if host.pairingCode == nil && host.justPaired != nil {
-                    Button("Done") { dismiss() }
-                        .keyboardShortcut(.defaultAction)
-                } else {
-                    Button("Cancel", role: .cancel) { dismiss() }
-                        .keyboardShortcut(.cancelAction)
-                }
-            }
-        }
-        .padding(22)
-        .frame(width: 440)
-        .onAppear { host.beginPairing() }
-        .onDisappear { host.endPairing() }
-    }
-}
-
-/// The install a paired phone asked for, as an alert of the main window: Studio shows the request, and nothing starts without an answer here
-/// until the person chose Always Allow for that phone.
-struct CompanionRequestAlert: ViewModifier {
-    @Environment(AppModel.self) private var model
-
-    func body(content: Content) -> some View {
-        let host = model.companion
-        content.alert(host.request?.title ?? "", isPresented: Binding(get: { host.request != nil }, set: { if !$0 { host.alertDismissed() } }),
-                      presenting: host.request) { asked in
-            Button("Install") { host.approve(asked, always: false) }
-            Button("Always Allow \(asked.phone.name)") { host.approve(asked, always: true) }
-            Button("Don't Install", role: .cancel) { host.decline(asked) }
-        } message: { asked in
-            Text(asked.message)
-        }
-    }
 }

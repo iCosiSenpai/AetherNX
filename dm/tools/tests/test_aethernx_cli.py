@@ -16,10 +16,13 @@ import re
 import shlex
 import shutil
 import struct
+import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -42,6 +45,40 @@ def app(path, title_id=None):
     info = {'CFBundleIdentifier': f'com.example.{path.stem.lower()}'}
     if title_id: info['DMTitleID'] = title_id
     with open(path / 'Contents/Info.plist', 'wb') as f: plistlib.dump(info, f)
+
+
+def tik_nsp(path, title_id, size=100):   # a PFS0 with one ticket, <title ID><16 zeros>.tik: the title ID and the kind come from it, whatever the file is called
+    name = (title_id + '0' * 16 + '.tik').encode() + b'\0'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'PFS0' + struct.pack('<III', 1, len(name), 0) + struct.pack('<QQII', 0, 0, 0, 0) + name + os.urandom(size))
+
+
+def running(pid):   # whether pid is a live process (a zombie is not)
+    stat = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(stat) and not stat.startswith('Z')
+
+
+def kill_if_running(pid):
+    with contextlib.suppress(ProcessLookupError, PermissionError): os.kill(pid, signal.SIGKILL)
+
+
+def signal_self_when(condition, sig, timeout=30.0):   # a thread that sends sig to this process once condition() holds; → [the monotonic time it was sent]
+    sent = []
+    def go():
+        end = time.monotonic() + timeout
+        while not condition():
+            if time.monotonic() > end: return
+            time.sleep(0.01)
+        sent.append(time.monotonic()); os.kill(os.getpid(), sig)
+    t = threading.Thread(target=go, daemon=True); t.start()
+    return t, sent
+
+
+class Signals(unittest.TestCase):   # a SIGTERM or SIGHUP the command under test does not handle must not end the test run: it is swallowed here, and the test fails instead
+    def setUp(self):
+        super().setUp()
+        guard = {s: signal.signal(s, lambda *a: None) for s in (signal.SIGTERM, signal.SIGHUP)}
+        self.addCleanup(lambda: [signal.signal(s, h) for s, h in guard.items()])
 
 
 def ipa(path, title_id):   # an IPA as the build makes it: Payload/<name>.app/Info.plist with DMTitleID
@@ -593,3 +630,234 @@ class Builds(Base):   # a builds folder (AETHERNX_BUILDS, Studio's Settings → 
         self.assertEqual(code, 1); self.assertIn('which is not connected', err)
         (self.folder / cli.BUILD_POINTER).write_text(f'{self.drive}/deleted/{self.TID}_build\n')   # a recorded build that was deleted: the next one goes where the setting says
         self.assertEqual(self.game()['work_dir'], str(self.drive / 'My_ Game' / f'{self.TID}_build'))
+
+
+class GatherIdentity(Base):   # audit 2026-12-17, findings 1 and 2: gather never removes or replaces the only copy of a package
+    A, gather, plan = Gather.A, Gather.gather, Gather.plan
+
+    def test_a_path_in_another_letter_case_is_the_same_folder_and_nothing_is_removed(self):
+        games = self.root / 'Games'
+        tik_nsp(games / 'Zelda/Zelda.nsp', '0100000000AB0000', 4000); tik_nsp(games / 'Zelda/Zelda Update.nsp', '0100000000AB0800', 3000)
+        before = {p.name: p.read_bytes() for p in (games / 'Zelda').iterdir()}
+        alias = self.root / 'games' / 'Zelda'   # typed in another case: the same folder on a case-insensitive disk
+        if not alias.exists(): alias = Path('/System/Volumes/Data' + str(games / 'Zelda'))   # else the same folder through the data volume's own path
+        self.assertTrue(os.path.samefile(alias, games / 'Zelda'))
+        plan = self.plan(alias, '--into', games)
+        self.assertEqual([r['action'] for g in plan['games'] for r in g['parts']], ['stays', 'stays'])
+        self.gather(alias, '--into', games)
+        self.assertEqual({p.name: p.read_bytes() for p in (games / 'Zelda').iterdir()}, before)
+
+    def test_two_packages_of_one_name_never_replace_each_other(self):
+        lib = self.root / 'lib'; lib.mkdir()
+        base, update, other = self.root / 'src/Base/Game.nsp', self.root / 'src/Update/Game.nsp', self.root / 'src/Case/GAME.nsp'
+        tik_nsp(base, '0100000000AB0000', 4000); tik_nsp(update, '0100000000AB0800', 3000); tik_nsp(other, '0100000000AB1001', 2000)   # its DLC, a name in another case
+        data = {p: p.read_bytes() for p in (base, update, other)}
+        plan = self.plan(base.parent, update.parent, other.parent, '--into', lib)
+        self.assertEqual([(r['kind'], r['action']) for r in plan['games'][0]['parts']], [('base', 'move'), ('update', 'conflict'), ('dlc', 'conflict')])
+        code, out, err = run('gather', str(base.parent), str(update.parent), str(other.parent), '--into', str(lib))
+        self.assertEqual(code, 0, err); self.assertIn('[RED] left as it is', out)
+        self.assertEqual((lib / 'Game/Game.nsp').read_bytes(), data[base])
+        self.assertEqual((update.read_bytes(), other.read_bytes()), (data[update], data[other]))
+
+    def test_a_move_never_replaces_a_file_that_appeared_since_the_plan(self):
+        lib, downloads = self.root / 'lib', self.root / 'Downloads'
+        nsp(lib / f'Game A/Game A [{self.A}][v0].nsp'); nsp(downloads / 'Game A [0100000000110800][v65536].nsp', 300)
+        update = (downloads / 'Game A [0100000000110800][v65536].nsp').read_bytes()
+        planned = cli.gather_plan
+        def plan_then_a_file_appears(*a, **k):
+            plan = planned(*a, **k)
+            for g in plan['games']:
+                for r in g['parts']:
+                    if r['action'] == 'move': (Path(g['folder']) / r['name']).write_bytes(b'written meanwhile')
+            return plan
+        with mock.patch.object(cli, 'gather_plan', plan_then_a_file_appears):
+            code, out, err = run('gather', str(downloads), '--into', str(lib))
+        self.assertEqual(code, 0, err); self.assertIn('[RED] left as it is', out)
+        self.assertEqual((downloads / 'Game A [0100000000110800][v65536].nsp').read_bytes(), update)
+        self.assertEqual((lib / 'Game A/Game A [0100000000110800][v65536].nsp').read_bytes(), b'written meanwhile')
+
+
+def stalling_seven(folder, pid_file, rc=0, seconds=8):   # a 7-Zip that writes part of a package into its -o folder, then works (at most `seconds`), then exits rc
+    seven = folder / '7zz'
+    seven.write_text('#!/bin/sh\nfor a in "$@"; do case "$a" in -o*) d="${a#-o}";; esac; done\n'
+                     f'echo $$ > "{pid_file}"\nprintf PFS0partial > "$d/Game [0100000000550000][v0].nsp"\n'
+                     + ('echo "ERROR: CRC Failed : Game [0100000000550000][v0].nsp" >&2\n' if rc else '')
+                     + f'i=0; while [ $i -lt {int(seconds * 10)} ]; do sleep 0.1; i=$((i+1)); done\nexit {rc}\n')
+    seven.chmod(0o755)
+    return str(seven)
+
+
+class UnpackSafety(Signals, Base):   # audit 2026-12-17, findings 3, 11 and 12
+    def which(self, seven):
+        return mock.patch.object(cli.shutil, 'which', side_effect=lambda n, *a, **k: seven if n in ('7zz', '7z') else None)
+
+    def test_an_archive_never_replaces_a_file_already_there(self):
+        game = self.root / 'Game'; nsp(game / 'Game.nsp', 5000); base = (game / 'Game.nsp').read_bytes()
+        other = self.root / 'mk/Game.nsp'; nsp(other, 100)
+        with zipfile.ZipFile(game / 'Update.zip', 'w') as z: z.write(other, 'Game.nsp'); z.writestr('Readme.txt', 'notes')
+        code, out, err = run('unpack', str(game), '--json')
+        self.assertEqual(code, 0, err)
+        self.assertEqual((game / 'Game.nsp').read_bytes(), base)
+        self.assertEqual((game / 'Game (2).nsp').read_bytes(), other.read_bytes())
+        self.assertEqual(json.loads(out)['renamed'], [{'from': str(game / 'Game.nsp'), 'to': str(game / 'Game (2).nsp')}])
+        self.assertIn('Game (2).nsp', err)
+        code, out, err = run('unpack', str(game), '--json')   # the same archive again: the same files are there, nothing is added
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(p.name for p in game.iterdir()), ['Game (2).nsp', 'Game.nsp', 'Readme.txt', 'Update.zip'])
+        self.assertEqual(json.loads(out)['renamed'], [])
+
+    def test_a_failed_extraction_leaves_nothing_behind(self):
+        arc = self.root / 'Game.zip'; arc.write_bytes(b'PK\x03\x04 damaged')
+        with self.which(stalling_seven(self.root, self.root / 'seven.pid', rc=2, seconds=0)):
+            code, _, err = run('unpack', str(arc))
+        self.assertEqual(code, 1); self.assertIn('CRC Failed', err)
+        self.assertFalse((self.root / 'Game').exists())   # no damaged package where the scan would list it as a game
+        self.assertTrue(arc.is_file())
+        game = self.root / 'Kept'; nsp(game / 'Kept [0100000000660000][v0].nsp'); shutil.copy(arc, game / 'More.zip')   # into a folder that holds a game already
+        with self.which(stalling_seven(self.root, self.root / 'seven.pid', rc=2, seconds=0)):
+            code, _, _ = run('unpack', str(game))
+        self.assertEqual(code, 1)
+        self.assertEqual(sorted(p.name for p in game.iterdir()), ['Kept [0100000000660000][v0].nsp', 'More.zip'])
+
+    def test_a_stop_ends_the_extractor_and_removes_its_output(self):
+        for sig, status in ((signal.SIGTERM, 143), (signal.SIGHUP, 129)):
+            with self.subTest(signal=sig):
+                pid_file = self.root / f'seven-{sig}.pid'
+                arc = self.root / f'Game{sig}.zip'; arc.write_bytes(b'PK\x03\x04')
+                with self.which(stalling_seven(self.root, pid_file)):
+                    signal_self_when(lambda: pid_file.is_file() and pid_file.read_text().strip(), sig)
+                    code, _, err = run('unpack', str(arc))
+                pid = int(pid_file.read_text()); self.addCleanup(kill_if_running, pid)
+                self.assertEqual(code, status, err)
+                self.assertFalse(running(pid))   # the extractor is stopped with aethernx
+                self.assertFalse((self.root / f'Game{sig}').exists())
+                self.assertTrue(arc.is_file())
+
+
+def fake_ditto(folder, script):   # a stand-in for /usr/bin/ditto (subprocess.Popen is pointed at it whoever starts ditto)
+    ditto = folder / 'ditto'; ditto.write_text(script); ditto.chmod(0o755)
+    popen = subprocess.Popen
+    def redirect(args, *a, **k):
+        if isinstance(args, (list, tuple)) and args and str(args[0]) == '/usr/bin/ditto': args = [str(ditto), *map(str, args[1:])]
+        return popen(args, *a, **k)
+    return mock.patch.object(subprocess, 'Popen', redirect)
+
+
+class MoveBuildSafety(Signals, Base):   # audit 2026-12-17, findings 6 to 10 and 13
+    TID, game = Builds.TID, Builds.game
+
+    def setUp(self):   # as Builds: a game folder whose name a share refuses, and a builds folder
+        super().setUp()
+        self.folder = self.root / 'Games' / 'My: Game'
+        nsp(self.folder / f'My Game [{self.TID}][v0].nsp')
+        self.drive = self.root / 'Drive' / 'AetherNX'
+        env = mock.patch.dict(os.environ, {'AETHERNX_BUILDS': str(self.drive)}); env.start(); self.addCleanup(env.stop)
+
+    def test_a_stopped_move_does_not_wait_for_the_rest_of_the_copy(self):
+        work = self.folder / f'{self.TID}_build'
+        (work / 'shader').mkdir(parents=True)
+        for i in range(800): (work / f'shader/{i:04}.bin').write_bytes(b'q' * 100)
+        real, copied = cli.copy_file, []
+        def slow(src, dst, on_bytes):   # a file over a network share costs round trips: 50 ms each here
+            time.sleep(0.05); real(src, dst, on_bytes); copied.append(dst)
+        there = self.drive / 'My_ Game'
+        for sig, status in ((signal.SIGTERM, 143), (signal.SIGHUP, 129)):
+            with self.subTest(signal=sig):
+                copied.clear()
+                with mock.patch.object(cli, 'copy_file', slow):
+                    _, sent = signal_self_when(lambda: len(copied) >= 16, sig)
+                    code, _, err = run('move-build', str(self.folder))
+                    stopped_after = time.monotonic() - sent[0]
+                self.assertEqual(code, status, err)
+                self.assertLess(stopped_after, 1.5)   # the rest of the copy (about 5 s here) is not made first
+                self.assertFalse(there.exists())
+                self.assertEqual(len(list((work / 'shader').iterdir())), 800)
+
+    def test_a_stopped_move_ends_ditto_and_removes_its_copy(self):
+        work = self.folder / f'{self.TID}_build'; (work / 'logs').mkdir(parents=True)
+        app(self.folder / 'My Game.app', self.TID)
+        pid_file = self.root / 'ditto.pid'
+        script = (f'#!/bin/sh\necho $$ > "{pid_file}"\nmkdir -p "$2"\n'
+                  'i=0; while [ $i -lt 300 ]; do echo x > "$2/f$i"; sleep 0.03; i=$((i+1)); done\n')
+        with fake_ditto(self.root, script):
+            signal_self_when(lambda: pid_file.is_file() and pid_file.read_text().strip(), signal.SIGTERM)
+            code, _, err = run('move-build', str(self.folder))
+        pid = int(pid_file.read_text()); self.addCleanup(kill_if_running, pid)
+        self.assertEqual(code, 143, err)
+        self.assertFalse(running(pid))
+        self.assertFalse((self.drive / 'My_ Game').exists())
+        self.assertTrue((self.folder / 'My Game.app/Contents/Info.plist').is_file()); self.assertTrue(work.is_dir())
+
+    def test_ditto_that_writes_much_to_stderr_does_not_hang_the_move(self):
+        src = self.root / 'Big.app'; app(src, self.TID)
+        for rc in (0, 1):
+            with self.subTest(exit=rc):
+                dst = self.root / f'copy{rc}/Big.app'; dst.parent.mkdir()
+                pid_file = self.root / f'ditto{rc}.pid'
+                script = (f'#!{sys.executable}\nimport os, shutil, sys\nopen({str(pid_file)!r}, "w").write(str(os.getpid()))\n'
+                          'sys.stderr.write("ditto: a file it cannot read: Permission denied\\n" * 25000)\n'
+                          f'shutil.copytree(sys.argv[1], sys.argv[2])\nsys.exit({rc})\n')
+                result = {}
+                def copy():
+                    try: cli.copy_bundle(src, dst, lambda n: None); result['ok'] = True
+                    except cli.CliError as e: result['error'] = str(e)
+                with fake_ditto(self.root, script):
+                    t = threading.Thread(target=copy, daemon=True); t.start(); t.join(20)
+                if pid_file.is_file(): self.addCleanup(kill_if_running, int(pid_file.read_text()))
+                self.assertFalse(t.is_alive(), 'copy_bundle still waits for a ditto blocked on its error output')
+                if rc == 0: self.assertEqual(result, {'ok': True})
+                else: self.assertIn('Permission denied', result.get('error', ''))
+
+    def test_a_pointer_to_a_folder_that_is_not_this_games_build_is_ignored(self):
+        victim = self.root / 'Documents'; (victim / 'notes').mkdir(parents=True); (victim / 'notes/todo.txt').write_text('mine')
+        (self.folder / cli.BUILD_POINTER).write_text(f'{victim}\n')
+        g = self.game()
+        self.assertEqual(g['work_dir'], str(self.drive / 'My_ Game' / f'{self.TID}_build'))
+        self.assertTrue(any(str(victim) in n and 'ignored' in n for n in g['notes']), g['notes'])
+        code, _, err = run('move-build', str(self.folder), '--to', str(self.root / 'Elsewhere'))
+        self.assertEqual(code, 1); self.assertIn('has no build to move yet', err)
+        self.assertEqual((victim / 'notes/todo.txt').read_text(), 'mine')
+
+    def test_an_open_app_whose_name_has_regex_characters_is_seen(self):
+        work = self.folder / f'{self.TID}_build'; (work / 'logs').mkdir(parents=True)
+        bundle = self.folder / 'Mario + Rabbids (Kingdom) [Battle].app'; app(bundle, self.TID)
+        exe = bundle / 'Contents/MacOS/HorizonNative'; exe.parent.mkdir()
+        shutil.copy2(os.path.realpath(sys.executable), exe)   # a real executable inside the bundle, as a running game's is
+        proc = subprocess.Popen([str(exe), '-c', 'import time; time.sleep(60)'])
+        self.addCleanup(proc.wait); self.addCleanup(proc.kill)
+        code, _, err = run('move-build', str(self.folder))
+        self.assertEqual(code, 1, err); self.assertIn('is open', err)
+        self.assertTrue(exe.is_file()); self.assertTrue(work.is_dir())
+
+    def test_report_finds_the_build_where_the_scan_does(self):
+        work = self.drive / 'My_ Game' / f'{self.TID}_build'; (work / 'logs').mkdir(parents=True); (work / 'logs/build.log').write_text('a step\n')
+        with mock.patch.object(cli.os, 'execv') as execv:
+            run('report', str(self.folder), '--out', str(self.root / 'r.zip'))
+        cmd = execv.call_args.args[1]
+        self.assertEqual(cmd[2], str(work))   # the build in the builds folder, which bug_report takes as the game's
+        br = importlib.import_module('bug_report')
+        self.assertEqual(br.resolve(cmd[2])['build'], work)
+        shutil.rmtree(work)
+        with mock.patch.object(cli.os, 'execv') as execv:   # not built yet: its title ID, whose logs a report still takes
+            run('report', str(self.folder))
+        self.assertEqual(execv.call_args.args[1][2], self.TID)
+
+
+class InstallArguments(Base):   # audit 2026-12-17, findings 22 and 23
+    game = Devices.game
+
+    def test_install_finds_the_work_dir_in_every_form_the_build_script_takes(self):
+        folder = self.game()
+        other = self.root / 'elsewhere'
+        for argv in (['--work-dir', str(other)], [f'--work-dir={other}'], ['--work', str(other)], [f'--work={other}']):
+            with self.subTest(argv=argv), mock.patch.object(device_install, 'install', return_value=0) as install:
+                code, _, err = run('install', str(folder), *argv)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(install.call_args.args[1], other)
+                self.assertEqual(install.call_args.kwargs['build_args'], argv)
+
+    def test_a_stopped_install_exits_as_the_build_script_does(self):
+        folder = self.game()
+        for sig, status in ((signal.SIGTERM, 143), (signal.SIGHUP, 129), (signal.SIGINT, 130)):
+            with self.subTest(signal=sig), mock.patch.object(device_install, 'install', side_effect=device_install.Stopped(sig)):
+                self.assertEqual(run('install', str(folder))[0], status)

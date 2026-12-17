@@ -4,7 +4,8 @@
     python3 scripts/bug_report.py <title ID | path to the .app | NSP folder> [--ios-log FILE] [--out FILE]
 
 The zip holds report.md (one section per field of the bug form, filled in where the script can know it) and the text files below.
-ALLOWED is the whole list of what can go in; nothing else is read. Every text file is redacted (home folder -> ~, lines that look like key material dropped) and cut to a size cap.
+ALLOWED is the whole list of what can go in; nothing else is read. Every text file is redacted (home folder -> ~, lines that look like key material dropped) and cut to a size cap;
+a file that reads as a keys file (lines of <name> = <key>, as prod.keys, title.keys or a keys.txt hold) is left out whatever it is called.
 Exit code: 0 done, 1 the file could not be written, 2 the target was not understood."""
 import argparse
 import datetime
@@ -41,9 +42,13 @@ ALLOWED = (
 )
 
 HEX = r'[0-9a-fA-F]'
-# "key" (title_key, master_key_00, prod.keys line "aes_kek_generation_source = ...") followed by only separators and then 32 or more hex characters
-KEY_LINE = re.compile(rf'(?i)key\w*[\s=:"\'\[\],]*{HEX}{{32,}}')
-KEY_LINE2 = re.compile(rf'(?i)(?:title|master|prod|common|aes|kek|rights)[\w ]*[=:]\s*"?{HEX}{{32,}}\b')   # "titlekek_source = <hex>" and the like
+# a key's value: 32 or more hex digits, with or without 0x, or 16 or more bytes written apart ("01 23 ...", "01:23:...")
+KEY_VALUE = rf'(?:0x)?(?:{HEX}{{32,}}|(?:{HEX}{{2}}[ :,-]){{15,}}{HEX}{{2}})'
+# "key" (title_key, master_key_00, prod.keys line "aes_kek_generation_source = ...") followed by only separators and then a key's value
+KEY_LINE = re.compile(rf'(?i)key\w*[\s=:"\'\[\],]*{KEY_VALUE}')
+KEY_LINE2 = re.compile(rf'(?i)(?:title|master|prod|common|aes|kek|rights)[\w ]*[=:]\s*"?{KEY_VALUE}\b')   # "titlekek_source = <hex>" and the like
+# a line of a keys file, whatever the key's name (mariko_bek, sd_seed, tsec_secret_26 ... = <hex>): the name alone tells nothing
+KEYS_FILE_LINE = re.compile(rf'(?im)^\s*[A-Za-z_]\w*\s*=\s*{KEY_VALUE}\s*$')
 SECRET_NAME = re.compile(r'(?i)(key|secret|token|password)')
 BUILD_LINE = re.compile(r'^\[dm\] build: commit ([^,\r\n]+), shader chain ([0-9a-fA-F]+)(?:, profile ([0-9a-fA-F]{16}))?\s*$', re.M)
 
@@ -53,12 +58,16 @@ def redact(text, home):
     homes = {h for h in (home, os.path.realpath(home)) if h and h != '/'}
     out, dropped = [], 0
     for line in text.splitlines(keepends=True):
-        if KEY_LINE.search(line) or KEY_LINE2.search(line):
+        if KEY_LINE.search(line) or KEY_LINE2.search(line) or KEYS_FILE_LINE.search(line):
             dropped += 1; continue
         for h in sorted(homes, key=len, reverse=True): line = line.replace(h, '~')
         out.append(line)
     if dropped: out.append(f'[bug_report: {dropped} line(s) that look like key material were removed]\n')
     return ''.join(out), dropped
+
+
+def looks_like_keys(text):   # two lines of <name> = <key> or more: a keys file, under whatever name it was given (a keys.txt passed as --ios-log)
+    return len(KEYS_FILE_LINE.findall(text)) >= 2
 
 
 def cut(text, cap):
@@ -211,6 +220,7 @@ class Bundle:
     def add_file(self, arc, path, what):
         t = read_text(path) if Path(path).exists() else None
         if t is None: self.notes.append(f'{what}: not found or not a text file ({self.short(path)})')
+        elif looks_like_keys(t): self.notes.append(f'{what}: left out, it looks like a keys file ({self.short(path)})')
         else: self.add(arc, t, what)
 
     def short(self, p): return redact(str(p), self.home)[0]

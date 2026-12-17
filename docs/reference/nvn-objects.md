@@ -1481,3 +1481,19 @@ The MKW NSP folder's `0400C3F00006E000-work/analysis/dirty-range-cache-20261117/
   3. `res_check` requires both `a.heap` and `a` in `g_res_objects` for `MTLHeapTypePlacement` resources while keeping the heap-only check for `MTLHeapTypeAutomatic` stand-in heaps.
 - **Check:** `t_pool_cow_residency` (`MTL_DEBUG_LAYER=1`, `DM_NVN_ENC_THREAD=0/1`) plus updated `t_pool_standin`, `t_pool_typebridge`, `t_pool_notes`, `t_pool_replay`, `t_pool_seen_replace`, `t_pool_retire`, `t_tbuf_live`, `t_res_commit`, `t_res_cb`, and `t_pool_standin_sparse`.
 - **Found on:** audited while investigating [The Legend of Zelda: Ocarina of Time](../../dm/games/0400486024DEC000/README.md) (upstream issue #1810). **Open:** confirmation on the reporter's cave-revisit save in #1810 awaits retest.
+
+### A damaged capture file wrote past the replayer's tables
+
+- **Symptom:** `nvn_replay` crashes (a bus error, a write far past a table) on a damaged or hand-made `.nvncap`; since the fix it stops with a `[RED] nvn_replay:` line naming the chunk.
+- **Cause:** the replayer sized each object table to its largest index + 1, so an index of `0xffffffff` wrapped to 0 and the fill wrote at index `0xffffffff`; a `SUBM` chunk's segment count and a `SEGM` chunk's length were trusted past the chunk's end, and the pool block comparison computed `size - off` past the region.
+- **Fix:** `nvn_capture.h` says what a reader may trust: object indices below `CAP_MAX_INDEX` (2^24), and `cap_segm_head` / `cap_subm_head` check that a segment's length or a submit's count fits in its chunk. `nvn_replay` uses them, checks its allocations, skips a block past its region and a segment no chunk holds.
+- **Found on:** the host audit of 2026-12-17, from a crafted capture.
+- **Check:** `t_capture` checks the three helpers at their edges.
+
+### A quote in the install folder's name ran a command at capture
+
+- **Symptom:** none seen. `DM_NVN_CAPTURE` from a host whose folder's name holds a `'` ran the rest of the name as a shell command while it wrote the capture's header.
+- **Cause:** the header's commit came from `popen("git -C '<folder>' describe …")`, the folder put between single quotes in shell text.
+- **Fix:** `cap_source_commit` (`nvn_capture.c`) runs `git` with an argument list (`posix_spawnp`); `unknown` without git, outside a checkout and on iOS.
+- **Found on:** the host audit of 2026-12-17.
+- **Check:** `t_capture`: a folder named `x'; touch …; echo '` runs nothing and gives `unknown`; this checkout gives its commit.

@@ -10,6 +10,9 @@
 //   (9) a save whose names hold backslashes (a host from before backslash paths) moves to today's names at mount, a taken name kept as it is;
 //   (11) a program restart (hle_restart.c, RELEASE) returns the work directory to the committed version, as the end of a process does; a clone that fails there leaves it
 //        tainted, so the next program's first commit is refused and clones again, and the old program's uncommitted writes never reach the committed version.
+//   (12) a Commit whose own clone (<save>.new) or swap fails tells the front end with its errno, leaves the committed version, and the next Commit publishes the work.
+//   (13) entry names between the host's 255 bytes and Horizon's 0x300 are created, listed, renamed and read back after a commit and a remount; longer ones are refused.
+//   (14) the descriptors of the game's files and of a RomFS image close on exec, so the next program oe::ExecuteProgram starts inherits none of them.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,16 +22,27 @@
 #include <sys/clonefile.h>                // declared before the define, so only hle_fs.c's calls go to the fake
 static ssize_t fake_pwrite(int fd, const void *buf, size_t n, off_t off);
 static int fake_clonefile(const char *src, const char *dst, uint32_t flags);
+static int fake_renamex_np(const char *from, const char *to, unsigned flags);
 #define pwrite fake_pwrite
 #define clonefile fake_clonefile
+#define renamex_np fake_renamex_np
 #include "../hle_fs.c"
 #undef pwrite
 #undef clonefile
+#undef renamex_np
 ssize_t pwrite(int, const void *, size_t, off_t);
 static int g_clone_enotsup;                   // 1: clonefile fails as on HFS+ and exFAT (ENOTSUP), checked on disk images of both
+static int g_new_fail, g_swap_fail;           // errno for the Commit's own steps: its clone to <save>.new, its swap of <save>.new with the committed save (0: as the system does)
 static int fake_clonefile(const char *src, const char *dst, uint32_t flags) {
     if (g_clone_enotsup) { errno = ENOTSUP; return -1; }
+    size_t n = strlen(dst);
+    if (g_new_fail && n > 4 && !strcmp(dst + n - 4, ".new")) { errno = g_new_fail; return -1; }
     return clonefile(src, dst, flags);
+}
+static int fake_renamex_np(const char *from, const char *to, unsigned flags) {
+    size_t n = strlen(from);
+    if (g_swap_fail && n > 4 && !strcmp(from + n - 4, ".new")) { errno = g_swap_fail; return -1; }
+    return renamex_np(from, to, flags);
 }
 
 struct dm_flags g_flag; uint64_t g_t0_ns; uint64_t now_ns(void) { return 0; }   // stubs for log timestamps and the read path (not used by the write path)
@@ -461,6 +475,13 @@ int main(void) {
             CHECK(h_fs_MountAoc("aoc2", 2, NULL, 0) == RES_OK && read_fs("aoc2:/data/a", got, sizeof got) && !strcmp(got, "hello"), "a DLC only the second folder holds mounts too");
             CHECK(h_fs_MountAoc("aoc9", 9, NULL, 0) == RES_TARGET_NOT_FOUND, "an index no folder holds is not found");
             setenv("DM_AOC_DIR", "::", 1); CHECK(h_fs_MountAoc("aocx", 2, NULL, 0) == RES_TARGET_NOT_FOUND, "an empty list finds nothing");
+            // A folder whose path holds ':' (macOS stores a Finder name's '/' as ':': an app in "Switch 1/2"): the launcher writes it with "::" (path_list.h)
+            char colon[1100], aoc_c[1200], esc[2400]; snprintf(colon, sizeof colon, "%s/Switch 1:2", root); mkdir(colon, 0755); snprintf(aoc_c, sizeof aoc_c, "%s/aoc", colon); mkdir(aoc_c, 0755);
+            snprintf(fn, sizeof fn, "%s/4.img", aoc_c); CHECK(!link(ip, fn), "stage a DLC image under a folder with ':' in its path");
+            size_t o = 0; for (const char *c = aoc_c; *c && o + 2 < sizeof esc; c++) { if (*c == ':') esc[o++] = ':'; esc[o++] = *c; } esc[o] = 0;
+            setenv("DM_AOC_DIR", esc, 1); CHECK(h_fs_MountAoc("aoc4", 4, NULL, 0) == RES_OK && read_fs("aoc4:/data/a", got, sizeof got) && !strcmp(got, "hello"), "that folder alone, its ':' written \"::\", mounts its DLC");
+            snprintf(both, sizeof both, "%s:%s", later, esc); setenv("DM_AOC_DIR", both, 1);
+            CHECK(h_fs_MountAoc("aoc4b", 4, NULL, 0) == RES_OK && h_fs_MountAoc("aoc3b", 3, NULL, 0) == RES_OK, "and as the second folder of the list, after one without ':'");
         }
         unsetenv("DM_AOC_DIR"); g_nmnt = 0;
         {   // a file written as read from a damaged NSP (nx_extract --allow-damaged) still reads, and the mount counts it and the first open names it once
@@ -796,6 +817,68 @@ int main(void) {
         snprintf(p, sizeof p, "%s/a", work); CHECK(same(p, "next"), "that commit clones again: the work directory is the committed version");
         CHECK(write_save("save:/a", "last") == RES_OK && h_fs_Commit("save") == RES_OK, "and the transaction after it commits");
         unsetenv("DM_TEST_FS_FAILAT"); g_nmnt = 0;
+    }
+
+    printf("⑫ a Commit whose own clone or swap fails tells the front end, and keeps the work for the next Commit\n");
+    for (int step = 0; step < 2; step++) {
+        const char *what = step ? "swap" : "clone"; setenv("DM_SAVE", save, 1); g_nmnt = 0;
+        CHECK(h_fs_MountSave("save", NULL) == RES_OK && write_save("save:/a", "before") == RES_OK && h_fs_Commit("save") == RES_OK, "%s: the save commits \"before\"", what);
+        CHECK(write_save("save:/a", "after") == RES_OK, "%s: the game writes \"after\" (the write itself goes through)", what);
+        int nf = g_nfail; if (step) g_swap_fail = ENOSPC; else g_new_fail = ENOSPC;
+        CHECK(h_fs_Commit("save") == RES_FAIL, "%s: that Commit fails at its %s (ENOSPC)", what, what);
+        CHECK(g_nfail == nf + 1 && g_lasterr == ENOSPC, "%s: the front end is told, with the errno (%d notices, errno %d)", what, g_nfail - nf, g_lasterr);
+        snprintf(p, sizeof p, "%s/a", save); CHECK(same(p, "before"), "%s: the committed version is unchanged", what);
+        snprintf(p, sizeof p, "%s.new", save); CHECK(access(p, F_OK) != 0, "%s: no <save>.new is left", what);
+        g_new_fail = g_swap_fail = 0;
+        CHECK(h_fs_Commit("save") == RES_OK && g_nfail == nf + 1, "%s: the next Commit is not refused", what);
+        snprintf(p, sizeof p, "%s/a", save); CHECK(same(p, "after"), "%s: and publishes what the game wrote before the failure", what);
+        g_nmnt = 0;
+    }
+
+    printf("⑬ entry names longer than the host's 255 bytes, up to Horizon's 0x300\n");
+    {   char L[0x302], D[300], R2[300], path[0x340], q[0x340]; uint64_t hl = 0; int32_t ty = -1; size_t got = 0; char rb[8] = {0};
+        memset(L, 'L', 0x300); L[0x300] = 0; memset(D, 'D', 256); D[256] = 0; memset(R2, 'R', 280); R2[280] = 0;
+        setenv("DM_SAVE", save, 1); g_nmnt = 0; int nf = g_nfail;
+        uint64_t lim = 0; h_fs_GetEntryNameLengthMax(&lim, "save:/"); CHECK(lim == 0x300, "the host tells the game 0x300 bytes");
+        CHECK(h_fs_MountSave("save", NULL) == RES_OK, "the save mounts");
+        snprintf(path, sizeof path, "save:/%s", L);
+        CHECK(h_fs_CreateFile(path, 0) == RES_OK && write_save(path, "long") == RES_OK, "a 0x300-byte name is created and written");
+        snprintf(path, sizeof path, "save:/%s", D);
+        CHECK(h_fs_CreateDirectory(path) == RES_OK, "a 256-byte folder name is created");
+        snprintf(path, sizeof path, "save:/%s/in.bin", D);
+        CHECK(h_fs_CreateFile(path, 0) == RES_OK && write_save(path, "in") == RES_OK, "a file inside it");
+        snprintf(path, sizeof path, "save:/%s", D); CHECK(h_fs_GetEntryType(&ty, path) == RES_OK && ty == ENT_DIR, "its type is a folder");
+        int i = 0; while (i < g_nmnt && !mnt_named(&g_mnt[i], "save")) i++;
+        CHECK(!atomic_load(&g_mnt[g_mnt[i].txn_root].poison) && h_fs_Commit("save") == RES_OK && g_nfail == nf, "the transaction is clean and commits");
+        g_nmnt = 0; CHECK(h_fs_MountSave("save", NULL) == RES_OK, "mounted again from the committed save");
+        snprintf(path, sizeof path, "save:/%s", L);
+        CHECK(h_fs_OpenFile(&hl, path, MODE_READ) == RES_OK && h_fs_ReadFile(&got, hl, 0, rb, sizeof rb - 1) == RES_OK && got == 4 && !memcmp(rb, "long", 4), "the long name reads back \"long\"");
+        h_fs_CloseFile(hl);
+        uint64_t dh = 0; static DirectoryEntry ents[64]; int64_t ne = 0; int sawL = 0, sawD = 0, alias = 0;
+        CHECK(h_fs_OpenDirectory(&dh, "save:/", DIRMODE_DIR | DIRMODE_FILE) == RES_OK && h_fs_ReadDirectory(&ne, ents, dh, 64) == RES_OK && ne < 64, "the save's root lists");
+        for (int64_t k = 0; k < ne; k++) { sawL |= !strcmp(ents[k].name, L) && ents[k].type == ENT_FILE; sawD |= !strcmp(ents[k].name, D) && ents[k].type == ENT_DIR; alias |= !strncmp(ents[k].name, ".dm-case-", 9); }
+        h_fs_CloseDirectory(dh);
+        CHECK(sawL && sawD && !alias, "by the game's names, with no host alias showing (%lld entries)", (long long)ne);
+        snprintf(path, sizeof path, "save:/%s", L); snprintf(q, sizeof q, "save:/%s", R2);
+        CHECK(h_fs_RenameFile(path, q) == RES_OK && h_fs_GetEntryType(&ty, q) == RES_OK && ty == ENT_FILE && h_fs_GetEntryType(&ty, path) == RES_PATH_NOT_FOUND, "a rename between two long names");
+        snprintf(path, sizeof path, "save:/%sX", L);
+        CHECK(h_fs_CreateFile(path, 0) != RES_OK, "a name over 0x300 bytes is refused, as Horizon refuses it");
+        g_nmnt = 0;
+    }
+
+    printf("⑭ the game's files stay out of the processes the host starts (oe::ExecuteProgram's next program, a tool)\n");
+    {   uint64_t hw = 0, hr = 0; setenv("DM_SAVE", save, 1); g_nmnt = 0;
+        CHECK(h_fs_MountSave("save", NULL) == RES_OK && h_fs_CreateFile("save:/cloexec", 0) == RES_OK, "a save file");
+        CHECK(h_fs_OpenFile(&hw, "save:/cloexec", MODE_WRITE) == RES_OK && h_fs_OpenFile(&hr, "save:/cloexec", MODE_READ) == RES_OK, "opened for writing and for reading");
+        int fw = (int)FH_IN(hw), fr = (int)FH_IN(hr);
+        CHECK((fcntl(fw, F_GETFD) & FD_CLOEXEC) && (fcntl(fr, F_GETFD) & FD_CLOEXEC), "both descriptors close on exec");
+        h_fs_CloseFile(hw); h_fs_CloseFile(hr);
+        uint8_t img[32 + 24] = "DMROMFS1"; uint64_t ioff = 32, isz = 24, n = 1; memcpy(img + 8, &ioff, 8); memcpy(img + 16, &isz, 8); memcpy(img + 24, &n, 8);
+        img_ent root_ent = {.a = 1, .b = 0}; memcpy(img + 32, &root_ent, sizeof root_ent);   // one root folder with no entries
+        snprintf(p, sizeof p, "%s/empty.img", root); FILE *fi = fopen(p, "wb"); fwrite(img, 1, sizeof img, fi); fclose(fi);
+        romfs_img *m = romfs_image_open(p);
+        CHECK(m && (fcntl(m->fd, F_GETFD) & FD_CLOEXEC), "a RomFS image's descriptor closes on exec");
+        romfs_image_close(m); g_nmnt = 0;
     }
 
     rm_tree(root);

@@ -2,22 +2,31 @@ import AppKit
 import SwiftUI
 @testable import AetherNXStudio
 
-// Pictures of AetherNX Studio's pages for the README and the website, drawn offscreen from the app's own views with the library and settings of this
-// Mac (no window on screen, so it also runs while the screen is locked). studio/tools/snapshots.sh builds and runs it.
-//   snapshots <output folder> [light|dark] [width] [height]
+// Pictures of AetherNX Studio's windows, drawn offscreen from the app's own views with a SYNTHETIC library: a scan read from a file (made by
+// `aethernx scan --json` over fictional games, see studio/tools/snapshots.sh), never this Mac's library. No window goes on screen, so it also
+// runs at sizes larger than the display (an ultrawide window) and while the screen is locked. studio/tools/snapshots.sh builds and runs it.
+//   snapshots <output folder> <scan JSON> [width height]…   (default sizes: 960x640 1280x860 1440x900 3440x1440)
 //
-// It reads the library and writes none of it (Library.isReadOnly): no game folder, note, game.json or picture in the cloud folders, no setting of a
-// game's app, no artwork fetched, so it draws the artwork Studio has already stored on this Mac. What it does write: the pictures, its own
-// preferences domain (named after the program, since it has no bundle ID), a scratch link folder it removes, and what the Updates page's check
-// writes, a `git fetch` in the checkout it is run from.
+// Nothing is written but the pictures and this program's own preferences domain (it has no bundle ID): Library.isReadOnly is set before the
+// model exists, no tool runs (the scan comes from the file), the update check and the companion link stay off. The artwork shown is what the
+// cache holds under the home folder the script gives it (CFFIXED_USER_HOME), never fetched.
 
 let arguments = CommandLine.arguments
-let out = URL(filePath: arguments.count > 1 ? arguments[1] : ".")
-let dark = arguments.count > 2 ? arguments[2] != "light" : true
-let width = arguments.count > 3 ? Double(arguments[3]) ?? 1440 : 1440
-let height = arguments.count > 4 ? Double(arguments[4]) ?? 900 : 900
+guard arguments.count >= 3 else {
+    print("usage: snapshots <output folder> <scan JSON> [width height]…")
+    exit(2)
+}
+let out = URL(filePath: arguments[1])
+let scanFile = URL(filePath: arguments[2])
+var sizes: [NSSize] = []
+var rest = Array(arguments.dropFirst(3))
+while rest.count >= 2, let w = Double(rest[0]), let h = Double(rest[1]) {
+    sizes.append(NSSize(width: w, height: h))
+    rest.removeFirst(2)
+}
+if sizes.isEmpty { sizes = [NSSize(width: 960, height: 640), NSSize(width: 1280, height: 860), NSSize(width: 1440, height: 900), NSSize(width: 3440, height: 1440)] }
 
-/// A window that draws as the one in front (selected sidebar rows in the accent colour), with no screen to be in front of.
+/// A window that draws as the one in front, with no screen to be in front of.
 final class FrontWindow: NSWindow {
     override var isKeyWindow: Bool { true }
     override var isMainWindow: Bool { true }
@@ -29,96 +38,76 @@ func pump(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval
 @MainActor
 func render(_ view: some View, name: String, size: NSSize) {
     let window = FrontWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
-    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-    // the accent colour as the app has it in front (offscreen it resolves to grey)
-    let host = NSHostingView(rootView: view.studioLook().frame(width: size.width, height: size.height).background(Color(nsColor: .windowBackgroundColor))
-        .tint(Color(red: 0.04, green: 0.52, blue: 1.0)))
+    window.appearance = NSAppearance(named: .darkAqua)
+    let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
     host.frame = NSRect(origin: .zero, size: size)
     window.contentView = host
-    for _ in 0..<6 { host.layoutSubtreeIfNeeded(); pump(0.4) }   // async artwork and task(id:) loads land
+    for _ in 0..<8 { host.layoutSubtreeIfNeeded(); pump(0.3) }   // the pictures decode off the main thread and land
     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { print("no bitmap for \(name)"); return }
     host.cacheDisplay(in: host.bounds, to: rep)
-    let file = out.appending(path: "\(name)-\(dark ? "dark" : "light").png")
+    let file = out.appending(path: "\(name)-\(Int(size.width))x\(Int(size.height)).png")
     do { try rep.representation(using: .png, properties: [:])?.write(to: file); print("wrote \(file.path)") } catch { print("\(name): \(error)") }
 }
 
 MainActor.assumeIsolated {
-    // The app's own settings, read into this program's domain (it has no bundle ID of its own); the artwork cache is found by the app's ID
-    let domain = "io.github.icosisenpai.aethernx"
-    for (key, value) in UserDefaults.standard.persistentDomain(forName: domain) ?? [:] where key != "AppleLanguages" { UserDefaults.standard.set(value, forKey: key) }
-    UserDefaults.standard.set(true, forKey: Pref.setupCompleted)
-    if let root = ProcessInfo.processInfo.environment["AETHERNX_ROOT"] { UserDefaults.standard.set(root, forKey: Pref.enginePath) }   // the app finds it beside itself
-    UserDefaults.standard.set(false, forKey: Pref.checkUpdatesAtLaunch)
-    // The look a new copy of the app has, standing still: offscreen there is no window server to play the moving backdrop
-    UserDefaults.standard.set(Theme.aether.rawValue, forKey: Pref.theme)
-    UserDefaults.standard.set(Appearance.system.rawValue, forKey: Pref.appearance)
-    UserDefaults.standard.set(true, forKey: Pref.themeEffects)
-    UserDefaults.standard.set(false, forKey: Pref.animations)
-    // Never the app's own live link: it would read the app's link key and phones and show this Mac on the network. The card below has its own.
-    UserDefaults.standard.set(false, forKey: Pref.companionLink)
+    let defaults = UserDefaults.standard
+    defaults.set(true, forKey: Pref.setupCompleted)
+    defaults.set(true, forKey: Pref.downloadArtwork)          // shows the stored pictures; Library.isReadOnly stops any lookup
+    defaults.set(false, forKey: Pref.checkUpdatesAtLaunch)
+    defaults.set(false, forKey: Pref.companionLink)
+    defaults.set(false, forKey: Pref.onlinePlay)
+    defaults.set([String](), forKey: Pref.libraryFolders)       // the model scans nothing of this Mac
+    let env = ProcessInfo.processInfo.environment
+    // The engine folder the script runs from, so the engines list and the states are real; synthetic keys, so packages show as buildable
+    if let root = env["AETHERNX_ROOT"] { defaults.set(root, forKey: Pref.enginePath) }
+    if let keys = env["SNAPSHOT_KEYS"] { defaults.set(keys, forKey: Pref.keysPath) }
+    // Play history: SNAPSHOT_PLAYED lists title IDs, the most recent first, one day apart
+    let played = (env["SNAPSHOT_PLAYED"] ?? "").split(separator: ",").map(String.init)
+    var records: [String: PlayRecord] = [:]
+    for (i, id) in played.enumerated() { records[id] = PlayRecord(seconds: Double(3600 * (i + 1)), sessions: i + 1, lastPlayed: Date().addingTimeInterval(-86400 * Double(i + 1))) }
+    defaults.set(try? JSONEncoder().encode(records), forKey: "playLog")
     NSApplication.shared.setActivationPolicy(.prohibited)
-    // The app's icon, which the Updates page shows (this program has none of its own)
-    if let root = ProcessInfo.processInfo.environment["AETHERNX_ROOT"], let icon = NSImage(contentsOfFile: root + "/assets/AppIcon.icns") {
-        NSApplication.shared.applicationIconImage = icon
-    }
     try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
-    // Before the model: its first scan is what would write (a start of Studio prepares every game's cloud folder and its app's settings)
     Library.isReadOnly = true
+    let scan: ScanResult
+    do { scan = try JSONDecoder.snakeCase.decode(ScanResult.self, from: Data(contentsOf: scanFile)) } catch {
+        print("cannot read the scan \(scanFile.path): \(error)")
+        exit(1)
+    }
     let model = AppModel()
-    model.snapshotMode = true
-    model.showsSetupAssistant = false
-    for _ in 0..<120 where !(model.hasScanned && !model.isScanning) { pump(0.5) }
-    model.checkForUpdates(userInitiated: false)
-    model.devices.refresh(engine: model.engine)
-    for _ in 0..<40 where model.updates.isChecking || model.devices.isLoading { pump(0.5) }
-    UserDefaults.standard.set(true, forKey: Pref.checkUpdatesAtLaunch)   // as the app is set up, for the Updates page's toggle
-    print("engine: \(model.engine?.path ?? "none"), folders: \(model.libraryFolders.count), games: \(model.games.map(\.name))")
-    let size = NSSize(width: width, height: height)
-    @MainActor func page(_ name: String, _ select: () -> Void) {
-        select()
-        render(ContentView().environment(model), name: name, size: size)
-    }
-    page("home") { model.sidebarSelection = .home }
-    if let game = model.games.first(where: { $0.isBuildable }) {
-        page("game") { model.selectedGameID = game.id }
-        render(ScrollView { GameDetailView(game: game) }.environment(model), name: "game-narrow", size: NSSize(width: 760, height: 1100))
-    }
-    page("updates") { model.sidebarSelection = .page(.updates) }
-    page("settings") { model.showSettings(.cloud) }
-
-    // The progress card of a build under way, from the events a build writes
-    let job = Job(title: "Installing on iPhone", gameID: model.games.first?.id, target: .device)
-    for line in [#"{"ev":"stage","k":1,"n":9,"name":"extract update","step":""}"#, #"{"ev":"stage_end","k":1,"name":"extract update","ok":true,"elapsed":42.1}"#,
-                 #"{"ev":"stage","k":2,"n":9,"name":"rewrite","step":""}"#, #"{"ev":"stage_end","k":2,"name":"rewrite","ok":true,"elapsed":8.4}"#,
-                 #"{"ev":"stage","k":3,"n":9,"name":"shader split","step":""}"#, #"{"ev":"stage_end","k":3,"name":"shader split","ok":true,"elapsed":131,"summary":"16,888 shaders"}"#,
-                 #"{"ev":"stage","k":4,"n":9,"name":"iOS shaders","step":""}"#, #"{"ev":"stage_end","k":4,"name":"iOS shaders","ok":true,"elapsed":962}"#,
-                 #"{"ev":"stage","k":5,"n":9,"name":"Pipeline archive","step":"applegpu_g18p: batch 7/24"}"#,
-                 #"{"ev":"progress","k":5,"name":"Pipeline archive","step":"applegpu_g18p: batch 7 of 24","frac":0.29,"eta":150}"#] {
+    for _ in 0..<40 where !model.hasScanned { pump(0.25) }
+    // A job as the build reports it: stage 5 of 9, a counted step with an estimated total, and two stages done
+    let jobGame = scan.games.first { $0.titleId == env["SNAPSHOT_JOB"] } ?? scan.games.sorted(by: StudioSelection.titleOrder).last
+    let job = Job(title: String(localized: "Building Mac app"), gameID: jobGame?.id, target: .mac)
+    for line in [#"{"ev":"stage","t":1,"k":1,"n":9,"name":"extract base","step":""}"#, #"{"ev":"stage_end","t":2,"k":1,"name":"extract base","ok":true,"summary":"","elapsed":61}"#,
+                 #"{"ev":"stage","t":3,"k":2,"n":9,"name":"rewrite","step":""}"#, #"{"ev":"stage_end","t":4,"k":2,"name":"rewrite","ok":true,"summary":"","elapsed":95}"#,
+                 #"{"ev":"stage","t":5,"k":5,"n":9,"name":"mac shaders","step":"translating"}"#,
+                 #"{"ev":"progress","t":6,"k":5,"name":"mac shaders","step":"translating","done":4120,"total":9800,"unit":"files","est":true,"frac":0.42,"eta":380,"elapsed":240}"#] {
         _ = job.handle(line: line, isError: false)
     }
-    render(VStack { JobCard(job: job, showsGameName: model.games.first?.name) }.padding(24).frame(width: 760).environment(model),
-           name: "progress", size: NSSize(width: 808, height: 360))
+    model.loadSnapshot(scan, job: job)
+    let selectionDefaults = UserDefaults(suiteName: "snapshots.selection") ?? defaults
+    selectionDefaults.removePersistentDomain(forName: "snapshots.selection")   // every run starts from the same selection: the game played last
+    let selection = StudioSelection(defaults: selectionDefaults)
+    let presentation = StudioPresentation(model: model, selection: selection)
+    selection.settle(in: model.games) { model.playLog.record(for: $0)?.lastPlayed }
+    print("games: \(model.games.count), selected: \(selection.selectedID ?? "none")")
 
-    // The AetherNX Companion card of the Devices page and its pairing sheet, from a link of this program's own (CompanionHost.Stand): a scratch
-    // identity file with two phones, the loopback interface only, no Bonjour. The sheet shows a real code of that link.
-    let link = FileManager.default.temporaryDirectory.appending(path: "aethernx-snapshots-link-\(UUID().uuidString)")
-    var identity = LinkIdentity.new()
-    identity.phones = [PairedPhone(id: "SNAPSHOT-1", name: "iPhone", token: LinkKeys.newToken(), paired: Date(timeIntervalSinceNow: -3 * 86400), installsWithoutAsking: false),
-                       PairedPhone(id: "SNAPSHOT-2", name: "iPad", token: LinkKeys.newToken(), paired: Date(timeIntervalSinceNow: -20 * 86400), installsWithoutAsking: true)]
-    let stand = CompanionHost.Stand(identityFile: link.appending(path: "companion-link.json"), name: "Mac")
-    if identity.save(stand.identityFile) {
-        model.companion.stand = stand
-        UserDefaults.standard.set(true, forKey: Pref.companionLink)   // the card's switch reads it; setOn below starts the link
-        model.companion.setOn(true)
-        for _ in 0..<20 where model.companion.state != .listening { pump(0.25) }
-        render(VStack { CompanionCard() }.padding(24).frame(width: 760).environment(model), name: "companion", size: NSSize(width: 808, height: 300))
-        render(PairingSheet().environment(model), name: "companion-pairing", size: NSSize(width: 440, height: 290))
-        model.companion.setOn(false)
-        model.companion.stand = nil
-        UserDefaults.standard.set(false, forKey: Pref.companionLink)
-    } else {
-        print("companion: the scratch identity file could not be written")
+    for size in sizes {
+        selection.view = .cinema
+        render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "cinema", size: size)
+        selection.view = .gallery
+        render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "gallery", size: size)
     }
-    try? FileManager.default.removeItem(at: link)
+    let sheet = NSSize(width: 880, height: 640)
+    if let game = model.games.first(where: { $0.id == selection.selectedID }) {
+        render(GameDetailsSheet(game: game).environment(model).environment(selection).environment(presentation), name: "details", size: sheet)
+    }
+    render(ActivitySheet().environment(model).environment(selection).environment(presentation), name: "activity", size: NSSize(width: 640, height: 560))
+    render(SearchPalette().environment(model).environment(selection).environment(presentation), name: "search", size: NSSize(width: 520, height: 440))
+    for pane in PreferencesPane.allCases {
+        PreferencesPane.show(pane)
+        render(PreferencesView().environment(model).environment(selection).environment(presentation), name: "preferences-\(pane.rawValue)", size: NSSize(width: 760, height: 620))
+    }
 }

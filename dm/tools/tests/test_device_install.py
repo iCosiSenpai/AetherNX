@@ -447,4 +447,27 @@ class Stop(unittest.TestCase):
             proc.stdout.close()
 
 
+    def test_sighup_stops_the_tool_too(self):   # audit 2026-12-17, finding 15: the terminal closed; its SIGHUP reaches the install, never the tool's own session
+        child = (f"import importlib.util, sys; spec = importlib.util.spec_from_file_location('device_install', {str(REPO / 'scripts/device_install.py')!r}); "
+                 "di = importlib.util.module_from_spec(spec); spec.loader.exec_module(di)\n"
+                 "try: di.stream(['sh', '-c', 'echo $$; while :; do sleep 0.1; done'], lambda line: print(line, flush=True))\n"
+                 "except KeyboardInterrupt as e: print('stopped', getattr(e, 'signum', None), flush=True)\n")
+        proc = subprocess.Popen([sys.executable, '-c', child], stdout=subprocess.PIPE, text=True)
+        assert proc.stdout is not None
+        tool = int(proc.stdout.readline())
+        try:
+            proc.send_signal(signal.SIGHUP)
+            self.assertEqual(proc.wait(timeout=30), 0)
+            self.assertIn(f'stopped {int(signal.SIGHUP)}', proc.stdout.read())
+            with self.assertRaises(ProcessLookupError): os.kill(tool, 0)
+        finally:
+            with contextlib.suppress(ProcessLookupError): os.killpg(tool, signal.SIGKILL)
+            proc.stdout.close()
+
+    def test_a_stop_carries_its_signal(self):   # aethernx install exits 143, 129 or 130 by it, as the build script does
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            e = di.Stopped(sig)
+            self.assertIsInstance(e, KeyboardInterrupt); self.assertEqual(e.signum, sig)
+
+
 if __name__ == '__main__': unittest.main()

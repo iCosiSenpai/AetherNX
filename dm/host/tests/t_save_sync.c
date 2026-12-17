@@ -27,7 +27,7 @@
 //   (19) a copy of the save at each start ("start"), sync on or off: one when the save changed since the newest copy, none when it did not, when DM_SAVE_BACKUPS=0,
 //        or when there is no save; the oldest beyond 10 go while sync's backups and player folders stay; an unwritable backups folder does not stop the game;
 //        with sync on, the copy is the save the game starts from (the cloud's when it came in); after a pull that did not finish, the copy is this device's save put back,
-//        and a save the mount refuses (a journal that cannot be put back or read) is not copied
+//        and a save the mount refuses (a journal that cannot be put back) is not copied; a file at <save>.pull that is no journal is set aside, and the save mounts and is copied
 #include "../hle_fs.c"
 #include <ctype.h>
 #include <sys/wait.h>
@@ -594,8 +594,13 @@ int main(void) {
             char P20[1200], J20[1300]; snprintf(P20, sizeof P20, "%s/start-refuse/save", root); mkd(P20); snprintf(p, sizeof p, "%s/game.dat", P20); put(p, "half");
             snprintf(J20, sizeof J20, "%s.pull", P20); put(J20, "kept\t/nonexistent/backup\nfolder\t0\t2\t1\t1\nfolder\t1\t0\t0\t0\n");
             CHECK(session(P20, NULL, NULL, NULL) != 0 && backups(P20, "start") == 0, "a journal that cannot be put back: the mount stops, and no start copy (%d)", backups(P20, "start"));
-            put(J20, "not a journal\n");
-            CHECK(session(P20, NULL, NULL, NULL) != 0 && backups(P20, "start") == 0, "a journal that cannot be read: the same (%d)", backups(P20, "start"));
+            put(J20, "not a journal\n");   // what a diagnostic log pointed at the name leaves (DM_FSLOG=save.pull): a journal is only ever written whole, so this is no pull's
+            char aside20[1400] = ""; DIR *d20;
+            CHECK(session(P20, NULL, NULL, NULL) == 0 && !exists(J20) && backups(P20, "start") == 1,
+                  "a file at <save>.pull that is no journal is set aside, and the mount goes on and copies the save (%d)", backups(P20, "start"));
+            snprintf(q, sizeof q, "%s/start-refuse", root);
+            if ((d20 = opendir(q))) { struct dirent *e20; while ((e20 = readdir(d20))) if (!strncmp(e20->d_name, "save.pull.unreadable.", 21)) snprintf(aside20, sizeof aside20, "%s/%s", q, e20->d_name); closedir(d20); }
+            CHECK(*aside20 && same(aside20, "not a journal\n"), "it is kept beside the save as it was (%s)", aside20);
             unlink(J20);
             CHECK(session(P20, NULL, NULL, NULL) == 0 && backups(P20, "start") == 1, "with no journal the mount goes on and copies the save (%d)", backups(P20, "start"));
         }

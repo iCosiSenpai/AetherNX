@@ -68,7 +68,7 @@ static int raw_obj(void *ctx, int kind, uint64_t *field, uint8_t *payload, uint3
 static void raw_walk(const uint8_t *seg, uint32_t len, const uint8_t **segs, const uint32_t *lens, uint32_t nseg, int depth) {
     uint8_t *b = malloc(len + 8); memcpy(b, seg, len);
     for (uint32_t o = 0; o + 8 <= len;) { op_hdr h; memcpy(&h, b + o, 8); if (h.size < 8 || o + h.size > len) break; g_raw_op = h.op < OP_COUNT_ ? h.op : 0;
-        if ((h.op == OP_CALL || h.op == OP_JUMP) && depth < 8) { uint64_t v; memcpy(&v, b + o + 8, 8); uint64_t i = cap_obj_index(v); if (i < nseg) raw_walk(segs[i], lens[i], segs, lens, nseg, depth + 1); if (h.op == OP_JUMP) break; o += h.size; continue; }
+        if ((h.op == OP_CALL || h.op == OP_JUMP) && depth < 8) { uint64_t v; memcpy(&v, b + o + 8, 8); uint64_t i = cap_obj_index(v); if (i < nseg && segs[i]) raw_walk(segs[i], lens[i], segs, lens, nseg, depth + 1); if (h.op == OP_JUMP) break; o += h.size; continue; }
         g_raw_write = 0; cap_rec_fields(h.op, b + o + 8, h.size, &g_raw, NULL);   // reads first (a copy reads its source), then the writes
         g_raw_write = 1; cap_rec_fields(h.op, b + o + 8, h.size, &g_raw, NULL); g_raw_write = 0;
         o += h.size; }
@@ -264,7 +264,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     int qll = head_get(stat, sn, "queue_origin_ll", v, sizeof v) ? atoi(v) : 1;
     // regions first (every later decode needs them), then the object tables, sized before any is filled (objects point at each other)
     uint32_t nsub = 0; const cap_pres *pres = NULL;
-#define GROW(tab, n, idx) do { if ((idx) >= (n)) n = (idx) + 1; } while (0)
+#define GROW(tab, n, idx) do { if (!cap_index_ok(idx)) RFAIL("object index %u is past any capture's (%u): a damaged capture", (unsigned)(idx), CAP_MAX_INDEX); if ((idx) >= (n)) n = (idx) + 1; } while (0)
     for (size_t i = 0; i < rp_nch; i++) {
         cap_chunk *c = &rp_ch[i].c; const uint8_t *d = rp_ch[i].d; uint32_t idx;
         if (c->tag == CAP_REGN) { cap_regn h; if (c->raw < sizeof h) RFAIL("short region chunk"); memcpy(&h, d, sizeof h); if (h.size != c->raw - sizeof h) RFAIL("region %u: size mismatch", h.index); map_region(h.index, &h, d + sizeof h); }
@@ -274,12 +274,13 @@ int main(int argc, char **argv) { @autoreleasepool {
         if (c->tag == CAP_TOBJ) for (size_t o = 0; o + 8 + sizeof(tex_t) <= c->raw; o += 8 + sizeof(tex_t)) { memcpy(&idx, d + o, 4); GROW(rp_to, rp_nto, idx); }
         if (c->tag == CAP_PROG) for (size_t o = 0; o + sizeof(cap_prog) <= c->raw; o += sizeof(cap_prog)) { memcpy(&idx, d + o, 4); GROW(rp_pr, rp_npr, idx); }
         if (c->tag == CAP_DPOL) for (size_t o = 0; o + sizeof(cap_dpol) <= c->raw; o += sizeof(cap_dpol)) { memcpy(&idx, d + o, 4); GROW(rp_dp, rp_ndp, idx); }
-        if (c->tag == CAP_SYNC && c->raw >= 4) { memcpy(&idx, d, 4); rp_nsy = MAX(rp_nsy, idx); }
+        if (c->tag == CAP_SYNC && c->raw >= 4) { memcpy(&idx, d, 4); if (!cap_index_ok(idx)) RFAIL("%u sync objects is past any capture's: a damaged capture", idx); rp_nsy = MAX(rp_nsy, idx); }
     }
 #undef GROW
     if (!pres) RFAIL("%s: no present (the capture did not finish)", path);
     rp_po = calloc(rp_npo + 1, sizeof *rp_po); rp_to = calloc(rp_nto + 1, sizeof *rp_to); rp_pr = calloc(rp_npr + 1, sizeof *rp_pr); rp_prc = calloc(rp_npr + 1, sizeof *rp_prc);
     rp_dp = calloc(rp_ndp + 1, sizeof *rp_dp); rp_sy = calloc(rp_nsy + 1, sizeof *rp_sy);
+    if (!rp_po || !rp_to || !rp_pr || !rp_prc || !rp_dp || !rp_sy) RFAIL("no memory for the object tables");
     for (size_t i = 0; i < rp_nch; i++) {   // pools first: descriptor pools and textures point at them
         cap_chunk *c = &rp_ch[i].c; const uint8_t *d = rp_ch[i].d; if (c->tag != CAP_POBJ) continue;
         for (size_t o = 0; o + sizeof(cap_pobj) <= c->raw; o += sizeof(cap_pobj)) { cap_pobj p; memcpy(&p, d + o, sizeof p);
@@ -316,11 +317,13 @@ int main(int argc, char **argv) { @autoreleasepool {
            load_ms, rp_nrg, rp_pools_added, rp_nto, rp_npr, rp_ndp, nsub, (unsigned long long)nlive, (unsigned long long)ncpu);
 
     if (opt_writes) for (uint32_t sub = 1; sub <= nsub; sub++) {
-        const uint8_t *segs[65536]; uint32_t lens[65536], nseg = 0, nh = 0; const uint32_t *top = NULL;
+        static const uint8_t *segs[65536]; static uint32_t lens[65536]; uint32_t nseg = 0, nh = 0; const uint32_t *top = NULL;
+        memset(segs, 0, sizeof segs); memset(lens, 0, sizeof lens);   // a segment index the submit names and no chunk holds stays NULL, never an earlier submit's
         for (size_t i = 0; i < rp_nch; i++) { if (rp_ch[i].c.submit != sub) continue;
-            if (rp_ch[i].c.tag == CAP_SEGM) { uint32_t idx, len; memcpy(&idx, rp_ch[i].d, 4); memcpy(&len, rp_ch[i].d + 4, 4); if (idx < 65536) { segs[idx] = rp_ch[i].d + 8; lens[idx] = len; nseg = MAX(nseg, idx + 1); } }
-            if (rp_ch[i].c.tag == CAP_SUBM) { memcpy(&nh, rp_ch[i].d, 4); top = (const uint32_t *)(rp_ch[i].d + 4); } }
-        g_nrw = 0; for (uint32_t i = 0; i < nh; i++) if (top[i] < nseg) raw_walk(segs[top[i]], lens[top[i]], segs, lens, nseg, 0);
+            if (rp_ch[i].c.tag == CAP_SEGM) { uint32_t idx, len; if (!cap_segm_head(rp_ch[i].d, rp_ch[i].c.raw, &idx, &len)) RFAIL("submit %u: a segment longer than its chunk", sub);
+                if (idx < 65536) { segs[idx] = rp_ch[i].d + 8; lens[idx] = len; nseg = MAX(nseg, idx + 1); } }
+            if (rp_ch[i].c.tag == CAP_SUBM) { if (!cap_subm_head(rp_ch[i].d, rp_ch[i].c.raw, &nh)) RFAIL("submit %u: more segments than its chunk holds", sub); top = (const uint32_t *)(rp_ch[i].d + 4); } }
+        g_nrw = 0; for (uint32_t i = 0; i < nh; i++) if (top[i] < nseg && segs[top[i]]) raw_walk(segs[top[i]], lens[top[i]], segs, lens, nseg, 0);
         printf("submit %u: %zu GPU writes to pools; later reads of them (writer op → reader op × count):", sub, g_nrw);
         for (int a = 0; a < OP_COUNT_; a++) for (int b = 0; b < OP_COUNT_; b++) if (g_raw_hits[a][b]) printf(" %d→%d×%llu", a, b, (unsigned long long)g_raw_hits[a][b]);
         printf("\n"); memset(g_raw_hits, 0, sizeof g_raw_hits);
@@ -346,14 +349,16 @@ int main(int argc, char **argv) { @autoreleasepool {
             // this submit's segments: copied, decoded (calls and jumps point at the copies), handed to the replay as the host hands the game's handles
             uint32_t nh = 0; const uint32_t *top = NULL; rp_nseg = 0;
             for (size_t i = 0; i < rp_nch; i++) { cap_chunk *c = &rp_ch[i].c; if (c->submit != s) continue;
-                if (c->tag == CAP_SEGM) { uint32_t idx, len; memcpy(&idx, rp_ch[i].d, 4); memcpy(&len, rp_ch[i].d + 4, 4); if (idx >= rp_nseg) { rp_seg = realloc(rp_seg, (idx + 1) * sizeof *rp_seg); rp_nseg = idx + 1; }
-                    rp_seg[idx] = malloc(len + 8); memcpy(rp_seg[idx], rp_ch[i].d + 8, len); memset(rp_seg[idx] + len, 0, 8); }
-                if (c->tag == CAP_SUBM) { memcpy(&nh, rp_ch[i].d, 4); top = (const uint32_t *)(rp_ch[i].d + 4); } }
+                if (c->tag == CAP_SEGM) { uint32_t idx, len; if (!cap_segm_head(rp_ch[i].d, c->raw, &idx, &len)) RFAIL("submit %u: a segment longer than its chunk", s);
+                    if (!cap_index_ok(idx)) RFAIL("submit %u: segment index %u is past any capture's", s, idx);
+                    if (idx >= rp_nseg) { rp_seg = realloc(rp_seg, ((size_t)idx + 1) * sizeof *rp_seg); if (!rp_seg) RFAIL("no memory for the segments"); memset(rp_seg + rp_nseg, 0, (idx + 1 - rp_nseg) * sizeof *rp_seg); rp_nseg = idx + 1; }
+                    rp_seg[idx] = malloc((size_t)len + 8); if (!rp_seg[idx]) RFAIL("no memory for a segment"); memcpy(rp_seg[idx], rp_ch[i].d + 8, len); memset(rp_seg[idx] + len, 0, 8); }
+                if (c->tag == CAP_SUBM) { if (!cap_subm_head(rp_ch[i].d, c->raw, &nh)) RFAIL("submit %u: more segments than its chunk holds", s); top = (const uint32_t *)(rp_ch[i].d + 4); } }
             for (size_t i = 0; i < rp_nch; i++) { cap_chunk *c = &rp_ch[i].c; if (c->submit != s || c->tag != CAP_SEGM) continue;
-                uint32_t idx, len; memcpy(&idx, rp_ch[i].d, 4); memcpy(&len, rp_ch[i].d + 4, 4);
+                uint32_t idx, len; cap_segm_head(rp_ch[i].d, c->raw, &idx, &len);   // checked as it was copied above
                 for (uint32_t o = 0; o < len;) { op_hdr h; memcpy(&h, rp_seg[idx] + o, 8); if (h.size < 8 || o + h.size > len) RFAIL("submit %u segment %u: corrupt record at %u", s, idx, o);
                     if (!cap_rec_fields(h.op, rp_seg[idx] + o + 8, h.size, &rp_dec, NULL) || rp_bad) RFAIL("submit %u segment %u: op %u at %u does not decode", s, idx, h.op, o); o += h.size; } }
-            uint64_t *hs = malloc((size_t)MAX(nh, 1) * 8); for (uint32_t i = 0; i < nh; i++) { if (top[i] >= rp_nseg) RFAIL("submit %u: handle %u names no segment", s, i); hs[i] = (uint64_t)(uintptr_t)rp_seg[top[i]]; }
+            uint64_t *hs = malloc((size_t)MAX(nh, 1) * 8); for (uint32_t i = 0; i < nh; i++) { if (top[i] >= rp_nseg || !rp_seg[top[i]]) RFAIL("submit %u: handle %u names no segment", s, i); hs[i] = (uint64_t)(uintptr_t)rp_seg[top[i]]; }
             uint64_t t1 = now_ns(); setup_ns += t1 - t0;
             if (s == 1) mtl_stats(&pass0, &draw0);
             mtl_set_frame(frame_no);
@@ -395,14 +400,15 @@ int main(int argc, char **argv) { @autoreleasepool {
             for (size_t i = 0; i < rp_nch; i++) { if (rp_ch[i].c.tag != CAP_PHSH) continue; const uint8_t *d = rp_ch[i].d;
                 for (size_t o = 0; o + 8 <= rp_ch[i].c.raw;) { uint32_t r, nb; memcpy(&r, d + o, 4); memcpy(&nb, d + o + 4, 4); o += 8; uint32_t rn = 0;
                     for (uint32_t k = 0; k < nb && o + 8 <= rp_ch[i].c.raw; k++, o += 8) {
-                        if (r >= rp_nrg || !rp_rg[r].mem) continue; uint64_t off = (uint64_t)k * 4096; size_t len = (size_t)MIN(4096, rp_rg[r].size - off); uint64_t lh; memcpy(&lh, d + o, 8);
+                        if (r >= rp_nrg || !rp_rg[r].mem) continue; uint64_t off = (uint64_t)k * 4096; if (off >= rp_rg[r].size) continue;   // a block past the region (a damaged capture): nothing to compare
+                        size_t len = (size_t)MIN(4096, rp_rg[r].size - off); uint64_t lh; memcpy(&lh, d + o, 8);
                         uint64_t h0 = cap_hash_block(rp_rg[r].orig + off, len), h1 = cap_hash_block(rp_rg[r].mem + off, len); blocks++;
                         if (h1 == lh) continue;
                         rn++; if (lh != h0 && h1 == h0) live_only++; else if (lh == h0) rep_only++; else both++; uint64_t key = (uint64_t)r << 32 | k; nvn_hm_put(&g_diffblk, &key, (void *)1); }
                     if (rn > worst_n) { worst_n = rn; worst = r; } } }
             if (g_diffblk.n && rep == 0) {   // which records touch them (unbounded buffer bindings are taken as their first 4 KiB)
                 cap_ops sc = {scan_addr, scan_obj};
-                for (size_t i = 0; i < rp_nch; i++) { if (rp_ch[i].c.tag != CAP_SEGM) continue; uint32_t len; memcpy(&len, rp_ch[i].d + 4, 4); uint8_t *b = malloc(len); memcpy(b, rp_ch[i].d + 8, len);
+                for (size_t i = 0; i < rp_nch; i++) { if (rp_ch[i].c.tag != CAP_SEGM) continue; uint32_t sidx, len; if (!cap_segm_head(rp_ch[i].d, rp_ch[i].c.raw, &sidx, &len)) continue; uint8_t *b = malloc(len ? len : 1); if (!b) continue; memcpy(b, rp_ch[i].d + 8, len);
                     for (uint32_t o = 0; o + 8 <= len;) { op_hdr h; memcpy(&h, b + o, 8); if (h.size < 8 || o + h.size > len) break; g_scan_op = h.op < OP_COUNT_ ? h.op : 0; cap_rec_fields(h.op, b + o + 8, h.size, &sc, NULL); o += h.size; }
                     free(b); }
                 printf("records touching the differing pool blocks, by op:"); for (int op = 0; op < OP_COUNT_; op++) if (g_scan_hits[op]) printf(" %d×%llu", op, (unsigned long long)g_scan_hits[op]); printf("\n");

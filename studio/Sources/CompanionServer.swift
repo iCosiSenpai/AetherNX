@@ -3,7 +3,7 @@ import Foundation
 import Network
 
 // The Mac's end of the live link with AetherNX Companion (docs/companion.md, How it talks to the Mac). It listens on the local network, pairs a
-// phone that types the six digits it shows, and sends every connected phone the job Studio runs and the script's events. It knows nothing of the
+// phone that types the code it shows, and sends every connected phone the job Studio runs and the script's events. It knows nothing of the
 // app's windows or its library: CompanionLink.swift joins it to them, and companion/tests runs it against the phone's own client. The format and
 // the keys are the companion's (companion/Sources/Core/LinkWire.swift, LinkTransport.swift), compiled into Studio as well.
 
@@ -17,19 +17,23 @@ struct PairedPhone: Codable, Equatable, Identifiable, Sendable {
     var paired: Date
     /// An install it asks for starts without the Mac's own confirmation: the person chose Always Allow for it.
     var installsWithoutAsking: Bool
+    /// The key this phone's connections are protected by, made for it alone when it paired, and the identity the handshake names it by. Forget
+    /// deletes it with the phone, and the listener no longer takes it: the phone keeps a key that opens nothing.
+    var key: Data
+    var keyID: String
 }
 
-/// What this Mac keeps of the link: its own ID, the key paired phones connect with, and the phones. One file, readable by its owner alone.
+/// What this Mac keeps of the link: its own ID and the phones, each with its own key. One file, readable by its owner alone.
 struct LinkIdentity: Codable, Equatable, Sendable {
-    static let currentFormat = 1
+    /// 2: a key for each phone. 1 had one key that every phone shared, so a phone removed here still held it.
+    static let currentFormat = 2
 
     var format: Int
     var id: String
-    var key: Data
     var phones: [PairedPhone]
 
     static func new() -> LinkIdentity {
-        LinkIdentity(format: currentFormat, id: LinkKeys.newID(), key: LinkKeys.newKey(), phones: [])
+        LinkIdentity(format: currentFormat, id: LinkKeys.newID(), phones: [])
     }
 
     enum Loaded: Equatable {
@@ -40,18 +44,26 @@ struct LinkIdentity: Codable, Equatable, Sendable {
         case later(Int)
         /// A file that is there but cannot be read as this format's: it is kept aside for a look, and a new identity takes its place.
         case damaged
+        /// A file that is there and cannot be read now (no permission, a disk error): it is left as it is, and the link does not start, since a
+        /// new identity in its place would unpair every phone.
+        case unreadable
+        /// A file of format 1. The Mac keeps its ID, so the phones still know it; the phones it names shared one key, and pair again.
+        case upgraded(LinkIdentity, unpaired: [String])
     }
 
     static func load(_ url: URL) -> Loaded {
         guard FileManager.default.fileExists(atPath: url.path) else { return .none }
-        guard let data = try? Data(contentsOf: url) else { return .damaged }
-        if let identity = try? JSONDecoder().decode(LinkIdentity.self, from: data), identity.format == currentFormat, identity.key.count == 32, !identity.id.isEmpty {
-            return .identity(identity)
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { return .unreadable }
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let format = object["format"] as? Int else { return .damaged }
+        if format > currentFormat { return .later(format) }
+        if format == 1, let id = object["id"] as? String, !id.isEmpty {
+            let names = ((object["phones"] as? [[String: Any]]) ?? []).compactMap { $0["name"] as? String }
+            return .upgraded(LinkIdentity(format: currentFormat, id: id, phones: []), unpaired: names)
         }
-        if let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let format = object["format"] as? Int, format > currentFormat {
-            return .later(format)
-        }
-        return .damaged
+        guard format == currentFormat, let identity = try? JSONDecoder().decode(LinkIdentity.self, from: data), !identity.id.isEmpty,
+              identity.phones.allSatisfy({ $0.key.count == 32 && !$0.keyID.isEmpty }) else { return .damaged }
+        return .identity(identity)
     }
 
     /// Writes the file whole, readable by its owner alone from the start (a temporary file made with that mode, then renamed over the old one).
@@ -97,16 +109,27 @@ final class CompanionServer {
 
     private final class Session {
         let channel: LinkChannel
-        /// Accepted while the listener took the code's key: it may pair and nothing else.
-        let pairing: Bool
+        /// The code of the listener that accepted it: it may pair with that code, while that code shows, and nothing else. nil: a listener that
+        /// took the phones' keys.
+        let code: String?
+        /// Where it comes from, to keep any one address from holding many connections that never say who they are.
+        let host: String
         /// The paired phone's ID, once its `hello` was accepted.
         var phone: String?
 
-        init(channel: LinkChannel, pairing: Bool) {
+        var pairing: Bool { code != nil }
+
+        init(channel: LinkChannel, code: String?, host: String) {
             self.channel = channel
-            self.pairing = pairing
+            self.code = code
+            self.host = host
         }
     }
+
+    /// Connections that have not said who they are yet (a handshake under way, or a `hello` to come): at most this many, and this many from one
+    /// address. Each holds a socket until its deadline, and an app has a limited number of those.
+    static let maxWaiting = 16
+    static let maxWaitingPerHost = 4
 
     private let name: String
     private let appVersion: String
@@ -196,12 +219,15 @@ final class CompanionServer {
         if closing == nil { open() } else if wantsOn { state = .starting }
     }
 
-    /// Starts the listener, unless the link is off or one is there already.
+    /// Starts the listener, unless the link is off or one is there already. While a code shows it takes the code's key alone; else every paired
+    /// phone's own key (a random key no one holds when there is no phone).
     private func open() {
         guard wantsOn, listener == nil else { return }
-        let pairing = pairingCode != nil
-        let key = pairingCode.map { LinkKeys.pairingKey(code: $0) } ?? identity.key
-        let parameters = LinkTransport.parameters(key: key, identity: pairing ? LinkTransport.pairingIdentity : LinkTransport.linkIdentity, loopbackOnly: loopbackOnly)
+        let code = pairingCode
+        let pairing = code != nil
+        let keys: [(key: Data, identity: String)] = code.map { [(key: LinkKeys.pairingKey(code: $0), identity: LinkTransport.pairingIdentity)] }
+            ?? (identity.phones.isEmpty ? [(key: LinkKeys.newKey(), identity: LinkKeys.newKeyID())] : identity.phones.map { (key: $0.key, identity: $0.keyID) })
+        let parameters = LinkTransport.parameters(keys: keys, loopbackOnly: loopbackOnly)
         let listener: NWListener
         do {
             listener = try NWListener(using: parameters)
@@ -217,7 +243,7 @@ final class CompanionServer {
         listener.newConnectionHandler = { [weak self] connection in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.accept(connection, pairing: pairing)
+                self.accept(connection, code: code)
             }
         }
         listener.stateUpdateHandler = { [weak self, weak listener] state in
@@ -252,8 +278,14 @@ final class CompanionServer {
         onChange?()
     }
 
-    private func accept(_ connection: NWConnection, pairing: Bool) {
-        let session = Session(channel: LinkChannel(connection), pairing: pairing)
+    private func accept(_ connection: NWConnection, code: String?) {
+        let host = Self.host(of: connection.endpoint)
+        let waiting = sessions.filter { $0.phone == nil }
+        guard waiting.count < Self.maxWaiting, waiting.filter({ $0.host == host }).count < Self.maxWaitingPerHost else {
+            connection.cancel()   // too many that have not said who they are: closed before anything is read from it
+            return
+        }
+        let session = Session(channel: LinkChannel(connection), code: code, host: host)
         sessions.append(session)
         session.channel.onLine = { [weak self, weak session] text in
             guard let self, let session else { return }
@@ -271,6 +303,12 @@ final class CompanionServer {
         }
     }
 
+    /// The address a connection comes from, without its port.
+    nonisolated static func host(of endpoint: NWEndpoint) -> String {
+        if case .hostPort(let host, _) = endpoint { return "\(host)" }
+        return "\(endpoint)"
+    }
+
     /// A connection that ended before it was ready because its TLS handshake failed: a pre-shared key (a code) that did not match. A timeout, a
     /// connection closed here or a network that went away is no try of a code.
     nonisolated static func isFailedHandshake(_ error: NWError?) -> Bool {
@@ -283,7 +321,7 @@ final class CompanionServer {
 
     private func closed(_ session: Session, error: NWError?, wasReady: Bool) {
         sessions.removeAll { $0 === session }
-        if session.pairing, !wasReady, pairingCode != nil, Self.isFailedHandshake(error) {
+        if let code = session.code, code == pairingCode, !wasReady, Self.isFailedHandshake(error) {
             // a handshake that failed while a code shows: someone typed another code, or tried one (not a connection that timed out or was closed here)
             pairingTries += 1
             if pairingTries >= LinkWire.codeTries {
@@ -345,7 +383,8 @@ final class CompanionServer {
     }
 
     private func pair(_ line: LinkLine, _ session: Session) {
-        guard let code = pairingCode else {
+        // The code the connection was made with, and only while it shows: after Show a New Code, a connection made under the old one pairs nothing
+        guard let code = session.code, code == pairingCode else {
             refuse(session, "unpaired")
             return
         }
@@ -358,13 +397,13 @@ final class CompanionServer {
             return
         }
         let mine = LinkPairing.newKey()
-        let token = LinkKeys.newToken()
-        guard let box = try? LinkPairing.seal(LinkPairing.Secret(key: identity.key, token: token), mine: mine, theirs: theirs, code: code) else {
+        let token = LinkKeys.newToken(), key = LinkKeys.newKey(), keyID = LinkKeys.newKeyID()
+        guard let box = try? LinkPairing.seal(LinkPairing.Secret(key: key, token: token, identity: keyID), mine: mine, theirs: theirs, code: code) else {
             refuse(session, "format")
             return
         }
         let phoneName = Self.clean(line.name ?? "")
-        let phone = PairedPhone(id: id, name: phoneName.isEmpty ? "iPhone" : phoneName, token: token, paired: Date(), installsWithoutAsking: false)
+        let phone = PairedPhone(id: id, name: phoneName.isEmpty ? "iPhone" : phoneName, token: token, paired: Date(), installsWithoutAsking: false, key: key, keyID: keyID)
         for other in sessions where other.phone == id {   // paired again: the token its older connection gave is gone
             other.phone = nil
             other.channel.close()
@@ -397,8 +436,8 @@ final class CompanionServer {
 
     // MARK: Pairing
 
-    /// Shows a code: until it is used, runs out or meets too many failed tries, the listener takes the code's key in place of the link's, so a paired
-    /// phone that is not connected yet waits. Returns the code, or nil while the server is off.
+    /// Shows a code: until it is used, runs out or meets too many failed tries, the listener takes the code's key in place of the phones', so a
+    /// paired phone that is not connected yet waits. Returns the code, or nil while the server is off.
     @discardableResult
     func beginPairing() -> String? {
         guard wantsOn else { return nil }
@@ -429,13 +468,17 @@ final class CompanionServer {
 
     // MARK: The phones
 
+    /// Forgets a phone: its key and token go, its connection closes, and the listener is made again without its key, so the key the phone still
+    /// holds opens nothing. The other phones' keys and connections stay.
     func remove(phone id: String) {
+        guard identity.phones.contains(where: { $0.id == id }) else { return }
         identity.phones.removeAll { $0.id == id }
         onSave?(identity)
         for session in sessions where session.phone == id {
             session.phone = nil
             session.channel.close()
         }
+        if pairingCode == nil { listen() }   // while a code shows the listener holds no phone's key; the next one is made without this one
         onChange?()
     }
 
@@ -446,10 +489,8 @@ final class CompanionServer {
         onChange?()
     }
 
-    /// A new key and no phones. A removed phone still holds the key every phone connects with (its token alone is refused), so this is what ends
-    /// that too: every phone then pairs again.
+    /// No phones: every key is deleted, and every phone pairs again.
     func reset() {
-        identity.key = LinkKeys.newKey()
         identity.phones = []
         onSave?(identity)
         for session in sessions { session.channel.close() }

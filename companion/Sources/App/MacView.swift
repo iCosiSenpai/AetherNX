@@ -147,7 +147,7 @@ struct MacView: View {
     }
 }
 
-/// Pairing with a Mac: the six digits it shows, typed here.
+/// Pairing with a Mac: the code of 16 symbols it shows, typed here.
 private struct PairView: View {
     let mac: FoundMac
     @Environment(MacLink.self) private var link
@@ -159,15 +159,17 @@ private struct PairView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Code", text: $code, prompt: Text(verbatim: "123 456"))
-                        .keyboardType(.numberPad)
-                        .font(.system(.title, design: .rounded).monospacedDigit())
+                    TextField("Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
+                        .keyboardType(.asciiCapable)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .font(.system(.title3, design: .monospaced))
                         .multilineTextAlignment(.center)
                         .focused($typing)
                 } header: {
                     Text("The code on the Mac")
                 } footer: {
-                    Text("On \(mac.name), open AetherNX → Devices and choose Pair an iPhone or iPad. Type the six digits it shows: they are good for two minutes.")
+                    Text("On \(mac.name), open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
                 }
                 if case .failed(let problem) = link.pairing {
                     Section {

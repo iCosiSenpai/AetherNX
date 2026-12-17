@@ -9,10 +9,11 @@ enum LinkWire {
     /// The Bonjour service Studio advertises and the companion looks for.
     static let serviceType = "_aethernx._tcp"
     /// The format this build speaks. The phone names its own in `hello` and `pair`; the Mac refuses one it does not speak (`refused`, `why: format`).
-    static let format = 1
+    /// Format 2: a code of 16 symbols, a key of its own for each phone, and TLS with an ephemeral key exchange (docs/companion.md).
+    static let format = 2
     /// No line is longer: one that is ends the connection.
     static let maxLine = 64 * 1024
-    /// How long the six digits the Mac shows stay good, and how many failed tries they survive.
+    /// How long the code the Mac shows stays good, and how many failed tries it survives.
     static let codeLifetime: TimeInterval = 120
     static let codeTries = 5
     /// The service's TXT record: the format, the Mac's own ID (a renamed Mac is still the paired one), and `1` while it shows a code.
@@ -105,38 +106,59 @@ struct LineBuffer {
     private var pending = Data()
 
     /// Adds what arrived and returns the lines it completed, without their newlines and without empty ones. nil once a line is longer than
-    /// `LinkWire.maxLine`: the connection is then closed.
+    /// `LinkWire.maxLine`: the connection is then closed. What is left is copied once per call, not once per line, so many short lines cost
+    /// time in proportion to their bytes.
     mutating func append(_ chunk: Data) -> [String]? {
         pending.append(chunk)
         var lines: [String] = []
-        while let newline = pending.firstIndex(of: 0x0A) {
-            let line = pending[pending.startIndex..<newline]
-            if line.count > LinkWire.maxLine { return nil }
-            if !line.isEmpty { lines.append(String(decoding: line, as: UTF8.self)) }
-            pending = Data(pending[pending.index(after: newline)...])
+        var start = pending.startIndex
+        while let newline = pending[start...].firstIndex(of: 0x0A) {
+            if newline - start > LinkWire.maxLine { return nil }
+            if newline > start { lines.append(String(decoding: pending[start..<newline], as: UTF8.self)) }
+            start = pending.index(after: newline)
         }
+        pending = Data(pending[start...])
         return pending.count > LinkWire.maxLine ? nil : lines
     }
 }
 
-/// The link's keys. A pairing connection is protected by a key made from the six digits the Mac shows; every later connection by the Mac's own
-/// link key, 32 random bytes the Mac hands over while pairing (LinkPairing).
+/// The link's keys. A pairing connection is protected by a key made from the code the Mac shows; every later connection by a key the Mac made
+/// for that phone alone, 32 random bytes it hands over while pairing (LinkPairing), under an identity of its own. Forgetting a phone on the Mac
+/// deletes its key there: no other phone holds it, so it opens nothing any more.
 enum LinkKeys {
+    /// The symbols of a code: Crockford's base32, digits and capitals without I, L, O and U, which read like 1, 1, 0 and V.
+    static let codeAlphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
+    /// 16 symbols of 5 bits: 80 bits. A handshake with a pre-shared key made from a short code can be tried against every code once recorded
+    /// or answered by someone in the middle (RFC 4279 §7); 2^80 tries is out of reach, where the million six-digit codes of format 1 were not.
+    static let codeLength = 16
+
     /// The pre-shared key of a pairing connection.
     static func pairingKey(code: String) -> Data {
-        Data(HMAC<SHA256>.authenticationCode(for: Data("AetherNX Companion pairing 1".utf8), using: SymmetricKey(data: Data(code.utf8))))
+        Data(HMAC<SHA256>.authenticationCode(for: Data("AetherNX Companion pairing 2".utf8), using: SymmetricKey(data: Data(code.utf8))))
     }
 
-    /// Six digits, every one of the million codes as likely as another (SystemRandomNumberGenerator).
+    /// 16 symbols, each drawn from the system's secure generator (SystemRandomNumberGenerator).
     static func newCode() -> String {
-        let digits = String(Int.random(in: 0..<1_000_000))
-        return String(repeating: "0", count: 6 - digits.count) + digits
+        String((0..<codeLength).map { _ in codeAlphabet[Int.random(in: 0..<codeAlphabet.count)] })
     }
 
-    /// The digits of what the person typed ("123 456" is 123456), or nil when they are not six.
+    /// The code in what the person typed: any case, spaces and dashes left out, O read as 0 and I or L as 1; nil when it is not 16 symbols of the code's.
     static func code(typed text: String) -> String? {
-        let digits = text.filter { $0.isASCII && $0.isNumber }
-        return digits.count == 6 ? digits : nil
+        var symbols: [Character] = []
+        for character in text.uppercased() where character != " " && character != "-" {
+            guard character.isASCII else { return nil }
+            let symbol: Character = character == "O" ? "0" : (character == "I" || character == "L") ? "1" : character
+            guard codeAlphabet.contains(symbol) else { return nil }
+            symbols.append(symbol)
+        }
+        return symbols.count == codeLength ? String(symbols) : nil
+    }
+
+    /// The code as it is shown, in groups of four: 7KQ2-M9XA-B3CD-EF0H.
+    static func grouped(_ code: String) -> String {
+        stride(from: 0, to: code.count, by: 4).map { start in
+            String(code.dropFirst(start).prefix(4))
+        }.joined(separator: "-")
     }
 
     static func randomBytes(_ count: Int) -> Data {
@@ -144,6 +166,8 @@ enum LinkKeys {
     }
 
     static func newKey() -> Data { randomBytes(32) }
+    /// The identity a phone's key is named by in the handshake: random, so it says nothing of the phone.
+    static func newKeyID() -> String { "aethernx-link-2." + randomBytes(12).map { String(format: "%02x", $0) }.joined() }
     static func newToken() -> String { randomBytes(18).base64EncodedString() }
     static func newID() -> String { UUID().uuidString }
 
@@ -155,14 +179,14 @@ enum LinkKeys {
     }
 }
 
-/// How the Mac hands the link's key to a phone that typed its code. Six digits are few: someone who recorded the pairing connection could try all
-/// million and read it. So each end makes an X25519 key for this pairing alone, and the link key travels sealed under what the two agree on:
-/// reading the connection later gives the two public keys and nothing to open the seal with.
+/// How the Mac hands a phone that typed its code the phone's own key. Each end makes an X25519 key for this pairing alone, and the key travels
+/// sealed under what the two agree on and the code: reading the connection later gives the two public keys and nothing to open the seal with.
 enum LinkPairing {
-    /// What the phone keeps of a Mac: the key its later connections are protected by, and the token that says which phone it is.
+    /// What the phone keeps of a Mac: its own key, the identity the key is named by, and the token that says which phone it is.
     struct Secret: Codable, Equatable, Sendable {
         var key: Data
         var token: String
+        var identity: String?
     }
 
     static func newKey() -> Curve25519.KeyAgreement.PrivateKey { Curve25519.KeyAgreement.PrivateKey() }
@@ -178,6 +202,6 @@ enum LinkPairing {
 
     private static func sealingKey(mine: Curve25519.KeyAgreement.PrivateKey, theirs: Data, code: String) throws -> SymmetricKey {
         let shared = try mine.sharedSecretFromKeyAgreement(with: Curve25519.KeyAgreement.PublicKey(rawRepresentation: theirs))
-        return shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: Data(code.utf8), sharedInfo: Data("AetherNX Companion link key 1".utf8), outputByteCount: 32)
+        return shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: Data(code.utf8), sharedInfo: Data("AetherNX Companion link key 2".utf8), outputByteCount: 32)
     }
 }

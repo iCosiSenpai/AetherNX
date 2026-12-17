@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <stdio.h>
@@ -18,6 +19,7 @@
 #include <sys/clonefile.h>
 #include <sys/xattr.h>
 #include "romfs_image.h"
+#include "path_list.h"
 #include "save_sync.h"
 
 #define RES_PATH_NOT_FOUND 0x202u      // fs module 2, description 1
@@ -294,7 +296,7 @@ static int host_unmount(const char *name) {
 // clonefile preserves xattr, so save Commit/remount needs no separate mapping table; enumeration must not leak physical aliases.
 #define FS_GUEST_NAME "org.d2rmobile.guest-name"   // the name this host has always used: existing saves carry it, so it is kept
 static int guest_name(const char *parent, const char *physical, char *out, size_t n) {
-    // Only the physical names chosen on a case collision (.dm-case-N) carry the xattr (set_guest_name writes it only when the physical name differs from the guest name); any other physical name is the guest name,
+    // Only the physical names chosen for a name the host cannot have (.dm-case-N: a case collision, or longer than NAME_MAX) carry the xattr (set_guest_name writes it only when the physical name differs from the guest name); any other physical name is the guest name,
     // so no per-entry getxattr is needed -- that was one system call per entry when listing, seconds for the 216,000 entries Engage walks in RomFS at boot
     if (strncmp(physical, ".dm-case-", 9)) { strlcpy(out, physical, n); return 1; }
     char p[1280]; snprintf(p, sizeof p, "%s/%s", parent, physical);
@@ -375,7 +377,10 @@ static int path_component(char *parent, size_t n, const char *name, int create, 
         strlcpy(physical, name, sizeof physical);
         char p[1280]; struct stat st;
         snprintf(p, sizeof p, "%s/%s", parent, physical);
-        if (!lstat(p, &st)) { // the exact guest name does not exist, but APFS matched the physical name to another entry
+        // A name the host cannot have takes a physical name of its own too: one the exact guest name does not have, though APFS matched it to another entry (a case
+        // collision), and one longer than the host's NAME_MAX (255 bytes), which Horizon allows up to 0x300 (GetEntryNameLengthMax): a save entry of 256 to 768 bytes failed
+        // with ENAMETOOLONG, counted as the game's own error, and the next Commit published the save without it. set_guest_name keeps the guest's name in the xattr
+        if (strlen(name) > NAME_MAX || !lstat(p, &st)) {
             unsigned i = 0;
             do { snprintf(physical, sizeof physical, ".dm-case-%u", ++i);
                  snprintf(p, sizeof p, "%s/%s", parent, physical); } while (!lstat(p, &st));
@@ -609,17 +614,15 @@ static size_t romfs_work_size(const char *dir) {
     } else romfs_tables(dir, &ndir, &dbytes, &nfile, &fbytes, 0);
     return 4 * romfs_buckets(ndir) + dbytes + 4 * romfs_buckets(nfile) + fbytes;
 }
-// DM_AOC_DIR may list several folders, separated by ':', the first holding an index wins: the iPhone app puts Documents/aoc before the DLC packed in the app (main.m),
-// so a DLC copied there later (the Files app, scripts/push_aoc.sh) is used without building the app again; a Mac app does the same with its Application Support folder
+// DM_AOC_DIR may list several folders, separated by ':' ("::" for a ':' in a folder's path, path_list.h), the first holding an index wins: the iPhone app puts Documents/aoc
+// before the DLC packed in the app (main.m), so a DLC copied there later (the Files app, scripts/push_aoc.sh) is used without building the app again; a Mac app does the same
+// with its Application Support folder
 static int aoc_dir(char *dir, size_t n, int index) {
-    const char *list = getenv("DM_AOC_DIR"); struct stat st;
-    for (const char *b = list; b && *b; ) {
-        const char *end = strchr(b, ':'); size_t len = end ? (size_t)(end - b) : strlen(b);
-        if (len && len < 900) {
-            if (snprintf(dir, n, "%.*s/%d.img", (int)len, b, index) < (int)n && !stat(dir, &st) && S_ISREG(st.st_mode)) return 1;
-            if (snprintf(dir, n, "%.*s/%d", (int)len, b, index) < (int)n && !stat(dir, &st) && S_ISDIR(st.st_mode)) return 1;
-        }
-        b = end ? end + 1 : NULL;
+    const char *list = getenv("DM_AOC_DIR"); struct stat st; char one[900];
+    while (dm_path_list_next(&list, one, sizeof one)) {
+        if (!*one) continue;
+        if (snprintf(dir, n, "%s/%d.img", one, index) < (int)n && !stat(dir, &st) && S_ISREG(st.st_mode)) return 1;
+        if (snprintf(dir, n, "%s/%d", one, index) < (int)n && !stat(dir, &st) && S_ISDIR(st.st_mode)) return 1;
     }
     return 0;
 }
@@ -1195,11 +1198,15 @@ static Result commit_mount_locked(int i, int *notify_error) {
         return RES_FAIL;
     }
     char neu[1100]; snprintf(neu, sizeof neu, "%s.new", g_mnt[i].commit);
-    Result r = RES_OK;
-    if (!access(neu, F_OK) && rm_tree(neu)) { LOG("[RED] save commit: cannot clear the %s left over errno=%d (committed version unchanged)", neu, errno); r = RES_FAIL; }
-    else if (clonefile(g_mnt[i].dir, neu, 0)) { LOG("[RED] save commit: clonefile %s failed errno=%d (committed version unchanged)", neu, errno); r = RES_FAIL; }
-    else if (renamex_np(neu, g_mnt[i].commit, RENAME_SWAP)) { LOG("[RED] save commit: atomic swap failed errno=%d (committed version unchanged)", errno); rm_tree(neu); r = RES_FAIL; }
+    Result r = RES_OK; int cerr = 0;
+    // A step of the Commit itself that fails (a nearly full volume can refuse the clone after the writes went through) leaves the committed version and the work directory as
+    // they are, so the next Commit publishes the work. It is reported as a failed write is: the game does not check Commit's result, and a player who quits before the next
+    // Commit would otherwise lose the session's progress without a notice. The transaction is not marked: a refusal would discard the work the next Commit can still publish
+    if (!access(neu, F_OK) && rm_tree(neu)) { cerr = errno ? errno : EIO; LOG("[RED] save commit: cannot clear the %s left over errno=%d (committed version unchanged)", neu, cerr); }
+    else if (clonefile(g_mnt[i].dir, neu, 0)) { cerr = errno ? errno : EIO; LOG("[RED] save commit: clonefile %s failed errno=%d (committed version unchanged, the work kept for the next Commit)", neu, cerr); rm_tree(neu); }
+    else if (renamex_np(neu, g_mnt[i].commit, RENAME_SWAP)) { cerr = errno ? errno : EIO; LOG("[RED] save commit: atomic swap failed errno=%d (committed version unchanged, the work kept for the next Commit)", cerr); rm_tree(neu); }
     else rm_tree(neu);                                                  // the old version that was swapped out
+    if (cerr) { r = RES_FAIL; *notify_error = cerr; }
     // Timing readouts (integer microseconds, no floating point): how long the clone + atomic swap took; how long in total from this transaction's first save write to the end of the commit (the game writing files + the commit; 0 = no save write in this transaction)
     static int n; if (r == RES_OK) { uint64_t tc2 = clock_gettime_nsec_np(CLOCK_MONOTONIC);
         LOG("save commit #%d: %s swapped atomically into %s (%d save writes so far) (clone + swap %llu us, since this transaction's first write %llu us)", ++n, g_mnt[i].dir, g_mnt[i].commit, atomic_load(&g_save_writes),
@@ -1280,7 +1287,8 @@ HLE_FORCE("_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci", "fsp-srv → open(2)", Re
     }
     HP_ACCESS(path, 0, mode & (MODE_WRITE | MODE_APPEND));
     if (mode & (MODE_WRITE | MODE_APPEND)) RW();
-    int fd = open(hp, (mode & (MODE_WRITE | MODE_APPEND)) ? ((mode & MODE_READ) ? O_RDWR : O_WRONLY) : O_RDONLY);
+    // O_CLOEXEC: the game's files are its own, never a process's the host starts (oe::ExecuteProgram's execve of the next program inherited every one left open, tools too)
+    int fd = open(hp, ((mode & (MODE_WRITE | MODE_APPEND)) ? ((mode & MODE_READ) ? O_RDWR : O_WRONLY) : O_RDONLY) | O_CLOEXEC);
     if (fd < 0) return mode & (MODE_WRITE | MODE_APPEND) ? save_path_error("open", path) : err_res("open", hp);
     struct stat st; fstat(fd, &st);
     if (S_ISDIR(st.st_mode)) { close(fd); return RES_PATH_NOT_FOUND; }
@@ -1422,7 +1430,7 @@ HLE_FORCE("_ZN2nn2fs10CreateFileEPKcl", "fsp-srv → open(O_CREAT|O_EXCL)+ftrunc
     SDK_PATH(path, "_ZN2nn2fs10CreateFileEPKcl", Result (*)(const char *, int64_t), path, sz);
     int mi; int64_t k; if (img_path(path, &mi, &k)) return k >= 0 ? RES_PATH_EXISTS : RES_FAIL;   // as RW_CREATE answers on a read-only folder
     HP_ACCESS(path, 1, 1); RW_CREATE();
-    int fd = open(hp, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    int fd = open(hp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
     if (fd < 0) return save_path_error("create", path);
     int rc = ftruncate(fd, sz); int e = errno; close(fd);
     if (!rc && set_guest_name(hp, path)) { rc = -1; e = errno; }

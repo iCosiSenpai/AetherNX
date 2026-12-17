@@ -2,6 +2,7 @@
 // On the real device each goes through IPC or a system applet; the host gives results as single-player offline. Pure-computation SDK parts (hash, util, software Opus) are not taken over, the original implementation is used directly.
 #include "hle.h"
 #include "hle_online.h"
+#include "path_list.h"
 #include <dirent.h>
 
 // ---------- aoc add-on content (the DLC NSPs in the player's folder) / ec shop (excluded) ----------
@@ -17,15 +18,14 @@ static void aoc_load(void) {
     g_naoc = 0;
     const char *e = getenv("DM_AOC_OWNED"), *dir = getenv("DM_AOC_DIR"); const char *why = "no DM_AOC_DIR";
     if (e && !strcmp(e, "0")) why = "DM_AOC_OWNED=0";
-    else if (dir && *dir) {   // every folder of the list (hle_fs.c aoc_dir: ':'-separated, the first holding an index wins when it is mounted)
+    else if (dir && *dir) {   // every folder of the list (hle_fs.c aoc_dir: ':'-separated, "::" a ':' in a path, path_list.h; the first holding an index wins when it is mounted)
         // A legacy directory and its replacement image (N and N.img), or one index in two folders, report the same DLC once. Mark a seen-set over 1..2000 as readdir returns
         // entries so >2000 combined entries never drop unique indices, then emit g_aoc in ascending order.
         static unsigned char seen[2001]; memset(seen, 0, sizeof seen);
         why = dir;
-        for (const char *b = dir; b && *b; ) {
-            const char *sep = strchr(b, ':'); size_t len = sep ? (size_t)(sep - b) : strlen(b); char one[1024];
-            if (len && len < sizeof one) {
-                memcpy(one, b, len); one[len] = 0;
+        const char *b = dir; char one[1024];
+        while (dm_path_list_next(&b, one, sizeof one)) {
+            if (*one) {
                 DIR *d = opendir(one); struct dirent *ent;
                 while (d && (ent = readdir(d))) {
                     char *end; long i = strtol(ent->d_name, &end, 10);
@@ -33,7 +33,6 @@ static void aoc_load(void) {
                 }
                 if (d) closedir(d);
             }
-            b = sep ? sep + 1 : NULL;
         }
         for (int i = 1; i <= 2000; i++) if (seen[i]) g_aoc[g_naoc++] = i;
     }

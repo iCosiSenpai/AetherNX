@@ -4,10 +4,31 @@ import Foundation
 ///
 /// The engine's cloud sync puts a save there before replacing it, as `<date> local` (this Mac's) or `<date> cloud` (iCloud Drive's), and keeps the newest
 /// 10 of each; it leaves any other folder alone (dm/host/save_sync.c, is_backup). Studio adds `<date> manual` (Back Up Now) and `<date> before restore`
-/// (this Mac's save, set aside by a restore), which stay until the player deletes them. Each backup holds the game's two save folders as the engine names
-/// them, `save` and `save_device`, whichever the game had.
+/// (this Mac's save, set aside by a restore), which stay until the player deletes them. Each backup holds the game's save as the engine keeps it
+/// (`parts`): `save` and `save_device` with their size notes, and the other local users' saves (`save_user2` … `save_user8`) with the users'
+/// registry (`save.users`, docs/frontends.md, Local users). The engine's own backups hold the first user's save only.
 enum SaveBackups {
+    /// The first user's save and the device save (a backup holds one of them at least), and their size notes.
     static let folders = ["save", "save_device"]
+    static let primaryParts: Set<String> = ["save", "save_device", "save.size", "save_device.size"]
+
+    /// What makes up the save in a save folder: the first user's save and the device save with their size notes, the other local users'
+    /// saves, and the users' registry. Not the sync state, the backups, or a transaction's `.work` / `.new` folders.
+    static func parts(saveDir: String) -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: saveDir)) ?? []
+        return names.filter { isPrimaryPart($0) || isUserPart($0) }.sorted()
+    }
+
+    static func isPrimaryPart(_ name: String) -> Bool { primaryParts.contains(name) }
+
+    /// Another local user's save (`save_user2`, its size note) or the users' registry (`save.users`).
+    static func isUserPart(_ name: String) -> Bool {
+        if name.hasSuffix(".work") || name.hasSuffix(".new") { return false }
+        return name.hasPrefix("save_user") || (name.hasPrefix("save") && name.hasSuffix(".users"))
+    }
+
+    /// How a restore moves a file or folder: FileManager's, or a test's that fails on purpose.
+    nonisolated(unsafe) static var move: (_ from: String, _ to: String) throws -> Void = { try FileManager.default.moveItem(atPath: $0, toPath: $1) }
 
     struct Backup: Identifiable, Hashable {
         enum Kind: String { case local, cloud, manual, beforeRestore = "before restore", other }
@@ -56,9 +77,9 @@ enum SaveBackups {
         .sorted { ($0.date ?? .distantPast, $0.name) > ($1.date ?? .distantPast, $1.name) }
     }
 
-    /// Whether the game has a save on this Mac: something in either save folder but Finder's .DS_Store (the engine's has_save).
+    /// Whether the game has a save on this Mac: something in a save folder, any user's, but Finder's .DS_Store (the engine's has_save).
     static func hasSave(saveDir: String) -> Bool {
-        folders.contains { name in
+        (folders + parts(saveDir: saveDir).filter { $0.hasPrefix("save_user") }).contains { name in
             let path = (saveDir as NSString).appendingPathComponent(name)
             return ((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []).contains { $0 != ".DS_Store" }
         }
@@ -75,15 +96,14 @@ enum SaveBackups {
         return path
     }
 
-    /// Back Up Now: copies of the game's save folders into `<now> manual`. The save itself is not touched.
+    /// Back Up Now: copies of every part of the save (every local user's, and the users' registry) into `<now> manual`. The save itself is not touched.
     @discardableResult
     static func backUp(saveDir: String, now: Date = .now) throws -> String {
         guard hasSave(saveDir: saveDir) else { throw Failure.noSave }
         let path = try newFolder(saveDir: saveDir, kind: .manual, now: now)
         do {
-            for name in folders {
-                let src = (saveDir as NSString).appendingPathComponent(name)
-                if FileManager.default.fileExists(atPath: src) { try FileManager.default.copyItem(atPath: src, toPath: (path as NSString).appendingPathComponent(name)) }
+            for name in parts(saveDir: saveDir) {
+                try FileManager.default.copyItem(atPath: (saveDir as NSString).appendingPathComponent(name), toPath: (path as NSString).appendingPathComponent(name))
             }
         } catch {
             try? FileManager.default.removeItem(atPath: path)
@@ -93,32 +113,45 @@ enum SaveBackups {
     }
 
     /// Puts a backup back as the game's save. This Mac's save goes first to `<now> before restore` (moved, not copied), then copies of the backup's
-    /// folders take its place, dated now: the cloud sync sends them at the next start, since only this Mac's save changed (or, if iCloud Drive's
+    /// parts take its place, dated now: the cloud sync sends them at the next start, since only this Mac's save changed (or, if iCloud Drive's
     /// changed too, the newer one wins, and this is the newer). Refused while a cut-off sync's note (`save.pull`) waits for the next start.
+    ///
+    /// What is replaced is what the backup speaks for: the first user's save and the device save always; the other users' saves and the
+    /// registry when the backup holds any of them (a manual backup does; the engine's hold the first user's save only, and leave the others as
+    /// they are). So the save is never a mix of two times. If a step fails, every part moved so far goes back, and the save is as it was.
     /// Returns the folder that holds the save it replaced, if there was one.
     @discardableResult
     static func restore(_ backup: Backup, saveDir: String, now: Date = .now) throws -> String? {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: (saveDir as NSString).appendingPathComponent("save.pull")) else { throw Failure.interruptedSync }
-        let present = folders.filter { fm.fileExists(atPath: (backup.path as NSString).appendingPathComponent($0)) }
-        guard !present.isEmpty else { throw Failure.nothingInBackup }
+        let incoming = parts(saveDir: backup.path)
+        guard incoming.contains(where: { folders.contains($0) }) else { throw Failure.nothingInBackup }
+        let withUsers = incoming.contains(where: isUserPart)
+        let replaced = parts(saveDir: saveDir).filter { isPrimaryPart($0) || (withUsers && isUserPart($0)) }
         // Copy the backup next to the save first: if a copy fails, nothing of the save has moved
         let staging = (saveDir as NSString).appendingPathComponent(".restore-\(UUID().uuidString)")
         try fm.createDirectory(atPath: staging, withIntermediateDirectories: true)
         defer { try? fm.removeItem(atPath: staging) }
-        for name in present { try fm.copyItem(atPath: (backup.path as NSString).appendingPathComponent(name), toPath: (staging as NSString).appendingPathComponent(name)) }
+        for name in incoming { try fm.copyItem(atPath: (backup.path as NSString).appendingPathComponent(name), toPath: (staging as NSString).appendingPathComponent(name)) }
         touch(staging, now: now)
-        var kept: String?
-        if hasSave(saveDir: saveDir) {
-            kept = try newFolder(saveDir: saveDir, kind: .beforeRestore, now: now)
-        }
-        for name in folders {
-            let here = (saveDir as NSString).appendingPathComponent(name)
-            if fm.fileExists(atPath: here) {
-                if let kept { try fm.moveItem(atPath: here, toPath: (kept as NSString).appendingPathComponent(name)) } else { try fm.removeItem(atPath: here) }
+        let kept: String? = replaced.isEmpty ? nil : try newFolder(saveDir: saveDir, kind: .beforeRestore, now: now)
+        var setAside: [String] = [], placed: [String] = []
+        do {
+            for name in replaced {
+                let here = (saveDir as NSString).appendingPathComponent(name)
+                try move(here, ((kept ?? staging) as NSString).appendingPathComponent(name))
+                setAside.append(name)
             }
-            let incoming = (staging as NSString).appendingPathComponent(name)
-            if fm.fileExists(atPath: incoming) { try fm.moveItem(atPath: incoming, toPath: here) }
+            for name in incoming {
+                try move((staging as NSString).appendingPathComponent(name), (saveDir as NSString).appendingPathComponent(name))
+                placed.append(name)
+            }
+        } catch {
+            // Back as it was: what came in goes out, what was set aside comes back, and the empty "before restore" folder goes
+            for name in placed.reversed() { try? move((saveDir as NSString).appendingPathComponent(name), (staging as NSString).appendingPathComponent(name)) }
+            for name in setAside.reversed() { try? move(((kept ?? staging) as NSString).appendingPathComponent(name), (saveDir as NSString).appendingPathComponent(name)) }
+            if let kept, ((try? fm.contentsOfDirectory(atPath: kept)) ?? []).isEmpty { try? fm.removeItem(atPath: kept) }
+            throw error
         }
         return kept
     }

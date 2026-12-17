@@ -922,6 +922,28 @@ static int journal_read(const char *save, pull_journal *j) {   // 1: a pull did 
     fclose(f);
     return !bad && got == 7 && (got_size == 0 || got_size == 3) ? 1 : -1;
 }
+// Whether the file at the journal's name is a pull's journal, readable or not: it names its backup (journal_write's "kept" line), which recover needs. 0 for anything else
+// (a log a switch wrote there, an empty file) and for one that cannot be opened
+static int journal_ours(const char *save) {
+    char p[PATH_MAX], line[PATH_MAX + 64]; int ours = 0;
+    journal_path(save, p, sizeof p);
+    FILE *f = fopen(p, "r"); if (!f) return 0;
+    while (!ours && fgets(line, sizeof line, f)) ours = !strncmp(line, "kept\t", 5);
+    fclose(f); return ours;
+}
+// A file at the journal's name that is no journal (journal_read -1) moved out of its way, beside the save: <save>.pull.unreadable.<date>[.<k>], never over another. 0 with its
+// new path in out; -1 (errno set) when it stays where it is
+static int journal_set_aside(const char *save, char *out, size_t n) {
+    char p[PATH_MAX], stamp[32]; time_t t = time(NULL); struct tm tm; localtime_r(&t, &tm); strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
+    journal_path(save, p, sizeof p);
+    for (int k = 1; k < 1000; k++) {
+        int w = k == 1 ? snprintf(out, n, "%s.unreadable.%s", p, stamp) : snprintf(out, n, "%s.unreadable.%s.%d", p, stamp, k);
+        if (w < 0 || w >= (int)n) { errno = ENAMETOOLONG; return -1; }
+        if (!renamex_np(p, out, RENAME_EXCL)) return 0;
+        if (errno != EEXIST) return -1;
+    }
+    errno = EEXIST; return -1;
+}
 static int is_folder(const char *p, uint64_t dev, uint64_t ino) { struct stat st; return !lstat(p, &st) && S_ISDIR(st.st_mode) && (uint64_t)st.st_dev == dev && (uint64_t)st.st_ino == ino; }
 static int is_reg_file(const char *p, uint64_t dev, uint64_t ino) { struct stat st; return !lstat(p, &st) && S_ISREG(st.st_mode) && (uint64_t)st.st_dev == dev && (uint64_t)st.st_ino == ino; }
 // This device's save back as it was before the pull the journal describes, from wherever that pull stopped; then the journal goes. Run again after it stopped itself,
@@ -1148,8 +1170,22 @@ static void *sender(void *arg) {
 static int mount_once(const char *save, const char *title) {
     char cloud[PATH_MAX], tmp[PATH_MAX], theirs[PATH_MAX], base[SS_HASH + 1], kept[PATH_MAX], t[32], t2[32], chosen[SS_HASH + 1];
     ss_meta mine, other; memset(&other, 0, sizeof other); kept[0] = 0; int64_t base_restored;
-    pull_journal j; int jr = journal_read(save, &j);
-    if (jr < 0) { SRED("%s.pull, the journal of a pull of the cloud's save, cannot be read (errno=%d): the save is not mounted; this device's save is in place or in %s-backups", save, errno, save); return -1; }
+    pull_journal j; int jr = journal_read(save, &j), jerr = errno;
+    if (jr < 0 && journal_ours(save)) { SRED("%s.pull, the journal of a pull of the cloud's save, cannot be read (errno=%d): the save is not mounted; this device's save is in place or in %s-backups", save, jerr, save); return -1; }
+    if (jr < 0) {
+        // A journal is only ever written whole (journal_write: a temporary file, synced, then renamed over the name), and every one names its backup ("kept"), so a file there
+        // with no such line is no pull's: something else wrote that name (DM_FSLOG=save.pull from a player's env.txt wrote its read log there, and every start after it refused
+        // the save). It is set aside beside the save, kept as it was, and the save in place, this device's, mounts. Only one that cannot be moved keeps cloud saves off for the
+        // session: while it is there no send goes out (send_save, save_sync_after_exit), and nothing is pulled over what is in place
+        char aside[PATH_MAX];
+        if (journal_set_aside(save, aside, sizeof aside)) {
+            SRED("%s.pull is not the journal of a pull of the cloud's save and cannot be moved aside (errno=%d): this device's save mounts as it is, and cloud saves are off this session", save, errno);
+            keep_start_copy(save, NULL);
+            return 0;
+        }
+        SRED("%s.pull is not the journal of a pull of the cloud's save (it cannot be read as one): kept as %s, and this device's save mounts as it is", save, aside);
+        jr = 0;
+    }
     if (jr) {
         SLOG("a pull of the cloud's save did not finish: putting this device's save back");
         if (recover(save, &j)) { SRED("this device's save could not be put back (errno=%d): it is not mounted; what is not in %s is kept in %s, and the next start tries again", errno, save, *j.kept ? j.kept : "its backups"); return -1; }
@@ -1366,6 +1402,27 @@ int ss_fetch_copy(const char *cloud, const char *local, ss_cloud_id *id) {
     return 1;
 }
 
+// The part files of sends that ended before their rename (<base>.<pid>-<n>.nosync beside the cloud file <base>: the process stopped or killed while it wrote or synced one):
+// iCloud Drive does not upload a .nosync file, so each stayed on the disk for good, a whole packed save each. One older than an hour goes: a send writes and renames its
+// part within seconds, and the age, not the process ID, decides, since a folder another provider syncs can carry a part from another machine, whose IDs mean nothing here
+#define PART_STALE_S 3600
+static void parts_prune(const char *dir, const char *base) {
+    DIR *d = opendir(dir); struct dirent *e; size_t bl = strlen(base); time_t now = time(NULL);
+    while (d && (e = readdir(d))) {
+        const char *s = e->d_name, *dash; char p[PATH_MAX]; struct stat st;
+        if (strncmp(s, base, bl) || s[bl] != '.') continue;
+        s += bl + 1;
+        size_t pid = strspn(s, "0123456789"); dash = s + pid;
+        if (!pid || *dash != '-' || !dash[1]) continue;
+        size_t seq = strspn(dash + 1, "0123456789");
+        if (!seq || strcmp(dash + 1 + seq, ".nosync")) continue;
+        if (snprintf(p, sizeof p, "%s/%s", dir, e->d_name) >= (int)sizeof p || lstat(p, &st) || !S_ISREG(st.st_mode) || now - st.st_mtimespec.tv_sec < PART_STALE_S) continue;
+        if (unlink(p)) SRED("cannot remove the part file %s a send left (errno=%d)", p, errno);
+        else SLOG("removed %s, the part file of a send that did not finish", p);
+    }
+    if (d) closedir(d);
+}
+
 // Written beside the cloud file under a .nosync name (iCloud Drive does not upload those), then conditionally renamed under the per-title directory lock so a competing save is never overwritten
 int ss_store_conditional(const char *local, const char *cloud, const ss_cloud_id *expected) {
     static _Atomic unsigned seq;
@@ -1393,6 +1450,7 @@ int ss_store_conditional(const char *local, const char *cloud, const ss_cloud_id
         if (errno == EINTR) continue;
         err = errno; close(dirfd); unlink(part); errno = err; return SS_STORE_ERR;
     }
+    parts_prune(dir, slash ? slash + 1 : cloud);   // under the lock: no store of this process or another on this machine is between its part's write and its rename
     int res = SS_STORE_ERR;
     struct stat cur;
     if (!expected->present) {

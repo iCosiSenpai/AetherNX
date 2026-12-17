@@ -206,190 +206,19 @@ extension AppModel {
     }
 }
 
-// MARK: - The game's page
-
-struct ModsSection: View {
-    let game: Game
-    @Environment(AppModel.self) private var model
-    @State private var revision = 0
-
-    var body: some View {
-        let _ = (revision, model.extrasRevision)
-        GroupBox {
-            VStack(alignment: .leading, spacing: 0) {
-                if let id = game.titleId, let domain = CloudSaves.domain(for: game), let base = GameExtras.folder(for: game) {
-                    content(id: id, domain: domain, base: base)
-                } else {
-                    Text("Mods need the game's title ID: build the game once.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 8)
-                }
-            }
-            .padding(.horizontal, 4)
-        } label: {
-            HStack {
-                Text("Mods")
-                Spacer()
-                Link("Find Mods on GameBanana", destination: Self.gameBanana(game.name))
-                    .font(.callout)
-                    .help("Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not.")
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in revision += 1 }
-        .task(id: game.id) { model.refreshExtras(game) }
-    }
-
-    static func gameBanana(_ name: String) -> URL {
-        var parts = URLComponents(string: "https://gamebanana.com/search")!
-        parts.queryItems = [URLQueryItem(name: "_sSearchString", value: name)]
-        return parts.url!
-    }
-
-    @ViewBuilder
-    private func content(id: String, domain: String, base: String) -> some View {
-        let folder = GameExtras.modsFolder(in: base)
-        let state = GameExtras.modState(modsFolder: folder, domain: domain)
-        let off = Set(state.off)
-        let mods = GameExtras.mods(in: folder, order: state.order, titleID: id)
-        HStack(spacing: 12) {
-            Image(systemName: "puzzlepiece.extension")
-                .frame(width: 20)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(mods.isEmpty ? String(localized: "No mods yet") : String(localized: "\(mods.filter { !off.contains($0.name) && $0.romfs != nil }.count) of \(mods.count) on"))
-                Text(CloudSaves.displayName(folder))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(folder)
-            }
-            Spacer()
-            RowButton("Add…", systemImage: "plus") { add(to: folder, domain: domain) }
-            RowButton("Show in Finder", systemImage: "folder") {
-                try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-                Finder.reveal(folder)
-            }
-        }
-        .padding(.vertical, 8)
-        ForEach(Array(mods.enumerated()), id: \.element.id) { index, mod in
-            Divider()
-            ModRow(mod: mod, isOn: !off.contains(mod.name), isFirst: index == 0, isLast: index == mods.count - 1,
-                   toggle: { on in setOn(mod, on, state: state, folder: folder, domain: domain) },
-                   move: { delta in move(mod, by: delta, in: mods, state: state, folder: folder, domain: domain) },
-                   remove: { trash(mod) })
-        }
-        if !mods.isEmpty {
-            Text("Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.vertical, 8)
-        }
-    }
-
-    private func setOn(_ mod: GameExtras.Mod, _ on: Bool, state: GameExtras.ModState, folder: String, domain: String) {
-        var off = Set(state.off)
-        if on { off.remove(mod.name) } else { off.insert(mod.name) }
-        GameExtras.saveState(.init(order: state.order, off: Array(off)), modsFolder: folder, domain: domain)
-        model.refreshExtras(game)
-    }
-
-    private func move(_ mod: GameExtras.Mod, by delta: Int, in mods: [GameExtras.Mod], state: GameExtras.ModState, folder: String, domain: String) {
-        var names = mods.map(\.name)
-        guard let i = names.firstIndex(of: mod.name), names.indices.contains(i + delta) else { return }
-        names.swapAt(i, i + delta)
-        GameExtras.saveState(.init(order: names, off: state.off), modsFolder: folder, domain: domain)
-        model.refreshExtras(game)
-    }
-
-    private func trash(_ mod: GameExtras.Mod) {
-        model.confirmMoveToTrash(mod.path, title: String(localized: "Move the mod “\(mod.name)” to the Trash?"),
-                                 message: String(localized: "The game no longer uses it from its next start. It stays in the Trash until you empty it.")) { [model, game] in
-            model.refreshExtras(game)
-        }
-    }
-
-    /// A mod folder (or a romfs folder, or a .zip of one) copied into the Mods folder.
-    private func add(to folder: String, domain: String) {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = true
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.folder, .zip]
-        panel.message = String(localized: "Choose mod folders (each with a romfs folder inside) or .zip files of them. They are copied into the game's Mods folder.")
-        panel.prompt = String(localized: "Add")
-        guard let window = NSApp.keyWindow else { return }
-        panel.beginSheetModal(for: window) { response in
-            guard response == .OK else { return }
-            let urls = panel.urls
-            Task {
-                let failures = await Task.detached(priority: .userInitiated) { ModInstaller.install(urls, into: folder) }.value
-                for failure in failures { model.log(failure, kind: .error) }
-                if failures.isEmpty { model.log(String(localized: "\(urls.count) mod(s) added to \(game.name): on at its next start."), kind: .info) }
-                model.refreshExtras(game)
-            }
-        }
-    }
-}
-
-private struct ModRow: View {
-    let mod: GameExtras.Mod
-    let isOn: Bool
-    let isFirst: Bool
-    let isLast: Bool
-    let toggle: (Bool) -> Void
-    let move: (Int) -> Void
-    let remove: () -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Toggle(isOn: Binding(get: { isOn && mod.romfs != nil }, set: toggle)) { EmptyView() }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .labelsHidden()
-                .disabled(mod.romfs == nil)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(mod.name)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if mod.romfs == nil {
-                    Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                } else if mod.hasCode {
-                    Text("Its file changes are used; its code patches (exefs) are not.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            ControlGroup {
-                Button { move(-1) } label: { Image(systemName: "chevron.up") }
-                    .disabled(isFirst)
-                    .help("Higher: wins over the mods below")
-                Button { move(1) } label: { Image(systemName: "chevron.down") }
-                    .disabled(isLast)
-                    .help("Lower")
-            }
-            .fixedSize()
-            Menu {
-                Button("Show in Finder") { Finder.reveal(mod.path) }
-                Divider()
-                Button("Move to Trash…", role: .destructive, action: remove)
-            } label: {
-                Image(systemName: "ellipsis.circle")
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-        }
-        .padding(.vertical, 6)
-    }
-}
 
 /// Copies mods into a game's Mods folder, off the main thread.
 enum ModInstaller {
+    /// Files and folders only, each name relative and staying inside the folder it is unpacked in (no "..", no leading "/", no backslash).
+    nonisolated static func isSafeModArchive(_ data: Data) -> Bool {
+        guard let entries = UpdateCenter.zipEntries(data), !entries.isEmpty else { return false }
+        return entries.allSatisfy { entry in
+            let type = entry.mode & 0o170000
+            guard type == 0 || type == 0o100000 || type == 0o040000, !entry.name.contains("\\"), !entry.name.hasPrefix("/") else { return false }
+            return !entry.name.split(separator: "/", omittingEmptySubsequences: true).contains("..")
+        }
+    }
+
     static func install(_ urls: [URL], into folder: String) -> [String] {
         let fm = FileManager.default
         try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
@@ -404,6 +233,12 @@ enum ModInstaller {
             }
             do {
                 if url.pathExtension.lowercased() == "zip" {
+                    // A mod is a download from anywhere: its entries are read first (as the app updater reads its own archive), and a zip
+                    // with a link, an absolute name or a ".." that would write outside the mod's folder is refused before ditto runs
+                    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), isSafeModArchive(data) else {
+                        failures.append(String(localized: "\(url.lastPathComponent) was not added: the archive holds links or names that point outside its folder."))
+                        continue
+                    }
                     let p = Process()
                     p.executableURL = URL(filePath: "/usr/bin/ditto")
                     p.arguments = ["-x", "-k", url.path, dest.path]
@@ -429,95 +264,5 @@ enum ModInstaller {
             }
         }
         return failures
-    }
-}
-
-struct CheatsSection: View {
-    let game: Game
-    @Environment(AppModel.self) private var model
-    @State private var revision = 0
-
-    var body: some View {
-        let _ = (revision, model.extrasRevision)
-        GroupBox("Cheats") {
-            VStack(alignment: .leading, spacing: 0) {
-                if let id = game.titleId, let base = GameExtras.folder(for: game) {
-                    let folder = GameExtras.cheatsFolder(in: base)
-                    let files = GameExtras.cheatFiles(in: folder, titleID: id)
-                    HStack(spacing: 12) {
-                        Image(systemName: "wand.and.stars")
-                            .frame(width: 20)
-                            .foregroundStyle(.secondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(files.isEmpty ? String(localized: "No cheat files yet")
-                                               : String(localized: "\(files.reduce(0) { $0 + $1.cheats }) cheats in \(files.count) file(s)"))
-                            Text(CloudSaves.displayName(folder))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .help(folder)
-                        }
-                        Spacer()
-                        RowButton("Add…", systemImage: "plus") { add(to: folder) }
-                        RowButton("Show in Finder", systemImage: "folder") {
-                            try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-                            Finder.reveal(folder)
-                        }
-                    }
-                    .padding(.vertical, 8)
-                    ForEach(files) { file in
-                        Divider()
-                        HStack {
-                            Text(file.name)
-                                .font(.callout.monospaced())
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer()
-                            Text("\(file.cheats) cheats")
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, 6)
-                    }
-                    Text("Atmosphère cheat files, named by the game's build ID. Cheats change values while you play and fit one version of the game only. Turn single cheats on and off from the game's Cheats menu (⌘⇧C).")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 8)
-                } else {
-                    Text("Cheats need the game's title ID: build the game once.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 8)
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in revision += 1 }
-    }
-
-    private func add(to folder: String) {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.plainText]
-        panel.message = String(localized: "Choose Atmosphère cheat files (.txt, named by the game's build ID). They are copied into the game's Cheats folder.")
-        panel.prompt = String(localized: "Add")
-        guard let window = NSApp.keyWindow else { return }
-        panel.beginSheetModal(for: window) { response in
-            guard response == .OK else { return }
-            let fm = FileManager.default
-            try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
-            for url in panel.urls {
-                let dest = URL(filePath: folder).appending(path: url.lastPathComponent)
-                do {
-                    if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-                    try fm.copyItem(at: url, to: dest)
-                } catch {
-                    model.log(String(localized: "\(url.lastPathComponent) was not added: \(error.localizedDescription)"), kind: .error)
-                }
-            }
-            model.refreshExtras(game)
-        }
     }
 }

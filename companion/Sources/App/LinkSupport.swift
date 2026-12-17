@@ -186,7 +186,7 @@ enum LinkText {
         case .network(let message):
             message.isEmpty ? String(localized: "The Mac did not answer.") : String(localized: "The Mac did not answer: \(message)")
         case .wrongCode:
-            String(localized: "That code did not work. Check the six digits on the Mac and type them again.")
+            String(localized: "That code did not work. Check the code on the Mac and type it again.")
         case .macNotPairing:
             String(localized: "This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad.")
         case .keyRefused:

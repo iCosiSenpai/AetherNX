@@ -93,6 +93,7 @@ $(OBJ_DIR)/gfx/%.o: ../gfx/% Makefile ../mac/min_os.mk | $(GAME_H) $(MSL_H)
 $(HOST_BIN): $(HOST_OBJ) $(VPX_LIB) $(DAV1D_LIB) Makefile ../mac/min_os.mk
 	clang $(HOST_CFLAGS) -o $@ $(HOST_OBJ) $(VPX_LIB) $(DAV1D_LIB) $(HOST_FRAMEWORKS)
 	./$@ --check-tables || { rm -f $@; exit 1; }
+	@! nm -m $@ | grep -q 'weak external _front_save_failed' || { echo "[RED] $@: front_mac.m defines no front_save_failed, so the player would never be told that the game's progress was not saved"; rm -f $@; exit 1; }
 	dsymutil $@
 ifneq ($(strip $(GAME)),)
 -include $(HOST_OBJ:.o=.d)

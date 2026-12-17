@@ -445,6 +445,62 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Found on:** the audit of 2026-11-10, from the code; no cloud service was used.
 - **Check:** `t_save_sync_faults` (17) ends the process at each of the four moves: the journal is already there, the Mac launcher's send sends nothing, and the next start puts this device's save back whole (with sync on it then pulls again). (2), (3), (5) and (6): a pull that ends whole either way, or stops before moving, leaves no journal; (4) and (15): one that could not be put back keeps it, the mount refuses the save, and once the moves work again the save is put back.
 
+### A Commit whose own clone or swap failed told no one
+
+- **Symptom:** none seen on a game. The log has `[RED] save commit: clonefile <save>.new failed errno=28` (or `atomic swap failed`) and nothing else: the player is not told, and when the game ends before its next Commit, that session's progress is gone.
+- **Cause:** `commit_mount_locked` (`dm/host/hle_fs.c`) answered a failed step of the Commit itself (clearing a leftover `<save>.new`, the clone of the work directory, the swap) with a failure the game does not check, and passed no error to `front_save_failed`. Only a failed write did. A nearly full volume can refuse the clone after the writes went through.
+- **Fix:** a failed Commit step reports its errno through `notify_error`, as a failed write does, and the front end tells the player. The transaction is not marked: the work directory keeps what the game wrote, and the next Commit publishes it.
+- **Found on:** the host audit of 2026-12-17, from the code.
+- **Check:** `t_fs` (12) fails the clone, then the swap, of a Commit: the front end is told with the errno, the committed version is unchanged, no `<save>.new` is left, and the next Commit publishes the work.
+
+### The Mac never told the player that saving failed
+
+- **Symptom:** on the Mac, with a full disk, the game plays on and its progress is not saved, and only the log says so (`front_save_failed(errno=28): no front end attached`).
+- **Cause:** `front_save_failed` is the front end's notice of a refused Commit, a failed Commit step or a save mounted read-only. The iOS front end implements it; the Mac's did not, so the Mac host linked `hle_fs.c`'s weak default, which only logs.
+- **Fix:** `front_mac.m` implements it: a notice on the game's window (`save_failed_mac.h`), in English, or in the player's language from `DM_SAVE_FAILED_TEXT` ([Starting a game](../frontends.md#starting-a-game)). The game is not held; the window's loss of key status releases its input as for any other window. One notice at a time. The Mac host's link fails when `front_save_failed` is the weak default again (`dm/host/Makefile`, `nm`).
+- **Found on:** the host audit of 2026-12-17: `nm -m dm/host/dmhost` showed `weak external _front_save_failed`.
+- **Check:** `t_save_failed_mac` shows the notice as a sheet on a window of its own: the texts, the full-disk and general messages, one at a time, and again after the player closes it.
+
+### A player's env.txt could write over the save's files
+
+- **Symptom:** a game that started before stops at its first save mount at every start, also after the line that caused it is gone: `[RED] save sync: <save>.pull, the journal of a pull of the cloud's save, cannot be read`, then `FATAL this game's save … is not whole`. Or saves fail every session (`DM_TEST_FS_FAIL`), or the game ends at a save write (`DM_TEST_KILL_AT`).
+- **Cause:** `env_file.h` took any `DM_` switch from the player's `env.txt` whose value has no `/`. Both apps run in the folder that holds the save (the Mac launcher in `~/Library/Application Support/HorizonNative/<title ID>`, the iPhone app in `Documents`), so a bare name was a path to the save's files, and the list it refused held only the app's folders. `DM_FSLOG=save.pull` wrote the read log over the cloud pull's journal; `DM_PSO_ARCHIVE=save` put the pipeline archive in the committed save; the save-failure test switches and the online server switches were taken too.
+- **Fix:** the player's file takes only the switches `dm_env_player` lists: the player, switch and diagnostic rows of [env_switches.tsv](../env_switches.tsv), less every switch whose value is a file or folder, every test switch (`DM_TEST_*`) and the switches only the apps set (`dm_env_app_only`: the cloud-save choice, the program hand-over, online play's sign-in and servers, the harness time limits). A refused line is logged as a `[RED]` line on the Mac, naming why. The NSP script's baked `env.txt` and the launch environment are not filtered ([Settings in a file](../settings.md#settings-in-a-file)).
+- **Found on:** the host audit of 2026-12-17, reproduced with the real `hle_fs.c` and `save_sync.c`.
+- **Check:** `t_env_file` takes the settings players set and refuses each kind above; it also derives the list from `env_switches.tsv` and fails until `dm_env_player` matches it, so a new switch is taken or refused deliberately.
+
+### A file at the cloud pull's journal name stopped every start
+
+- **Symptom:** `[RED] save sync: <save>.pull, the journal of a pull of the cloud's save, cannot be read`, then the save is not mounted, at every start, though no pull ever ran (cloud saves may be off).
+- **Cause:** `mount_once` (`dm/host/save_sync.c`) refused the mount for any file at `<save>.pull` it could not read as a journal. A journal is only ever written whole, and names its backup (`kept`), so a file without that line is no pull's: a log a diagnostic switch wrote there, an empty file.
+- **Fix:** such a file is moved aside as `<save>.pull.unreadable.<date>`, kept as it was, and the save mounts. A damaged file that does name a backup still refuses the mount, as before: it may say where this device's save is. A file that cannot be moved keeps cloud saves off for the session.
+- **Found on:** the host audit of 2026-12-17 (`DM_FSLOG=save.pull`).
+- **Check:** `t_save_sync` (19) and `t_save_sync_metadata`: a file that is no journal is set aside and the save mounts and is copied; a damaged journal still refuses the mount.
+
+### Save entry names over 255 bytes failed, and the Commit went on
+
+- **Symptom:** none seen on a game. A save entry named with 256 to 768 bytes fails to be made (`fs create … failed`), and the next Commit publishes the save without it, with no notice.
+- **Cause:** the host tells the game that names may have 0x300 bytes (`GetEntryNameLengthMax`, as Horizon), but APFS takes 255. `open` failed with `ENAMETOOLONG`, which `fs_guest_error` counts as the game's own error, so the transaction was not marked.
+- **Fix:** a name longer than `NAME_MAX` gets a physical name of its own (`.dm-case-N`) with the game's name in the `org.d2rmobile.guest-name` attribute, the way a case collision does (`path_component`). Listing, opening, renaming and the cloud's packed save use the game's name. A name over 0x300 bytes is still refused, as on Horizon.
+- **Found on:** the host audit of 2026-12-17, from the code.
+- **Check:** `t_fs` (13) makes a 0x300-byte file and a 256-byte folder, lists, reads and renames them after a Commit and a new mount, and refuses a longer name.
+
+### Interrupted cloud sends left part files in the cloud folder
+
+- **Symptom:** files named `save.dmsync.<number>-<number>.nosync` collect in the game's cloud folder, each a whole packed save.
+- **Cause:** a send writes the packed save beside the cloud file under a `.nosync` name, then renames it. A host that ended in between (its graceful exit's time limit, iOS ending the app, a crash) left it, iCloud Drive does not upload `.nosync` files, and nothing removed them.
+- **Fix:** each store removes the part files that are more than an hour old, under the same lock (`parts_prune`). The age decides, not the process ID: a folder another provider syncs may carry a part from another machine.
+- **Found on:** the host audit of 2026-12-17, from the code.
+- **Check:** `t_save_sync_metadata` (stale part files): an old part is removed, a fresh one and other files stay, and the store goes through.
+
+### The next program inherited the game's open files
+
+- **Symptom:** none seen on a game. After `oe::ExecuteProgram` hands over to another program on the Mac (a game of several programs), the new process holds the old one's files, the RomFS image's among them.
+- **Cause:** the game's files (`h_fs_OpenFile`, `h_fs_CreateFile`) and RomFS images (`romfs_image_open`) were opened without `O_CLOEXEC`, and the hand-over `execve`s the next program with every descriptor still open.
+- **Fix:** they are opened with `O_CLOEXEC`.
+- **Found on:** the host audit of 2026-12-17, from the code.
+- **Check:** `t_fs` (14) checks the descriptors of a file opened for reading and for writing, and of a RomFS image.
+
 ## Add-on content
 
 ### Add-on content from `DM_AOC_DIR`
@@ -497,6 +553,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Cause:** the game mounts all its cache storages under one name, one index at a time: `MountCacheStorage(name, 1)`, then for the next index `Unmount(name)` and `MountCacheStorage(name, 2)`. On Horizon Unmount releases the name. The host's mount table is permanent and its Unmount a no-op, so the second mount found its name in use for another folder, answered `PathAlreadyExists`, and the game went on with storage 1.
 - **Fix:** a cache storage mount releases its name at Unmount, as an add-on content mount does ([An add-on content mount name used again after Unmount](#an-add-on-content-mount-name-used-again-after-unmount)): `hle_fs.c` `mount_releasable` (`mount_impl`) publishes the entry as releasable under the same lock, `host_unmount` frees the name, and a later mount of the same folder and mode takes the entry back, so cycling through the indices does not grow the table. A different index under a name still in use stays refused, as on Horizon. Checked by `t_fs` ("cache storage mount: …").
 - **Found on:** Taiko no Tatsujin: Rhythm Festival (`0100BCA0135A0000`, update 7.0.0; no profile in the repository yet; JKSV dumps of cache storages 1 and 2, with the Music Pass songs in the second: its plugin keeps a use count per index and mounts the next index after unmounting the one held, `main+0x152262c`).
+
+### Add-on content under a folder with ':' in its path was not found
+
+- **Symptom:** a Mac app's packed DLC is not found after the app was moved into a folder whose name has a `/` in Finder: `fs mount add-on content …: index N does not exist (DM_AOC_DIR=…)`, and the game runs without it.
+- **Cause:** macOS stores the `/` a Finder name shows as `:`, and `DM_AOC_DIR` separates its folders with `:`. The launcher put the app's own `Resources/aoc` in the list as it was, and `aoc_dir` (`hle_fs.c`) and `aoc_load` (`hle_misc.c`) split it at that `:`.
+- **Fix:** a `:` in a folder's path is written `::` (`dm/host/path_list.h`): the launcher doubles each one (`path_list_put`), and both readers take `::` as one `:`. The iPhone app's paths have none.
+- **Found on:** the host audit of 2026-12-17, from the code.
+- **Check:** `t_fs` mounts DLC from a folder with `:` in its path, alone and as the list's second folder; `t_pctl` counts it.
 
 ## Input
 

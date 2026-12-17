@@ -37,6 +37,7 @@ static void merge_rumble_to(void (*sink)(const dm_haptic_state *));
 #include "home_quit_mac.h"
 #include "ctrl_prompt.h"
 #include "user_select_mac.h"
+#include "save_failed_mac.h"
 #include <signal.h>
 #include <stdatomic.h>
 #include <math.h>
@@ -2232,6 +2233,14 @@ void front_progress(const char *title, long done, long total) {
 void front_web_attach(NSView *box) { NSView *v = g_win.contentView; box.frame = v.bounds; [v addSubview:box]; }
 void front_web_detach(NSView *box) { if (box.window && box.window.firstResponder != box.window.contentView) [box.window makeFirstResponder:box.window.contentView]; }
 
+// The game's progress was not saved (front.h; hle_fs.c calls it on the game's thread when a save transaction is refused, its Commit fails, or a save mounts read-only): a
+// notice on the game's window, in the player's language when a front end passes DM_SAVE_FAILED_TEXT (save_failed.h). The game is not held: the notice goes up on the main
+// thread, and the window's loss of key status releases the game's input and its focus as any other window does. Without a window (DM_WINDOW unset) the log line is all
+void front_save_failed(int err) {
+    LOG("front end: the game's progress was not saved (errno=%d), telling the player", err);
+    if (!g_layer) return;
+    dispatch_async(dispatch_get_main_queue(), ^{ if (!save_failed_show(err, g_win, getenv("DM_SAVE_FAILED_TEXT"))) LOG("front end: a save failure notice is already up"); });
+}
 // Software keyboard input box (front.h): the main thread shows an NSAlert + text field and the guest thread waits synchronously for the result. Not shown in windowless mode (returns -1, the caller treats it as cancel)
 extern int g_swkbd_min_chars;   // hle_swkbd.c: this input's minimum length from ShowKeyboardArg; the applet keeps OK disabled until the text is long enough
 int front_user_select(const front_user *users, int count, int allow_create, int allow_skip) {

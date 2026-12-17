@@ -1,6 +1,8 @@
 // DM_NVN_CAPTURE's format and record relocation without a GPU or game files (CI): synthetic records as hle_nvn.c writes them (pointers to pools, objects, snapshots
 // inside the record, calls and jumps between segments) are encoded with the field walk, written as chunks, read back, decoded against regions at fresh addresses and checked
 // field by field, and every byte the walk does not name must come back unchanged.
+#include <sys/stat.h>
+#include <unistd.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -214,6 +216,32 @@ int main(void) {
     cap_put(&w, CAP_FAIL, 0, why, strlen(why), 0); CHECK(cap_close(&w), "close rejected capture");
     CHECK(cap_load(&rd, path) == 1 && cap_next(&rd, &c, &d) == 1 && c.tag == CAP_FAIL && c.raw == strlen(why) && !memcmp(d, why, c.raw), "failure reason survives the capture file round-trip");
     free(d); cap_unload(&rd);
+    // What a reader may trust of a chunk (nvn_replay.m): a capture file is data. An object index of 0xffffffff made the replayer's table size (index + 1) wrap to 0 and its
+    // fill write far past the table; a SUBM or SEGM chunk's own count or length read past the chunk
+    CHECK(cap_index_ok(0) && cap_index_ok(CAP_MAX_INDEX - 1) && !cap_index_ok(CAP_MAX_INDEX) && !cap_index_ok(0xffffffffu), "an object index past CAP_MAX_INDEX is refused, 0xffffffff included");
+    {   uint8_t sb[12] = {0}; uint32_t one = 2, many = 3, idx = 0, len = 0, nh = 0;
+        memcpy(sb, &one, 4); CHECK(cap_subm_head(sb, sizeof sb, &nh) && nh == 2, "a submit of 2 segments in 12 bytes is whole");
+        memcpy(sb, &many, 4); CHECK(!cap_subm_head(sb, sizeof sb, &nh), "one naming 3 in 12 bytes is refused");
+        CHECK(!cap_subm_head(sb, 3, &nh), "a submit shorter than its count is refused");
+        uint8_t sg[16] = {0}; uint32_t L = 8; memcpy(sg + 4, &L, 4);
+        CHECK(cap_segm_head(sg, sizeof sg, &idx, &len) && len == 8, "a segment of 8 bytes after its header is whole");
+        L = 9; memcpy(sg + 4, &L, 4); CHECK(!cap_segm_head(sg, sizeof sg, &idx, &len), "one claiming 9 is refused");
+        L = 0xffffffffu; memcpy(sg + 4, &L, 4); CHECK(!cap_segm_head(sg, sizeof sg, &idx, &len), "one claiming 4 GiB is refused");
+        CHECK(!cap_segm_head(sg, 7, &idx, &len), "a segment shorter than its header is refused"); }
+    // The capture header's commit (cap_source_commit): git runs with the folder as an argument, so a folder whose name holds a quote and a command runs no command
+    {   char base[256], evil[512], mark[600], got[128];
+        snprintf(base, sizeof base, "%s/t_capture_git.XXXXXX", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp");
+        if (mkdtemp(base)) {
+            snprintf(mark, sizeof mark, "%s/INJECTED", base);
+            snprintf(evil, sizeof evil, "%s/x'; touch '%s'; echo '", base, mark); mkdir(evil, 0755);
+            cap_source_commit(evil, got, sizeof got);
+            CHECK(access(mark, F_OK) != 0, "a folder named with a quote and a command runs no command");
+            CHECK(!strcmp(got, "unknown"), "and, outside a checkout, the commit is unknown");
+            cap_source_commit(".", got, sizeof got);
+            CHECK(strcmp(got, "unknown") && strspn(got, "0123456789abcdef") >= 12, "inside this checkout, its commit");
+            rmdir(evil); rmdir(base);
+        }
+    }
     unlink(path);
     printf("t_capture: %d checks, %d failed\n", checks, failed);
     return failed != 0;

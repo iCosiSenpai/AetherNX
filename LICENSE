@@ -17,9 +17,11 @@ https://github.com/iCosiSenpai/AetherNX
    site/                       the website, except site/fonts/
    aethernx                    the aethernx command-line tool,
    scripts/aethernx_cli.py       with its install on a device
-   scripts/device_install.py
+   scripts/device_install.py     and its adapters of other engines
+   scripts/engine_adapters.py
    dm/tools/tests/test_aethernx_cli.py
    dm/tools/tests/test_device_install.py
+   dm/tools/tests/test_engine_adapters.py
    docs/companion.md
    PRODUCT.md
    DESIGN.md

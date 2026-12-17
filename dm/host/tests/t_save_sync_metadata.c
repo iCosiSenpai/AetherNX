@@ -3,7 +3,7 @@
 // start) never holds this device's save, also while a pull that succeeds is between two steps (the app killed there).
 // The journal (<save>.pull): the app killed after each rename or swap of a pull (a longjmp out of it, nothing undone), with this device's folders holding a save, empty or
 // absent, then the next start's mount (sync off): this device's save is back as it was, the cloud's gone, the journal removed; killed again in the middle of that recovery,
-// the next one finishes it. A recovery that fails refuses the mount and keeps the journal, and the start after it recovers; an unreadable journal refuses the mount; a
+// the next one finishes it. A recovery that fails refuses the mount and keeps the journal, and the start after it recovers; a damaged journal refuses the mount, and a file there that is no journal is set aside; a
 // second mount gets the first's answer. Older backups are pruned only when a pull completes, and nothing is sent after the host while a journal is pending
 #include <errno.h>
 #include <pthread.h>
@@ -345,10 +345,16 @@ static void journal_cases(const char *root, const char *both, const char *one) {
     CHECK(holds(root, "original 0") == 1 && holds(root, "original 1") == 1, "this device's save is whole, in place or in its backups");
     CHECK(!faults[0].op, "the fault was reached");
     CHECK(mount_once(save, "0100000000010000") == 0 && as_before(root, HAD_SAVE), "the next start puts it back");
-    // An unreadable journal refuses the mount and is left for the player
-    name = "an unreadable journal";
+    // A file at the journal's name that is no journal (it names no backup: what DM_FSLOG=save.pull wrote there) is set aside beside the save, and the mount goes on
+    name = "a file that is no journal";
     device_save(root, HAD_SAVE); put(p, "not a journal\n");
-    CHECK(mount_once(save, "0100000000010000") == -1 && !access(p, F_OK), "the mount is refused, the file left");
+    CHECK(mount_once(save, "0100000000010000") == 0 && access(p, F_OK) && as_before(root, HAD_SAVE), "the mount goes on with this device's save, the name free again");
+    {   char aside[PATH_MAX] = "", q[PATH_MAX]; DIR *d = opendir(root); struct dirent *e;
+        while (d && (e = readdir(d))) if (strstr(e->d_name, ".pull.unreadable.")) snprintf(aside, sizeof aside, "%s/%s", root, e->d_name);
+        if (d) closedir(d);
+        CHECK(*aside && is(aside, "not a journal\n"), "the file is kept beside the save as it was");
+        if (*aside) unlink(aside);
+        snprintf(q, sizeof q, "%s.pull", save); }
     unlink(p);
     // Pruning: a pull that fails keeps the older backups it found; one that completes leaves KEEP_BACKUPS
     name = "pruning";
@@ -468,6 +474,25 @@ static int count_cloud_backups(const char *save) {
     if (names_of(dir, &v, &n)) return 0;
     for (size_t i = 0; i < n; i++) k += is_backup(v[i], "cloud");
     free_names(v, n); return k;
+}
+
+// A send's part file (<cloud file>.<pid>-<n>.nosync) that an ended process left beside the cloud file goes with the next store; a part a send is writing now, and any
+// other file of the folder, stay. iCloud Drive does not upload .nosync files, so each one a send cut short left stayed on the disk for good
+static void stale_part_cases(const char *folder) {
+    const char *name = "stale part files";
+    char dir[PATH_MAX], cf[PATH_MAX], local[PATH_MAX], stale[PATH_MAX], fresh[PATH_MAX], other[PATH_MAX], odd[PATH_MAX];
+    snprintf(dir, sizeof dir, "%s/parts/0100000000010000", folder); rm_tree(dir); mkdirs(dir);
+    snprintf(cf, sizeof cf, "%s/save.dmsync", dir); snprintf(local, sizeof local, "%s/parts/packed", folder); put(local, "packed save");
+    snprintf(stale, sizeof stale, "%s.4242-7.nosync", cf); snprintf(fresh, sizeof fresh, "%s.4243-0.nosync", cf);
+    snprintf(other, sizeof other, "%s/notes.nosync", dir); snprintf(odd, sizeof odd, "%s.12x-1.nosync", cf);
+    put(stale, "half a save"); put(fresh, "a send under way"); put(other, "the player's"); put(odd, "not a part");
+    struct timespec old[2] = {{time(NULL) - 2 * 3600, 0}, {time(NULL) - 2 * 3600, 0}};
+    utimensat(AT_FDCWD, stale, old, 0); utimensat(AT_FDCWD, other, old, 0); utimensat(AT_FDCWD, odd, old, 0);
+    ss_cloud_id none = {0};
+    CHECK(ss_store_conditional(local, cf, &none) == SS_STORE_OK && is(cf, "packed save"), "the store goes through");
+    CHECK(access(stale, F_OK) != 0, "a part file older than an hour is removed");
+    CHECK(!access(fresh, F_OK) && !access(other, F_OK) && !access(odd, F_OK), "a part of a send under way, and files that are no part, stay");
+    rm_tree(dir);
 }
 
 static void concurrent_send_cases(const char *folder) {
@@ -1079,6 +1104,7 @@ int main(void) {
     }
     fetch_cases(folder);
     concurrent_send_cases(folder);
+    stale_part_cases(folder);
     conflict_cloud_backup_cases(folder);
     xattr_failure_cases(folder);
     start_backup_cases(folder);

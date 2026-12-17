@@ -103,4 +103,7 @@ typedef struct {
 #import <Foundation/Foundation.h>
 // 0 on success; on failure returns non-0 and writes the reason into err (unknown binding type, fixed-length limit exceeded, missing field)
 int nvn_refl_from_json(NSDictionary *j, nvn_refl *out, char *err, int errlen);
+// A {"loc": n, "comp": "x".."w"} of the reflection (dmsh_build.py gs_slice, dmsh_entry.py vs_layer_entry): 1 with the input or output location and its component; 0 for anything
+// else (a key missing, another type: a damaged file), which a missing "comp" made a NULL dereference ([nil UTF8String][0])
+int nvn_refl_loc_comp(id v, int *loc, char *comp);
 #endif

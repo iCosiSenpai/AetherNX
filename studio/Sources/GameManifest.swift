@@ -53,23 +53,30 @@ enum GameManifest {
     }
 
     /// Writes the picture and the file where they changed; returns whether anything was written. Nothing is written when the content is the same,
-    /// so iCloud carries nothing new while the library stays the same.
+    /// so iCloud carries nothing new while the library stays the same. The game's folder is made only where its parent is there (D-C2,
+    /// CloudSaves.makeFolder). A picture that could not be written is not named, and the one before it stays (D-G6).
     @discardableResult
     static func write(_ item: Item) -> Bool {
         let fm = FileManager.default
-        guard !Library.isReadOnly, (try? fm.createDirectory(atPath: item.folder, withIntermediateDirectories: true)) != nil else { return false }
+        guard !Library.isReadOnly, CloudSaves.makeFolder(item.folder) else { return false }
         var contents = item.contents
         var changed = false
         if let source = item.iconSource, let picture = try? Data(contentsOf: URL(filePath: source)), !picture.isEmpty {
             let name = iconName(for: source)
             let dest = (item.folder as NSString).appendingPathComponent(name)
-            if (try? Data(contentsOf: URL(filePath: dest))) != picture {
-                changed = (try? picture.write(to: URL(filePath: dest), options: .atomic)) != nil || changed
+            var stored = (try? Data(contentsOf: URL(filePath: dest))) == picture
+            if !stored {
+                stored = (try? picture.write(to: URL(filePath: dest), options: .atomic)) != nil
+                changed = stored || changed
             }
-            for other in ["icon.jpg", "icon.png"] where other != name {
-                try? fm.removeItem(atPath: (item.folder as NSString).appendingPathComponent(other))
+            if stored {
+                for other in ["icon.jpg", "icon.png"] where other != name {
+                    try? fm.removeItem(atPath: (item.folder as NSString).appendingPathComponent(other))
+                }
+                contents.icon = name
+            } else {
+                contents.icon = ["icon.jpg", "icon.png"].first { $0 != name && fm.fileExists(atPath: (item.folder as NSString).appendingPathComponent($0)) }
             }
-            contents.icon = name
         } else {
             contents.icon = nil
         }
@@ -95,7 +102,10 @@ extension AppModel {
             if game.macApp != nil && setting == nil { continue }
             guard let folder = GameManifest.folder(macSetting: setting, libraryFolder: library, gameName: game.name) else { continue }
             // A game installed only on a device: its folder, with Mods and Cheats, made the first time (applyCloudSavesFolder makes the Mac apps')
-            if game.macApp == nil, !FileManager.default.fileExists(atPath: folder) { GameExtras.prepare(folder: folder, game: game) }
+            if game.macApp == nil, !FileManager.default.fileExists(atPath: folder) {
+                guard CloudSaves.makeFolder(folder) else { continue }   // its cloud root is not there now (iCloud Drive off): nothing to describe
+                GameExtras.prepare(folder: folder, game: game)
+            }
             let contents = GameManifest.Contents(format: GameManifest.format, name: game.name, titleId: id.uppercased(), version: game.displayVersion,
                                                  icon: nil, bundleId: game.deviceInstall?.bundleId)
             items.append(.init(folder: folder, contents: contents, iconSource: artwork.icon(for: game)))

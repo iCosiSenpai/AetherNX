@@ -22,7 +22,7 @@ People who own Switch games and build them for their own Apple devices, at a Mac
 
 ## Accepted
 - status-dot in `dm/ios/Sources/LauncherRow.swift` and `InGameMenu.swift`: the 7 pt tint dot marks a changed value, by design (DESIGN.md); inferred, 2026-11-28
-- slop-gradient in `studio/Sources/ConsoleView.swift`: the navy-to-indigo fallback behind a game with no artwork follows the app icon's navy; inferred, 2026-11-28
+- slop-gradient: the navy-to-indigo fallback behind a game with no artwork is gone with the old GUI; a game without a picture shows a two-tone field from its title ID and its initials (studio/Sources/UI/GameArtwork.swift), 2026-12-17
 - slop-gradient in `companion/Sources/App/WelcomeView.swift` (`AppMark`): the companion's drawn mark; ask the owner before changing it; inferred, 2026-11-28
 - sparkle-icon `wand.and.stars` for cheats (Studio, Companion): a cheat is the "magic" here, and the same symbol is used everywhere for it; inferred, 2026-11-28
 - fixed-text-size in `studio/Sources`: macOS has no Dynamic Type for these views; the sizes are glyphs and the Home title; inferred, 2026-11-28

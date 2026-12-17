@@ -82,13 +82,20 @@ static int modules_present(const char *dm) {   // the packer's inventory detects
     return 1;
 }
 
+// path into the ':'-separated list out at o, its every ':' doubled (dm/host/path_list.h); the new end
+static size_t path_list_put(char *out, size_t cap, size_t o, const char *path) {
+    for (const char *c = path; *c && o + 2 < cap; c++) { if (*c == ':') out[o++] = ':'; out[o++] = *c; }
+    out[o < cap ? o : cap - 1] = 0;
+    return o;
+}
+
 static void mkdirs(const char *path) {   // mkdir -p
     char p[PATH_MAX]; snprintf(p, sizeof p, "%s", path);
     for (char *s = p + 1; *s; s++) if (*s == '/') { *s = 0; mkdir(p, 0755); *s = '/'; }
     mkdir(p, 0755);
 }
 
-static void env_file(const char *path, int player) {   // KEY=VALUE lines, # starts a comment; a variable already set stays. The player's file sets only what env_file.h allows
+static void env_file(const char *path, int player) {   // KEY=VALUE lines, # starts a comment; a variable already set stays. The player's file sets only the switches env_file.h lists
     FILE *f = fopen(path, "r"); if (!f) return;
     char ln[4096];
     while (fgets(ln, sizeof ln, f)) {
@@ -97,7 +104,7 @@ static void env_file(const char *path, int player) {   // KEY=VALUE lines, # sta
         char *eq = strchr(s, '=');
         if (*s == '#' || !eq || eq == s) continue;
         *eq = 0; char *k = s; for (char *t = eq - 1; t > k && (*t == ' ' || *t == '\t'); t--) *t = 0;
-        if (player && !dm_env_file_ok(k, eq + 1)) { fprintf(stderr, "launcher: env %s ignored: not a setting the player's env.txt may change (env_file.h: DM_ and MTL_ switches, not the app's folders, no path out of them) (%s)\n", k, path); continue; }
+        if (player && !dm_env_file_ok(k, eq + 1)) { fprintf(stderr, "[RED] launcher: env %s ignored: %s (env_file.h; %s)\n", k, dm_env_file_why(k, eq + 1), path); continue; }
         if (!getenv(k)) { setenv(k, eq + 1, 0); add_key(&g_file_keys, k); fprintf(stderr, "launcher: env %s=%s (%s)\n", k, eq + 1, path); }
     }
     fclose(f);
@@ -253,11 +260,15 @@ int main(int argc, char **argv) {
         setenv("DM_NVN_RUNTIME_COMPILER", p, 0);
         setenv("DM_NVN_RUNTIME_SOURCE", "1", 0);
     }
-    {   // add-on content: <Application Support>/aoc first (DLC added after the app was built: hle_fs.c aoc_dir), then the app's own
-        char user[PATH_MAX], packed[PATH_MAX], both[2 * PATH_MAX + 2]; int u, b;
+    {   // add-on content: <Application Support>/aoc first (DLC added after the app was built: hle_fs.c aoc_dir), then the app's own. The list separates folders with ':',
+        // and a ':' in a path is written "::" (dm/host/path_list.h): the app's path has one when it sits in a folder whose Finder name has a '/' ("Switch 1/2")
+        char user[PATH_MAX], packed[PATH_MAX], both[4 * PATH_MAX + 2]; int u, b; size_t o = 0;
         snprintf(user, sizeof user, "%s/aoc", sup); snprintf(packed, sizeof packed, "%s/aoc", res);
         u = !stat(user, &st); b = !stat(packed, &st);
-        if (u || b) { snprintf(both, sizeof both, "%s%s%s", u ? user : "", u && b ? ":" : "", b ? packed : ""); setenv("DM_AOC_DIR", both, 0); }
+        if (u) o = path_list_put(both, sizeof both, o, user);
+        if (u && b && o + 1 < sizeof both) both[o++] = ':', both[o] = 0;
+        if (b) o = path_list_put(both, sizeof both, o, packed);
+        if (u || b) setenv("DM_AOC_DIR", both, 0);
     }
     snprintf(p, sizeof p, "%s/pso", res); if (!stat(p, &st)) setenv("DM_PSO_BUNDLE", p, 0);   // the bases of every shader pair: the first start builds none
     if (*lang) setenv("DM_LANG", lang, 0);

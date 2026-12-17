@@ -3796,7 +3796,7 @@ static BOOL obj_is_tex(id object) {
     return is_texture;
 }
 
-static int g_red_once[183];   // one past the highest key: a new key raises this, and the macro refuses to compile otherwise
+static int g_red_once[185];   // one past the highest key: a new key raises this, and the macro refuses to compile otherwise
 #define RED_ONCE(k, ...) do { _Static_assert((k) < sizeof g_red_once / sizeof *g_red_once, "a RED_ONCE key past g_red_once: raise its size"); if (!g_red_once[k]++) MLOG("[RED] " __VA_ARGS__); } while (0)
 // NVN vertex streams 0–15 → Metal vertex buffer slots: 0–13 go to 16–29 (30 is the constant fallback buffer), 14 and 15 to 14 and 15. Metal has only the 31 slots 0–30; translated shaders use only buffer(0) (the argument buffer),
 // and the host's own vertex functions read no vertex buffers. 13 Sentinels uses stream 15, and the old 16 + stream went out of range (Metal assertion: buffer index (31) must be < 31)
@@ -9076,7 +9076,7 @@ static NvShader *shader_load_z(NSString *pc, int stage, int layer, int zero, uin
     NSDictionary *j = jd ? [NSJSONSerialization JSONObjectWithData:jd options:0 error:nil] : nil;
     if (j && stage == 2 && [j[@"gs_slice"] isKindOfClass:[NSDictionary class]] && [j[@"chain"] isEqual:@DMSH_CHAIN]) {   // a slice-writing geometry shader has no library: a stub prog_fold_gs replaces
         NvShader *o = [NvShader new]; o->stage = 2; o->lay_loc = -1; strlcpy(o->key, pc.UTF8String, sizeof o->key);
-        o->gs_loc = [j[@"gs_slice"][@"loc"] intValue]; o->gs_comp = [[j[@"gs_slice"][@"comp"] description] UTF8String][0];
+        if (!nvn_refl_loc_comp(j[@"gs_slice"], &o->gs_loc, &o->gs_comp)) { MLOG("[RED] shader %s: its reflection's gs_slice is not {loc, comp}: a damaged library (build its shaders again)", o->key); return nil; }
         return o;
     }
     if (stage == 2 && !j) return nil;   // missing geometry translation: the caller's red line says so
@@ -9087,7 +9087,8 @@ static NvShader *shader_load_z(NSString *pc, int stage, int layer, int zero, uin
     if (layer && !j[@"entry_layer"]) { MLOG("[RED] vertex shader %s has no layer entry points", pc.UTF8String); return nil; }
     NvShader *o = [NvShader new]; o->gs_loc = o->lay_loc = -1;
     if (stage == NVN_RT_RESOURCE_STAGE && [j[@"rt"] isKindOfClass:NSDictionary.class]) o->rtMetadata = [j[@"rt"] copy];
-    if (stage == 0 && [j[@"layer_from"] isKindOfClass:[NSDictionary class]]) { o->lay_loc = [j[@"layer_from"][@"loc"] intValue]; o->lay_comp = [[j[@"layer_from"][@"comp"] description] UTF8String][0]; }
+    if (stage == 0 && [j[@"layer_from"] isKindOfClass:[NSDictionary class]] && !nvn_refl_loc_comp(j[@"layer_from"], &o->lay_loc, &o->lay_comp)) {
+        o->lay_loc = -1; MLOG("[RED] shader %s: its reflection's layer_from is not {loc, comp}: its layer entry points are not used (build its shaders again)", pc.UTF8String); }
     char err[160];
     if (nvn_refl_from_json(j, &o->rf, err, sizeof err)) { MLOG("[RED] shader %s reflection conversion failed: %s", pc.UTF8String, err); return nil; }
     if (o->rf.dyn && !DM_GAME_TEX_DYN_SLOTS) {   // dynamic texture handles (TEXD / SAMPD) only where the profile says the game picks them from c2's tables, as before otherwise
@@ -12347,6 +12348,7 @@ static MTLRenderPipelineDescriptor *pso_desc(const pso_key *k, NvShader *vs, NvS
         MTLRenderPipelineColorAttachmentDescriptor *c = d.colorAttachments[i];
         c.pixelFormat = (MTLPixelFormat)k->cfmt[i];
         int l = merged ? k->lmap[i] : i;
+        if (l != 0xff && l >= 8) { RED_ONCE(184, "a merged pass maps colour attachment %d to output %d, past the 8 outputs: it takes no output", i, l); l = 0xff; }   // as pso_skey_valid refuses in a row
         uint32_t m = l == 0xff ? 0 : (k->chmask >> (4 * l)) & 0xf;
         // Output numbers the fragment shader does not write: zero write mask, no blending. Maxwell writes only the targets in the shader's output map and leaves the others untouched (whatever the blend state and channel mask);
         // on Metal an attachment the shader does not write has undefined contents, and with blending enabled that undefined value is blended in. Super Mario 3D World + Bowser's Fury's volume draws after the G-buffer (50d813761ca3f1f9 and others) write only outputs 0 and 2,
@@ -12404,6 +12406,13 @@ static MTLRenderPipelineDescriptor *pso_desc(const pso_key *k, NvShader *vs, NvS
             continue;
         }
         int st = ka.stream;
+        // NVN has 16 vertex streams, and the state's 5-bit field can name 16 to 31 (hle_nvn.c keeps what the game sets; pso_key_fill fills k->stream only below 16): such a
+        // stream indexed past k->stream and became a buffer slot of its own (31: Metal's assertion `buffer index (31) must be < 31`; 14 to 30: another binding's slot). The
+        // attribute reads (0, 0, 0, 1), as one with no stream
+        if (st >= 16) {
+            RED_ONCE(183, "vertex attribute %d names vertex stream %d, past NVN's 16: it reads (0, 0, 0, 1)", a, st);
+            ZERO_ATTR(at, ct); vd.attributes[at].offset = 16; continue;
+        }
         if (vconv_wanted(rf, v, k, on) && nconv < VCONV_MAX) {   // converted on the CPU at draw time (vconv_bind): the register's 32-bit values, 4 components, its own slot
             int slot = VCONV_SLOT0 + nconv++;
             vd.attributes[loc].format = rf->v[v].ct == NVN_CT_UINT ? MTLVertexFormatUInt4 : rf->v[v].ct == NVN_CT_INT ? MTLVertexFormatInt4 : MTLVertexFormatFloat4; vd.attributes[loc].offset = 0; vd.attributes[loc].bufferIndex = slot;
@@ -14940,7 +14949,9 @@ static NSArray<WarmTask *> *warm_parse(NSArray<NSString *> *paths, long *lines) 
         if (!txt) { MLOG("[RED] cannot read prewarm list: %s", path.UTF8String); continue; }
         { unsigned long nl = 0; for (NSString *l in [txt componentsSeparatedByString:@"\n"]) nl += l.length && ![l hasPrefix:@"#"];
           MLOG("pipeline prewarm list %s: %lu lines", path.UTF8String, nl); }   // Diagnostics: how many lines each manifest gave (when a device warms up 0, shows which one was missing)
+        long lno = 0, nbad = 0, first_bad = 0;   // R / M lines whose key no draw can make (pso_skey_valid): skipped, and named once per list
         for (NSString *line in [txt componentsSeparatedByString:@"\n"]) {
+            lno++;
             if (!line.length || [line hasPrefix:@"#"] || [seen containsObject:line]) continue;
             [seen addObject:line];
             NSArray<NSString *> *c = [line componentsSeparatedByString:@"\t"];
@@ -14950,7 +14961,7 @@ static NSArray<WarmTask *> *warm_parse(NSArray<NSString *> *paths, long *lines) 
                 if (stage_of(warm_map_stage(c[1])) != 5) continue;
                 t = [WarmTask new]; t->kind = 2; t->key = c[1]; t->stage = 5; [tasks addObject:t];
             } else if ([c[0] isEqualToString:@"R"] && c.count >= 2) {
-                pso_skey sk; if (pso_skey_parse(c[1].UTF8String, &sk)) continue;
+                pso_skey sk; if (pso_render_skey_parse(c[1].UTF8String, &sk)) { if (!nbad++) first_bad = lno; continue; }
                 NSData *kd = [NSData dataWithBytes:&sk length:sizeof sk]; if ([seen_k containsObject:kd]) continue;
                 [seen_k addObject:kd];
                 NSString *vkey = warm_key(sk.vs, sizeof sk.vs), *fkey = warm_key(sk.fs, sizeof sk.fs);
@@ -14960,7 +14971,7 @@ static NSArray<WarmTask *> *warm_parse(NSArray<NSString *> *paths, long *lines) 
                 if (!t) { t = [WarmTask new]; t->kind = 1; t->vkey = vkey; t->fkey = fkey; t->rs = [NSMutableArray array]; pairs[pk] = t; [tasks addObject:t]; }
                 [t->rs addObject:kd];
             } else if ([c[0] isEqualToString:@"M"] && c.count == 3) {
-                pso_skey sk; if (pso_mesh_skey_parse(c[2].UTF8String, &sk)) continue;
+                pso_skey sk; if (pso_mesh_skey_parse(c[2].UTF8String, &sk)) { if (!nbad++) first_bad = lno; continue; }
                 NSString *vkey = warm_key(sk.vs, sizeof sk.vs), *fkey = warm_key(sk.fs, sizeof sk.fs);
                 NSString *tkey = [c[1] isEqualToString:@"-"] ? nil : c[1];
                 if (!vkey.length || warm_stale(vkey, stale) || (fkey.length && warm_stale(fkey, stale)) ||
@@ -14980,6 +14991,8 @@ static NSArray<WarmTask *> *warm_parse(NSArray<NSString *> *paths, long *lines) 
             } else continue;
             n++;
         }
+        if (nbad) MLOG("[RED] pipeline prewarm list %s: %ld line(s) skipped, first at line %ld: a pipeline key no draw can make (a field out of range: the line is damaged or was edited)",
+                       path.UTF8String, nbad, first_bad);
     }
     *lines = n; return tasks;
 }

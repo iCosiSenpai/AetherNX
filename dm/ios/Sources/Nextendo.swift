@@ -224,6 +224,12 @@ protocol NextendoSessionStore: AnyObject {
     func load() -> NextendoSession?
     /// nil forgets it.
     func save(_ session: NextendoSession?)
+    /// The last save did not reach the store (the Keychain refused it): the session lasts until the app quits, and the app says so.
+    var saveFailed: Bool { get }
+}
+
+extension NextendoSessionStore {
+    var saveFailed: Bool { false }
 }
 
 final class MemoryNextendoSessionStore: NextendoSessionStore {
@@ -239,6 +245,7 @@ final class KeychainNextendoSessionStore: NextendoSessionStore {
     private let service: String
     /// What the Keychain would not take (a build with no signature may get none): kept while the app runs, so the sign-in still works until then.
     private var unsaved: MemoryNextendoSessionStore?
+    private(set) var saveFailed = false
 
     init(bundleID: String) {
         service = bundleID + ".nextendo"
@@ -258,17 +265,29 @@ final class KeychainNextendoSessionStore: NextendoSessionStore {
         return try? JSONDecoder().decode(NextendoSession.self, from: data)
     }
 
+    /// Replaces the item in place (SecItemUpdate), or adds it when there is none: the saved sign-in is never deleted before its successor is
+    /// kept, so a refused write leaves the last good one, and `saveFailed` says so. nil deletes it.
     func save(_ session: NextendoSession?) {
-        SecItemDelete(query as CFDictionary)
         unsaved = nil
-        guard let session, let data = try? JSONEncoder().encode(session) else { return }
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrLabel as String] = "AetherNX: Nextendo Network sign-in"
-        #if os(iOS)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        #endif
-        if SecItemAdd(item as CFDictionary, nil) != errSecSuccess { unsaved = MemoryNextendoSessionStore(session) }
+        saveFailed = false
+        guard let session, let data = try? JSONEncoder().encode(session) else {
+            SecItemDelete(query as CFDictionary)
+            return
+        }
+        var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = query
+            item[kSecValueData as String] = data
+            item[kSecAttrLabel as String] = "AetherNX: Nextendo Network sign-in"
+            #if os(iOS)
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            #endif
+            status = SecItemAdd(item as CFDictionary, nil)
+        }
+        if status != errSecSuccess {
+            unsaved = MemoryNextendoSessionStore(session)
+            saveFailed = true
+        }
     }
 }
 
@@ -294,7 +313,8 @@ struct NextendoClient: Sendable {
 
     static let urlSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 30
+        configuration.timeoutIntervalForRequest = 15
+        configuration.timeoutIntervalForResource = 30   // the default is a week: a server that trickles must not hold a Play or a sign-in for long
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: configuration)
     }()
@@ -442,6 +462,9 @@ struct NextendoClient: Sendable {
             let error = refusal()?.error ?? "invalid_request"
             throw error == "invalid_grant" ? NextendoError.signedOut : NextendoError.refused(error)
         case 401:
+            // RFC 6749 §5.2: a token route answers a client it does not take with 401 invalid_client. That is the app refused, not the
+            // person's sign-in ended, and it must not sign them out
+            if refusal()?.error == "invalid_client" { throw NextendoError.appRefused("invalid_client") }
             throw NextendoError.signedOut
         case 403:
             if let code = refusal()?.code, !code.isEmpty { throw NextendoError.appRefused(code) }

@@ -1,10 +1,46 @@
 import Foundation
 import SwiftUI
 
-/// What `./aethernx scan --json` prints.
+/// What `./aethernx scan --json` prints (version 1). An entry this app cannot read (a kind a newer engine added, a field of the wrong type) becomes
+/// an error of its folder; the rest of the library still shows. A newer version of the whole result is read as far as it is version 1.
 struct ScanResult: Decodable {
+    var version: Int?
     var games: [Game]
     var errors: [ScanError]
+
+    private enum CodingKeys: String, CodingKey { case version, games, errors }
+
+    /// Decodes anything, so one bad entry does not stop the array.
+    private struct Entry: Decodable {
+        let game: Result<Game, Error>
+        let folder: String?
+        init(from decoder: Decoder) throws {
+            game = Result { try Game(from: decoder) }
+            folder = try? decoder.container(keyedBy: AnyKey.self).decode(String.self, forKey: AnyKey("folder"))
+        }
+    }
+
+    private struct AnyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(_ string: String) { stringValue = string }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version)
+        errors = try c.decodeIfPresent([ScanError].self, forKey: .errors) ?? []
+        games = []
+        for entry in try c.decodeIfPresent([Entry].self, forKey: .games) ?? [] {
+            switch entry.game {
+            case .success(let game): games.append(game)
+            case .failure(let error):
+                errors.append(ScanError(folder: entry.folder ?? "?", message: String(localized: "This version of AetherNX cannot read this entry of the scan: \(error.localizedDescription)")))
+            }
+        }
+    }
 }
 
 struct ScanError: Decodable, Hashable {
@@ -48,6 +84,21 @@ struct DeviceInstall: Decodable, Hashable {
     var date: Date? { installed.flatMap { ISO8601DateFormatter().date(from: $0) } }
 }
 
+/// What each engine can make of a game (`scan --json`, `capabilities`, docs/engines.md): the generation, and per engine whether it makes a
+/// Mac app or an iPhone/iPad app, why not, and the apps of its own already built. Declared support, not tested gameplay.
+struct GameCapabilities: Decodable, Hashable {
+    struct Support: Decodable, Hashable {
+        var mac: Bool
+        var ios: Bool
+        var reason: String?
+        var apps: [String]?
+    }
+
+    var generation: Int?
+    var generationSource: String?
+    var engines: [String: Support]
+}
+
 struct Game: Decodable, Hashable, Identifiable {
     enum Kind: String, Decodable {
         case packages, dump, archives
@@ -84,6 +135,7 @@ struct Game: Decodable, Hashable, Identifiable {
     var decompDir: String?
     var liftedFiles: Int
     var notes: [String]
+    var capabilities: GameCapabilities?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -115,11 +167,12 @@ struct Game: Decodable, Hashable, Identifiable {
         decompDir = try c.decodeIfPresent(String.self, forKey: .decompDir)
         liftedFiles = try c.decodeIfPresent(Int.self, forKey: .liftedFiles) ?? 0
         notes = try c.decodeIfPresent([String].self, forKey: .notes) ?? []
+        capabilities = try? c.decodeIfPresent(GameCapabilities.self, forKey: .capabilities)   // an engine folder older than it has none
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, titleId, name, folder, profile, base, container, buildInputSize, updates, dlc, compressed, archives, workDir, workReachable, workMovesTo, extractedVersions
-        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes
+        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, capabilities
     }
 
     var isBuildable: Bool { kind != .archives }
@@ -128,8 +181,11 @@ struct Game: Decodable, Hashable, Identifiable {
     var ipa: String? { ipas.first }
     var latestUpdate: UpdatePackage? { updates.max { $0.version < $1.version } }
     var isExtracted: Bool { !extractedVersions.isEmpty }
-    /// Switch 2 games have title IDs that start with 04 (Switch games: 01).
-    var isSwitch2: Bool { titleId?.hasPrefix("04") == true }
+    /// The generation the scan reports (from the profile when it has one), else by the title ID: Switch 2 IDs start with 04 (Switch: 01).
+    var isSwitch2: Bool {
+        if let generation = capabilities?.generation { return generation == 2 }
+        return titleId?.hasPrefix("04") == true
+    }
 
     func matchesSearch(_ query: String) -> Bool {
         query.isEmpty || name.localizedCaseInsensitiveContains(query) || titleId?.localizedCaseInsensitiveContains(query) == true
@@ -317,7 +373,7 @@ struct GatherPlan: Decodable, Equatable {
     var hasWork: Bool { games.contains { $0.parts.contains { ["move", "copy", "drop"].contains($0.action) } } }
 }
 
-/// A gather waiting for the person's OK (GatherSheet): its plan, and what they chose, which the gather itself is given again.
+/// A gather waiting for the person's OK (GatherPlanSheet): its plan, and what they chose, which the gather itself is given again.
 struct GatherRequest: Identifiable {
     let id = UUID()
     var plan: GatherPlan

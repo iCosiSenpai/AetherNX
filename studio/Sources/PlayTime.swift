@@ -33,11 +33,11 @@ final class PlayLog {
         })
     }
 
-    static func key(for game: Game) -> String { game.titleId ?? game.id }
+    nonisolated static func key(for game: Game) -> String { game.titleId ?? game.id }
 
     func record(for game: Game) -> PlayRecord? { records[Self.key(for: game)] }
 
-    /// After the scan: games already running count from now.
+    /// After the scan: games already running are followed from here.
     func setKnownApps(_ apps: [String: String]) {
         knownApps = apps
         for app in NSWorkspace.shared.runningApplications where running[app.processIdentifier] == nil { launched(app) }
@@ -45,12 +45,21 @@ final class PlayLog {
 
     func launched(_ app: NSRunningApplication) {
         guard let path = app.bundleURL?.standardizedFileURL.path, let key = knownApps[path], running[app.processIdentifier] == nil else { return }
-        running[app.processIdentifier] = (key, app.launchDate ?? .now)
         var record = records[key] ?? PlayRecord()
-        record.sessions += 1
+        let start = Self.start(launch: app.launchDate, lastCounted: record.lastPlayed, now: .now)
+        running[app.processIdentifier] = (key, start.from)
+        if start.isNewSession { record.sessions += 1 }
         record.lastPlayed = .now
         records[key] = record
         save()
+    }
+
+    /// Where the count of a running game starts, and whether it is a new session. A game that was already running when AetherNX quit and
+    /// opened again was counted up to the quit (`flush` set its last-played date then): it goes on from there and is not a new session.
+    nonisolated static func start(launch: Date?, lastCounted: Date?, now: Date) -> (from: Date, isNewSession: Bool) {
+        let launch = launch ?? now
+        guard let lastCounted, lastCounted > launch else { return (launch, true) }
+        return (min(lastCounted, now), false)
     }
 
     private func ended(pid: pid_t) {

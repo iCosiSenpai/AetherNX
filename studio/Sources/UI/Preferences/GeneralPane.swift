@@ -1,0 +1,129 @@
+import AppKit
+import SwiftUI
+import UserNotifications
+
+/// General: the artwork AetherNX downloads (and what it sends for it), notifications, the update check at launch, the menu bar
+/// item, and the language the games are built in.
+struct PreferencesGeneralPane: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(Pref.downloadArtwork) private var downloadArtwork = true
+    @AppStorage(Pref.notifyBuilds) private var notifyBuilds = true
+    @AppStorage(Pref.checkUpdatesAtLaunch) private var checkUpdatesAtLaunch = true
+    @AppStorage(Pref.showsMenuBarItem) private var showsMenuBarItem = true
+    @AppStorage(Pref.language) private var language = ""
+    @State private var stored: StoredArtwork?
+    @State private var confirmsArtwork = false
+    @State private var notifications: UNAuthorizationStatus?
+
+    /// The pictures kept on this Mac: where, and how much they take (read off the main thread).
+    private struct StoredArtwork: Equatable {
+        var path: String
+        var exists: Bool
+        var size: Int64
+    }
+
+    var body: some View {
+        let artwork = model.artwork
+        let withArt = artwork.art.values.filter { $0.source != nil }.count
+        Form {
+            Section {
+                Toggle("Download game artwork", isOn: $downloadArtwork)
+                LabeledContent("Stored on this Mac") {
+                    if let stored, stored.exists {
+                        Text("Games with artwork: \(withArt), \(stored.size.fileSize)")
+                    } else {
+                        Text("None")
+                    }
+                }
+                Button(downloadArtwork ? "Download Artwork Again…" : "Delete Stored Artwork…") { confirmsArtwork = true }
+                    .disabled(stored?.exists != true)
+            } header: {
+                Text("Artwork")
+            } footer: {
+                Text("Switch games get their icon and banner from nlib.cc, which is sent only the game's title ID. Other games, Switch 2 ones among them, get box art from Wikipedia, which is sent only the game's name. Neither is asked anything while this is off. Without a picture online, the icon in the game's own files is used.")
+            }
+
+            Section {
+                Toggle("Notify me when a build finishes", isOn: $notifyBuilds)
+                    .onChange(of: notifyBuilds) { _, on in
+                        if on { Task { await askForNotifications() } }
+                    }
+                if notifyBuilds, notifications == .denied {
+                    PreferenceNote(.warning, "macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX.")
+                    Button("Open Notification Settings…") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(url) }
+                    }
+                }
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text("When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on.")
+            }
+
+            Section {
+                Toggle("Check for updates at launch", isOn: $checkUpdatesAtLaunch)
+                Toggle("Show AetherNX in the menu bar", isOn: $showsMenuBarItem)
+            } header: {
+                Text("App")
+            } footer: {
+                Text("The check asks GitHub for a newer app and the engine's Git remote for a newer engine. Nothing is installed before you choose Update Now.")
+            }
+
+            Section {
+                Picker("Language", selection: $language) {
+                    Text("Game default").tag("")
+                    Divider()
+                    ForEach(GameLanguage.all, id: \.code) { item in
+                        Text(verbatim: item.name).tag(item.code)
+                    }
+                    if !language.isEmpty, !GameLanguage.all.contains(where: { $0.code == language }) {
+                        Text(verbatim: language).tag(language)
+                    }
+                }
+            } header: {
+                Text("Games")
+            } footer: {
+                Text("The language a build sets in the game, when the game has it. A game keeps the language it was built with until it is built again.")
+            }
+        }
+        .formStyle(.grouped)
+        .task(id: artwork.art.count) { await measureArtwork() }
+        .task { await readNotifications() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await readNotifications() }
+        }
+        .confirmationDialog(downloadArtwork ? "Delete the stored artwork and download it again?" : "Delete the stored artwork?",
+                            isPresented: $confirmsArtwork, titleVisibility: .visible) {
+            Button(downloadArtwork ? "Delete and Download Again" : "Delete Artwork", role: .destructive) {
+                model.artwork.clear()
+                Task { await measureArtwork() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if let stored {
+                Text(downloadArtwork
+                     ? "\(stored.size.fileSize) of pictures in \(Redaction.redact(stored.path)) are deleted, not moved to the Trash. Each game is looked up again when it shows."
+                     : "\(stored.size.fileSize) of pictures in \(Redaction.redact(stored.path)) are deleted, not moved to the Trash. Nothing is downloaded while Download game artwork is off.")
+            }
+        }
+    }
+
+    private func measureArtwork() async {
+        let folder = model.artwork.directory.path(percentEncoded: false)
+        stored = await Task.detached(priority: .utility) {
+            StoredArtwork(path: folder, exists: FileManager.default.fileExists(atPath: folder), size: Storage.size(of: folder))
+        }.value
+    }
+
+    /// Whether macOS lets the app post notifications. A program without a bundle (a check, a tool) has no notification center.
+    private func readNotifications() async {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+        notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    private func askForNotifications() async {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        await readNotifications()
+    }
+}

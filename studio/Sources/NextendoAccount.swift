@@ -33,20 +33,31 @@ final class NextendoAccount {
     @ObservationIgnored private var network: (config: NextendoNetworkConfig, read: Date)?
     @ObservationIgnored private var presence: Task<Void, Never>?
     @ObservationIgnored private var renewal: Task<NextendoTokens, Error>?
+    @ObservationIgnored private var gameTokenRequest: Task<NextendoGameToken, Error>?
+    /// The Keychain did not keep the last sign-in: said with every check, until a save works.
+    @ObservationIgnored private var unsavedProblem: NextendoError?
+    /// Nextendo's routes: the network, or a test's answers.
+    @ObservationIgnored private let send: NextendoClient.Send
+    /// How long Play waits for Nextendo before the game starts offline (with a notice that says so).
+    @ObservationIgnored var onlineStartDeadline: Duration = .seconds(15)
     @ObservationIgnored private var lastCheck: Date?
     @ObservationIgnored private var catalogLoad: Task<Void, Never>?
     @ObservationIgnored private var catalogTried: Date?
     @ObservationIgnored private var webSession: ASWebAuthenticationSession?
     @ObservationIgnored private let presenter = SignInPresenter()
 
-    init(defaults: UserDefaults = .standard, bundle: Bundle = .main) {
+    init(defaults: UserDefaults = .standard, bundle: Bundle = .main, store: NextendoSessionStore? = nil,
+         send: @escaping NextendoClient.Send = { try await NextendoClient.network($0) }) {
         readOnly = Library.isReadOnly
         self.defaults = defaults
+        self.send = send
         // A program with no bundle ID (a check, a tool) keeps the sign-in in memory, never in the app's Keychain item
-        if !readOnly, let bundleID = bundle.bundleIdentifier {
-            store = KeychainNextendoSessionStore(bundleID: bundleID)
+        if let store {
+            self.store = store
+        } else if !readOnly, let bundleID = bundle.bundleIdentifier {
+            self.store = KeychainNextendoSessionStore(bundleID: bundleID)
         } else {
-            store = MemoryNextendoSessionStore()
+            self.store = MemoryNextendoSessionStore()
         }
         let id = defaults.string(forKey: Pref.nextendoClientID) ?? (bundle.object(forInfoDictionaryKey: "AetherNXNextendoClientID") as? String) ?? ""
         clientID = Nextendo.isClientID(id) ? id : nil
@@ -56,7 +67,7 @@ final class NextendoAccount {
 
     var isSignedIn: Bool { session != nil }
     var profile: NextendoProfile? { session?.profile }
-    private var client: NextendoClient? { clientID.map { NextendoClient(clientID: $0) } }
+    private var client: NextendoClient? { clientID.map { NextendoClient(clientID: $0, send: send) } }
 
     func setOn(_ on: Bool) {
         guard on != isOn, !(on && readOnly) else { return }
@@ -84,6 +95,17 @@ final class NextendoAccount {
     private func save(_ session: NextendoSession?) {
         self.session = session
         store.save(session)
+        unsavedProblem = store.saveFailed
+            ? .network(String(localized: "The Keychain did not keep the Nextendo sign-in: it lasts until AetherNX quits. Sign in again after the next start, or check Keychain Access."))
+            : nil
+        if let unsavedProblem { problem = unsavedProblem }
+    }
+
+    /// Forgets the sign-in on this Mac: Nextendo no longer takes it.
+    private func forgetSignIn() {
+        save(nil)
+        gameToken = nil
+        status = nil
     }
 
     // MARK: Signing in and out
@@ -115,9 +137,7 @@ final class NextendoAccount {
     func signOut() async {
         guard let tokens = session?.tokens else { return }
         presence?.cancel()
-        save(nil)
-        gameToken = nil
-        status = nil
+        forgetSignIn()
         problem = nil
         lastCheck = nil
         guard let client else { return }
@@ -147,41 +167,73 @@ final class NextendoAccount {
             current.profile = profile
             save(current)
         }
-        let game = try await currentGameToken(client, access: tokens.access)
-        status = try await client.onlineStatus(gameToken: game.token)
-        problem = nil
+        status = try await gameStatus(client).status
+        problem = unsavedProblem
     }
 
-    /// The saved tokens, renewed when their hour is over: one renewal at a time, since each one replaces the refresh token. A refused renewal
-    /// signs this Mac out.
-    private func freshTokens(_ client: NextendoClient) async throws -> NextendoTokens {
+    /// The saved tokens, renewed when their hour is over (or at once with `force`, after Nextendo refused the access token before its hour):
+    /// one renewal at a time, since each one replaces the refresh token. A refused renewal signs this Mac out. A renewal that answers after the
+    /// sign-in changed (signed out, or in again) changes nothing.
+    private func freshTokens(_ client: NextendoClient, force: Bool = false) async throws -> NextendoTokens {
         guard let current = session?.tokens else { throw NextendoError.signedOut }
-        if current.isFresh(at: Date()) { return current }
+        if !force, current.isFresh(at: Date()) { return current }
         if let renewal { return try await renewal.value }
         let task = Task { try await client.refreshed(current) }
         renewal = task
         defer { renewal = nil }
         do {
             let tokens = try await task.value
-            if var session {
-                session.tokens = tokens
-                save(session)
-            }
+            guard var session, session.tokens == current else { throw NextendoError.signedOut }
+            session.tokens = tokens
+            save(session)
             return tokens
         } catch NextendoError.signedOut {
-            save(nil)
-            gameToken = nil
-            status = nil
+            if session?.tokens == current { forgetSignIn() }
             throw NextendoError.signedOut
         }
     }
 
-    /// The game token in memory while it has `lasting` seconds left, else a new one.
-    private func currentGameToken(_ client: NextendoClient, access: String, lasting: TimeInterval = 300) async throws -> NextendoGameToken {
+    /// `body` with the access token. Nextendo answering 401 before the token's hour is over (revoked, or another clock) renews it once and runs
+    /// `body` again; a refused renewal, or a second 401 with a new token, signs this Mac out: the sign-in no longer works.
+    private func withAccess<T: Sendable>(_ client: NextendoClient, _ body: (String) async throws -> T) async throws -> T {
+        let tokens = try await freshTokens(client)
+        do {
+            return try await body(tokens.access)
+        } catch NextendoError.signedOut {
+            let renewed = try await freshTokens(client, force: true)
+            do {
+                return try await body(renewed.access)
+            } catch NextendoError.signedOut {
+                if session?.tokens == renewed { forgetSignIn() }
+                throw NextendoError.signedOut
+            }
+        }
+    }
+
+    /// The game token in memory while it has `lasting` seconds left, else a new one: one request at a time, so a check and a Play at once
+    /// ask Nextendo once (it takes 20 a minute).
+    private func currentGameToken(_ client: NextendoClient, lasting: TimeInterval = 300) async throws -> NextendoGameToken {
         if let gameToken, gameToken.expires.timeIntervalSinceNow > lasting { return gameToken }
-        let token = try await client.gameToken(access: access)
+        if let gameTokenRequest, let token = try? await gameTokenRequest.value, token.expires.timeIntervalSinceNow > lasting { return token }
+        let task = Task { try await self.withAccess(client) { try await client.gameToken(access: $0) } }
+        gameTokenRequest = task
+        defer { if gameTokenRequest == task { gameTokenRequest = nil } }
+        let token = try await task.value
         gameToken = token
         return token
+    }
+
+    /// The game token and the account's status with it. A game token Nextendo answers 401 for (it ended before its 24 hours) is dropped,
+    /// and a new one is asked for once; the sign-in stays.
+    private func gameStatus(_ client: NextendoClient, lasting: TimeInterval = 300) async throws -> (token: NextendoGameToken, status: NextendoOnlineStatus) {
+        let token = try await currentGameToken(client, lasting: lasting)
+        do {
+            return (token, try await client.onlineStatus(gameToken: token.token))
+        } catch NextendoError.signedOut {
+            if gameToken?.token == token.token { gameToken = nil }
+            let fresh = try await currentGameToken(client, lasting: lasting)
+            return (fresh, try await client.onlineStatus(gameToken: fresh.token))
+        }
     }
 
     // MARK: Starting a game online
@@ -197,6 +249,24 @@ final class NextendoAccount {
     /// while online play is off or Nextendo does not list the game; with a notice when something keeps a game Nextendo lists offline.
     func onlineStart(for game: Game) async -> OnlineStart {
         guard isOn, !readOnly, game.titleId != nil else { return OnlineStart() }
+        // At most `onlineStartDeadline`: Play shows nothing while it waits, so a Nextendo that does not answer starts the game offline, and says so
+        let deadline = onlineStartDeadline
+        let answered = Once()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<OnlineStart, Never>) in
+            let work = Task { @MainActor in
+                let start = await self.startOnline(game)
+                if answered.claim() { continuation.resume(returning: start) }
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: deadline)
+                guard answered.claim() else { return }
+                work.cancel()
+                continuation.resume(returning: OnlineStart(notice: String(localized: "\(game.name) starts offline: Nextendo did not answer in time.")))
+            }
+        }
+    }
+
+    private func startOnline(_ game: Game) async -> OnlineStart {
         await loadCatalog()
         guard let availability = availability(of: game) else {
             return OnlineStart(notice: catalogProblem.map { String(localized: "\(game.name) starts offline: \($0.message)") })
@@ -210,15 +280,14 @@ final class NextendoAccount {
             return OnlineStart(notice: String(localized: "\(game.name) starts offline: sign in with Nextendo in Settings → Online to play it online."))
         }
         do {
-            let tokens = try await freshTokens(client)
-            let token = try await currentGameToken(client, access: tokens.access, lasting: 4 * 3600)
-            let status = try await client.onlineStatus(gameToken: token.token)
+            let (token, status) = try await gameStatus(client, lasting: 4 * 3600)
             self.status = status
             lastCheck = Date()
             guard status.allow else { return OnlineStart(notice: String(localized: "\(game.name) starts offline: \(status.message)")) }
-            let config = try await networkConfig(client, access: tokens.access)
+            let config = try await networkConfig(client)
+            try Task.checkCancellation()
             let roots = try Self.writeRoots(config.caPEM)
-            problem = nil
+            problem = unsavedProblem
             // The person may have turned online play off or signed out while Nextendo answered: setOn and signOut forget the game token, so it starts offline
             guard isOn, session != nil, gameToken?.token == token.token else { return OnlineStart() }
             return OnlineStart(environment: Nextendo.gameEnvironment(token: token, network: config, rootsFile: roots.path, version: game.displayVersion))
@@ -258,9 +327,9 @@ final class NextendoAccount {
     }
 
     /// The network configuration, read again after an hour: the servers can move.
-    private func networkConfig(_ client: NextendoClient, access: String) async throws -> NextendoNetworkConfig {
+    private func networkConfig(_ client: NextendoClient) async throws -> NextendoNetworkConfig {
         if let network, Date().timeIntervalSince(network.read) < 3600 { return network.config }
-        let config = try await client.networkConfig(access: access)
+        let config = try await withAccess(client) { try await client.networkConfig(access: $0) }
         network = (config, Date())
         return config
     }
@@ -318,7 +387,7 @@ final class NextendoAccount {
             return
         }
         if catalogProblem != nil, let catalogTried, Date().timeIntervalSince(catalogTried) < 300 { return }
-        let client = NextendoClient(clientID: clientID ?? "")
+        let client = NextendoClient(clientID: clientID ?? "", send: send)
         let task = Task {
             do {
                 catalog = try await client.catalog()

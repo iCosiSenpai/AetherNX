@@ -29,7 +29,8 @@ static int romfs_image_read(int fd, void *buf, size_t size, off_t off) {
 }
 // NULL for an incomplete or invalid image (errno EINVAL), an I/O error, or allocation failure. The caller owns the descriptor and index on success.
 static romfs_img *romfs_image_open(const char *path) {
-    int fd = open(path, O_RDONLY); struct stat st; uint8_t h[32]; romfs_img *m = NULL; uint64_t ioff, isz, n;
+    // O_CLOEXEC: no process the host starts (oe::ExecuteProgram's next program, a tool) inherits the image
+    int fd = open(path, O_RDONLY | O_CLOEXEC); struct stat st; uint8_t h[32]; romfs_img *m = NULL; uint64_t ioff, isz, n;
     if (fd < 0) return NULL;
     if (fstat(fd, &st) || !romfs_image_read(fd, h, sizeof h, 0)) goto bad;
     errno = EINVAL;

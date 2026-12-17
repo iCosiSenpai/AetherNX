@@ -321,6 +321,26 @@ class BugReport(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn('logs/ios/prod.keys', self.names(out))
 
+    def test_a_keys_file_under_any_name_is_not_read(self):   # audit 2026-12-17, finding 14: keys.txt is as secret as prod.keys
+        names = ('master_key_00', 'mariko_bek', 'sd_seed', 'tsec_secret_26', 'tsec_auth_signature_00', 'header_key')
+        values = [os.urandom(16).hex() for _ in names]
+        keys = self.root / 'keys.txt'; keys.write_text(''.join(f'{n} = {v}\n' for n, v in zip(names, values)))
+        code, out = self.run_main(TID, '--ios-log', str(keys))
+        self.assertEqual(code, 0)
+        self.assertNotIn('logs/ios/keys.txt', self.names(out))
+        z = zipfile.ZipFile(out)
+        blob = ''.join(z.read(n).decode() for n in z.namelist())
+        for v in values: self.assertNotIn(v, blob)
+        self.assertIn('looks like a keys file', z.read('report.md').decode())
+
+    def test_key_material_in_other_forms_is_dropped(self):
+        v = os.urandom(16).hex()
+        for line in (f'mariko_bek = {v}', f'sd_seed = {v}', f'tsec_secret_26 = {v.upper()}', f'tsec_auth_signature_00 = {v}', f'title_key = 0x{v}',
+                     'titlekey: ' + ' '.join(v[i:i + 2] for i in range(0, 32, 2))):
+            self.assertEqual(br.redact(line + '\n', '/nope')[1], 1, line)
+        for line in ('build ID main=' + v, 'shader chain 0123456789abcdef', f'sha256 of RomFS.img: {v}{v}', 'key pressed, short abcd'):
+            self.assertEqual(br.redact(line + '\n', '/nope')[1], 0, line)
+
     def test_missing_log_is_a_note(self):
         (self.home / f'Library/Logs/HorizonNative/{TID}.log').unlink()
         code, out = self.run_main(TID)

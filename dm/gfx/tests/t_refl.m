@@ -212,6 +212,26 @@ int main(void) { @autoreleasepool {
         check("B sampler without a resolved slot fails", 1, nvn_refl_from_json(b3, &r, err, sizeof err) != 0);
         printf("%-60s %s\n", "B negative control: unknown kind / missing slot", fail == f1 ? "✓" : "✗");
     }
+    {   // A reflection file is data the host reads at a shader's first use: a field of another type, or a value Metal cannot take, fails the shader's load with a red line instead
+        // of an uncaught exception (an object that does not answer a message) or a Metal assertion, both of which ended the process
+        int f1 = fail;
+        NSDictionary *tex = @{@"kind": @"tex", @"reg": @0, @"arg_id": @0, @"msl_name": @"fp_t_tcb_8", @"msl_type": @"texture2d<float>"};
+        check("refl: a binding that is no object fails", 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[@"x"]}, &r, err, sizeof err) != 0);
+        check("refl: loop_sites that is no array fails", 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[tex], @"loop_sites": @3}, &r, err, sizeof err) != 0);
+        check("refl: tg_spill that is no number fails", 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[tex], @"tg_spill": @"12"}, &r, err, sizeof err) != 0);
+        check("refl: a uniform-table texture array of -5 fails", 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[@{@"kind": @"tex_ubo", @"reg": @0, @"arg_id": @0, @"off": @0,
+              @"msl_name": @"fp_t_cb14_0", @"msl_type": @"array<texture2d<float>, -5>"}]}, &r, err, sizeof err) != 0);
+        check("refl: vertex input location 31 (Metal's attributes end at 30) fails", 1, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[],
+              @"vertex_inputs": @[@{@"location": @31, @"msl_type": @"float4"}]}, &r, err, sizeof err) != 0);
+        check("refl: vertex input location 30 is taken", 0, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[], @"vertex_inputs": @[@{@"location": @30, @"msl_type": @"float4"}]}, &r, err, sizeof err));
+        check("refl: loop_sites and tg_spill of their types are taken", 0, nvn_refl_from_json(@{@"route": @"B", @"bindings": @[tex], @"loop_sites": @[@1, @2], @"tg_spill": @12}, &r, err, sizeof err));
+        check("refl: their values", 2 * 1000 + 12, (long)r.loop_sites * 1000 + r.tg_spill);
+        int loc = -1; char comp = 0;
+        check("refl: {loc, comp} read", 1, nvn_refl_loc_comp(@{@"loc": @3, @"comp": @"z"}, &loc, &comp)); check("refl: loc", 3, loc); check("refl: comp", 'z', comp);
+        for (id bad in @[@{@"loc": @3}, @{@"comp": @"x"}, @{@"loc": @3, @"comp": @"q"}, @{@"loc": @3, @"comp": @"xy"}, @{@"loc": @"3", @"comp": @"x"}, @{@"loc": @-1, @"comp": @"x"}, @"x", @3])
+            check("refl: a {loc, comp} missing a key or of another type is refused", 0, nvn_refl_loc_comp(bad, &loc, &comp));
+        printf("%-60s %s\n", "B reflection fields of another type or out of Metal's range", fail == f1 ? "✓" : "✗");
+    }
     printf("== %d checks, %d failed ==\n", n, fail);
     return fail != 0;
 } }

@@ -8,9 +8,15 @@
 @implementation NvShader @end
 #include "../nvn/nvn_pso_skey.h"
 
+// A key with arbitrary bytes everywhere a live draw can have any value, and in-range values where pso_skey_valid allows only those (formats, streams, lmap, flags)
 static void fill(pso_key *k, unsigned seed) {
     memset(k, 0, sizeof *k);
     for (size_t i = 0; i < sizeof *k; i++) ((unsigned char *)k)[i] = (unsigned char)(seed + i * 13);
+    static const uint32_t cf[] = {0, 70, 80, 92, 115, 13, 25, 553}, ds[][2] = {{0, 0}, {252, 0}, {250, 253}, {260, 260}, {0, 253}};
+    for (int i = 0; i < 8; i++) { k->cfmt[i] = cf[(seed + (unsigned)i) % 8]; k->lmap[i] = (seed + (unsigned)i) % 3 ? (uint8_t)((seed + (unsigned)i) % 8) : 0xff; }
+    k->dfmt = ds[seed % 5][0]; k->sfmt = ds[seed % 5][1]; k->samples = (uint32_t[]){1, 2, 4}[seed % 3];
+    for (int i = 0; i < 16; i++) { k->attr[i].stream = (seed + (unsigned)i) % 16; k->attr_hi[i].stream = (seed * 3 + (unsigned)i) % 16; }
+    k->atest = seed & 1; k->logic = seed >> 1 & 1; k->early_read_only = 0; k->pool_mark_off = 0; k->pso_pad[0] = k->pso_pad[1] = 0;
     k->vs = (void *)1; k->fs = (void *)2; k->fsfn = (void *)3;
 }
 
@@ -18,14 +24,15 @@ int main(void) {
     for (unsigned seed = 1; seed <= 3; seed++) {
         pso_key k; fill(&k, seed); k.early_read_only = seed == 2; k.pool_mark_off = seed == 3; pso_key_norm(&k, seed & 1);   // keys are made normalized (pso_key_fill), and a parse normalizes
         NvShader *vs = [NvShader new], *fs = [NvShader new];
-        vs->stage = (int)seed; fs->stage = (int)(seed + 1);
+        vs->stage = seed & 1 ? 0 : 4; fs->stage = 1;   // a vertex or a tessellated draw's domain shader, and a fragment shader
         snprintf(vs->key, sizeof vs->key, "vs-%u", seed); snprintf(fs->key, sizeof fs->key, "fs-%u", seed);
         pso_fz_desc fz = {.kind = 1, .fbmask = 0xa5};
-        for (int i = 0; i < 32; i++) fz.fx[i] = (int8_t)(i - 7);
+        for (int i = 0; i < 32; i++) fz.fx[i] = (int8_t)(i % 9 - 1);
         pso_skey a, b; char hex[sizeof a * 2 + 1];
         pso_skey_from(&k, vs, fs, seed & 1, &fz, &a); pso_skey_hex(&a, hex);
         assert(pso_skey_parse(hex, &b) == 0); assert(memcmp(&a, &b, sizeof a) == 0);  // NOLINT(bugprone-suspicious-memory-comparison): a pso_skey is its bytes (pso_skey_from zeroes it, pso_skey_hex writes them, the maps key on them)
-        hex[0] = hex[0] == '0' ? '1' : '0'; assert(pso_skey_parse(hex, &b) == 0); assert(memcmp(&a, &b, sizeof a) != 0);  // NOLINT(bugprone-suspicious-memory-comparison): a pso_skey is its bytes (pso_skey_from zeroes it, pso_skey_hex writes them, the maps key on them)
+        size_t cm = 2 * (offsetof(pso_skey, k) + offsetof(pso_key, chmask));   // a digit of the channel mask, which takes any value
+        hex[cm] = hex[cm] == '0' ? '1' : '0'; assert(pso_skey_parse(hex, &b) == 0); assert(memcmp(&a, &b, sizeof a) != 0);  // NOLINT(bugprone-suspicious-memory-comparison): a pso_skey is its bytes (pso_skey_from zeroes it, pso_skey_hex writes them, the maps key on them)
         assert(pso_skey_parse(hex + 1, &b) == -1); hex[0] = 'g'; assert(pso_skey_parse(hex, &b) == -1);
     }
     // A prewarm row written before pso_key.atest: the key without its last fields parses with the alpha test and the logic operation off
@@ -108,6 +115,39 @@ int main(void) {
         pso_skey_from(&k, ms, nil, 0, NULL, &stable); pso_skey_hex(&stable, hex);
         assert(pso_mesh_skey_parse(hex, &parsed) == 0 && !parsed.fs[0]);
         assert(pso_mesh_skey_parse(hex + 1, &parsed) < 0);
+    }
+    // A row a live draw cannot make is refused, whatever field is out of range (pso_skey_valid), by the host's lists and by the import tool (dm/tools/prewarm_skey.c) alike:
+    // before, an attribute stream of 31 reached pso_desc's vertex descriptor (Metal's assertion `buffer index (31) must be < 31`, every start), an lmap of 8 or more indexed
+    // the 8 blend states, and a depth format in a colour attachment failed Metal's descriptor validation
+    {
+        NvShader *vs = [NvShader new], *fs = [NvShader new]; vs->stage = 0; fs->stage = 1;
+        memcpy(vs->key, "0123456789abcdef_b", 19); memcpy(fs->key, "fedcba9876543210_b", 19);
+        pso_key base = {.cfmt = {70}, .samples = 1, .chmask = 0xf}; base.attr[0].fmt = 0x2e;
+        pso_skey good, t, parsed; char hex[sizeof good * 2 + 1];
+        pso_skey_from(&base, vs, fs, 0, NULL, &good); pso_skey_hex(&good, hex);
+        assert(pso_skey_parse(hex, &parsed) == 0 && pso_render_skey_parse(hex, &parsed) == 0);
+        int refused = 0;
+#define BAD(...) do { t = good; __VA_ARGS__; pso_skey_hex(&t, hex); assert(pso_skey_parse(hex, &parsed) < 0); assert(pso_render_skey_parse(hex, &parsed) < 0); refused++; } while (0)
+        BAD(t.k.attr[0].stream = 31); BAD(t.k.attr[5].stream = 16); BAD(t.k.attr_hi[2].stream = 20);
+        BAD(t.merged = 1; t.k.lmap[3] = 8); BAD(t.k.lmap[0] = 64);
+        BAD(t.k.cfmt[1] = 252); BAD(t.k.cfmt[0] = 9999); BAD(t.k.cfmt[7] = 1);
+        BAD(t.k.dfmt = 70); BAD(t.k.dfmt = 252; t.k.sfmt = 260); BAD(t.k.sfmt = 252);
+        BAD(t.k.samples = 3); BAD(t.k.samples = 16);
+        BAD(t.fs_stage = 2); BAD(t.fs_stage = 0); BAD(memset(t.fs, 0, sizeof t.fs)); BAD(t.vs_stage = 9);
+        BAD(t.k.vs = (void *)1); BAD(t.k.fsfn = (void *)1);
+        BAD(t.merged = 2); BAD(t.fz = 2); BAD(t.fz = 1; t.fz_desc.kind = 1; t.fz_desc.fx[4] = 8); BAD(t.fz_desc.fx[0] = -2); BAD(t.fz_desc.kind = 3);
+        BAD(t.k.atest = 2); BAD(t.k.logic = 7); BAD(t.k.early_read_only = 2); BAD(t.k.pool_mark_off = 9); BAD(t.k.pso_pad[0] = 1);
+        BAD(memset(t.vs, 'a', sizeof t.vs)); BAD(t.vs[2] = '\n'); BAD(memset(t.vs, 0, sizeof t.vs)); BAD(memset(t.fs, 'b', sizeof t.fs));
+#undef BAD
+        // the edges a live draw can reach are taken
+        t = good; t.merged = 1; t.k.attr[0].stream = 15; t.k.attr_hi[15].stream = 15; t.k.lmap[0] = 7; t.k.lmap[1] = 0xff; t.k.cfmt[2] = 555; t.k.samples = 8;
+        t.k.dfmt = t.k.sfmt = 260; t.fz = 1; t.fz_desc.kind = 1; t.fz_desc.fx[0] = -1; t.fz_desc.fx[1] = 7; t.k.atest = t.k.logic = t.k.early_read_only = t.k.pool_mark_off = 1;
+        pso_skey_hex(&t, hex); assert(pso_skey_parse(hex, &parsed) == 0 && pso_render_skey_parse(hex, &parsed) == 0);
+        // a render row's vertex slot: a vertex shader (stage 0) or a tessellated draw's domain shader (stage 4), not another stage
+        t = good; t.vs_stage = 4; pso_skey_hex(&t, hex); assert(pso_render_skey_parse(hex, &parsed) == 0);
+        t.vs_stage = 2; pso_skey_hex(&t, hex); assert(pso_skey_parse(hex, &parsed) == 0 && pso_render_skey_parse(hex, &parsed) < 0);
+        t.vs_stage = 1; pso_skey_hex(&t, hex); assert(pso_render_skey_parse(hex, &parsed) < 0);
+        printf("PSO_SKEY refused %d rows with a field out of range\n", refused);
     }
     puts("PSO_SKEY OK render and native mesh keys round-trip; malformed and incompatible rows rejected");
     return 0;

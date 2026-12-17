@@ -2,7 +2,7 @@ import Foundation
 import GameController
 import Observation
 
-/// Game controller input for Console Mode: the first connected controller's directions and buttons
+/// Game controller input for the library window (Cinema, the Gallery, the couch mode): the first connected controller's directions and buttons
 /// as simple events, with key repeat while a direction is held.
 @MainActor
 @Observable

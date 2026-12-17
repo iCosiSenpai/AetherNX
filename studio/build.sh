@@ -19,12 +19,16 @@ sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/$build_number/" "$studio/Info.plist
 cp "$root/assets/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 cp -R "$studio/Resources/." "$app/Contents/Resources/"
 
+# The app's sources, in every subfolder of Sources (sorted, so a build does not depend on the file system's order)
+sources=()
+while IFS= read -r file; do sources+=("$file"); done < <(find "$studio/Sources" -name '*.swift' -type f | LC_ALL=C sort)
+
 echo "Compiling AetherNX Studio ${version}..."
 xcrun swiftc \
   -O -parse-as-library -swift-version 5 \
   -target arm64-apple-macos26.0 \
   -module-name AetherNXStudio \
-  "$studio"/Sources/*.swift "$root/dm/ios/Sources/CloudFolders.swift" \
+  "${sources[@]}" "$root/dm/ios/Sources/CloudFolders.swift" \
   "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/dm/ios/Sources/Nextendo.swift" \
   -o "$app/Contents/MacOS/AetherNX"
 

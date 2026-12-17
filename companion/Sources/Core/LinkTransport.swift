@@ -5,20 +5,23 @@ import Network
 // Studio compiles this file too, beside LinkWire.swift. Everything here runs on the main queue.
 
 enum LinkTransport {
-    /// The identities the two kinds of connection name their key by.
-    static let pairingIdentity = "aethernx-pair-1"
-    static let linkIdentity = "aethernx-link-1"
+    /// The identity a pairing connection names its key by. Each paired phone's key has an identity of its own (LinkKeys.newKeyID).
+    static let pairingIdentity = "aethernx-pair-2"
 
-    /// TLS 1.2 with a pre-shared key, as Network.framework offers it: both ends hold the key, and no certificate is involved. A listener takes one
-    /// key at a time, so the Mac's takes the code's key while it shows a code and the link's key the rest of the time (CompanionServer).
-    static func parameters(key: Data, identity: String, loopbackOnly: Bool = false) -> NWParameters {
+    /// TLS 1.2 with pre-shared keys, as Network.framework offers it: both ends hold a key, and no certificate is involved. A listener may take
+    /// several keys, each named by its identity, and a connection uses the one its identity names: the Mac's listener holds one key per paired
+    /// phone, or the code's key alone while it shows a code (CompanionServer).
+    static func parameters(keys: [(key: Data, identity: String)], loopbackOnly: Bool = false) -> NWParameters {
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
-        let keyData = key.withUnsafeBytes { DispatchData(bytes: $0) }
-        let identityData = Data(identity.utf8).withUnsafeBytes { DispatchData(bytes: $0) }
-        sec_protocol_options_add_pre_shared_key(options, keyData as __DispatchData, identityData as __DispatchData)
-        // TLS_PSK_WITH_AES_128_GCM_SHA256 (RFC 5487), by its number: the one suite both ends offer
-        sec_protocol_options_append_tls_ciphersuite(options, tls_ciphersuite_t(rawValue: 0x00A8)!)
+        for (key, identity) in keys {
+            let keyData = key.withUnsafeBytes { DispatchData(bytes: $0) }
+            let identityData = Data(identity.utf8).withUnsafeBytes { DispatchData(bytes: $0) }
+            sec_protocol_options_add_pre_shared_key(options, keyData as __DispatchData, identityData as __DispatchData)
+        }
+        // TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256 (RFC 7905), by its number: the key authenticates an ephemeral X25519 exchange, so a key
+        // learned later does not open sessions recorded before (format 1's TLS_PSK_WITH_AES_128_GCM_SHA256 had no such exchange)
+        sec_protocol_options_append_tls_ciphersuite(options, tls_ciphersuite_t(rawValue: 0xCCAC)!)
         sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
         sec_protocol_options_set_max_tls_protocol_version(options, .TLSv12)
         // No resumed sessions: a resumed handshake proves the earlier session, not the key, so an end that connected once would get in again with
@@ -31,6 +34,18 @@ enum LinkTransport {
         let parameters = NWParameters(tls: tls, tcp: tcp)
         if loopbackOnly { parameters.requiredInterfaceType = .loopback }   // the tests: this Mac alone, no Bonjour and no local network prompt
         return parameters
+    }
+
+    /// One key: a phone's connection, or a pairing.
+    static func parameters(key: Data, identity: String, loopbackOnly: Bool = false) -> NWParameters {
+        parameters(keys: [(key: key, identity: identity)], loopbackOnly: loopbackOnly)
+    }
+
+    /// Whether a connection that is ready negotiated the suite with the ephemeral exchange. A peer that offered only the older suite gets a
+    /// connection Network.framework accepts (the suite list is a preference), and is closed by the caller.
+    static func hasForwardSecrecy(_ connection: NWConnection) -> Bool {
+        guard let metadata = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata else { return false }
+        return sec_protocol_metadata_get_negotiated_tls_ciphersuite(metadata.securityProtocolMetadata).rawValue == 0xCCAC
     }
 }
 
@@ -56,6 +71,10 @@ final class LinkChannel: @unchecked Sendable {
             switch state {
             case .ready:
                 guard !self.isReady, !self.isClosed else { return }
+                guard LinkTransport.hasForwardSecrecy(self.connection) else {
+                    self.finish(.tls(-9824))   // errSSLPeerHandshakeFail: an older peer, or one that left out the ephemeral exchange
+                    return
+                }
                 self.isReady = true
                 self.onReady?()
                 self.receive()

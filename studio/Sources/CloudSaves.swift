@@ -84,6 +84,25 @@ enum CloudSaves {
         }
     }
 
+    /// Makes a folder in a cloud root (a game's folder in iCloud Drive › AetherNX, say), and the root itself when only that is missing, but
+    /// never a folder whose parent is not there: with iCloud Drive off, or a cloud provider signed out, a folder made in its place would be a
+    /// local stand-in that never syncs. Returns whether the folder is there. No icon is set, so it may run off the main thread.
+    @discardableResult
+    static func makeFolder(_ folder: String) -> Bool {
+        let fm = FileManager.default
+        guard !Library.isReadOnly, !folder.isEmpty else { return false }
+        if CloudFolders.accessible(URL(fileURLWithPath: folder)) { return true }
+        let parent = (folder as NSString).deletingLastPathComponent
+        if !fm.fileExists(atPath: parent) {
+            // The root (iCloud Drive › AetherNX, My Drive › AetherNX): made only in a provider's folder that is there, and never the app
+            // container's own Documents, which iCloud makes
+            guard parent != automaticFolder(), CloudFolders.accessible(URL(fileURLWithPath: (parent as NSString).deletingLastPathComponent)),
+                  (try? fm.createDirectory(atPath: parent, withIntermediateDirectories: false)) != nil else { return false }
+        }
+        guard CloudFolders.accessible(URL(fileURLWithPath: parent)) else { return false }
+        return (try? fm.createDirectory(atPath: folder, withIntermediateDirectories: false)) != nil
+    }
+
     static func routes(domain: String, primary: String?, fallback: String?) {
         guard !Library.isReadOnly else { return }
         let key = domain as CFString
@@ -240,267 +259,6 @@ enum CloudSaves {
     }
 }
 
-// MARK: - A game's saves
-
-struct SavesSection: View {
-    let game: Game
-    @Environment(AppModel.self) private var model
-    @AppStorage(Pref.cloudSavesFolder) private var libraryFolder = ""
-    /// Raised whenever the files may have changed: the section reads the save folder, the cloud folder and the log anew. Nothing here watches them, so
-    /// it reads again when the game quits, when AetherNX comes to the front, after a build, and every half minute while its page shows.
-    @State private var revision = 0
-
-    var body: some View {
-        let _ = revision
-        GroupBox("Saves") {
-            VStack(spacing: 0) {
-                localRow
-                Divider()
-                if let domain = CloudSaves.domain(for: game), game.macApp != nil {
-                    cloudRow(domain: domain)
-                } else {
-                    Text("Cloud saves are set for the Mac app: build it first. An iPhone or iPad app chooses its folder in its own Cloud saves.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 8)
-                }
-                if game.saveDir != nil {
-                    Divider()
-                    backupsRow
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-        .onChange(of: model.playLog.isRunning(game)) { revision += 1 }
-        .onChange(of: model.savesRevision) { revision += 1 }
-        .onChange(of: model.job?.isRunning) { revision += 1 }
-        .onChange(of: libraryFolder) { revision += 1 }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in revision += 1 }
-        .task(id: game.id) {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
-                revision += 1
-            }
-        }
-    }
-
-    private var localRow: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "internaldrive")
-                .frame(width: 20)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("On this Mac")
-                Text(localDetail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let saves = saveFolder {
-                Button("Show in Finder") { Finder.reveal(saves) }
-            }
-        }
-        .padding(.vertical, 8)
-    }
-
-    /// The save backups beside the save: the cloud sync's and the player's, Back Up Now, and Restore (SaveBackups).
-    @ViewBuilder
-    private var backupsRow: some View {
-        if let dir = game.saveDir {
-            let backups = SaveBackups.list(saveDir: dir)
-            let running = model.playLog.isRunning(game)
-            HStack(spacing: 12) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .frame(width: 20)
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Backups")
-                    Group {
-                        if let newest = backups.first {
-                            Text("\(backups.count) backup(s), the newest \(Self.label(newest))")
-                        } else {
-                            Text("None yet. Cloud saves keep one before they replace a save.")
-                        }
-                    }
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                }
-                Spacer()
-                Button("Back Up Now") { model.backUpSave(game) }
-                    .disabled(running || !SaveBackups.hasSave(saveDir: dir))
-                    .help(running ? Text("Quit the game first.") : Text("Copies the save into its backups; the save itself is not touched."))
-                if !backups.isEmpty {
-                    Menu("Restore") {
-                        ForEach(backups.prefix(20)) { backup in
-                            Button(Self.label(backup)) { model.confirmRestore(backup, of: game) }
-                        }
-                        Divider()
-                        Button("Show Backups in Finder") { Finder.reveal(SaveBackups.folder(saveDir: dir)) }
-                    }
-                    .fixedSize()
-                    .disabled(running)
-                    .help(running ? Text("Quit the game first.") : Text("Puts a backup back as the save; the save it replaces is kept in the backups."))
-                }
-            }
-            .padding(.vertical, 8)
-        }
-    }
-
-    static func label(_ backup: SaveBackups.Backup) -> String {
-        let when = backup.date?.formatted(date: .abbreviated, time: .shortened) ?? backup.name
-        switch backup.kind {
-        case .local: return String(localized: "\(when), this Mac's, before a sync")
-        case .cloud: return String(localized: "\(when), iCloud Drive's, before a sync")
-        case .manual: return String(localized: "\(when), made with Back Up Now")
-        case .beforeRestore: return String(localized: "\(when), set aside by a restore")
-        case .other: return backup.name
-        }
-    }
-
-    private var saveFolder: String? {
-        guard let dir = game.saveDir else { return nil }
-        let save = dir + "/save"
-        return FileManager.default.fileExists(atPath: save) ? save : nil
-    }
-
-    private var localDetail: String {
-        guard let save = saveFolder else { return String(localized: "No save yet: the game writes one when it first saves.") }
-        guard let date = Self.newestChange(in: save) else { return String(localized: "An empty save folder.") }
-        return String(localized: "Last saved \(date.formatted(date: .abbreviated, time: .shortened))")
-    }
-
-    @ViewBuilder
-    private func cloudRow(domain: String) -> some View {
-        let setting = CloudSaves.setting(domain: domain)
-        let override = game.titleId.flatMap { CloudSaves.envOverride(titleID: $0) }
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: setting.folder == nil ? "icloud.slash" : "icloud")
-                .frame(width: 20)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Cloud saves")
-                Text(title(of: setting))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(setting.folder ?? "")
-                if let override {
-                    Label("This game's env.txt sets DM_SAVE_SYNC=\(override), which wins over this choice.", systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                } else if let folder = setting.folder {
-                    ForEach(notes(folder: folder), id: \.self) { note in
-                        Text(note.text)
-                            .font(.footnote)
-                            .foregroundStyle(note.isError ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                            .lineLimit(2)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-            Spacer()
-            Menu("Change") {
-                let own = CloudSaves.libraryTarget(CloudSaves.aetherFolder(), gameName: game.name)
-                Button {
-                    if CloudSaves.supportsManagedFolders(game) { chooseManaged(CloudSaves.aetherFolder(), domain: domain) }
-                    else { choose(own, domain: domain) }
-                } label: {
-                    Text("iCloud Drive › AetherNX › \(CloudSaves.folderName(for: game.name)) (with Mods and Cheats)")
-                }
-                Divider()
-                if FileManager.default.fileExists(atPath: CloudSaves.automaticFolder()) {
-                    Button("AetherNX iCloud container") { chooseManaged(CloudSaves.automaticFolder(), domain: domain) }
-                }
-                Button { choose(CloudSaves.driveFolder(), domain: domain) } label: { Text(verbatim: "iCloud Drive › HorizonNative Saves") }
-                Button("Choose a Folder…") { pickFolder(domain: domain, from: setting.folder) }
-                Divider()
-                Button("Turn Off for This Game") { choose(nil, domain: domain) }
-                    .disabled(setting == .off)
-                Button("Use the Library's Setting") {
-                    CloudSaves.followLibrary(CloudSaves.libraryTarget(libraryFolder, gameName: game.name), domain: domain)
-                    revision += 1
-                }
-                .disabled({ if case .folder(_, inherited: true) = setting { true } else { setting == .unset } }())
-            }
-            .fixedSize()
-            .disabled(model.playLog.isRunning(game))
-            .help(model.playLog.isRunning(game) ? Text("Quit the game first: it reads the folder when it starts.") : Text("The game reads this at its next start."))
-        }
-        .padding(.vertical, 8)
-    }
-
-    private func title(of setting: CloudSaves.Setting) -> String {
-        switch setting {
-        case .unset: String(localized: "Off")
-        case .off: String(localized: "Off for this game")
-        case .folder(let path, let inherited):
-            inherited ? String(localized: "\(CloudSaves.displayName(path)) (the library's setting)") : CloudSaves.displayName(path)
-        }
-    }
-
-    /// When the cloud's copy last changed, and what the last session's log said.
-    private func notes(folder: String) -> [CloudSaves.LogNote] {
-        var notes: [CloudSaves.LogNote] = []
-        if let id = game.titleId {
-            let file = CloudSaves.cloudFile(folder: folder, titleID: id)
-            if let date = (try? FileManager.default.attributesOfItem(atPath: file))?[.modificationDate] as? Date {
-                notes.append(.init(text: String(localized: "In the cloud since \(date.formatted(date: .abbreviated, time: .shortened))"), isError: false))
-            } else {
-                notes.append(.init(text: String(localized: "Nothing in the cloud folder yet: the game sends its save after it next saves."), isError: false))
-            }
-        }
-        if let log = game.logFile, let text = CloudSaves.tail(ofFile: log), let note = CloudSaves.lastNote(inLog: text) {
-            notes.append(.init(text: String(localized: "Last session: \(CloudSaves.shortened(note.text, folder: folder))"), isError: note.isError))
-        }
-        return notes
-    }
-
-    private func choose(_ folder: String?, domain: String) {
-        if let folder {
-            try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-            GameExtras.prepare(folder: folder, game: game)
-        }
-        CloudSaves.choose(folder, domain: domain)
-        model.refreshExtras(game)
-        model.publishManifests([game])
-        revision += 1
-    }
-
-    private func chooseManaged(_ root: String, domain: String) {
-        guard CloudSaves.supportsManagedFolders(game), let titleID = game.titleId else {
-            choose(root, domain: domain)
-            return
-        }
-        CloudSaves.prepareRoot(root)
-        guard let folder = try? CloudFolders.game(in: URL(fileURLWithPath: root), name: game.name, titleID: titleID) else {
-            model.log(String(localized: "The selected cloud folder is unavailable."), kind: .info)
-            return
-        }
-        choose(folder.path, domain: domain)
-        CloudSaves.routes(domain: domain, primary: root, fallback: nil)
-    }
-
-    private func pickFolder(domain: String, from current: String?) {
-        CloudSavesPanel.pick(startingAt: current) { url in
-            if let url { choose(url.path, domain: domain) }
-        }
-    }
-
-    /// The newest change of any file in a save folder.
-    static func newestChange(in folder: String) -> Date? {
-        guard let walker = FileManager.default.enumerator(at: URL(filePath: folder), includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey]) else { return nil }
-        var newest: Date?
-        for case let url as URL in walker {
-            guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey]), values.isRegularFile == true,
-                  let date = values.contentModificationDate else { continue }
-            if newest.map({ date > $0 }) ?? true { newest = date }
-        }
-        return newest
-    }
-}
 
 enum CloudSavesPanel {
     /// A folder for cloud saves, as a sheet of the window (the app keeps drawing while it opens), opened in the folder in use, else in
@@ -515,9 +273,10 @@ enum CloudSavesPanel {
         panel.message = String(localized: "Choose the iCloud Drive folder the saves sync through: the same one the iPhone or iPad app uses in its Cloud saves.")
         panel.prompt = String(localized: "Use Folder")
         let start = current.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil } ?? {
+            // iCloud Drive › AetherNX, made only when iCloud Drive is there: else the panel opens at the home folder, and no stand-in is made
             let root = CloudSaves.aetherFolder()
-            try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
-            return root
+            CloudSaves.prepareRoot(root)
+            return FileManager.default.fileExists(atPath: root) ? root : NSHomeDirectory()
         }()
         panel.directoryURL = URL(filePath: start)
         if let window = NSApp.keyWindow ?? NSApp.mainWindow {
@@ -525,69 +284,5 @@ enum CloudSavesPanel {
         } else {
             completion(panel.runModal() == .OK ? panel.url : nil)
         }
-    }
-}
-
-// MARK: - The library's default (Settings)
-
-struct CloudSavesSettings: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage(Pref.cloudSavesFolder) private var libraryFolder = ""
-    @AppStorage(Pref.cloudSavesGoogleDrive) private var google = ""
-    @AppStorage(Pref.cloudSavesFallback) private var fallback = false
-
-    private var googleTarget: String { CloudSaves.googleFolder(base: google) }
-    private var iCloud: String { CloudSaves.preferredICloud() }
-    private var canFallback: Bool {
-        !googleTarget.isEmpty && (libraryFolder == CloudSaves.automaticFolder() || libraryFolder == CloudSaves.aetherFolder()
-                                 || (libraryFolder == googleTarget && !iCloud.isEmpty))
-    }
-
-    var body: some View {
-        Section {
-            Picker("Primary cloud folder", selection: Binding(get: { libraryFolder }, set: { set($0) })) {
-                Text("Off").tag("")
-                if FileManager.default.fileExists(atPath: CloudSaves.automaticFolder()) || libraryFolder == CloudSaves.automaticFolder() {
-                    Text("AetherNX iCloud container").tag(CloudSaves.automaticFolder())
-                }
-                Text("iCloud Drive › AetherNX").tag(CloudSaves.aetherFolder())
-                Text(verbatim: "iCloud Drive › HorizonNative Saves").tag(CloudSaves.driveFolder())
-                if !googleTarget.isEmpty { Text("Google Drive › AetherNX").tag(googleTarget) }
-                if !libraryFolder.isEmpty, libraryFolder != CloudSaves.automaticFolder(), libraryFolder != CloudSaves.driveFolder(),
-                   libraryFolder != CloudSaves.aetherFolder(), libraryFolder != googleTarget {
-                    Text(verbatim: CloudSaves.displayName(libraryFolder)).tag(libraryFolder)
-                }
-            }
-            Button(google.isEmpty ? "Choose Google Drive…" : "Change Google Drive Folder…") {
-                CloudSavesPanel.pick(startingAt: google.isEmpty ? CloudSaves.googleDrive() : google) { url in
-                    guard let url else { return }
-                    let wasPrimary = !googleTarget.isEmpty && libraryFolder == googleTarget
-                    google = url.path
-                    CloudSaves.prepareRoot(googleTarget)
-                    if wasPrimary { set(googleTarget) } else { model.applyCloudSavesFolder() }
-                }
-            }
-            if canFallback {
-                Toggle(libraryFolder == googleTarget ? "Use iCloud as fallback" : "Use Google Drive as fallback", isOn: $fallback)
-                    .onChange(of: fallback) { _, _ in model.applyCloudSavesFolder() }
-            }
-            Button("Choose a Folder…") {
-                CloudSavesPanel.pick(startingAt: libraryFolder.isEmpty ? nil : libraryFolder) { url in if let url { set(url.path) } }
-            }
-        } header: {
-            Text("Saves")
-        } footer: {
-            Text("Each provider uses an AetherNX folder with a folder for each game. Select My Drive from Google Drive for desktop. The fallback is used when the primary folder is unavailable. Separate changes are kept for review. Rebuild existing Mac game apps to use the new routing.")
-        }
-        .onAppear {
-            if google.isEmpty, let detected = CloudSaves.googleDrive() {
-                google = detected
-            }
-        }
-    }
-
-    private func set(_ folder: String) {
-        libraryFolder = folder
-        model.applyCloudSavesFolder()
     }
 }

@@ -240,6 +240,7 @@ typedef struct { char name[48]; uint16_t slot, count; uint8_t type; int sampler,
 typedef struct { char name[48]; uint16_t slot; uint32_t size; } shblk;               // a named uniform block: its argument ID and size
 typedef struct { char name[96]; uint16_t slot, count, stride, mstride; uint32_t off; uint8_t type, row_major; } shbm;   // a named block's member: its block argument ID, offset and reflected layout
 typedef struct { char key[17]; int frag, ub_slot, ub_size, arg_slot, nargs, na, nu, nt, nb, nm; shattr *a; shuni *u; shsamp *t; shblk *b; shbm *m; } shinfo;
+#define GL_UB_MAX (1u << 20)   // the largest default uniform block a GL shader table row may name
 static shinfo *g_sh; static int g_nsh;
 static int sh_cmp(const void *a, const void *b) { int c = memcmp(((const shinfo *)a)->key, ((const shinfo *)b)->key, 16); return c ? c : ((const shinfo *)a)->frag - ((const shinfo *)b)->frag; }
 static int sh_read_abi(FILE *f) {
@@ -267,6 +268,7 @@ static int sh_read_row(char *line, shinfo *s) {
         if (t[0] == 'a' && (unsigned)s->na < (unsigned)na && sscanf(t, "a:%63[^=]=%u:%31s", nm, &a1, ty) == 3 && a1 < 16) {
             shattr *x = &s->a[s->na++]; strlcpy(x->name, nm, sizeof x->name); x->slot = a1; x->type = tcode(ty);
         } else if (t[0] == 'u' && (unsigned)s->nu < (unsigned)nu && sscanf(t, "u:%63[^=]=%u:%31[^:]:%u:%u", nm, &a1, ty, &a2, &a3) == 5) {
+            if (a1 > 0xffff || a2 > 0xffff || a3 > 0xffff) { bad = 1; continue; }   // shuni keeps 16 bits of each
             shuni *x = &s->u[s->nu++]; strlcpy(x->name, nm, sizeof x->name); x->off = a1; x->type = tcode(ty); x->count = a2; x->stride = a3;
         } else if (t[0] == 't' && (unsigned)s->nt < (unsigned)nt) {
             unsigned count = 0; int unit = -1, end4 = 0, end5 = 0, end6 = 0;
@@ -280,7 +282,8 @@ static int sh_read_row(char *line, shinfo *s) {
                 x->slot = a1; x->sampler = sa; x->type = tcode(ty); x->unit = unit; x->count = count;
             }
         } else if (t[0] == 'b' && sscanf(t, "b:%u:%u", &a1, &a2) == 2) {
-            if (a1 >= (unsigned)s->nargs) { bad = 1; continue; } s->ub_slot = a1; s->ub_size = a2;
+            // GL_UB_MAX: far above any default block (a stage's uniform storage is 64 KB at most); a size past INT_MAX became negative in ub_size, and the link's zalloc failed
+            if (a1 >= (unsigned)s->nargs || a2 > GL_UB_MAX) { bad = 1; continue; } s->ub_slot = a1; s->ub_size = (int)a2;
         } else if (t[0] == 'n' && (unsigned)s->nb < (unsigned)nb && sscanf(t, "n:%63[^=]=%u:%u", nm, &a1, &a2) == 3) {
             if (a1 >= (unsigned)s->nargs) { bad = 1; continue; }
             shblk *x = &s->b[s->nb++]; strlcpy(x->name, nm, sizeof x->name); x->slot = a1; x->size = a2;
@@ -291,6 +294,12 @@ static int sh_read_row(char *line, shinfo *s) {
             shbm *x = &s->m[s->nm++]; strlcpy(x->name, nm, sizeof x->name);
             x->slot = a1; x->off = a2; x->type = tcode(ty); x->count = a3; x->stride = a4; x->mstride = a5; x->row_major = a6;
         }
+    }
+    // Each default uniform's last element starts inside the default block (glGetUniform and glUniform read and write it there): one at 4000 in a 16-byte block was read 3968
+    // bytes past the block's allocation
+    for (int i = 0; i < s->nu && i < nu && !bad; i++) {   // s->nu <= nu, the count s->u was allocated for
+        const shuni *x = &s->u[i]; uint64_t last = (uint64_t)x->off + (uint64_t)(x->count > 1 ? x->count - 1 : 0) * x->stride;
+        if (last >= (uint64_t)s->ub_size) { GLOG("[RED] shader %s: uniform %s at byte %llu is past its default block (%d bytes) in the GL shader table", s->key, x->name, (unsigned long long)last, s->ub_size); bad = 1; }
     }
     if (bad) { GLOG("[RED] shader %s: invalid argument IDs in the GL shader table", s->key); sh_free(s); }
     return !bad;
@@ -4100,6 +4109,8 @@ static void uni_read(GLuint pr, GLint loc, void *out, int as_int) {
     int st = u->off[0] >= 0 ? 0 : 1; if (u->off[st] < 0) return;
     int cols = tcols(u->type), rows = cols ? tcomps(u->type) / cols : tcomps(u->type);
     const uint8_t *d = p->ub[st] + u->off[st] + (size_t)el * (u->stride[st] ? u->stride[st] : cols ? cols * 16 : 16);
+    // within the block, as uni_write checks: an element past it (a table whose array runs over its block) reads as zeros
+    if (d + (size_t)((cols ? cols : 1) - 1) * 16 + (size_t)rows * 4 > p->ub[st] + p->si[st]->ub_size + 16) { memset(out, 0, (size_t)(cols ? cols : 1) * (size_t)rows * 4); return; }
     for (int c = 0; c < (cols ? cols : 1); c++) for (int r = 0; r < rows; r++) {
         const uint8_t *s = d + c * 16 + r * 4; int k = c * rows + r;
         if (as_int == is_intt(u->type)) memcpy((uint8_t *)out + k * 4, s, 4);

@@ -447,6 +447,22 @@ static void test_doom3(void) {
 
 // GL names a sync object by value. glIsSync answers for any value; glDeleteSync ignores 0 and, for a value that is no sync object, sets GL_INVALID_VALUE and touches nothing
 // (OpenGL 4.6, section 4.1); glClientWaitSync on one returns WAIT_FAILED with that error (GitHub issue #2835)
+// A GL shader table row is data: a default block size past INT_MAX (the link's zalloc died on the negative size), and a uniform whose element lies past its default block
+// (glGetUniform read 3968 bytes past a 16-byte block), are refused with the row; a row within its block is taken, and a read past an element the block holds gives zeros
+static void test_table_bounds(void) {
+    char huge[] = "3333333333333333\tvert\tr:0:1 b:0:2147483648\ttest";
+    shinfo si = {0}; assert(!sh_read_row(huge, &si));
+    char past[] = "3333333333333333\tvert\tr:0:1 b:0:16 u:color=4000:vec4:0:0\ttest";
+    assert(!sh_read_row(past, &si));
+    char array_past[] = "3333333333333333\tvert\tr:0:1 b:0:32 u:arr=16:vec4:4:16\ttest";
+    assert(!sh_read_row(array_past, &si));
+    char wide[] = "3333333333333333\tvert\tr:0:1 b:0:64 u:w=70000:vec4:0:0\ttest";
+    assert(!sh_read_row(wide, &si));
+    char inside[] = "3333333333333333\tvert\tr:0:1 b:0:64 u:color=48:vec4:0:0 u:arr=0:vec4:3:16\ttest";
+    assert(sh_read_row(inside, &si) && si.nu == 2 && si.ub_size == 64);
+    sh_free(&si);
+    puts("GL shader table bounds: oversized blocks and uniforms past their block refused");
+}
 static void test_sync_names(void) {
     static uint64_t not_a_sync[4] = {0x1111111111111111ull, 0x2222, 0x3333, 0x4444};   // static storage: no malloc block
     (void)h_glGetError();
@@ -2146,6 +2162,7 @@ int main(int argc, char **argv) {
     test_fixed_function_caps();
     test_rg_texture_uploads();
     test_sync_names();
+    test_table_bounds();
     // The calls from the issue must bind without using a GL loader first.
     GLuint (*create)(GLenum) = import("glCreateShader");
     assert((void *)create == (void *)h_glCreateShader_ctx);

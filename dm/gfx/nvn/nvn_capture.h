@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stdatomic.h>
 #include "nvn_obj.h"
 
@@ -44,6 +45,19 @@ enum {
 };
 enum { CAP_RAW = 0, CAP_LZFSE = 1 };
 typedef struct { uint32_t tag, codec; uint64_t raw, stored; uint32_t submit, pad; } cap_chunk;
+// What a reader may trust of a chunk's payload (nvn_replay.m): a capture file is data, which may be damaged or made by hand. An object index past CAP_MAX_INDEX is no
+// capture's (a frame holds far fewer objects; the replayer sizes each table to its largest index + 1, which 0xffffffff wrapped to 0); a SEGM or SUBM chunk's own length
+// or count must fit in the chunk
+#define CAP_MAX_INDEX (1u << 24)
+static inline int cap_index_ok(uint32_t idx) { return idx < CAP_MAX_INDEX; }
+static inline int cap_segm_head(const uint8_t *d, uint64_t raw, uint32_t *idx, uint32_t *len) {   // {u32 index, u32 length, bytes}: 1 when the length's bytes are there
+    if (raw < 8) return 0;
+    memcpy(idx, d, 4); memcpy(len, d + 4, 4); return *len <= raw - 8;
+}
+static inline int cap_subm_head(const uint8_t *d, uint64_t raw, uint32_t *n) {   // {u32 n, u32 segment[n]}: 1 when the n indices are there
+    if (raw < 4) return 0;
+    memcpy(n, d, 4); return (uint64_t)*n <= (raw - 4) / 4;
+}
 
 // Field encodings. Host addresses stay below 2^48, so a set top byte marks an encoded value; anything else (0, an address outside every region) is left as it is
 #define CAP_ADDR_TAG 0xCAull
@@ -90,6 +104,7 @@ int cap_rec_fields(uint32_t op, uint8_t *payload, uint32_t size, const cap_ops *
 int cap_tex_fields(tex_t *t, const cap_ops *ops, void *ctx);
 // Layout fingerprint of every payload struct the walk knows (text): stored in the capture, compared by the replayer
 const char *cap_layout(void);
+void cap_source_commit(const char *dir, char *out, size_t cap);   // the checkout dir is in (git describe, run with an argument list), "unknown" without one
 int cap_layout_matches(const char *layout, size_t n);
 // Version 1 records physical submission order, not logical queues or wait dependencies.
 // Keep this separate from cap_rec_fields: the scheduler also uses that generic field walk.

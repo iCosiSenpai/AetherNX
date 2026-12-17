@@ -220,7 +220,7 @@ var helloLine = LinkLine.phone("hello")
 helloLine.format = LinkWire.format
 helloLine.phone = "P1"
 helloLine.token = "t"
-expect(helloLine.encoded() == #"{"do":"hello","format":1,"phone":"P1","token":"t"}"#, "a line is one JSON object: its keys sorted, the ones it does not have left out")
+expect(helloLine.encoded() == #"{"do":"hello","format":2,"phone":"P1","token":"t"}"#, "a line is one JSON object: its keys sorted, the ones it does not have left out")
 if case .line(let back)? = LinkMessage.parse(helloLine.encoded() + "\n") {
     expect(back == helloLine, "read back as it was written")
 } else {
@@ -246,22 +246,41 @@ expect(lineBuffer.append(Data(repeating: 0x41, count: LinkWire.maxLine + 1)) == 
 
 // MARK: The live link: its keys
 
-expect(LinkKeys.code(typed: " 123 456 ") == "123456" && LinkKeys.code(typed: "12345") == nil && LinkKeys.code(typed: "1234567") == nil
-       && LinkKeys.code(typed: "\u{FF11}23456") == nil, "the code as typed: six ASCII digits, with or without spaces")
+// The pairing code: 16 symbols of Crockford's base32 (80 bits), so that trying every code against a recorded or forged handshake is out of reach
+let sample = "7KQ2M9XAB3CDEF0H"
+expect(LinkKeys.code(typed: " 7kq2-m9xa b3cd-ef0h ") == sample && LinkKeys.code(typed: "7KQ2M9XAB3CDEFOH") == sample
+       && LinkKeys.code(typed: "7KQ2M9XAB3CDEF0") == nil && LinkKeys.code(typed: sample + "1") == nil && LinkKeys.code(typed: "7KQ2M9XAB3CDEF0U") == nil
+       && LinkKeys.code(typed: "\u{FF17}KQ2M9XAB3CDEF0H") == nil, "the code as typed: 16 symbols, any case, with or without spaces and dashes, O read as 0")
+expect(LinkKeys.code(typed: "1111222233334444") == LinkKeys.code(typed: "ilIL222233334444"), "I and L are read as 1")
+expect(LinkKeys.grouped(sample) == "7KQ2-M9XA-B3CD-EF0H", "shown in groups of four")   // new API
 let codes = Set((0..<200).map { _ in LinkKeys.newCode() })
-expect(codes.allSatisfy { $0.count == 6 && LinkKeys.code(typed: $0) == $0 } && codes.count > 150, "a new code is six digits, and not the same one each time")
-expect(LinkKeys.pairingKey(code: "123456").count == 32 && LinkKeys.pairingKey(code: "123456") == LinkKeys.pairingKey(code: "123456")
-       && LinkKeys.pairingKey(code: "123456") != LinkKeys.pairingKey(code: "123457"), "the pairing key comes from the code alone")
+expect(codes.allSatisfy { $0.count == 16 && LinkKeys.code(typed: $0) == $0 } && codes.count == 200, "a new code is 16 symbols, and never the same one")
+expect(LinkKeys.pairingKey(code: sample).count == 32 && LinkKeys.pairingKey(code: sample) == LinkKeys.pairingKey(code: sample)
+       && LinkKeys.pairingKey(code: sample) != LinkKeys.pairingKey(code: "7KQ2M9XAB3CDEF0J"), "the pairing key comes from the code alone")
 expect(LinkKeys.newKey().count == 32 && LinkKeys.newKey() != LinkKeys.newKey() && LinkKeys.same("abc", "abc") && !LinkKeys.same("abc", "abd") && !LinkKeys.same("abc", "abcd"),
-       "the link key is 32 random bytes; tokens compared whole")
-let macKey = LinkPairing.newKey(), phoneKey = LinkPairing.newKey()
-let linkSecret = LinkPairing.Secret(key: LinkKeys.newKey(), token: LinkKeys.newToken())
-let linkBox = try? LinkPairing.seal(linkSecret, mine: macKey, theirs: phoneKey.publicKey.rawRepresentation, code: "123456")
-expect(linkBox != nil && linkBox.flatMap { try? LinkPairing.open($0, mine: phoneKey, theirs: macKey.publicKey.rawRepresentation, code: "123456") } == linkSecret,
-       "the link key the Mac seals is opened by the phone that typed the code")
-expect(linkBox.flatMap { try? LinkPairing.open($0, mine: phoneKey, theirs: macKey.publicKey.rawRepresentation, code: "123457") } == nil, "not with another code")
-expect(linkBox.flatMap { try? LinkPairing.open($0, mine: LinkPairing.newKey(), theirs: macKey.publicKey.rawRepresentation, code: "123456") } == nil,
-       "not by one who recorded the pairing and tries the right code: the phone's own private key is needed")
+       "a key is 32 random bytes; tokens compared whole")
+expect(LinkKeys.newKeyID() != LinkKeys.newKeyID() && LinkKeys.newKeyID().hasPrefix("aethernx-link-2."), "each phone's key has an identity of its own")   // new API
+let macKey = LinkPairing.newKey(), phoneKey = LinkPairing.newKey()   // new API
+let linkSecret = LinkPairing.Secret(key: LinkKeys.newKey(), token: LinkKeys.newToken(), identity: LinkKeys.newKeyID())   // new API
+let linkBox = try? LinkPairing.seal(linkSecret, mine: macKey, theirs: phoneKey.publicKey.rawRepresentation, code: sample)   // new API
+expect(linkBox != nil && linkBox.flatMap { try? LinkPairing.open($0, mine: phoneKey, theirs: macKey.publicKey.rawRepresentation, code: sample) } == linkSecret,   // new API
+       "the phone's own key, its identity and token, sealed by the Mac, are opened by the phone that typed the code")   // new API
+expect(linkBox.flatMap { try? LinkPairing.open($0, mine: phoneKey, theirs: macKey.publicKey.rawRepresentation, code: "7KQ2M9XAB3CDEF0J") } == nil, "not with another code")   // new API
+expect(linkBox.flatMap { try? LinkPairing.open($0, mine: LinkPairing.newKey(), theirs: macKey.publicKey.rawRepresentation, code: sample) } == nil,   // new API
+       "not by one who recorded the pairing and tries the right code: the phone's own private key is needed")   // new API
+// A pairing kept by a build from before each phone had a key of its own: it is dropped, and the person pairs again   // new API
+let legacy = MemoryPairingStore([MacPairing(mac: "OLD", name: "Old Mac", key: LinkKeys.newKey(), keyID: nil, token: "t", paired: Date())])   // new API
+MainActor.assumeIsolated {   // new API
+    expect(MacLink(store: legacy, phoneID: "P", deviceName: "iPhone", deviceKind: "iPhone").pairings.isEmpty && legacy.load().isEmpty,   // new API
+           "a pairing made with the shared key of format 1 is dropped: that key no longer opens anything")   // new API
+}   // new API
+
+// The line buffer stays linear: a peer that sends many short lines costs time in proportion to what it sends
+var bulk = LineBuffer()
+let bulkStart = Date()
+for _ in 0..<64 { _ = bulk.append(Data(repeating: 0x0A, count: 64 * 1024)) }
+let bulkTime = Date().timeIntervalSince(bulkStart)
+expect(bulkTime < 1.0, "4 MiB of empty lines is cut in \(Int(bulkTime * 1000)) ms, under a second")
 
 // MARK: The live link: a job as the phone follows it
 

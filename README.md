@@ -25,25 +25,22 @@
 
 ## Get started
 
-Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The Setup Assistant guides you through the engine, Xcode, the Metal toolchain, Homebrew and Python.
+Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Preferences → Requirements** keeps the full check.
 
-1. **Add a folder.** Click **+** or press **⌘O**. Choose an individual game's folder or a library containing one folder per game.
-2. **Choose a build target.** Select the game and build the **Mac App**. For compatible titles, the Build menu also offers an unsigned IPA, an Xcode project or installation on a paired iPhone or iPad.
-3. **Play.** Follow the build in **Activity** and open the finished Mac app with **Play**. Later builds reuse the extracted files and shaders.
+1. **Add your games.** Choose **Add Games…** (<kbd>⌘</kbd> <kbd>O</kbd>) or drop a folder on the window. AetherNX shows where each file goes, one folder per game, before anything moves.
+2. **Pick a game and a destination.** **Cinema** shows the selected game large with your recent games; **Gallery** shows the whole collection. The toolbar's destination (Mac, iPhone, iPad) decides what the game's one button does: **Prepare**, **Play**, **Export IPA**, **Show Progress** or **Resolve**, from the game's real state.
+3. **Play.** Follow the build in **Activity** and press **Play** when it is ready. Later builds reuse the extracted files and shaders.
 
 | Your game files | What to add |
 |---|---|
-| NSP, XCI, NSZ or XCZ | A folder with the base game, update and DLC. Set your own `prod.keys` in **Settings → Keys**. |
+| NSP, XCI, NSZ or XCZ | A folder with the base game, update and DLC. Set your own `prod.keys` in **Preferences → Library**. |
 | NUP | A folder containing one `.nup`. It can contain the base game, updates and DLC. Builds use the decrypted files in the container. |
 | Extracted dump | The folder containing `exefs/` and `romfs/`, or the documented [versioned dump layout](docs/development.md#the-packing-script-in-detail). |
 | ZIP, RAR or 7-Zip | Choose **File → Unpack Archive…** to extract it, or add the parent folder to see it in the library. |
 
-Build time and disk use depend on the game and target. **Settings → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
+Build time and disk use depend on the game and target. **Preferences → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/home-dark.png">
-  <img src="docs/images/studio/home-light.png" alt="AetherNX Studio's home: the game played last, large, with Play; tiles for the engine, the keys, the devices and the cloud; every game in a grid">
-</picture>
+<img src="docs/images/studio/cinema.png" alt="Cinema: the selected game's picture across the window, its title large, its state, Play and Details, and the recent games below (fictional games from a test library)">
 
 ## What it is
 
@@ -55,8 +52,8 @@ The Switch and Apple silicon speak the same processor language, 64-bit ARM. So a
 
 The result is an ordinary app of that game: a Mac app, or an app for your iPhone or iPad. **AetherNX** puts a home for your whole library on top of it:
 
-- **AetherNX Studio**, a Mac app: your games with their files, builds, saves, mods and cheats, a Build button that says what it is doing, Play, and installs on your iPhone and iPad, in one window.
-- **Console Mode**: the library full screen, driven by a game controller, so the Mac plays like a console from the couch.
+- **AetherNX Studio**, a Mac app: **Cinema** for the game you want to play now, **Gallery** for the whole collection, one button per game that prepares and plays it for the destination you choose (Mac, iPhone or iPad), and Details with builds, saves, mods, cheats and storage.
+- **Couch mode**: Cinema full screen, driven by a game controller, so the Mac plays like a console from the couch.
 - **`./aethernx`**, a command-line tool that does everything the app does.
 - **Developer tools** for reverse engineering your own copy: function and symbol tables, and a C translation with [nxrt](https://github.com/fedebuonco/nxrt).
 
@@ -64,45 +61,12 @@ HorizonNative is a fork of [**nxnative**](https://github.com/seedds/nxnative) by
 
 Use your own game files and, for encrypted packages, the `prod.keys` from your own Switch.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/game-dark.png">
-  <img src="docs/images/studio/game-light.png" alt="A game's page: play time, files, builds, saves, mods, cheats and the Danger Zone">
-</picture>
-<p><b>A page for every game.</b> Its play time, its files and updates, what was built from them and for which device, its saves on the Mac and in iCloud, its mods and cheats, and a Danger Zone that removes exactly what you tick.</p>
-</td>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/progress-dark.png">
-  <img src="docs/images/studio/progress-light.png" alt="An install in progress: Step 5 of 9, prebuilding the graphics pipelines, with what the step does and the time left">
-</picture>
-<p><b>Builds that say what they are doing.</b> "Step 5 of 9", what that step does and why, the work within it and the time left. A finished build hands the window back by itself; one that fails says what went wrong, with Try Again.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/updates-dark.png">
-  <img src="docs/images/studio/updates-light.png" alt="The Updates page: an update is ready, with an Update Now button, and the app and the engine below it">
-</picture>
-<p><b>Updates in one button.</b> One card says whether AetherNX is up to date. Update Now installs the engine's new changes and the new app together, the engine first.</p>
-</td>
-<td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio/settings-dark.png">
-  <img src="docs/images/studio/settings-light.png" alt="Settings as a page of the window: saves, mods and cheats">
-</picture>
-<p><b>Settings in the same window.</b> General, Appearance, Library, Keys, Building, Saves, Mods &amp; Cheats, and Online: a page of the window, like everything else, no extra windows.</p>
-</td>
-</tr>
-</table>
+<img src="docs/images/studio/gallery.png" alt="Gallery: the collection in a grid, each game with its state in words, filters and order above, and the selected game's bar at the bottom (fictional games from a test library)">
 
 <details>
 <summary><b>From a terminal, or installing the tools by hand</b></summary>
 
-The tools the Setup Assistant installs, if you prefer to do it yourself ([Xcode](https://developer.apple.com/download/all/?q=Xcode%2027.2) 27.2 first, selected with `sudo xcode-select -s /Applications/Xcode.app`; building for iPhone also needs its iOS platform, in Xcode → Settings → Components; with several Xcode versions installed, select Xcode 27.2, whose Metal compiler builds the shaders):
+The tools Preferences → Requirements installs, if you prefer to do it yourself ([Xcode](https://developer.apple.com/download/all/?q=Xcode%2027.2) 27.2 first, selected with `sudo xcode-select -s /Applications/Xcode.app`; building for iPhone also needs its iOS platform, in Xcode → Settings → Components; with several Xcode versions installed, select Xcode 27.2, whose Metal compiler builds the shaders):
 
 ```bash
 xcodebuild -downloadComponent MetalToolchain
@@ -120,64 +84,53 @@ cd ~/AetherNX
 ./aethernx studio     # builds and opens the app
 ```
 
-`prod.keys` goes in Settings → Keys, or in `~/.switch/prod.keys`.
+`prod.keys` goes in Preferences → Library, or in `~/.switch/prod.keys`.
 </details>
 
 ## The app
 
-One window holds everything, and it follows its width: grids take as many columns as fit, two columns become one, and buttons fold into icons when the window narrows, so it works on a laptop and on a large display alike.
+One dark window, with the system's toolbar: **Cinema** and **Gallery**, **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), the **destination** (Mac, iPhone, iPad) and **Activity**. The selection, the destination, the Gallery's filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title.
 
-- **Home.** Continue with your last played Mac game. Search by name or title ID and use **Library Options** to sort by last played or filter to Mac apps, games that need a build or archives.
-- **A game's page.** See its files, builds, saves, mods, cheats and play time. The **Danger Zone** has separate actions for builds, apps, local saves, and logs and settings. **Remove Everything…** previews the game files and associated data before moving them to the Trash or deleting them permanently. **Remove…**, beside Build and in a game's right-click menu, lists every part with a checkbox, under one that takes everything on this Mac. iCloud saves are selected separately.
-- **Activity, Devices, Updates and Settings** are pages of the same window, in the sidebar: the running build and the full log; the iPhones and iPads paired with this Mac and how a game's files travel to them; what is new for the app and the engine; and the settings.
-- **The Setup Assistant** checks Xcode, its license and Metal toolchain, Homebrew, Git, Python and its packages, the command-line tools, `afcclient` and the signing identities, says what each is for, and installs what is missing.
-- **Game artwork from the internet.** Icons and banners of Switch games come from [nlib.cc](https://api.nlib.cc) by title ID; a game it does not list, Switch 2 games among them, gets its box art from Wikipedia by name. Only the title ID or the name is sent, the pictures are kept on the Mac, and the icon in the game's own files is the fallback. Nothing is looked up before the Setup Assistant is done or skipped; Settings → General turns it off.
-- **Builds on another disk.** Settings → Library → *Builds and Mac apps* puts every new build folder and Mac app in a folder on an external drive or a network share, so they take no room on this Mac; a game's page shows where its build is, with **Move to** that disk (or back), checked file by file before the original goes. Keep the games there too by adding a folder of that disk to the library.
-- **Room for the first build.** Before a first build the app checks the free space the build needs. When it is short only because macOS keeps it in local Time Machine snapshots of files you deleted, it offers to remove those snapshots and start the build.
-- **Play time.** Time played and the last session of each game, counted whenever its Mac app runs while AetherNX is open, also when opened from Finder; Home and Console Mode put the last played game first.
-- **Updates**, checked at launch and from AetherNX → Check for Updates: one card says whether a new release of the app or new changes of the engine are waiting, and **Update Now** installs them, the engine first. The app is downloaded, checked against the release's checksum and for its Developer ID signature, installed and reopened; a copy you built yourself opens the release page instead. **What is new** shows the release notes. The menu bar item shows the same, and a running build.
-- **Themes.** Settings → Appearance: Aether, Arcade, Sakura, Lagoon, Ember, Grove and Classic (the system's colours). Each gives the window its accent colour and a backdrop that moves behind the pages: stars and shooting stars, a neon grid, falling petals, bubbles under rays of light, rising sparks, fireflies. Light or dark follows the Mac or stays fixed. **Background effects** and **Animations** turn off on their own; the backdrop stands still while AetherNX is not in front and with Reduce Motion, and the system plays it, so it takes no processor time from AetherNX.
-- **Saves.** Each game's page shows its save on this Mac and its **cloud saves**: the folder its Mac app syncs through (iCloud Drive › AetherNX, which gives each game a folder with its name; iCloud Drive › HorizonNative; another folder; or off), when the cloud's copy last changed and what the last session said about the sync. **Back Up Now** and **Restore** use the backups kept beside the save (the cloud sync's own, before it replaces a save, and yours); a restore sets this Mac's save aside first. One folder for the whole library is in Settings → Saves, Mods & Cheats; a game with a choice of its own keeps it ([Cloud saves](docs/settings.md#cloud-saves)).
-- **A build queue.** Press Build or Install on other games while one builds: they wait their turn under the running job and start one after the other; a stopped job pauses the queue until Continue.
-- **Online play, first step.** Settings → Online signs you in to [Nextendo Network](https://nextendo.network), a community online service, on its own page (your password never passes through AetherNX), checks that your account can play online, and shows which of your games its servers take at the version you have. It is off until you turn it on, and games do not connect yet ([Online play](docs/online.md)).
-- **Notifications** when a build ends while the app is in the background, and **bug reports**: More → **Make Bug Report…** writes a zip with the game's logs, versions and settings to the Desktop, never any game data.
+- **Cinema** opens at launch: the selected game's picture across the window, its title, the system and the destination, what the library knows about it (ready, not prepared, last played, version), **one primary action** and **Details**. Below, your recent games; the arrow keys, a click or a controller move along them and the picture follows.
+- **Gallery** shows every game in a grid that fits the window, each with its state in words; filters for system, state, what runs at the destination and favorites; order by title, last played or size; two tile sizes. A bar at the bottom carries the selected game's action and never covers the last row. Two games with one name are told apart by their folders.
+- **The primary action** comes from the game's real state at the destination: **Play**, **Prepare**, **Export IPA**, **Show Progress**, **Resolve** (keys, engine, an archive, a disconnected disk) or why it is not available (a Switch 2 game on iPhone). A build already there keeps its engine; nothing switches engine behind your back.
+- **Activity** shows the running job's real stage, the progress the tool counts (indeterminate when it cannot, "about" when the total is an estimate), Stop, Try Again, the queue, and a diagnostic log with your home folder hidden.
+- **Details** (<kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd>): an overview at each destination, the builds and what they made, the game's own **play options** (its launcher settings, kept as the game app keeps them), saves with backups, restore and **Export a Copy…**, mods and cheats, online availability, **Storage and Removal** with three separate actions (remove the build; remove the game from the library, by hiding it or by moving its files to the Trash; delete saved data, with a copy of the save made first), and **Advanced** for logs, bug reports and developer tools.
+- **Preferences** (<kbd>⌘</kbd> <kbd>,</kbd>): General, Library (folders, hidden games, builds folder, keys, engine folder), Building, **Engines**, iPhone & iPad, Saves, Mods & Cheats, Online, Companion, Updates and Requirements.
+- **Engines.** The built-in engine, HorizonNative, makes Mac apps of Switch and Switch 2 games and iPhone and iPad apps of Switch games. **nxkit** can be added from a release you download, checked against its signature before anything is copied; it makes Mac apps only. Other projects are listed with what they are and why AetherNX does not drive them ([Engines](docs/engines.md)).
+- **Couch mode** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd>, or ≡ on a controller): Cinema full screen. The stick and d-pad move, **A** runs the primary action, **B** goes back, **Y** opens Details, ≡ switches between Cinema and Gallery.
+- **Privacy.** At the first start AetherNX says what it sends over the network and asks before looking up artwork (only the title ID goes to nlib.cc and the name to Wikipedia). Cloud saves stay off until you choose a folder.
+- **Accessibility.** Every control has a label for VoiceOver, the tiles say their state in words, and Reduce Motion, Increase Contrast and Reduce Transparency are respected.
 
 The app is in English and Italian.
 
 | Shortcut | Action |
 |---|---|
-| <kbd>⌘</kbd> <kbd>R</kbd> | Play the selected game's Mac app |
-| <kbd>⌘</kbd> <kbd>B</kbd> | Build the Mac app |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd> | Build, sign and install on your iPhone or iPad |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>B</kbd> | Build for iPhone and iPad |
-| <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>B</kbd> | Build for iPhone and iPad, game files separate |
-| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>B</kbd> | Prepare an Xcode project |
-| <kbd>⌘</kbd> <kbd>.</kbd> | Stop the running build |
-| <kbd>⌘</kbd> <kbd>1</kbd> … <kbd>⌘</kbd> <kbd>4</kbd> | Home, Activity, Devices, Updates |
-| <kbd>⌘</kbd> <kbd>O</kbd> | Add a library folder |
+| <kbd>⌘</kbd> <kbd>1</kbd> / <kbd>⌘</kbd> <kbd>2</kbd> | Cinema / Gallery |
+| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Move the selection |
+| <kbd>↵</kbd> or <kbd>⌘</kbd> <kbd>R</kbd> | The selected game's primary action |
+| <kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd> | Details |
+| <kbd>⌘</kbd> <kbd>K</kbd> | Search the library |
+| <kbd>.</kbd> or <kbd>⌘</kbd> <kbd>D</kbd> | Add to or remove from Favorites |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>L</kbd> | Activity |
+| <kbd>⌘</kbd> <kbd>B</kbd> | Build the Mac app (Game → Build has every target) |
+| <kbd>⌘</kbd> <kbd>.</kbd> | Stop the running job |
+| <kbd>⌘</kbd> <kbd>O</kbd> | Add games |
 | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>O</kbd> | Unpack an archive |
-| <kbd>⌘</kbd> <kbd>I</kbd> | Add an update or DLC to the selected game |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Rescan the library |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>O</kbd> | Add an update or DLC to the selected game |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Read the library again |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Show the game in Finder |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>Y</kbd> | Show or hide the activity log |
-| <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Console Mode (or ≡ on a controller) |
-| <kbd>⌘</kbd> <kbd>F</kbd> | Search the library |
-| <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
+| <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Couch mode |
+| <kbd>⌘</kbd> <kbd>,</kbd> | Preferences |
 
 ## Mods and cheats
 
-Each game has a **Mods** folder and a **Cheats** folder next to its save. With its cloud saves in iCloud Drive (iCloud Drive › AetherNX › the game's name), every Mac of yours plays with the same ones; with cloud saves off, they stay on this Mac. The game's page lists them, with **Add…** and **Show in Finder**.
+Each game has a **Mods** folder and a **Cheats** folder next to its save. With its cloud saves in iCloud Drive (iCloud Drive › AetherNX › the game's name), every Mac of yours plays with the same ones; with cloud saves off, they stay on this Mac. Details → **Mods and Cheats** lists them, with **Add…** and **Show in Finder**.
 
-- **Mods** replace the game's files: one folder per mod, with a `romfs` folder inside (Atmosphère's `atmosphere/contents/<title ID>/romfs` layout works too). Turn them on and off and put them in order on the game's page; the first mod that has a file wins. They apply at the game's next start, with no rebuild. **Find Mods on GameBanana** searches for the game there. Code mods (`exefs`) and mods that need a loader do not run.
+- **Mods** replace the game's files: one folder per mod, with a `romfs` folder inside (Atmosphère's `atmosphere/contents/<title ID>/romfs` layout works too). Turn them on and off and put them in order in Details; the first mod that has a file wins. They apply at the game's next start, with no rebuild. **Find Mods on GameBanana** searches for the game there. Code mods (`exefs`) and mods that need a loader do not run.
 - **Cheats** are Atmosphère cheat files, named after the game's build ID. Turn single cheats on and off while you play, from the game's Cheats menu.
 
 The iPhone and iPad apps read them too, at Play, from the game folder they use for cloud saves ([Mods and cheats on the iPhone](docs/frontends.md#mods-and-cheats-on-the-iphone)); the format is in [Mods and cheats from a front end](docs/frontends.md#mods-and-cheats-from-a-front-end-mac).
-
-## Console Mode
-
-<img src="docs/images/console.png" alt="Console Mode: the library full screen, the selected game's art behind it, and the controller's buttons at the bottom">
-
-Pick up a controller and press **≡** (Menu), or choose View → Console Mode (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd>): the library fills the screen, with each game's art behind it. Move with the stick, the d-pad or the arrow keys; **A** plays the game, or builds it if it is not built yet; **Y** builds it again; **B** goes back. The hints show your controller's own buttons (Xbox, PlayStation, Switch Pro and other MFi controllers), and a build's progress shows right on the game.
 
 ## Command line
 
@@ -204,7 +157,7 @@ Pick up a controller and press **≡** (Menu), or choose View → Console Mode (
 
 There are two ways to get a game onto the device.
 
-**Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). In AetherNX, pick the device and your Apple team on the Devices page, then press **Install** on the game's page (or Game → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
+**Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). In AetherNX, pick the device and your Apple team in Preferences → iPhone & iPad, then choose **Install on iPhone or iPad** in the game's Details → Builds (or Game → Build → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
 
 **The game files stay on the device.** With **Game files: Automatic** (the Devices page; `--files auto`) and `afcclient` installed (`brew install libimobiledevice`), a game's files are copied once, next to the app instead of inside it, and the next install copies only the app: Fire Emblem Fortune's Weave copies its 27 GB of data once, then only the app, after an engine update say. The copy runs at about 30 MB/s over the cable and 8 MB/s over Wi-Fi, so over Wi-Fi Automatic copies them only once the device already has them; choose **On the device, copied once** to make the first copy there anyway.
 
@@ -481,7 +434,7 @@ Switch 2 games build from one `.nup` container or a folder of their files instea
 
 ## Developer tools
 
-For reverse engineering and decompilation work on your own copy. Both read the files a build extracted (keep them: Settings → Building → Keep extracted game files), and write into the game's build folder. Keep what they produce private: it describes the game's code.
+For reverse engineering and decompilation work on your own copy. Both read the files a build extracted (keep them: Preferences → Building → Keep extracted game files), and write into the game's build folder. Keep what they produce private: it describes the game's code.
 
 - `./aethernx decomp-init <game folder>`: every module's functions (from its unwind tables and exports) and dynamic symbols, demangled, as TSV files, plus a C++ project with the Nintendo SDK and sead headers on its include path.
 - `./aethernx lift <game folder>`: the `main` module translated to C by nxrt's static recompiler. Needs `./aethernx setup --tools`.

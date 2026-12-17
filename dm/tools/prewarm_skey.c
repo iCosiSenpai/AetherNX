@@ -11,7 +11,9 @@ static int library_name(const char key[24], int allow_bgv) {
         (!strcmp(key + 16, "_b") || (allow_bgv && !strcmp(key + 16, "_bgv")));
 }
 
-// Read a type and key per line. Return the referenced libraries and the host's normalized key.
+// Read a type and key per line. Return the referenced libraries and the host's normalized key; "-" for a row the host would not take (a field out of range, a stage a
+// render row's vertex slot cannot hold), so an uploaded row that would end every start of the game (an attribute stream past 15, a depth format as a colour target) never
+// reaches a shipped list (scripts/merge_prewarm_seeds.py counts it as an invalid pipeline)
 int main(void) {
     char *line = NULL;
     size_t capacity = 0;
@@ -19,7 +21,7 @@ int main(void) {
         line[strcspn(line, "\n")] = '\0';
         pso_skey key;
         if (line[1] != '\t' || (line[0] != 'R' && line[0] != 'M') ||
-            (line[0] == 'R' ? pso_skey_parse(line + 2, &key) : pso_mesh_skey_parse(line + 2, &key)) ||
+            (line[0] == 'R' ? pso_render_skey_parse(line + 2, &key) : pso_mesh_skey_parse(line + 2, &key)) ||   // every field in range (nvn_pso_skey.h pso_skey_valid), as the host takes rows
             !memchr(key.vs, 0, sizeof key.vs) || !memchr(key.fs, 0, sizeof key.fs) ||
             !library_name(key.vs, line[0] == 'R' && key.vs_stage == 0) ||
             (key.fs[0] && !library_name(key.fs, 0)) ||

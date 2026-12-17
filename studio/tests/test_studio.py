@@ -111,6 +111,11 @@ def make_archives(folder):
                 else:
                     z.writestr(entry, b'data')
 
+    # Mods (ModInstaller.isSafeModArchive): mod-good-*.zip accepted, mod-bad-*.zip refused
+    write('mod-good-romfs.zip', [('Mod/', stat.S_IFDIR | 0o755, b''), 'Mod/romfs/Data/file.bin'])
+    write('mod-bad-dotdot.zip', ['romfs/ok.bin', 'romfs/../../../escape.bin'])
+    write('mod-bad-absolute.zip', ['/tmp/escape.bin'])
+    write('mod-bad-link.zip', [('romfs/link', stat.S_IFLNK | 0o777, b'/etc')])
     write('good-python.zip', [('AetherNX.app/', stat.S_IFDIR | 0o755, b''), 'AetherNX.app/Contents/Info.plist', '__MACOSX/AetherNX.app/._x'], comment=b'a comment')
     write('bad-dotdot.zip', ['AetherNX.app/ok', 'AetherNX.app/../../escape'])
     write('bad-absolute.zip', ['/tmp/escape'])
@@ -176,7 +181,7 @@ class StudioTests(unittest.TestCase):
         cls.built = subprocess.run(['xcrun', 'swiftc', '-emit-library', '-enable-testing', '-parse-as-library', '-swift-version', '5', '-target', TARGET, *cls.cache,
                                     '-module-name', 'AetherNXStudio', '-emit-module', '-emit-module-path', str(cls.library / 'AetherNXStudio.swiftmodule'),
                                     '-emit-localized-strings', '-emit-localized-strings-path', str(cls.strings),
-                                    *sorted(map(str, (STUDIO / 'Sources').glob('*.swift'))), str(STUDIO.parent / 'dm/ios/Sources/CloudFolders.swift'), *SHARED_LINK, '-o', str(cls.library / 'libAetherNXStudio.dylib')],
+                                    *sorted(map(str, (STUDIO / 'Sources').rglob('*.swift'))), str(STUDIO.parent / 'dm/ios/Sources/CloudFolders.swift'), *SHARED_LINK, '-o', str(cls.library / 'libAetherNXStudio.dylib')],
                                    capture_output=True, text=True, timeout=900)
 
     @classmethod

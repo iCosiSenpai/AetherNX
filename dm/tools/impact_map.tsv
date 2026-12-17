@@ -190,3 +190,14 @@ dm/host/front.h	present:*	the front end
 dm/ios/*	*:*	the iOS app
 dm/third_party/ryujinx/src/Ryujinx.Graphics.Shader/Translation/ResourceReservations.cs	shader:stage:gs	geometry compute varying slots
 dm/third_party/ryujinx/src/Ryujinx.Graphics.Shader/Translation/Transforms/GeometryToCompute.cs	shader:stage:gs	geometry compute input and output lowering
+dm/host/env_file.h	*:*	the allowlist of the player's env.txt, read by every Mac and iPhone start
+dm/host/path_list.h	hle:*AddOnContent*	the DLC folder list the launcher passes, read where add-on content mounts
+dm/host/save_failed.h	hle:_ZN2nn2fs*Commit*	the texts of the notice a failed save commit raises
+dm/host/save_failed_mac.h	hle:_ZN2nn2fs*Commit*	the Mac sheet a failed save commit raises
+dm/tools/prewarm_skey.c	-	offline tool that merges uploaded pipeline rows into profiles; the host checks rows itself
+dm/tools/lint_c_baseline.tsv	-	C lint baseline
+scripts/aethernx_cli.py	-	the command-line front end, outside the game app
+scripts/device_install.py	-	signing and install on a device, outside the game app
+scripts/engine_adapters.py	-	other engines' adapters, outside HorizonNative's game app
+site/*	-	website
+LICENSE	-	license map

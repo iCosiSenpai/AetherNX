@@ -5,16 +5,19 @@ import Observation
 import dnssd
 
 // The phone's end of the live link (docs/companion.md, How it talks to the Mac): it finds AetherNX Studio on the local network, pairs with the
-// six digits the Mac shows, then follows the Mac's builds and installs and asks for an install. No UIKit or SwiftUI here: companion/tests runs
+// code the Mac shows, then follows the Mac's builds and installs and asks for an install. No UIKit or SwiftUI here: companion/tests runs
 // it on a Mac against Studio's own server (studio/Sources/CompanionServer.swift), over the loopback interface.
 
-/// A Mac this device paired with: the key its connections are protected by, and the token that tells the Mac which device this is.
+/// A Mac this device paired with: the key the Mac made for this device alone, the identity it is named by in the handshake, and the token
+/// that tells the Mac which device this is.
 struct MacPairing: Codable, Equatable, Identifiable, Sendable {
     var id: String { mac }
     /// The Mac's own ID, from its service's TXT record: a renamed Mac is still this one.
     var mac: String
     var name: String
     var key: Data
+    /// nil in a pairing of format 1, whose key every phone of that Mac shared: such a pairing is dropped (init), and the person pairs again.
+    var keyID: String?
     var token: String
     var paired: Date
 }
@@ -129,7 +132,9 @@ final class MacLink {
         self.phoneID = phoneID
         self.deviceName = deviceName
         self.deviceKind = deviceKind
-        pairings = store.load()
+        let kept = store.load()
+        pairings = kept.filter { $0.keyID != nil }
+        if pairings.count != kept.count { store.save(pairings) }
     }
 
     var isConnected: Bool {
@@ -296,7 +301,7 @@ final class MacLink {
     }
 
     private func connect(to endpoint: NWEndpoint, _ pairing: MacPairing) {
-        let parameters = LinkTransport.parameters(key: pairing.key, identity: LinkTransport.linkIdentity)
+        let parameters = LinkTransport.parameters(key: pairing.key, identity: pairing.keyID ?? "")
         let channel = LinkChannel(NWConnection(to: endpoint, using: parameters))
         self.channel = channel
         channel.onReady = { [weak self, weak channel] in
@@ -465,9 +470,13 @@ final class MacLink {
                     self.endPairing(channel, .failed(.wrongCode))
                     return
                 }
+                guard let identity = secret.identity, !identity.isEmpty, secret.key.count == 32 else {   // a Mac of format 1: one key for every phone
+                    self.endPairing(channel, .failed(.format))
+                    return
+                }
                 let name = line.name ?? mac.name
                 self.pairings.removeAll { $0.mac == id }
-                self.pairings.append(MacPairing(mac: id, name: name, key: secret.key, token: secret.token, paired: Date()))
+                self.pairings.append(MacPairing(mac: id, name: name, key: secret.key, keyID: identity, token: secret.token, paired: Date()))
                 self.store.save(self.pairings)
                 self.failures = 0
                 self.problem = nil
@@ -550,7 +559,7 @@ final class MacLink {
     func play(_ lines: [String], from name: String) {
         connectedMac = "demo"
         status = .connected(name)
-        let pairing = MacPairing(mac: "demo", name: name, key: Data(), token: "", paired: Date())
+        let pairing = MacPairing(mac: "demo", name: name, key: Data(), keyID: "demo", token: "", paired: Date())
         for line in lines { received(line, from: pairing) }
     }
 }

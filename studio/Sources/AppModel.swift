@@ -42,11 +42,6 @@ enum Pref {
     static let onlinePlay = "onlinePlay"
     /// A Nextendo client ID in place of the one in Info.plist (docs/online.md, Registering AetherNX), set with `defaults write`; no setting shows it.
     static let nextendoClientID = "nextendoClientID"
-    /// Settings → Appearance: the theme, light or dark, the theme's effects (lights, motif, frosted cards) and animations.
-    static let theme = "theme"
-    static let appearance = "appearance"
-    static let themeEffects = "themeEffects"
-    static let animations = "animations"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -58,10 +53,6 @@ enum Pref {
             notifyBuilds: true,
             checkUpdatesAtLaunch: true,
             showsMenuBarItem: true,
-            theme: Theme.aether.rawValue,
-            appearance: Appearance.system.rawValue,
-            themeEffects: true,
-            animations: true,
         ])
     }
 }
@@ -163,13 +154,8 @@ final class AppModel {
     @ObservationIgnored private var rescanPending = false
     @ObservationIgnored private var importedFolders: Set<String> = []
     private(set) var hasScanned = false
-    /// The game whose page shows; nil on the other pages. Choosing one opens its page.
-    var selectedGameID: Game.ID? {
-        didSet { if selectedGameID != nil { page = .game } }
-    }
-    /// What the window's detail column shows (Navigation.swift): every page is in this one window.
-    var page: Page = .home
-    var settingsPane: SettingsPane = .general
+    /// The selected game (StudioSelection keeps it, by its ID, for the views; the menus, the companion and an import read it here).
+    var selectedGameID: Game.ID?
     private(set) var job: Job?
     private(set) var outcomes: [Game.ID: JobOutcome] = [:]
     /// The last job of each game that ended well, for the game's page ("Built 12 Nov, 18:42, in 37 min").
@@ -178,20 +164,22 @@ final class AppModel {
     var extrasRevision = 0
     /// Raised when Studio changed a save (a backup made or restored), so the Saves section reads it again.
     var savesRevision = 0
-    /// studio/tools/snapshots.swift: the sidebar draws no selection (its translucent highlight cannot be drawn offscreen, and comes out black)
+    /// studio/tools/snapshots.swift draws a synthetic library: no tool runs and nothing is written (with Library.isReadOnly).
     @ObservationIgnored var snapshotMode = false
+
+    /// studio/tools/snapshots.swift: shows a scan the tool read from a file (a synthetic library), and optionally a job fed with recorded
+    /// events, without running the engine.
+    func loadSnapshot(_ result: ScanResult, job: Job? = nil) {
+        snapshotMode = true
+        games = result.games
+        scanErrors = result.errors
+        scanFailure = nil
+        isScanning = false
+        hasScanned = true
+        if let job { self.job = job }
+    }
     private(set) var activity: [LogLine] = []
     private var nextLineID = 0
-    var showsActivity = false
-    var showsSetupCheck = false
-    var showsSetupAssistant = false
-    /// The Updates page, which the launch notice also opens (it was a sheet: now a page of the window).
-    var showsUpdates: Bool {
-        get { page == .updates }
-        set {
-            if newValue { page = .updates } else if page == .updates { page = selectedGameID == nil ? .home : .game }
-        }
-    }
     private(set) var setupReport: SetupReport?
     /// Why the last setup check gave no report (no JSON from `doctor`: a Python that cannot run, say), shown where the report would be.
     private(set) var setupError: String?
@@ -199,14 +187,13 @@ final class AppModel {
     private(set) var prerequisites: [SetupReport.Check] = []
     /// The last install of the setup, checked again after it ended: shown under the setup check until the next install.
     private(set) var installCheck: InstallCheck?
-    /// Parts of games to bring together, one folder per game, once the person says so (GatherSheet).
+    /// Parts of games to bring together, one folder per game, once the person says so (GatherPlanSheet).
     var gatherRequest: GatherRequest?
     var keys = KeysStatus.current()
     var confirmation: Confirmation?
     var errorMessage: String?
-    /// Game controller input; ≡ (Menu) opens Console Mode, which then takes the input.
+    /// Game controller input, which the main window turns into moves and actions (StudioRootView.installGamepad).
     let gamepad = Gamepad()
-    var consoleRequested = false
     @ObservationIgnored var consoleHandler: (@MainActor (Gamepad.Event) -> Void)?
     let artwork = ArtworkStore()
     let updates = UpdateCenter()
@@ -216,32 +203,30 @@ final class AppModel {
     let companion = CompanionHost()
     /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings → Online.
     let nextendo = NextendoAccount()
+    /// The engines this Mac can build with (`aethernx engines --json`), read with the engine folder.
+    let engines = EngineCatalog()
     /// What each game takes on disk, by kind, for its Danger Zone; measured when its page opens, forgotten at each scan.
     private(set) var removalPlans: [Game.ID: RemovalPlan] = [:]
     @ObservationIgnored private var measuring: Set<Game.ID> = []
     /// Counts the library's reads: a measure that started before the last one is of files that may have changed since, and is made again.
     @ObservationIgnored private var planGeneration = 0
-    var removalRequest: RemovalRequest?
     private(set) var removingGameID: Game.ID?
 
     init() {
         Pref.register()
-        showsSetupAssistant = !UserDefaults.standard.bool(forKey: Pref.setupCompleted)
         libraryFolders = UserDefaults.standard.stringArray(forKey: Pref.libraryFolders) ?? []
         buildsFolder = UserDefaults.standard.string(forKey: Pref.buildsFolder) ?? ""
         engine = Engine.locate(saved: UserDefaults.standard.string(forKey: Pref.enginePath) ?? "")
         readEngineVersion()
+        engines.load(engine: engine)
         rescan()
-        if UserDefaults.standard.bool(forKey: Pref.checkUpdatesAtLaunch) { checkForUpdates(userInitiated: false) }
-        gamepad.onEvent = { [weak self] event in
-            guard let self else { return }
-            if let handler = consoleHandler {
-                handler(event)
-            } else if event == .menu {
-                consoleRequested = true
-            }
+        // Not before the first-run disclosure: its Continue starts the check (D-6)
+        if UserDefaults.standard.bool(forKey: Pref.checkUpdatesAtLaunch), UserDefaults.standard.bool(forKey: Pref.setupCompleted) {
+            checkForUpdates(userInitiated: false)
         }
+        gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
+        updates.isJobRunning = { [weak self] in self?.isJobBusy ?? false }   // an update found during a job waits for it to end
     }
 
     var selectedGame: Game? {
@@ -262,6 +247,8 @@ final class AppModel {
         let target: BuildTarget
         /// The device an install goes to when it is not the one of Settings → iPhone & iPad: its UDID (an install a companion asked for).
         var device: String?
+        /// Another engine than the built-in one (`--engine`), chosen or resolved when it was queued.
+        var engine: String?
     }
     private(set) var buildQueue: [QueuedBuild] = []
     private var pendingDeviceBuild: Game.ID?
@@ -285,35 +272,8 @@ final class AppModel {
                 log(String(localized: "\(next.gameName) is not in the library any more: its queued build is skipped."), kind: .error)
                 continue
             }
-            build(game, target: next.target, onDevice: next.device)
+            build(game, target: next.target, onDevice: next.device, engine: next.engine)
         }
-    }
-
-    /// The selection of the sidebar, as the page it shows.
-    var sidebarSelection: SidebarItem? {
-        get {
-            switch page {
-            case .home: .home
-            case .game: selectedGameID.map(SidebarItem.game) ?? .home
-            default: .page(page)
-            }
-        }
-        set {
-            switch newValue {
-            case .game(let id): selectedGameID = id
-            case .page(let other):
-                selectedGameID = nil
-                page = other
-            case .home, nil:
-                selectedGameID = nil
-                page = .home
-            }
-        }
-    }
-
-    func showSettings(_ pane: SettingsPane) {
-        settingsPane = pane
-        sidebarSelection = .page(.settings)
     }
 
     /// Takes a finished job off the screen: its card goes, and the page is as it was before the job started.
@@ -332,6 +292,16 @@ final class AppModel {
 
     // MARK: Engine
 
+    /// Installs a verified nxkit release the person downloaded (a folder or its ZIP): `aethernx engines install nxkit`, which checks the
+    /// signature, the checksums and the manifest before anything is copied (docs/engines.md).
+    func installNxkit(from url: URL) {
+        guard let engine, canStartJob else { return }
+        startJob(Job(title: String(localized: "Installing nxkit"), gameID: nil, target: nil), executable: engine.appending(path: "aethernx"),
+                 arguments: ["engines", "install", "nxkit", url.path, "--progress", "json"], directory: engine) { [weak self] _ in
+            self?.engines.load(engine: self?.engine)
+        }
+    }
+
     func setEngine(_ url: URL) {
         guard Engine.isEngine(url) else {
             errorMessage = String(localized: "“\(url.lastPathComponent)” is not an AetherNX folder: it has no aethernx command and build scripts.")
@@ -340,6 +310,7 @@ final class AppModel {
         engine = url
         UserDefaults.standard.set(url.path, forKey: Pref.enginePath)
         readEngineVersion()
+        engines.load(engine: engine)
         rescan()
     }
 
@@ -388,11 +359,16 @@ final class AppModel {
         guard let engine, canStartJob else { return }
         let job = Job(title: String(localized: "Updating the engine"), gameID: nil, target: nil)
         engineUpdateJobID = job.id
-        startJob(job, executable: URL(filePath: "/usr/bin/git"), arguments: ["pull", "--ff-only"], directory: engine) { [weak self] ok in
+        startJob(job, executable: URL(filePath: "/usr/bin/git"), arguments: ["pull", "--ff-only"], directory: engine,
+                 environment: Self.gitEnvironment) { [weak self] ok in
             self?.readEngineVersion()
             if let then { then(ok) } else { self?.checkForUpdates(userInitiated: true) }
         }
     }
+
+    /// git with no prompt (no terminal, no askpass) and a transfer that stops when it stalls, as the update check runs it.
+    static let gitEnvironment = ["GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "/usr/bin/false", "SSH_ASKPASS": "/usr/bin/false",
+                                 "GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "60"]
 
     // MARK: Updates
 
@@ -404,7 +380,8 @@ final class AppModel {
     /// opening the new version. A copy of the app built on this Mac opens the release page for the app instead.
     func installUpdates() {
         let updates = updates
-        guard updates.hasUpdates, !updates.isInstalling, !updates.isChecking else { return }
+        guard updates.hasUpdates, UpdateCenter.canUpdateNow(isInstalling: updates.isInstalling, isChecking: updates.isChecking,
+                                                             isUpdatingEngine: isUpdatingEngine, isJobBusy: isJobBusy) else { return }
         let app = updates.appRelease != nil
         if updates.engineUpdateReady, canStartJob {
             updateEngine { [weak self] ok in
@@ -419,14 +396,7 @@ final class AppModel {
     /// Checks the app and the engine. At launch the window shows what turned up, once per new finding;
     /// asked for, it always shows.
     func checkForUpdates(userInitiated: Bool) {
-        if userInitiated { showsUpdates = true }
-        updates.check(engine: engine) { [weak self] in
-            guard let self, !userInitiated else { return }
-            let findings = updates.findings
-            if !findings.isEmpty, findings != UserDefaults.standard.string(forKey: Pref.seenUpdates), !showsSetupAssistant {
-                showsUpdates = true
-            }
-        }
+        updates.check(engine: engine) {}   // the launch banner (UpdateNotice) and Preferences → Updates show what it found
     }
 
     /// The window was closed: what it showed does not open it again at the next launch.
@@ -461,7 +431,7 @@ final class AppModel {
         let folders = libraryFolders
         Task {
             let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["scan", "--json"] + folders, directory: engine,
-                                                     environment: toolEnvironment)
+                                                     environment: toolEnvironment, timeout: Self.scanTimeout)
             isScanning = false
             if rescanPending {
                 rescanPending = false
@@ -476,26 +446,28 @@ final class AppModel {
                 return
             }
             do {
-                let decoded = try JSONDecoder.snakeCase.decode(ScanResult.self, from: result.stdout)
+                // Decoded off the main thread: a large library's scan is megabytes of JSON
+                let data = result.stdout
+                let decoded = try await Task.detached(priority: .userInitiated) { try JSONDecoder.snakeCase.decode(ScanResult.self, from: data) }.value
                 games = decoded.games
                 scanErrors = decoded.errors
                 scanFailure = nil
-                removalPlans = [:]   // measured again when shown (DangerZoneSection, RemovalSheet)
+                removalPlans = [:]   // measured again when shown (Details → Storage and Removal)
                 planGeneration += 1
                 var apps: [String: String] = [:]
                 for game in games { for app in game.macApps { apps[URL(filePath: app).standardizedFileURL.path] = PlayLog.key(for: game) } }
                 playLog.setKnownApps(apps)
                 applyCloudSavesFolder()   // a game built since the last scan takes the library's cloud folder
-                if let id = selectedGameID, !games.contains(where: { $0.id == id }) {   // the game went away: back to the library's home
-                    selectedGameID = nil
-                    if page == .game { page = .home }
-                }
+                if let id = selectedGameID, !games.contains(where: { $0.id == id }) { selectedGameID = nil }   // the game went away
             } catch {
                 scanFailure = String(localized: "Could not read the scan result: \(error.localizedDescription)")
             }
             finishLibraryImport()
         }
     }
+
+    /// A scan reads every package's header: minutes on a slow network share, never for good.
+    static let scanTimeout: TimeInterval = 900
 
     func addLibraryFolder(_ url: URL) {
         addLibraryFolders([url], selectsGames: false)
@@ -517,7 +489,6 @@ final class AppModel {
             let url = URL(filePath: path)
             return folders.contains(url.path) || folders.contains(url.deletingLastPathComponent().path)
         }
-        sidebarSelection = .home
         if let scanFailure {
             if !games.isEmpty { errorMessage = scanFailure }
             return
@@ -551,7 +522,7 @@ final class AppModel {
     /// Restore: after a confirmation, the backup becomes the game's save, and the save it replaces goes to the backups.
     func confirmRestore(_ backup: SaveBackups.Backup, of game: Game) {
         guard let dir = game.saveDir else { return }
-        let when = SavesSection.label(backup)
+        let when = SaveBackups.Backup.backupLabel(backup)
         confirmation = Confirmation(
             title: String(localized: "Restore this save of \(game.name)?"),
             message: String(localized: "The save from \(when) takes the place of the one on this Mac, which is kept in the backups (set aside by a restore). With cloud saves on, the game sends it to iCloud Drive at its next start."),
@@ -620,7 +591,7 @@ final class AppModel {
         }
     }
 
-    static let packageTypes = ["nsp", "xci", "nsz", "xcz"].compactMap { UTType(filenameExtension: $0) }
+    static let packageTypes = ["nsp", "xci", "nsz", "xcz", "nup"].compactMap { UTType(filenameExtension: $0) }
 
     /// What the person chose to add: folders, and packages from anywhere. When the parts of a game are apart (an update or a DLC in a folder beside its game's,
     /// the packages of several games loose in one folder, a package outside the library), `./aethernx gather --dry-run` says how they come together, one
@@ -635,9 +606,8 @@ final class AppModel {
             let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["gather", "--dry-run", "--json", "--into", library.path] + urls.map(\.path),
                                                      directory: engine, environment: toolEnvironment)
             guard result.status == 0, let plan = try? JSONDecoder.snakeCase.decode(GatherPlan.self, from: result.stdout) else {
-                // An engine without gather: the folders as before, and the folder of each package chosen
-                let homes = urls.filter { !folders.contains($0) }.map { $0.deletingLastPathComponent() }
-                addLibraryFolders(folders + homes.filter { !folders.contains($0) }, selectsGames: selectsGames)
+                let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n").last.map(String.init)
+                errorMessage = String(localized: "AetherNX could not plan where these files go, so nothing was added: \(detail ?? String(localized: "Exit code \(result.status)"))")
                 return
             }
             if plan.hasWork {
@@ -651,9 +621,38 @@ final class AppModel {
     /// The gather sheet's OK: `./aethernx gather` as a job, its progress in the card; then its library folder joins the library, also after a stop (what moved is
     /// in its game's folder by then).
     func gather(_ request: GatherRequest, copy: Bool) {
+        guard let engine else { return }
+        guard !isJobBusy else {
+            errorMessage = String(localized: "A job is running: add the games again when it has ended.")
+            gatherRequest = nil
+            return
+        }
         gatherRequest = nil
-        guard let engine, !isJobBusy else { return }
         let library = URL(filePath: request.plan.library)
+        // The run plans again (the tool has no plan file); the files may have changed since the preview, so the plan is made once more
+        // and the gather starts only if it is the one the person accepted
+        Task {
+            let check = await CommandRunner.capture(executable: engine.appending(path: "aethernx"),
+                                                    arguments: ["gather", "--dry-run", "--json", "--into", library.path] + request.paths,
+                                                    directory: engine, environment: toolEnvironment, timeout: 300)
+            guard check.status == 0, let now = try? JSONDecoder.snakeCase.decode(GatherPlan.self, from: check.stdout) else {
+                errorMessage = String(localized: "The files changed or could not be read again, so nothing was moved. Add them again.")
+                return
+            }
+            guard now == request.plan else {
+                errorMessage = String(localized: "The files changed since the plan was shown. Here is the new plan: nothing has moved yet.")
+                gatherRequest = GatherRequest(plan: now, paths: request.paths, selectsGames: request.selectsGames)
+                return
+            }
+            runGather(request, copy: copy, library: library, engine: engine)
+        }
+    }
+
+    private func runGather(_ request: GatherRequest, copy: Bool, library: URL, engine: URL) {
+        guard !isJobBusy else {   // a job started while the plan was checked again: nothing moved, and the plan waits for it
+            errorMessage = String(localized: "A job started while the files were checked again, so nothing moved yet. Add the games again when it has ended.")
+            return
+        }
         startJob(Job(title: String(localized: "Gathering game files"), gameID: nil, target: nil), executable: engine.appending(path: "aethernx"),
                  arguments: ["gather", "--into", library.path, "--progress", "json"] + (copy ? ["--copy"] : []) + request.paths, directory: engine) { [weak self] _ in
             guard let self, FileManager.default.fileExists(atPath: library.path) else { return }
@@ -664,12 +663,21 @@ final class AppModel {
     // MARK: Jobs
 
     /// `udid` names the device an install goes to, in place of the one of Settings → iPhone & iPad (an install a companion asked for).
-    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil) {
+    /// `engine`: another engine than the built-in one (`aethernx build --engine <id>`, docs/engines.md); Mac apps only.
+    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
         guard let engine, game.isBuildable, removingGameID != game.id else { return }
+        guard engineID == nil || target == .mac else {
+            errorMessage = String(localized: "\(engines.record(engineID ?? "")?.name ?? engineID ?? "") makes Mac apps only.")
+            return
+        }
+        guard target == .mac || !game.isSwitch2 else {
+            errorMessage = String(localized: "\(game.name) is a Switch 2 game: it builds and plays on the Mac only.")
+            return
+        }
         if target == .device && pendingDeviceBuild == game.id { return }
         if job?.isRunning == true || pendingDeviceBuild != nil {
             guard !buildQueue.contains(where: { $0.gameID == game.id && $0.target == target }) else { return }
-            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid))
+            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID))
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
             return
         }
@@ -706,7 +714,7 @@ final class AppModel {
                         let ok = await Storage.thinLocalSnapshots()
                         let after = Storage.space(at: game.workDir ?? game.folder)?.free ?? 0
                         self.log(String(localized: "\(after.fileSize) free now."), kind: ok ? .info : .error)
-                        if after >= game.firstBuildSpace { self.startBuild(game, target: target, onDevice: udid) } else {
+                        if after >= game.firstBuildSpace { self.startBuild(game, target: target, onDevice: udid, engine: engineID) } else {
                             self.errorMessage = String(localized: "There is still not enough room: \(after.fileSize) free of about \(need) needed.")
                         }
                     }
@@ -716,10 +724,10 @@ final class AppModel {
             }
             return
         }
-        startBuild(game, target: target, onDevice: udid)
+        startBuild(game, target: target, onDevice: udid, engine: engineID)
     }
 
-    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil) {
+    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
         guard canStartJob, let engine else { return }
         let defaults = UserDefaults.standard
         var install: InstallOptions?
@@ -753,12 +761,12 @@ final class AppModel {
                                              keepExtracted: defaults.bool(forKey: Pref.keepExtracted), language: defaults.string(forKey: Pref.language),
                                              pipelineArchive: defaults.bool(forKey: Pref.pipelineArchive), showFPS: defaults.bool(forKey: Pref.showFPS),
                                              macSigningIdentity: defaults.string(forKey: Pref.macSigningIdentity), extra: defaults.string(forKey: Pref.extraArguments) ?? "",
-                                             install: install) else {
+                                             install: install, engine: engineID) else {
             errorMessage = String(localized: "The extra build options in Settings → Building have a quote that is not closed.")
             return
         }
         let job = Job(title: target == .device ? String(localized: "Installing on \(deviceName)") : target.jobTitle, gameID: game.id, target: target)
-        job.retry = { [weak self] in self?.build(game, target: target, onDevice: udid) }
+        job.retry = { [weak self] in self?.build(game, target: target, onDevice: udid, engine: engineID) }
         if defaults.bool(forKey: Pref.notifyBuilds) { Notifier.requestPermission() }
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: args, directory: engine, environment: environment) { [weak self] ok in
             guard let self else { return }
@@ -789,25 +797,65 @@ final class AppModel {
     func applyCloudSavesFolder() {
         guard !Library.isReadOnly else { return }
         let defaults = UserDefaults.standard
-        let automatic = CloudSaves.preferredICloud()
-        let folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? automatic
-        if defaults.object(forKey: Pref.cloudSavesFolder) == nil && !folder.isEmpty { defaults.set(folder, forKey: Pref.cloudSavesFolder) }
-        let google = CloudSaves.googleFolder(base: defaults.string(forKey: Pref.cloudSavesGoogleDrive) ?? "")
+        // Off until the person chooses (Preferences → Saves): nothing is written to iCloud Drive or a game's settings before that
+        let folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? ""
+        let settings = CloudPlanInput(folder: folder, automatic: CloudSaves.preferredICloud(),
+                                      googleBase: defaults.string(forKey: Pref.cloudSavesGoogleDrive) ?? "",
+                                      fallbackOn: defaults.bool(forKey: Pref.cloudSavesFallback),
+                                      running: Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)))
+        let built = games.filter { $0.macApp != nil }
+        // The library's cloud roots, made here: prepareRoot gives the folder its Finder icon through NSWorkspace, a main-thread API
+        let google = CloudSaves.googleFolder(base: settings.googleBase)
+        if [CloudSaves.automaticFolder(), CloudSaves.aetherFolder(), google].filter({ !$0.isEmpty }).contains(folder) {
+            let fallback = settings.fallbackOn ? (folder == google ? settings.automatic : google) : ""
+            if CloudFolders.accessible(URL(fileURLWithPath: folder)) { CloudSaves.prepareRoot(folder) }
+            if !fallback.isEmpty, fallback != folder, CloudFolders.accessible(URL(fileURLWithPath: fallback)) { CloudSaves.prepareRoot(fallback) }
+        }
+        cloudApplyGeneration &+= 1
+        let generation = cloudApplyGeneration
+        // The folders are read, made and (for a legacy layout) moved off the main thread: iCloud Drive can be slow, and a folder that is
+        // only in the cloud is downloaded when it is read
+        Task {
+            let targets = await Task.detached(priority: .utility) { Self.planCloudFolders(built, settings) }.value
+            guard generation == cloudApplyGeneration else { return }   // a newer apply (another scan, another choice) owns the result
+            defer { publishManifests() }   // after the folders changed: each game folder of iCloud Drive › AetherNX says what the game is (docs/companion.md)
+            guard !targets.isEmpty else { return }
+            let changed = CloudSaves.applyLibraryFolders(targets)
+            for game in games where game.macApp != nil { refreshExtras(game) }
+            if changed > 0 {
+                log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) game(s) that followed the library's setting.")
+                                   : String(localized: "Cloud saves: \(changed) game(s) now sync through \(CloudSaves.displayName(folder))."), kind: .info)
+            }
+        }
+    }
+
+    @ObservationIgnored private var cloudApplyGeneration = 0
+
+    struct CloudPlanInput: Sendable {
+        var folder: String
+        var automatic: String
+        var googleBase: String
+        var fallbackOn: Bool
+        var running: Set<String>
+    }
+
+    /// Each built game's cloud folder under the library's choice, made where needed; the games' own routes are written here (CFPreferences is
+    /// safe off the main thread). Nothing is made under a cloud service that is not there (D-C2): a stand-in folder would never sync.
+    nonisolated static func planCloudFolders(_ games: [Game], _ input: CloudPlanInput) -> [String: String] {
+        let folder = input.folder
+        let google = CloudSaves.googleFolder(base: input.googleBase)
         let managedRoots = [CloudSaves.automaticFolder(), CloudSaves.aetherFolder(), google].filter { !$0.isEmpty }
         let managed = managedRoots.contains(folder)
-        let fallback = defaults.bool(forKey: Pref.cloudSavesFallback) && managed ? (folder == google ? automatic : google) : ""
-        if managed { CloudSaves.prepareRoot(folder) }
-        if !fallback.isEmpty && fallback != folder { CloudSaves.prepareRoot(fallback) }
-
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+        let fallback = input.fallbackOn && managed ? (folder == google ? input.automatic : google) : ""
+        let rootThere = !folder.isEmpty && CloudFolders.accessible(URL(fileURLWithPath: folder))
         var targets: [String: String] = [:]
-        for game in games where game.macApp != nil {
-            guard let domain = CloudSaves.domain(for: game), let id = game.titleId, !running.contains(domain) else { continue }
+        for game in games {
+            guard let domain = CloudSaves.domain(for: game), let id = game.titleId, !input.running.contains(domain) else { continue }
             let old = CloudSaves.setting(domain: domain)
             if old == .off { continue }
             if case .folder(let path, inherited: false) = old {
                 // The old container root was a built-in choice. Treat it as managed for newly rebuilt apps.
-                if managedRoots.contains(path), CloudSaves.supportsManagedFolders(game) {
+                if managedRoots.contains(path), CloudSaves.supportsManagedFolders(game), CloudFolders.accessible(URL(fileURLWithPath: path)) {
                     CloudSaves.routes(domain: domain, primary: path, fallback: nil)
                     if let named = try? CloudFolders.game(in: URL(fileURLWithPath: path), name: game.name, titleID: id) {
                         CloudSaves.choose(named.path, domain: domain)
@@ -816,8 +864,8 @@ final class AppModel {
                 }
                 continue
             }
-
             if managed && CloudSaves.supportsManagedFolders(game) {
+                guard rootThere else { continue }
                 let root = URL(fileURLWithPath: folder, isDirectory: true)
                 let destination = (try? CloudFolders.game(in: root, name: game.name, titleID: id))?.path
                     ?? root.appendingPathComponent(CloudFolders.folderName(game.name), isDirectory: true).path
@@ -829,22 +877,12 @@ final class AppModel {
             } else {
                 if managed && folder == google { continue }
                 let target = CloudSaves.libraryTarget(folder, gameName: game.name)
-                if !target.isEmpty && (!managed || CloudFolders.accessible(URL(fileURLWithPath: folder))) {
-                    try? FileManager.default.createDirectory(atPath: target, withIntermediateDirectories: true)
-                    GameExtras.prepare(folder: target, game: game)
-                }
+                if !target.isEmpty && rootThere && CloudSaves.makeFolder(target) { GameExtras.prepare(folder: target, game: game) }
                 CloudSaves.routes(domain: domain, primary: nil, fallback: nil)
                 targets[domain] = target
             }
         }
-        defer { publishManifests() }   // after the folders changed: each game folder of iCloud Drive › AetherNX says what the game is (docs/companion.md)
-        guard !targets.isEmpty else { return }
-        let changed = CloudSaves.applyLibraryFolders(targets)
-        for game in games where game.macApp != nil { refreshExtras(game) }
-        if changed > 0 {
-            log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) game(s) that followed the library's setting.")
-                               : String(localized: "Cloud saves: \(changed) game(s) now sync through \(CloudSaves.displayName(folder))."), kind: .info)
-        }
+        return targets
     }
 
     func unpack(_ game: Game) {
@@ -945,8 +983,9 @@ final class AppModel {
 
     // MARK: Game actions
 
-    func play(_ game: Game) {
-        guard removingGameID != game.id, let app = game.macApp, !startingGameIDs.contains(game.id) else { return }
+    /// `app`: the Mac app of the engine chosen for the game (EngineResolver); the first Mac app by default.
+    func play(_ game: Game, app chosenApp: String? = nil) {
+        guard removingGameID != game.id, let app = chosenApp ?? game.macApp, !startingGameIDs.contains(game.id) else { return }
         refreshExtras(game)   // the mods on and the cheats folder, as the game's folder holds them now
         // A game already open comes to the front as it is; one that starts plays online when online play is on and Nextendo takes it
         // (docs/online.md): what it needs goes into its environment only, which the app passes to the engine it starts.
@@ -1045,8 +1084,12 @@ final class AppModel {
             errorMessage = String(localized: "\(game.name) is open: quit it before removing it.")
             return false
         }
+        let requested = items.flatMap(\.paths)
+        let paths = requested.filter(Self.isSafeToRemove)
+        if paths.count != requested.count {
+            log(String(localized: "Left in place, outside what a game may remove: \(requested.filter { !Self.isSafeToRemove($0) }.map { Redaction.redact($0) }.joined(separator: ", "))"), kind: .error)
+        }
         removingGameID = game.id
-        let paths = items.flatMap(\.paths)
         let domains = items.flatMap(\.domains)
         let size = items.reduce(0) { $0 + $1.size }
         let folder = game.folder
@@ -1072,7 +1115,7 @@ final class AppModel {
                     lastSuccess[game.id] = nil
                     outcomes[game.id] = nil
                     buildQueue.removeAll { $0.gameID == game.id }
-                    if selectedGameID == game.id { sidebarSelection = .home }
+                    if selectedGameID == game.id { selectedGameID = nil }
                 }
             }
             for failure in failures { log(failure, kind: .error) }
@@ -1157,7 +1200,7 @@ final class AppModel {
                     return found?.ok != true
                 }
                 installCheck = InstallCheck(outcome: stopped ? .stopped : ok ? .finished : .failed, names: checks.map(\.name), stillMissing: missing.map(\.name))
-                if !missing.isEmpty { log("Checked again after the install, still missing: \(missing.map(\.name).joined(separator: ", "))", kind: .error) }
+                if !missing.isEmpty { log(String(localized: "Checked again after the install, still missing: \(missing.map(\.name).joined(separator: ", "))"), kind: .error) }
             }
         }
     }
@@ -1180,7 +1223,7 @@ final class AppModel {
         while isCheckingSetup { try? await Task.sleep(for: .milliseconds(200)) }
         guard let engine else { return }
         isCheckingSetup = true
-        let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine)
+        let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine, timeout: 180)
         isCheckingSetup = false
         setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
         if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
@@ -1203,7 +1246,7 @@ extension JSONDecoder {
 extension AppModel {
     /// `./aethernx build` with the settings of Settings → Building, for one target; nil when the extra options have a quote that is not closed.
     nonisolated static func buildArguments(folder: String, target: BuildTarget, keys: String?, keepExtracted: Bool, language: String?, pipelineArchive: Bool, showFPS: Bool,
-                                           macSigningIdentity: String?, extra: String, install: InstallOptions? = nil) -> [String]? {
+                                           macSigningIdentity: String?, extra: String, install: InstallOptions? = nil, engine: String? = nil) -> [String]? {
         guard let extraWords = splitArguments(extra) else { return nil }
         var args: [String]
         if target == .device {
@@ -1222,6 +1265,10 @@ extension AppModel {
         if let language, !language.isEmpty { args += ["--language", language] }
         if !pipelineArchive { args += ["--gpu", "none"] }
         if target == .ios || target == .iosSlim || target == .device { args.append(showFPS ? "--show-fps" : "--no-show-fps") }
+        if target == .mac, let engine, !engine.isEmpty, engine != EngineRecord.builtIn {
+            // Another engine (docs/engines.md): its own build, output app and work folder; the built-in engine's options stay out
+            return ["build", folder, "--engine", engine, "--progress", "json"] + (keys.map { ["-k", $0] } ?? []) + extraWords
+        }
         if target == .mac, let macSigningIdentity, !macSigningIdentity.isEmpty { args += ["--mac-sign", macSigningIdentity] }
         return args + extraWords
     }

@@ -65,7 +65,7 @@ final class ArtworkStore {
         return file(id, "banner.jpg")
     }
 
-    /// What Console Mode and the game's page blur behind the game: the banner, else the icon.
+    /// A picture for a wide frame (Cinema's backdrop, the Gallery's tiles): the banner, else the icon.
     func backdrop(for game: Game) -> String? { banner(for: game) ?? icon(for: game) }
 
     func info(for game: Game) -> OnlineArt? {
@@ -109,7 +109,6 @@ final class ArtworkStore {
                         try data.write(to: staging.appending(path: "art.json"))
                         if fm.fileExists(atPath: folder.path) { try fm.removeItem(at: folder) }
                         try fm.moveItem(at: staging, to: folder)
-                        IconCache.forget(prefix: folder.path + "/")
                         art[next.titleId] = entry
                     } catch {
                         queued.remove(next.titleId)
@@ -125,14 +124,13 @@ final class ArtworkStore {
         if fetchingTitle == id { discardFetch = true }
         queue.removeAll { $0.titleId == id }
         queued.remove(id)
-        IconCache.forget(prefix: directory.appending(path: id).path + "/")
         art[id] = nil
     }
 
     func clear() {
         generation += 1; resets += 1
         try? FileManager.default.removeItem(at: directory)
-        IconCache.forget(prefix: directory.path)
+        ThumbnailCache.shared.removeAll()   // pictures replaced on disk are decoded again anyway: the cache keys hold their dates
         art = [:]
         queued = []
         queue.removeAll()

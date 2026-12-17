@@ -83,7 +83,7 @@ enum MacPrerequisites {
         process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = Pipe()
+        process.standardError = FileHandle.nullDevice   // never read: a pipe left unread blocks a tool that writes much to it
         do { try process.run() } catch { return "" }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
@@ -92,7 +92,8 @@ enum MacPrerequisites {
 }
 
 extension AppModel {
-    static let homebrew = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    /// Looked up each time: Homebrew installed from brew.sh while AetherNX is open is found at once.
+    static var homebrew: String? { ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) } }
 
     /// Installs what one check is missing, as its `install` field says, then checks again.
     func installPrerequisite(_ check: SetupReport.Check) {

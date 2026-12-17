@@ -36,6 +36,13 @@ class InstallError(Exception):
     pass
 
 
+class Stopped(KeyboardInterrupt):
+    """A SIGTERM (a front end's cancel) or a SIGHUP (the terminal closed), raised as an interrupt is, so every `except KeyboardInterrupt` stops the running tool for
+    it too; signum says which, for the exit code (128 + signum, as the build script's)"""
+    def __init__(self, signum=signal.SIGINT):
+        super().__init__(int(signum)); self.signum = int(signum)
+
+
 def run_text(cmd, timeout=60, env=None):
     try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, errors='replace', env=env, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError) as e: return 1, '', str(e)
@@ -295,7 +302,7 @@ def stream(cmd, on_line, log=None, env=None):
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors='replace', env=env, start_new_session=True)
     lines, out = [], open(log, 'w') if log else None   # noqa: SIM115 (closed below, after the tool has ended)
     assert proc.stdout is not None
-    previous = hold_sigterm(interrupt)   # a SIGTERM that comes first stops the tool as Ctrl-C does, instead of ending this process and leaving the tool running
+    previous = hold_stops(interrupt)   # a SIGTERM or SIGHUP stops the tool as Ctrl-C does, instead of ending this process and leaving the tool running (its own session)
     try:
         for raw in proc.stdout:
             for line in raw.rstrip('\n').split('\r'):   # devicectl redraws its progress with carriage returns
@@ -307,25 +314,35 @@ def stream(cmd, on_line, log=None, env=None):
         stop_group(proc)
         raise
     finally:
-        hold_sigterm(previous)
+        restore_stops(previous)
         proc.stdout.close()
         if out: out.close()
 
 
-def interrupt(signum, frame): raise KeyboardInterrupt
+def interrupt(signum, frame): raise Stopped(signum)
 
 
-def hold_sigterm(handler):
-    """Sets SIGTERM's handler and returns the one it replaces (None off the main thread, where Python cannot set one, and for a None handler)"""
-    if handler is None or threading.current_thread() is not threading.main_thread(): return None
-    previous = signal.signal(signal.SIGTERM, handler)
-    return signal.SIG_DFL if previous is None else previous
+STOPS = (signal.SIGTERM, signal.SIGHUP)   # a front end's cancel; the terminal closed, whose SIGHUP never reaches the tool's own session
+
+
+def hold_stops(handler):
+    """Sets the handler of SIGTERM and SIGHUP and returns the ones it replaced, for restore_stops (None off the main thread, where Python cannot set one)"""
+    if threading.current_thread() is not threading.main_thread(): return None
+    old = {}
+    for s in STOPS:
+        h = signal.signal(s, handler)
+        old[s] = signal.SIG_DFL if h is None else h
+    return old
+
+
+def restore_stops(previous):
+    for s, h in (previous or {}).items(): signal.signal(s, h)
 
 
 def stop_group(proc):
     """Ends the tool and what it started (xcodebuild's compilers, the build script's tools): its own process group, SIGINT, then SIGTERM, then SIGKILL.
-    Studio sends this process SIGINT and, 5 s later, SIGTERM: that second signal is ignored here until the group is gone, or the tool would outlive us"""
-    previous = hold_sigterm(signal.SIG_IGN)
+    Studio sends this process SIGINT and, 5 s later, SIGTERM: that second signal (and a SIGHUP) is ignored here until the group is gone, or the tool would outlive us"""
+    previous = hold_stops(signal.SIG_IGN)
     try:
         for sig, wait in ((signal.SIGINT, 8), (signal.SIGTERM, 4), (signal.SIGKILL, 2)):
             try: os.killpg(proc.pid, sig)
@@ -333,7 +350,7 @@ def stop_group(proc):
             try: proc.wait(timeout=wait); return
             except subprocess.TimeoutExpired: continue
     finally:
-        hold_sigterm(previous)
+        restore_stops(previous)
 
 
 # ---- install ----

@@ -37,7 +37,8 @@ class PlayerEnvFile(unittest.TestCase):
 #include <assert.h>
 #include "env_file.h"
 int main(void) {
- assert(dm_env_file_ok("DM_FPS_TARGET","30") && dm_env_file_ok("MTL_HUD_ENABLED","1") && dm_env_file_ok("DM_FSLOG","fs.log") && dm_env_file_ok("DM_LANG",""));
+ assert(dm_env_file_ok("DM_FPS_TARGET","30") && dm_env_file_ok("MTL_HUD_ENABLED","1") && dm_env_file_ok("DM_LANG",""));
+ assert(!dm_env_file_ok("DM_FSLOG","fs.log"));   /* a switch that writes a file is the app's, not the player's (env_file.h allowlist) */
  assert(dm_env_file_ok("DM_SAVE_SYNC","/Users/x/Library/Mobile Documents/HorizonNative") && dm_env_file_ok("DM_SAVE_SYNC","icloud"));
  const char *bad_keys[]={"DYLD_INSERT_LIBRARIES","DYLD_LIBRARY_PATH","PATH","HOME","dm_lower","DM_A B","DM_TEMP","DM_SAVE","DM_ROMFS","DM_AOC_DIR","DM_MSL_DIR","DM_ROOT","DM_PSO_BUNDLE"};
  for(unsigned i=0;i<sizeof bad_keys/sizeof *bad_keys;i++)assert(!dm_env_file_ok(bad_keys[i],"x"));

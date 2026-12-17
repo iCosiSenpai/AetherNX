@@ -170,7 +170,7 @@ static int boot_env(void) {
             if (!ln.length || [ln hasPrefix:@"#"] || eq.location == NSNotFound || !eq.location) continue;
             NSString *k = [ln substringToIndex:eq.location], *v = [ln substringFromIndex:eq.location + 1];
             if (ef == player_env && !dm_env_file_ok(k.UTF8String, v.UTF8String)) {
-                fprintf(stderr, "boot: env %s ignored: not a setting Documents/env.txt may change (env_file.h: DM_ and MTL_ switches, not the app's folders, no path out of them)\n", k.UTF8String); continue; }
+                fprintf(stderr, "[RED] boot: env %s ignored: not a setting Documents/env.txt may change (env_file.h: DM_ and MTL_ switches, not the app's folders, no path out of them)\n", k.UTF8String); continue; }
 #if DM_PLAYER_BUILD
             if (dm_player_diagnostic_key(k.UTF8String) || [launcher_keys containsObject:k] ||
                 ([launcher_keys containsObject:@"DM_METAL_HUD"] && [k isEqualToString:@"MTL_HUD_ENABLED"])) continue;

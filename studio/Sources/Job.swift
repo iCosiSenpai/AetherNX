@@ -26,6 +26,8 @@ final class Job: Identifiable {
         let seconds: Double
         let ok: Bool
         let summary: String
+        /// The stage finished without what it makes (`stage_end` with `warn`: a pipeline archive that failed, so the app has none).
+        var warn = false
     }
 
     let id = UUID()
@@ -40,6 +42,8 @@ final class Job: Identifiable {
     private(set) var stepName = ""
     private(set) var stageFraction: Double?
     private(set) var eta: Double?
+    /// The current count, when the step counts something (`progress`: done of total, in `unit`; `est`: the total is an estimate).
+    private(set) var count: (done: Double, total: Double?, unit: String, estimated: Bool)?
     private(set) var lastMessage = ""
     /// When the current stage started, for its own timer.
     private(set) var stageStarted = Date()
@@ -48,6 +52,8 @@ final class Job: Identifiable {
     /// Starts the same job again (a build, an install), for the card of one that failed.
     @ObservationIgnored var retry: (@MainActor () -> Void)?
     var failureMessage: String?
+    /// Stages that ended well but without their result (the build still works, with less): shown with the finished job.
+    private(set) var warnings: [String] = []
     private var cancelRequested = false
     @ObservationIgnored var runner: CommandRunner?
     @ObservationIgnored private var lastErrorLines: [String] = []
@@ -103,6 +109,7 @@ final class Job: Identifiable {
             stepName = event["step"] as? String ?? ""
             stageFraction = 0
             eta = nil
+            count = nil
             stageStarted = Date()
             return String(localized: "Step \(stageIndex) of \(stageCount): \(stageName)")
         case "step":
@@ -110,23 +117,32 @@ final class Job: Identifiable {
             stageFraction = 0
             return nil
         case "progress":
-            stageFraction = event["frac"] as? Double
+            stageFraction = event["frac"] as? Double   // null: the work cannot be counted, drawn as indeterminate
             eta = event["eta"] as? Double
             if let step = event["step"] as? String { stepName = step }
+            if let done = Self.number(event["done"]) {
+                count = (done, Self.number(event["total"]), event["unit"] as? String ?? "", event["est"] as? Bool ?? false)
+            } else {
+                count = nil
+            }
             return nil
         case "stage_end":
             stageFraction = 1
             let name = event["name"] as? String ?? stageName
             let seconds = (event["elapsed"] as? Double) ?? (event["elapsed"] as? Int).map(Double.init) ?? Date().timeIntervalSince(stageStarted)
             finishedStages.removeAll { $0.index == (event["k"] as? Int ?? stageIndex) }
+            let warn = event["warn"] as? Bool ?? false
             finishedStages.append(FinishedStage(index: event["k"] as? Int ?? stageIndex, name: name, seconds: seconds, ok: event["ok"] as? Bool ?? true,
-                                                summary: event["summary"] as? String ?? ""))
+                                                summary: event["summary"] as? String ?? "", warn: warn))
+            if warn { warnings.append(String(localized: "\(StageGuide.title(for: name)) finished without what it makes: \(event["summary"] as? String ?? "")")) }
             if let summary = event["summary"] as? String, !summary.isEmpty { return "  \(event["name"] as? String ?? ""): \(summary)" }
             return nil
         case "say":
             let message = event["msg"] as? String ?? ""
             let clean = message.replacingOccurrences(of: #"^\[[0-9:]+\] "#, with: "", options: .regularExpression)
             if clean.hasPrefix("[RED] ") { failureMessage = String(clean.dropFirst(6)) }
+            // An engine that marks its errors with a severity in place of the [RED] prefix (nxkit's nxb: `severity: "error"`)
+            else if event["severity"] as? String == "error" { failureMessage = clean }
             lastMessage = clean
             return clean
         case "shaders_stale":
@@ -134,6 +150,13 @@ final class Job: Identifiable {
         default:
             return nil   // an event this app does not show (game: what was packed, for a front end that lists it); every message comes as say
         }
+    }
+
+    /// A JSON number as Double, whether it came as an integer or not.
+    private static func number(_ value: Any?) -> Double? {
+        if let value = value as? Double { return value }
+        if let value = value as? Int { return Double(value) }
+        return nil
     }
 
     func finish(status: Int32) {

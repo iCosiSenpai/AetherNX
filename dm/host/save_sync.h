@@ -23,7 +23,8 @@
 // A save folder that cannot be read is an error, never "no save": the mount turns sync off, a pull moves nothing and a send sends nothing. A pull writes its journal,
 // <DM_SAVE>.pull, before the first of this device's folders moves, and removes it once the cloud's save is wholly in place; this device's save never passes through
 // <DM_SAVE>.sync-tmp. A pull that fails, or one the app was killed in, is put back from the journal (at once, or by the next start's first mount, whatever DM_SAVE_SYNC
-// says); while it is pending nothing is sent, and a journal that cannot be put back refuses the mount. A fetch downloads to a file of its own, so one abandoned at
+// says); while it is pending nothing is sent, and a journal that cannot be put back refuses the mount. A file at that name that is no journal (journals are only written whole, and each
+// names its backup) is set aside as <DM_SAVE>.pull.unreadable.<date>, and the save mounts. A fetch downloads to a file of its own, so one abandoned at
 // its time limit never removes a later fetch's file (dm/host/tests/t_save_sync_faults.c).
 #pragma once
 #include <stddef.h>

@@ -3,6 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <compression.h>
+#include <TargetConditionals.h>
+#if TARGET_OS_OSX
+#include <errno.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 __asm__(".linker_option \"-lcompression\"");   // libcompression (LZFSE) links itself: the host, the iOS app and the tests that compile this file need no link flag
 
 // The walk below names every pointer field of every payload by its offset. A change to a payload struct in nvn_obj.h must come here too: these asserts stop the build
@@ -44,6 +52,33 @@ _Static_assert(OP_COUNT_ == 65, "nvn_capture.c: a record op was added or removed
 _Static_assert(sizeof(p_copy_strides) == 16 && COPY_STRIDES_OFF == 192, "nvn_capture.c: p_copy_strides moved: update COPY_STRIDES_LAYOUT");
 #define VIEWPORT_ORIGIN_LAYOUT "p_viewports 392 v 8 stride 24 origin 24 bias 1\n"
 #define TEXTURE_GOB_LAYOUT "nvn_texdesc 40 pkg_layout u16 36 gob_order u16 38\n"
+// The checkout a capture's host was built from: `git -C <dir> describe --always --dirty --abbrev=12`, run with an argument list. The folder went into a shell command between
+// single quotes, so a quote in an install folder's name ran the rest of the name as a command (a folder named x'; <command>; echo ' ran <command>). "unknown" without git, outside
+// a checkout, and on iOS
+void cap_source_commit(const char *dir, char *out, size_t cap) {
+    if (!cap) return;
+    snprintf(out, cap, "unknown");
+#if TARGET_OS_OSX
+    int fd[2]; if (!dir || pipe(fd)) return;
+    char *argv[] = {"git", "-C", (char *)dir, "describe", "--always", "--dirty", "--abbrev=12", NULL};
+    extern char **environ;
+    posix_spawn_file_actions_t fa; pid_t pid; int err = posix_spawn_file_actions_init(&fa);
+    if (!err) err = posix_spawn_file_actions_adddup2(&fa, fd[1], STDOUT_FILENO);
+    if (!err) err = posix_spawn_file_actions_addopen(&fa, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!err) err = posix_spawn_file_actions_addclose(&fa, fd[0]);
+    if (!err) err = posix_spawnp(&pid, "git", &fa, NULL, argv, environ);
+    posix_spawn_file_actions_destroy(&fa);
+    close(fd[1]);
+    char buf[256]; size_t n = 0; ssize_t k;
+    while (!err && n + 1 < sizeof buf && (k = read(fd[0], buf + n, sizeof buf - 1 - n)) != 0) { if (k < 0) { if (errno == EINTR) continue; break; } n += (size_t)k; }
+    close(fd[0]);
+    int st = 0; if (!err) while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
+    buf[n] = 0; buf[strcspn(buf, "\n")] = 0;
+    if (!err && WIFEXITED(st) && !WEXITSTATUS(st) && buf[0]) snprintf(out, cap, "%s", buf);
+#else
+    (void)dir;
+#endif
+}
 const char *cap_layout(void) {
     // sizes and pointer offsets as the walk knows them (the asserts above hold them to nvn_obj.h); bump this text with any change to the walk
     return "format 2 relative descriptor handles\nops 54\n"

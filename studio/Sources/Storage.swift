@@ -27,6 +27,12 @@ enum Storage {
         var isNetwork: Bool
     }
 
+    /// The name of the disk holding `path`, read from the path alone (no file system call, so a share that hangs cannot stall a view).
+    nonisolated static func volumeName(of path: String) -> String {
+        let parts = URL(filePath: path).standardizedFileURL.pathComponents
+        return parts.count > 2 && parts[1] == "Volumes" ? parts[2] : String(localized: "this Mac")
+    }
+
     /// The disk holding `path`, as `aethernx` tells it (volume_of): /Volumes/<name> is a drive or a share, anything else is this Mac.
     static func volume(of path: String) -> Volume {
         let parts = URL(filePath: path).standardizedFileURL.pathComponents

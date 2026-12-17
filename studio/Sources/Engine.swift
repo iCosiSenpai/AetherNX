@@ -77,15 +77,22 @@ final class CommandRunner {
         process.standardOutput = out
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
-        // The exit is reported once both readers have read to the end: both are counted in before the process can end
+        // The exit is reported once both readers have read to the end: both are counted in before the process can end. A grandchild that
+        // keeps a pipe open (a daemon xcodebuild or devicectl started) would hold that end for good: after the process itself has ended, the
+        // readers get `readerGrace` seconds, then the exit is reported anyway and later lines are dropped.
         let group = DispatchGroup()
         group.enter(); group.enter()
+        let ended = ExitLatch()
         process.terminationHandler = { process in
             let status = process.terminationStatus
-            group.notify(queue: .main) {
-                MainActor.assumeIsolated {
-                    self.isRunning = false
-                    onExit(status)
+            DispatchQueue.global(qos: .utility).async {
+                _ = group.wait(timeout: .now() + Self.readerGrace)
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        guard ended.close() else { return }
+                        self.isRunning = false
+                        onExit(status)
+                    }
                 }
             }
         }
@@ -102,37 +109,65 @@ final class CommandRunner {
             Thread.detachNewThread {
                 let handle = pipe.fileHandleForReading
                 var buffer = Data()
+                // The lines of one read go to the main thread together, and the reader waits for them to be handled before it reads on:
+                // a tool that writes thousands of lines a second slows down at its pipe instead of flooding the main thread.
                 while true {
                     let chunk = handle.availableData
                     if chunk.isEmpty { break }
                     buffer.append(chunk)
+                    var lines: [String] = []
                     while let newline = buffer.firstIndex(of: 0x0A) {
-                        let line = String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self)
+                        lines.append(String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self))
                         buffer.removeSubrange(buffer.startIndex...newline)
-                        DispatchQueue.main.async { MainActor.assumeIsolated { onLine(line, isError) } }
+                    }
+                    if !lines.isEmpty {
+                        DispatchQueue.main.sync { MainActor.assumeIsolated { if !ended.isClosed { for line in lines { onLine(line, isError) } } } }
                     }
                 }
                 if !buffer.isEmpty {
                     let line = String(decoding: buffer, as: UTF8.self)
-                    DispatchQueue.main.async { MainActor.assumeIsolated { onLine(line, isError) } }
+                    DispatchQueue.main.sync { MainActor.assumeIsolated { if !ended.isClosed { onLine(line, isError) } } }
                 }
                 group.leave()
             }
         }
     }
 
-    /// SIGINT first, so the build script stops cleanly; SIGTERM if it is still there after five seconds.
+    /// A front end's cancel (docs/frontends.md): SIGTERM, which every tool handles by stopping its own children and closing the
+    /// stage; SIGKILL only if the process is still there 20 seconds later (a tool that hangs in its cleanup).
     func interrupt() {
         guard process.isRunning else { return }
-        process.interrupt()
+        process.terminate()
         let process = self.process
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-            if process.isRunning { process.terminate() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.killDelay) {
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
         }
     }
 
-    /// Runs to the end and returns stdout and stderr; for short commands such as scan and doctor. With a timeout, a command still running then is ended
-    /// (SIGTERM) and its status is what that makes of it: a network command that stalls must not hold its caller for good.
+    nonisolated static let killDelay: TimeInterval = 20
+    /// How long the readers may still read after the process ended (output a grandchild still holds open).
+    nonisolated static let readerGrace: TimeInterval = 5
+
+    /// Closes once: the exit is reported a single time, and lines that come after it are dropped.
+    final class ExitLatch: @unchecked Sendable {
+        private let lock = NSLock()
+        private var closed = false
+        var isClosed: Bool { lock.withLock { closed } }
+        /// True for the first caller only.
+        func close() -> Bool { lock.withLock { defer { closed = true }; return !closed } }
+    }
+
+    /// Bytes read by a pipe's reader thread, handed over under a lock whenever the caller asks (also before the reader ended).
+    final class ByteBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var bytes = Data()
+        func append(_ chunk: Data) { lock.withLock { bytes.append(chunk) } }
+        var data: Data { lock.withLock { bytes } }
+    }
+
+    /// Runs to the end and returns stdout and stderr; for short commands such as scan and doctor. With a timeout, a command still running then is
+    /// ended (SIGTERM, then SIGKILL 5 seconds later) and its status is what that makes of it: a network command that stalls must not hold its caller
+    /// for good. Output that a grandchild keeps open after the command ended is not waited for longer than a few seconds either.
     nonisolated static func capture(executable: URL, arguments: [String], directory: URL?, environment: [String: String] = [:],
                                     timeout: TimeInterval? = nil) async -> (status: Int32, stdout: Data, stderr: String) {
         await withCheckedContinuation { continuation in
@@ -150,28 +185,41 @@ final class CommandRunner {
                 process.standardOutput = out
                 process.standardError = err
                 process.standardInput = FileHandle.nullDevice
+                let exited = DispatchSemaphore(value: 0)
+                process.terminationHandler = { _ in exited.signal() }
                 do {
                     try process.run()
                 } catch {
+                    for pipe in [out, err] { try? pipe.fileHandleForReading.close(); try? pipe.fileHandleForWriting.close() }
                     continuation.resume(returning: (-1, Data(), error.localizedDescription))
                     return
                 }
-                if let timeout {
-                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { if process.isRunning { process.terminate() } }
+                // Each pipe on a thread of its own, so that neither fills while the other is read; their bytes are kept as they come
+                let outBox = ByteBox(), errBox = ByteBox()
+                let readers = DispatchGroup()
+                for (pipe, box) in [(out, outBox), (err, errBox)] {
+                    readers.enter()
+                    Thread.detachNewThread {
+                        let handle = pipe.fileHandleForReading
+                        while true {
+                            let chunk = handle.availableData
+                            if chunk.isEmpty { break }
+                            box.append(chunk)
+                        }
+                        readers.leave()
+                    }
                 }
-                // stderr is read on a thread of its own, so that neither pipe fills while the other is read; the box hands its bytes over once that thread is done
-                final class Box: @unchecked Sendable { var data = Data() }
-                let errBox = Box()
-                let errReader = DispatchGroup()
-                errReader.enter()
-                DispatchQueue.global().async {
-                    errBox.data = err.fileHandleForReading.readDataToEndOfFile()
-                    errReader.leave()
+                if let timeout, exited.wait(timeout: .now() + timeout) == .timedOut {
+                    process.terminate()
+                    if exited.wait(timeout: .now() + 5) == .timedOut {
+                        kill(process.processIdentifier, SIGKILL)
+                        exited.wait()
+                    }
+                } else if timeout == nil {
+                    exited.wait()
                 }
-                let outData = out.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                errReader.wait()   // orders the write above before this read
-                continuation.resume(returning: (process.terminationStatus, outData, String(decoding: errBox.data, as: UTF8.self)))
+                _ = readers.wait(timeout: .now() + readerGrace)
+                continuation.resume(returning: (process.terminationStatus, outBox.data, String(decoding: errBox.data, as: UTF8.self)))
             }
         }
     }
