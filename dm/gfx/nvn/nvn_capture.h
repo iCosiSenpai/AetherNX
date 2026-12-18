@@ -104,7 +104,7 @@ int cap_rec_fields(uint32_t op, uint8_t *payload, uint32_t size, const cap_ops *
 int cap_tex_fields(tex_t *t, const cap_ops *ops, void *ctx);
 // Layout fingerprint of every payload struct the walk knows (text): stored in the capture, compared by the replayer
 const char *cap_layout(void);
-void cap_source_commit(const char *dir, char *out, size_t cap);   // the checkout dir is in (git describe, run with an argument list), "unknown" without one
+void cap_source_commit(const char *dir, char *out, size_t cap);   // the commit of the checkout dir is in (git describe without tags, run with an argument list), "unknown" without one
 int cap_layout_matches(const char *layout, size_t n);
 // Version 1 records physical submission order, not logical queues or wait dependencies.
 // Keep this separate from cap_rec_fields: the scheduler also uses that generic field walk.

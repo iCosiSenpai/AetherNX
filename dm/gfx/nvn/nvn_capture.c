@@ -52,15 +52,16 @@ _Static_assert(OP_COUNT_ == 65, "nvn_capture.c: a record op was added or removed
 _Static_assert(sizeof(p_copy_strides) == 16 && COPY_STRIDES_OFF == 192, "nvn_capture.c: p_copy_strides moved: update COPY_STRIDES_LAYOUT");
 #define VIEWPORT_ORIGIN_LAYOUT "p_viewports 392 v 8 stride 24 origin 24 bias 1\n"
 #define TEXTURE_GOB_LAYOUT "nvn_texdesc 40 pkg_layout u16 36 gob_order u16 38\n"
-// The checkout a capture's host was built from: `git -C <dir> describe --always --dirty --abbrev=12`, run with an argument list. The folder went into a shell command between
-// single quotes, so a quote in an install folder's name ran the rest of the name as a command (a folder named x'; <command>; echo ' ran <command>). "unknown" without git, outside
-// a checkout, and on iOS
+// The checkout a capture's host was built from: `git -C <dir> describe --always --dirty --abbrev=12 --exclude=*`, run with an argument list: its commit, at least 12 hex digits,
+// "-dirty" after it with uncommitted changes. --exclude=* leaves out every tag: with a tag reachable, describe gave the tag's distance instead (v1.0.0-57-g<commit>), so the same
+// commit read differently in a clone with tags and in one without (CI's shallow clone). The folder went into a shell command between single quotes, so a quote in an install
+// folder's name ran the rest of the name as a command (a folder named x'; <command>; echo ' ran <command>). "unknown" without git, outside a checkout, and on iOS
 void cap_source_commit(const char *dir, char *out, size_t cap) {
     if (!cap) return;
     snprintf(out, cap, "unknown");
 #if TARGET_OS_OSX
     int fd[2]; if (!dir || pipe(fd)) return;
-    char *argv[] = {"git", "-C", (char *)dir, "describe", "--always", "--dirty", "--abbrev=12", NULL};
+    char *argv[] = {"git", "-C", (char *)dir, "describe", "--always", "--dirty", "--abbrev=12", "--exclude=*", NULL};
     extern char **environ;
     posix_spawn_file_actions_t fa; pid_t pid; int err = posix_spawn_file_actions_init(&fa);
     if (!err) err = posix_spawn_file_actions_adddup2(&fa, fd[1], STDOUT_FILENO);
