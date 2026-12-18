@@ -176,6 +176,13 @@ struct LuxuryGamingStats: View {
         }
     }
 
+    private func value(_ value: String?, size: CGFloat) -> some View {
+        Text(verbatim: value ?? "—")
+            .font(ThemeFont.system(size, weight: 510))
+            .foregroundStyle(value == nil ? Luxury.muted(Luxury.statLabel, contrast) : Luxury.ivory)
+            .lineLimit(1)
+    }
+
     private func cell(_ index: Int, width: CGFloat) -> some View {
         let item = items[index]
         let leading = grid ? index % 2 == 0 : index == 0
@@ -183,10 +190,12 @@ struct LuxuryGamingStats: View {
             Text(item.label)
                 .font(ThemeFont.system(14))
                 .foregroundStyle(Luxury.muted(Luxury.statLabel, contrast))
-            Text(verbatim: item.value ?? "—")
-                .font(ThemeFont.system(19, weight: 510))
-                .minimumScaleFactor(self.width < 900 ? 0.8 : 1)   // narrower than the board: a longer value ("Yesterday, 9:40 PM") is set a little smaller before it is cut
-                .foregroundStyle(item.value == nil ? Luxury.muted(Luxury.statLabel, contrast) : Luxury.ivory)
+            // The board's 19 points when the value fits; a longer one ("Yesterday, 10:10 PM") steps down to 17, then 15, before it is cut
+            ViewThatFits(in: .horizontal) {
+                value(item.value, size: 19)
+                value(item.value, size: 17)
+                value(item.value, size: 15)
+            }
         }
         .lineLimit(1)
         .truncationMode(.tail)
