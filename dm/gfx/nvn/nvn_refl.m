@@ -125,7 +125,7 @@ int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
                 r->kind = samp ? NVN_RB_SAMPH : NVN_RB_TEXH; if (!samp) dummy_kind(JS(b[@"elem"]), &r->dtt, &r->dpf); r->off = (uint16_t)JI(b[@"off"], 0); o->bindless = o->htab = 1;
                 if (b[@"soff"]) { r->soff = (uint16_t)(JI(b[@"soff"], 0) + 1); r->sreg = (uint8_t)JI(b[@"sreg"], 0); } }
             else if ([k isEqualToString:@DMSH_KIND_TEX_C2A] || [k isEqualToString:@DMSH_KIND_SAMP_C2A]) {   // an array of the driver table's handles (nvn_refl.h TEXA / SAMPA)
-                int words = (DMSH_C2_SAMP + DMSH_C2_ROW * DMSH_C2_SEP_SLOTS) / DMSH_C2_ROW, soff = JI(b[@"soff"], -1);   // one element per c2 handle word (Program.cs C2HandleWords)
+                int words = (DMSH_C2_SAMP + DMSH_C2_ROW * DMSH_C2_SEP_SLOTS) / DMSH_C2_ROW, soff = JI(b[@"soff"], 0);   // one element per c2 handle word (Program.cs C2HandleWords); no soff: no separate sampler word (dmsh_reflect.py writes it only when there is one)
                 if (n < 1 || n > words) FAIL("B binding %s: array of %d", name, n);
                 if (soff < 0 || soff % DMSH_C2_ROW || soff >= DMSH_C2_SAMP + DMSH_C2_ROW * DMSH_C2_SEP_SLOTS) FAIL("B binding %s: sampler word at c2 byte %#x", name, soff);
                 r->kind = [k isEqualToString:@DMSH_KIND_TEX_C2A] ? NVN_RB_TEXA : NVN_RB_SAMPA; r->n = (uint16_t)n; r->off = (uint16_t)JI(b[@"off"], 0); r->soff = (uint16_t)soff;

@@ -30,6 +30,13 @@ int main(void) { @autoreleasepool {
         NSMutableArray *many = [NSMutableArray array]; for (int i = 0; i <= DMSH_GPTR_MAX; i++) [many addObject:@[@0, @(8 * i)]];
         b[@"pointers"] = many; check("raw pointers: too many rejected", 1, nvn_refl_from_json(j, &r, err, sizeof err) != 0);
     }
+    {   // A driver-table handle array with no separate sampler word: dmsh_reflect.py leaves soff out, which reads as 0 (none); one of another type than a number is refused
+        NSMutableDictionary *b = [@{@"kind": @"samp_c2a", @"off": @8, @"msl_name": @"fp_t2d_cb2_8Smplr", @"msl_type": @"array<sampler, 2>"} mutableCopy];
+        NSDictionary *j = @{@"route": @"B", @"bindings": @[b]};
+        check("c2 handle array without soff: converts", 0, nvn_refl_from_json(j, &r, err, sizeof err));
+        check("c2 handle array without soff: no sampler word", 0, r.b[0].soff); check("c2 handle array without soff: its elements", 2, r.b[0].n);
+        b[@"soff"] = @"8"; check("c2 handle array: a soff that is no number is refused", 1, nvn_refl_from_json(j, &r, err, sizeof err) != 0);
+    }
     {   // A row-wrapped BUFFER binding has a lead group followed by logical widths.
         NSArray *forms = @[
             @{@"kind": @"tex", @"reg": @0, @"msl_name": @"cp_t_tcb_8", @"msl_type": @"texture2d<uint>"},
