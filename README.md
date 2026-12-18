@@ -28,7 +28,7 @@
 Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Preferences → Requirements** keeps the full check.
 
 1. **Add your games.** Choose **Add Games…** (<kbd>⌘</kbd> <kbd>O</kbd>) or drop a folder on the window. AetherNX shows where each file goes, one folder per game, before anything moves.
-2. **Pick a game and a destination.** **Cinema** shows the selected game large with your recent games; **Gallery** shows the whole collection. The toolbar's destination (Mac, iPhone, iPad) decides what the game's one button does: **Prepare**, **Play**, **Export IPA**, **Show Progress** or **Resolve**, from the game's real state.
+2. **Pick a game and a destination.** Home shows a featured game with your recent games, and the library holds the whole collection. The destination (Mac, iPhone, iPad) decides what the game's one button does: **Prepare**, **Play**, **Export IPA**, **Show Progress** or **Resolve**, from the game's real state.
 3. **Play.** Follow the build in **Activity** and press **Play** when it is ready. Later builds reuse the extracted files and shaders.
 
 | Your game files | What to add |
@@ -52,8 +52,8 @@ The Switch and Apple silicon speak the same processor language, 64-bit ARM. So a
 
 The result is an ordinary app of that game: a Mac app, or an app for your iPhone or iPad. **AetherNX** puts a home for your whole library on top of it:
 
-- **AetherNX Studio**, a Mac app: **Cinema** for the game you want to play now, **Gallery** for the whole collection, one button per game that prepares and plays it for the destination you choose (Mac, iPhone or iPad), and Details with builds, saves, mods, cheats and storage.
-- **Couch mode**: Cinema full screen, driven by a game controller, so the Mac plays like a console from the couch.
+- **AetherNX Studio**, a Mac app in four themes (**Apple Premium**, **Next-Gen Console**, **Luxury Gaming**, **Neo Japanese**), one button per game that prepares and plays it for the destination you choose (Mac, iPhone or iPad), and Details with builds, saves, mods, cheats and storage.
+- **Couch mode**: the window full screen, driven by a game controller, so the Mac plays like a console from the couch.
 - **`./aethernx`**, a command-line tool that does everything the app does.
 - **Developer tools** for reverse engineering your own copy: function and symbol tables, and a C translation with [nxrt](https://github.com/fedebuonco/nxrt).
 
@@ -89,16 +89,20 @@ cd ~/AetherNX
 
 ## The app
 
-One dark window, with the system's toolbar: **Cinema** and **Gallery**, **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), the **destination** (Mac, iPhone, iPad) and **Activity**. The selection, the destination, the Gallery's filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title.
+One window in four themes, each a whole way of moving through the same library, chosen in **Preferences → Appearance** or **View → Theme** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>1</kbd>–<kbd>4</kbd>), without a restart and without losing a running build, the selection or the search:
 
-- **Cinema** opens at launch: the selected game's picture across the window, its title, the system and the destination, what the library knows about it (ready, not prepared, last played, version), **one primary action** and **Details**. Below, your recent games; the arrow keys, a click or a controller move along them and the picture follows.
-- **Gallery** shows every game in a grid that fits the window, each with its state in words; filters for system, state, what runs at the destination and favorites; order by title, last played or size; two tile sizes. A bar at the bottom carries the selected game's action and never covers the last row. Two games with one name are told apart by their folders.
+- **Apple Premium**: a sidebar (Home, Library, Favorites, Recents; Activity, Devices, Engines), a banner of the featured game and a row of recent games. The sidebar shrinks to its symbols (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd>).
+- **Next-Gen Console**: the featured game's picture across the window, tabs, a row of recent games and a legend of the controller's (or the keyboard's) buttons; made to be driven with a controller.
+- **Luxury Gaming**: the library as a list beside the game's card, with its play time, last game, engine and version, and Saves, Play Options and Builds at hand.
+- **Neo Japanese**: an editorial page with the featured game over a vermilion disc and a row of recent games below.
+
+Every theme reaches the same things: Home, the whole library with **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), filters (system, state, what runs at the destination, favorites) and order (title, last played, size), Favorites, Recents, the **destination** (Mac, iPhone, iPad), **Activity**, Devices, Engines and Preferences. The selection, the destination, the filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title. Two games with one name are told apart by their folders.
 - **The primary action** comes from the game's real state at the destination: **Play**, **Prepare**, **Export IPA**, **Show Progress**, **Resolve** (keys, engine, an archive, a disconnected disk) or why it is not available (a Switch 2 game on iPhone). A build already there keeps its engine; nothing switches engine behind your back.
 - **Activity** shows the running job's real stage, the progress the tool counts (indeterminate when it cannot, "about" when the total is an estimate), Stop, Try Again, the queue, and a diagnostic log with your home folder hidden.
 - **Details** (<kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd>): an overview at each destination, the builds and what they made, the game's own **play options** (its launcher settings, kept as the game app keeps them), saves with backups, restore and **Export a Copy…**, mods and cheats, online availability, **Storage and Removal** with three separate actions (remove the build; remove the game from the library, by hiding it or by moving its files to the Trash; delete saved data, with a copy of the save made first), and **Advanced** for logs, bug reports and developer tools.
-- **Preferences** (<kbd>⌘</kbd> <kbd>,</kbd>): General, Library (folders, hidden games, builds folder, keys, engine folder), Building, **Engines**, iPhone & iPad, Saves, Mods & Cheats, Online, Companion, Updates and Requirements.
+- **Preferences** (<kbd>⌘</kbd> <kbd>,</kbd>): General, Appearance (the theme, and the name on the profile), Library (folders, hidden games, builds folder, keys, engine folder), Building, **Engines**, iPhone & iPad, Saves, Mods & Cheats, Online, Companion, Updates and Requirements.
 - **Engines.** The built-in engine, HorizonNative, makes Mac apps of Switch and Switch 2 games and iPhone and iPad apps of Switch games. **nxkit** can be added from a release you download, checked against its signature before anything is copied; it makes Mac apps only. Other projects are listed with what they are and why AetherNX does not drive them ([Engines](docs/engines.md)).
-- **Couch mode** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd>, or ≡ on a controller): Cinema full screen. The stick and d-pad move, **A** runs the primary action, **B** goes back, **Y** opens Details, ≡ switches between Cinema and Gallery.
+- **Couch mode** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd>, or ≡ on a controller): the window full screen, in the theme you chose. The stick and d-pad move, **A** runs the primary action (or what the focus is on), **B** goes back, **X** opens Details, **Y** adds or removes the favorite, ≡ goes in and out of full screen.
 - **Privacy.** At the first start AetherNX says what it sends over the network and asks before looking up artwork (only the title ID goes to nlib.cc and the name to Wikipedia). Cloud saves stay off until you choose a folder.
 - **Accessibility.** Every control has a label for VoiceOver, the tiles say their state in words, and Reduce Motion, Increase Contrast and Reduce Transparency are respected.
 
@@ -106,7 +110,8 @@ The app is in English and Italian.
 
 | Shortcut | Action |
 |---|---|
-| <kbd>⌘</kbd> <kbd>1</kbd> / <kbd>⌘</kbd> <kbd>2</kbd> | Cinema / Gallery |
+| <kbd>⌘</kbd> <kbd>1</kbd> to <kbd>⌘</kbd> <kbd>4</kbd> | Home, Library, Favorites, Recents |
+| <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>1</kbd> to <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>4</kbd> | Theme: Apple Premium, Next-Gen Console, Luxury Gaming, Neo Japanese |
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Move the selection |
 | <kbd>↵</kbd> or <kbd>⌘</kbd> <kbd>R</kbd> | The selected game's primary action |
 | <kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd> | Details |

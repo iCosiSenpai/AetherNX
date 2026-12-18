@@ -5,7 +5,12 @@ import SwiftUI
 // Pictures of AetherNX Studio's windows, drawn offscreen from the app's own views with a SYNTHETIC library: a scan read from a file (made by
 // `aethernx scan --json` over fictional games, see studio/tools/snapshots.sh), never this Mac's library. No window goes on screen, so it also
 // runs at sizes larger than the display (an ultrawide window) and while the screen is locked. studio/tools/snapshots.sh builds and runs it.
-//   snapshots <output folder> <scan JSON> [width height]…   (default sizes: 960x640 1280x860 1440x900 3440x1440)
+//   snapshots <output folder> <scan JSON> [width height]…   (default sizes: 960x640 1280x860 1440x920 1728x1117 3440x1440)
+//
+// Every theme is drawn at every size (SNAPSHOT_THEMES: a comma-separated list of theme IDs; SNAPSHOT_ROUTES: home,library,…), at the
+// scale SNAPSHOT_SCALE (default 2): a 1440 × 920 picture is 2880 × 1840 pixels. SNAPSHOT_FIXTURE names a JSON file of test-only facts the
+// scan has no room for — a frozen clock, play times, favorites, metadata, a controller and the pictures each title shows — read from
+// wherever it says: the program links them into its own home folder, never into the app or the repository.
 //
 // Nothing is written but the pictures and this program's own preferences domain (it has no bundle ID): Library.isReadOnly is set before the
 // model exists, no tool runs (the scan comes from the file), the update check and the companion link stay off. The artwork shown is what the
@@ -24,7 +29,76 @@ while rest.count >= 2, let w = Double(rest[0]), let h = Double(rest[1]) {
     sizes.append(NSSize(width: w, height: h))
     rest.removeFirst(2)
 }
-if sizes.isEmpty { sizes = [NSSize(width: 960, height: 640), NSSize(width: 1280, height: 860), NSSize(width: 1440, height: 900), NSSize(width: 3440, height: 1440)] }
+if sizes.isEmpty { sizes = [NSSize(width: 960, height: 640), NSSize(width: 1280, height: 860), NSSize(width: 1440, height: 920), NSSize(width: 1728, height: 1117), NSSize(width: 3440, height: 1440)] }
+let env = ProcessInfo.processInfo.environment
+/// This run's own preferences for what the views keep with @AppStorage (the theme, Preferences' pane) and for the selection: files in the
+/// run's home folder, so runs side by side never change each other's theme, and nothing is left behind.
+let runDefaults = UserDefaults(suiteName: "\(NSHomeDirectory())/snapshots-run")!
+let scale = CGFloat(Double(env["SNAPSHOT_SCALE"] ?? "") ?? 2)
+
+/// The test-only facts of SNAPSHOT_FIXTURE.
+struct Fixture: Decodable {
+    struct Title: Decodable {
+        var titleId: String
+        var seconds: Double?
+        var lastPlayed: String?
+        var favorite: Bool?
+        var icon: String?
+        var banner: String?
+        var cutout: String?
+        var genre: String?
+        var japaneseTitle: String?
+        var franchise: String?
+        var subtitle: String?
+    }
+    struct Controller: Decodable {
+        var name: String
+        var primary: String
+        var back: String
+        var secondary: String
+        var favorite: String
+    }
+    /// ISO 8601 with the time zone, as every date of the file.
+    var now: String?
+    var selected: String?
+    /// The name on the profile, so a picture never shows this Mac's account.
+    var person: String?
+    /// false: no job runs (the boards show none); absent or true: the synthetic build job of SNAPSHOT_JOB.
+    var job: Bool?
+    var titles: [Title]
+    var controller: Controller?
+}
+
+func date(_ text: String?) -> Date? { text.flatMap { ISO8601DateFormatter().date(from: $0) } }
+
+let fixture: Fixture? = env["SNAPSHOT_FIXTURE"].flatMap { path in
+    do { return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: URL(filePath: path))) } catch {
+        print("cannot read the fixture \(path): \(error)")
+        exit(1)
+    }
+}
+
+/// The fixture's pictures, linked into the artwork cache of the program's home folder, as a lookup would have stored them.
+func linkArtwork(_ fixture: Fixture) {
+    let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+    let root = caches.appending(path: "io.github.icosisenpai.aethernx").appending(path: "Artwork")
+    for title in fixture.titles {
+        let folder = root.appending(path: title.titleId)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var art = OnlineArt()
+        art.source = "fixture"
+        art.format = OnlineArt.currentFormat
+        for (kind, path) in [("icon", title.icon), ("banner", title.banner)] {
+            guard let path else { continue }
+            let name = "\(kind).\(URL(filePath: path).pathExtension)"
+            let link = folder.appending(path: name)
+            try? FileManager.default.removeItem(at: link)
+            try? FileManager.default.createSymbolicLink(at: link, withDestinationURL: URL(filePath: path))
+            if kind == "icon" { art.hasIcon = true; art.iconFile = name } else { art.hasBanner = true; art.bannerFile = name }
+        }
+        try? JSONEncoder().encode(art).write(to: folder.appending(path: "art.json"))
+    }
+}
 
 /// A window that draws as the one in front, with no screen to be in front of.
 final class FrontWindow: NSWindow {
@@ -36,17 +110,23 @@ final class FrontWindow: NSWindow {
 func pump(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
 @MainActor
-func render(_ view: some View, name: String, size: NSSize) {
+func render(_ view: some View, name: String, size: NSSize, dark: Bool = true, file explicit: String? = nil) {
     let window = FrontWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
-    window.appearance = NSAppearance(named: .darkAqua)
-    let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    let host = NSHostingView(rootView: view.environment(\.displayScale, scale).defaultAppStorage(runDefaults).frame(width: size.width, height: size.height))
     host.frame = NSRect(origin: .zero, size: size)
     window.contentView = host
-    for _ in 0..<8 { host.layoutSubtreeIfNeeded(); pump(0.3) }   // the pictures decode off the main thread and land
-    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { print("no bitmap for \(name)"); return }
+    for _ in 0..<10 { host.layoutSubtreeIfNeeded(); pump(0.3) }   // the pictures decode off the main thread and land
+    // Exactly size × scale pixels (2880 × 1840 for the boards' 1440 × 920), whatever screen this Mac has
+    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale), bitsPerSample: 8,
+                                     samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else {
+        print("no bitmap for \(name)"); return
+    }
+    rep.size = size
     host.cacheDisplay(in: host.bounds, to: rep)
-    let file = out.appending(path: "\(name)-\(Int(size.width))x\(Int(size.height)).png")
-    do { try rep.representation(using: .png, properties: [:])?.write(to: file); print("wrote \(file.path)") } catch { print("\(name): \(error)") }
+    let tagged = rep.retagging(with: .sRGB) ?? rep
+    let file = out.appending(path: explicit ?? "\(name)-\(Int(size.width))x\(Int(size.height)).png")
+    do { try tagged.representation(using: .png, properties: [:])?.write(to: file); print("wrote \(file.path)") } catch { print("\(name): \(error)") }
 }
 
 MainActor.assumeIsolated {
@@ -57,7 +137,10 @@ MainActor.assumeIsolated {
     defaults.set(false, forKey: Pref.companionLink)
     defaults.set(false, forKey: Pref.onlinePlay)
     defaults.set([String](), forKey: Pref.libraryFolders)       // the model scans nothing of this Mac
-    let env = ProcessInfo.processInfo.environment
+    // The views' @AppStorage reads this run's store: the same settings there
+    for key in [Pref.setupCompleted, Pref.downloadArtwork, Pref.checkUpdatesAtLaunch, Pref.companionLink, Pref.onlinePlay] {
+        runDefaults.set(defaults.bool(forKey: key), forKey: key)
+    }
     // The engine folder the script runs from, so the engines list and the states are real; synthetic keys, so packages show as buildable
     if let root = env["AETHERNX_ROOT"] { defaults.set(root, forKey: Pref.enginePath) }
     if let keys = env["SNAPSHOT_KEYS"] { defaults.set(keys, forKey: Pref.keysPath) }
@@ -65,6 +148,10 @@ MainActor.assumeIsolated {
     let played = (env["SNAPSHOT_PLAYED"] ?? "").split(separator: ",").map(String.init)
     var records: [String: PlayRecord] = [:]
     for (i, id) in played.enumerated() { records[id] = PlayRecord(seconds: Double(3600 * (i + 1)), sessions: i + 1, lastPlayed: Date().addingTimeInterval(-86400 * Double(i + 1))) }
+    for title in fixture?.titles ?? [] where title.seconds != nil || title.lastPlayed != nil {
+        records[title.titleId] = PlayRecord(seconds: title.seconds ?? 0, sessions: 1, lastPlayed: date(title.lastPlayed))
+    }
+    if let fixture { linkArtwork(fixture) }
     defaults.set(try? JSONEncoder().encode(records), forKey: "playLog")
     NSApplication.shared.setActivationPolicy(.prohibited)
     try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -86,20 +173,108 @@ MainActor.assumeIsolated {
                  #"{"ev":"progress","t":6,"k":5,"name":"mac shaders","step":"translating","done":4120,"total":9800,"unit":"files","est":true,"frac":0.42,"eta":380,"elapsed":240}"#] {
         _ = job.handle(line: line, isError: false)
     }
-    model.loadSnapshot(scan, job: job)
-    let selectionDefaults = UserDefaults(suiteName: "snapshots.selection") ?? defaults
-    selectionDefaults.removePersistentDomain(forName: "snapshots.selection")   // every run starts from the same selection: the game played last
+    model.loadSnapshot(scan, job: fixture?.job == false && env["SNAPSHOT_SWITCH_CHECK"] != "1" ? nil : job)
+    let selectionDefaults = UserDefaults(suiteName: "\(NSHomeDirectory())/snapshots-selection") ?? defaults   // every run starts from the same selection
     let selection = StudioSelection(defaults: selectionDefaults)
     let presentation = StudioPresentation(model: model, selection: selection)
+    if let fixture {
+        let byTitle = Dictionary(fixture.titles.map { ($0.titleId, $0) }, uniquingKeysWith: { a, _ in a })
+        for game in model.games where byTitle[game.titleId ?? ""]?.favorite == true { selection.toggleFavorite(game.id) }
+        if let id = fixture.selected, let game = model.games.first(where: { $0.titleId == id }) { selection.selectedID = game.id }
+        presentation.metadata = { game in
+            guard let title = byTitle[game.titleId ?? ""] else { return .none }
+            return GameMetadata(genre: title.genre, japaneseTitle: title.japaneseTitle, cutout: title.cutout, franchise: title.franchise, subtitle: title.subtitle)
+        }
+        if let now = date(fixture.now) { presentation.now = { now } }
+        presentation.profileName = fixture.person ?? "Player"
+        if let pad = fixture.controller {
+            model.gamepad.name = pad.name
+            model.gamepad.glyphs = Gamepad.Glyphs(primary: pad.primary, back: pad.back, secondary: pad.secondary, favorite: pad.favorite)
+        }
+    }
     selection.settle(in: model.games) { model.playLog.record(for: $0)?.lastPlayed }
     print("games: \(model.games.count), selected: \(selection.selectedID ?? "none")")
 
-    for size in sizes {
-        selection.view = .cinema
-        render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "cinema", size: size)
-        selection.view = .gallery
-        render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "gallery", size: size)
+    // SNAPSHOT_SWITCH_CHECK=1: the twelve ordered changes between the four themes, with the real views mounted in one window, over a state
+    // a person could have — a route, a search, a filter, a destination, an engine chosen for a game, favorites, a running job, an open
+    // sheet. After each change everything must be as it was, and no job may start or stop.
+    if env["SNAPSHOT_SWITCH_CHECK"] == "1" {
+        guard let first = model.games.first, let id = selection.selectedID else { print("switch check: no games"); exit(1) }
+        selection.route = .library
+        selection.query = "Mario"
+        selection.gallery.status = .ready
+        selection.gallery.sort = .recentlyPlayed
+        selection.destination = .iPad
+        selection.setEngine("nxkit", for: first)
+        presentation.open(.details(id))
+        struct State: Equatable {
+            var selected: String?, route: StudioRoute, query: String, gallery: GalleryOptions, destination: Destination, favorites: Set<String>
+            var engine: String?, sheet: StudioSheet?, job: ObjectIdentifier?, jobRunning: Bool, fraction: Double?, queue: Int, hidden: Set<String>
+        }
+        @MainActor func state() -> State {
+            State(selected: selection.selectedID, route: selection.route, query: selection.query, gallery: selection.gallery, destination: selection.destination,
+                  favorites: selection.favorites, engine: selection.chosenEngine(for: first), sheet: presentation.sheet, job: model.job.map(ObjectIdentifier.init),
+                  jobRunning: model.job?.isRunning == true, fraction: model.job?.fraction, queue: model.buildQueue.count, hidden: selection.hiddenGames)
+        }
+        let window = FrontWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 920), styleMask: [.borderless], backing: .buffered, defer: false)
+        let host = NSHostingView(rootView: StudioRootView().environment(model).environment(selection).environment(presentation).defaultAppStorage(runDefaults)
+            .frame(width: 1440, height: 920))
+        host.frame = window.contentRect(forFrameRect: window.frame)
+        window.contentView = host
+        StudioTheme.choose(.applePremium, in: runDefaults)
+        for _ in 0..<4 { host.layoutSubtreeIfNeeded(); pump(0.25) }
+        let before = state()
+        var failed = 0, changes = 0
+        for from in StudioTheme.allCases {
+            for to in StudioTheme.allCases where to != from {
+                StudioTheme.choose(from, in: runDefaults)
+                for _ in 0..<3 { host.layoutSubtreeIfNeeded(); pump(0.15) }
+                StudioTheme.choose(to, in: runDefaults)
+                for _ in 0..<3 { host.layoutSubtreeIfNeeded(); pump(0.15) }
+                changes += 1
+                let after = state()
+                if after != before { failed += 1; print("FAIL  \(from.displayName) → \(to.displayName): \(after) != \(before)") }
+                else { print("ok    \(from.displayName) → \(to.displayName): selection, route, search, filters, destination, engine, favorites, sheet, job and queue kept") }
+            }
+        }
+        // And the navigation each theme installs: the arrows reach the theme on screen, only it
+        presentation.close()
+        for theme in StudioTheme.allCases {
+            StudioTheme.choose(theme, in: runDefaults)
+            selection.route = .home
+            for _ in 0..<3 { host.layoutSubtreeIfNeeded(); pump(0.15) }
+            let start = selection.selectedID
+            _ = presentation.navigate(.move(.right))
+            let moved = selection.selectedID != start
+            print(moved ? "ok    \(theme.displayName): the arrows move its selection" : "note  \(theme.displayName): a right arrow left the selection (the theme may move a focus zone instead)")
+            selection.selectedID = start
+        }
+        print("switch check: \(changes) changes, \(failed) failed")
+        exit(failed == 0 && changes == 12 ? 0 : 1)
     }
+
+    let themes = (env["SNAPSHOT_THEMES"]?.split(separator: ",").compactMap { StudioTheme(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 } ?? StudioTheme.allCases
+    let routes = (env["SNAPSHOT_ROUTES"]?.split(separator: ",").compactMap { StudioRoute(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 } ?? [.home, .library]
+    let selected = selection.selectedID
+    for theme in themes {
+        StudioTheme.choose(theme, in: runDefaults)
+        for route in routes {
+            for size in sizes {
+                selection.route = route
+                selection.selectedID = selected
+                let board = route == .home && size == NSSize(width: 1440, height: 920) && scale == 2
+                render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "\(theme.rawValue)-\(route.rawValue)", size: size,
+                       dark: theme.colorScheme == .dark)
+                // The board's own name, for compare.swift: 1.png … 4.png
+                if board, let n = StudioTheme.allCases.firstIndex(of: theme) {
+                    render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "", size: size,
+                           dark: theme.colorScheme == .dark, file: "\(n + 1).png")
+                }
+            }
+        }
+    }
+    selection.route = .home
+    if env["SNAPSHOT_SHEETS"] == "0" { exit(0) }
     let sheet = NSSize(width: 880, height: 640)
     if let game = model.games.first(where: { $0.id == selection.selectedID }) {
         render(GameDetailsSheet(game: game).environment(model).environment(selection).environment(presentation), name: "details", size: sheet)
@@ -107,7 +282,7 @@ MainActor.assumeIsolated {
     render(ActivitySheet().environment(model).environment(selection).environment(presentation), name: "activity", size: NSSize(width: 640, height: 560))
     render(SearchPalette().environment(model).environment(selection).environment(presentation), name: "search", size: NSSize(width: 520, height: 440))
     for pane in PreferencesPane.allCases {
-        PreferencesPane.show(pane)
+        runDefaults.set(pane.rawValue, forKey: PreferencesPane.key)
         render(PreferencesView().environment(model).environment(selection).environment(presentation), name: "preferences-\(pane.rawValue)", size: NSSize(width: 760, height: 620))
     }
 }

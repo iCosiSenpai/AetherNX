@@ -1151,5 +1151,47 @@ expect(movingStore.load() == keptSession && upgraded.kinds == ["dp"], "one that 
 movingStore.save(nil)
 expect(upgraded.kinds.isEmpty, "Sign Out removes it")
 
+
+// MARK: The four themes: the choice, its migration, and the facts the themes write
+
+let themeDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.theme")!
+themeDefaults.removeObject(forKey: StudioTheme.key)
+expect(StudioTheme.stored(in: themeDefaults) == .none && StudioTheme.stored(in: themeDefaults).effective == .applePremium,
+       "no choice yet (a new person, or an update from a version without themes): Apple Premium is shown, nothing is written")
+themeDefaults.set("someFutureTheme", forKey: StudioTheme.key)
+expect(StudioTheme.stored(in: themeDefaults) == .unknown("someFutureTheme") && StudioTheme.stored(in: themeDefaults).effective == .applePremium,
+       "a theme of a later version: the proposed one shows")
+expect(themeDefaults.string(forKey: StudioTheme.key) == "someFutureTheme", "and the unknown value is left where it is, for that version")
+for theme in StudioTheme.allCases {
+    StudioTheme.choose(theme, in: themeDefaults)
+    expect(StudioTheme.stored(in: themeDefaults) == .chosen(theme) && StudioTheme.effective(themeDefaults.string(forKey: StudioTheme.key)) == theme, "\(theme.displayName) is kept as chosen")
+}
+expect(StudioTheme.allCases.map(\.rawValue) == ["applePremium", "nextGenConsole", "luxuryGaming", "neoJapanese"], "the stored IDs are the stable ones")
+expect(StudioTheme.allCases.map(\.displayName) == ["Apple Premium", "Next-Gen Console", "Luxury Gaming", "Neo Japanese"], "the boards' names")
+expect(Set(StudioTheme.allCases.map(\.shortcut)).count == 4, "one shortcut per theme")
+expect([StudioRoute.home, .library, .favorites, .recents].map(\.menuNumber) == [1, 2, 3, 4], "⌘1 to ⌘4: Home, Library, Favorites, Recents")
+themeDefaults.removeObject(forKey: StudioTheme.key)
+CFPreferencesAppSynchronize("\(checkPreferences)/studio-check.theme" as CFString)
+
+expect(GameFacts.playTime(seconds: 32 * 3600 + 18 * 60) == "32 h 18 min" && GameFacts.playTime(seconds: 36 * 3600 + 2 * 60) == "36 h 02 min",
+       "play time in hours and two-digit minutes")
+expect(GameFacts.playTime(seconds: 45 * 60) == "45 min" && GameFacts.playTime(seconds: 30) == nil, "under an hour, and nothing for less than a minute")
+var rome = Calendar(identifier: .gregorian); rome.timeZone = TimeZone(identifier: "Europe/Rome")!
+let factsNow = ISO8601DateFormatter().date(from: "2026-12-18T12:00:00+01:00")!
+let lastNight = ISO8601DateFormatter().date(from: "2026-12-17T21:40:00+01:00")!
+expect(GameFacts.day(lastNight, now: factsNow, calendar: rome, locale: Locale(identifier: "en_US"), withTime: false) == "Yesterday", "played last night: Yesterday")
+expect(GameFacts.day(lastNight, now: factsNow, calendar: rome, locale: Locale(identifier: "en_GB"), withTime: true) == "Yesterday, 21:40", "with the time")
+expect(GameFacts.day(factsNow.addingTimeInterval(-3600), now: factsNow, calendar: rome, locale: Locale(identifier: "en_US"), withTime: false) == "Today", "an hour ago: Today")
+expect(s2.platformName == "Nintendo Switch 2" && s1.platformName == "Nintendo Switch", "the platform from the title ID")
+
+expect(StudioPresentation.initials("MacSenpai") == "MS" && StudioPresentation.initials("Ada Lovelace") == "AL" && StudioPresentation.initials("player") == "P",
+       "an avatar's two letters")
+
+// A picture placed as CSS places a background: cover, then the spare part shared by the position
+let cover = ArtworkImage(path: nil, mode: .cover, position: .css(50, 20)).place(CGSize(width: 1080, height: 1080), in: CGSize(width: 1115, height: 412))
+expect(abs(cover.width - 1115) < 0.01 && abs(cover.minY - (412 - 1115) * 0.2) < 0.01 && cover.minX == 0, "cover at 50% 20%: full width, 20% of the spare height above \(cover)")
+let fit = ArtworkImage(path: nil, mode: .fit, position: .center).place(CGSize(width: 442, height: 577), in: CGSize(width: 600, height: 535))
+expect(abs(fit.height - 535) < 0.01 && abs(fit.width - 442 * 535 / 577) < 0.01, "fit keeps the whole picture \(fit)")
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

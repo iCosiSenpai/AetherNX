@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// ⌘K: find a game by name or title ID. The arrows move through the results, Return selects one (Cinema and the Gallery
-/// follow), ⌘Return shows every match in the Gallery.
+/// ⌘K: find a game by name or title ID. The arrows move through the results, Return selects one (the theme on screen follows),
+/// ⌘Return shows every match in the library.
 struct SearchPalette: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
@@ -66,9 +66,9 @@ struct SearchPalette: View {
             HStack {
                 Text("↑ ↓ to move, ↵ to select").font(.system(size: 11)).foregroundStyle(.secondary)
                 Spacer()
-                Button("Show All in Gallery") {
+                Button("Show All in Library") {
                     selection.query = text
-                    selection.view = .gallery
+                    selection.route = .library
                     presentation.close()
                 }
                 .keyboardShortcut(.return, modifiers: .command)

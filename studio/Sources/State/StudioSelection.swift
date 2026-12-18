@@ -1,13 +1,7 @@
 import Foundation
 import Observation
 
-/// The two ways of looking at the library: Cinema (one game, large, with the recent row) and Gallery (the whole collection).
-enum LibraryView: String, CaseIterable, Identifiable, Sendable {
-    case cinema, gallery
-    var id: String { rawValue }
-}
-
-/// What the Gallery shows and in which order. Kept between launches, so the collection looks as the person left it.
+/// What the library pages show and in which order. Kept between launches, so the collection looks as the person left it.
 struct GalleryOptions: Codable, Equatable, Sendable {
     enum Generation: String, Codable, CaseIterable, Identifiable, Sendable {
         case all, switch1, switch2
@@ -56,8 +50,8 @@ struct GalleryOptions: Codable, Equatable, Sendable {
     }
 }
 
-/// The window's selection and view choices, apart from any view: which game, which view, which destination, how the Gallery
-/// filters and sorts, the favorites. Games are referred to by their stable ID (`Game.id`: the title ID, or the folder of an
+/// The window's selection and view choices, apart from any view and any theme: which game, where in the window, which destination,
+/// how the library filters and sorts, the favorites. A theme change keeps all of it. Games are referred to by their stable ID (`Game.id`: the title ID, or the folder of an
 /// archive), never by their position, so a rescan or a filter keeps the selection.
 @MainActor
 @Observable
@@ -71,8 +65,8 @@ final class StudioSelection {
         static let engineChoice = "studio.engineChoice"
     }
 
-    /// Cinema at every launch (the approved design); the Gallery while the person browses.
-    var view: LibraryView = .cinema
+    /// Where the person is: Home at every launch, then wherever the theme's navigation leads. Not kept between launches.
+    var route: StudioRoute = .home
     var selectedID: Game.ID? {
         didSet { if selectedID != oldValue { defaults.set(selectedID, forKey: Keys.selectedGame) } }
     }

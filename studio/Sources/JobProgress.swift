@@ -139,7 +139,29 @@ enum StageGuide {
         case "reading": String(localized: "reading")
         case "packing": String(localized: "packing")
         case "unpacking": String(localized: "unpacking")
+        case "translating": String(localized: "translating")
+        case "writing": String(localized: "writing")
+        case "splitting": String(localized: "splitting")
+        case "booting the game": String(localized: "starting the game")
+        case "compiling mesh libraries": String(localized: "compiling mesh libraries")
+        case "listing the files": String(localized: "listing the files")
+        case "reading the code modules": String(localized: "reading the code modules")
+        case "reading file heads": String(localized: "reading the files' headers")
+        case "pruning old libraries and cache entries": String(localized: "removing old libraries and cache entries")
+        case "shared fonts": String(localized: "shared fonts")
         default: step
+        }
+    }
+
+    /// What a progress count counts, in words: the units the tools report (files, shaders, modules, batches, pairs, DLC).
+    static func unit(_ unit: String) -> String {
+        switch unit.lowercased() {
+        case "files": String(localized: "files")
+        case "shaders": String(localized: "shaders")
+        case "modules": String(localized: "modules")
+        case "batches": String(localized: "batches")
+        case "pairs": String(localized: "pairs")
+        default: unit
         }
     }
 }

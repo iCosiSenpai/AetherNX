@@ -6,7 +6,12 @@ struct GameDetailsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
     let game: Game
-    @State private var section: DetailsSection = .overview
+    @State private var section: DetailsSection
+
+    init(game: Game, section: DetailsSection = .overview) {
+        self.game = game
+        _section = State(initialValue: section)
+    }
 
     var body: some View {
         NavigationSplitView {

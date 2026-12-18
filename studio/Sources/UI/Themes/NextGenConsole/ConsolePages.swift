@@ -1,0 +1,299 @@
+import SwiftUI
+
+/// Library, Favorites and Recents: the covers in a grid across the window, over the same picture darkened a little more, with the page's
+/// name, the search being applied, the filters, Add Games and the counter above, and the footer below. The arrows and a controller move
+/// the outline across the grid (up from the first row reaches the nav), A runs the selected game's action, B goes back to Home; a click
+/// selects, a double click opens Details. The grid scrolls to keep the selection in view and never runs under the footer.
+struct ConsoleGridPage: View {
+    let route: StudioRoute
+    let metrics: ConsoleMetrics
+    let zone: ConsoleZone
+    var select: (Game) -> Void
+    var perform: (ConsoleLegendRole) -> Void
+    @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The smallest cover; the columns are as many as fit, and the covers share the spare width.
+    static let minimumTile: CGFloat = 140
+    static let rowGap: CGFloat = 28
+
+    /// Library and Favorites end with the library's status (free space, folders not recognised), when there is one to show.
+    @MainActor static func hasStatus(route: StudioRoute, model: AppModel) -> Bool {
+        (route == .library || route == .favorites) && (!model.libraryFolders.isEmpty || !model.scanErrors.isEmpty)
+    }
+
+    static func columns(for width: CGFloat) -> Int {
+        max(1, Int((width - 2 * ConsoleStyle.margin + ConsoleStyle.coverGap) / (minimumTile + ConsoleStyle.coverGap)))
+    }
+
+    var body: some View {
+        let games = ThemeLibrary.games(for: route, model: model, selection: selection, presentation: presentation)
+        let width = metrics.size.width
+        let columns = Self.columns(for: width)
+        let tile = ((width - 2 * ConsoleStyle.margin - CGFloat(columns - 1) * ConsoleStyle.coverGap) / CGFloat(columns)).rounded(.down)
+        let selected = games.first { $0.id == selection.selectedID }
+        let gridTop = ConsoleStyle.pageTop + metrics.stripHeader + 3
+        ZStack(alignment: .topLeading) {
+            header(games, selected: selected)
+                .frame(width: width - 2 * ConsoleStyle.margin, height: metrics.stripHeader)
+                .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
+            Group {
+                if games.isEmpty {
+                    VStack(alignment: .leading, spacing: 28) {
+                        empty
+                        if Self.hasStatus(route: route, model: model) { status }
+                    }
+                    .padding(.horizontal, ConsoleStyle.margin)
+                    .padding(.top, 20)
+                    .frame(width: width, alignment: .topLeading)
+                } else {
+                    grid(games, columns: columns, tile: tile)
+                        .frame(width: width, height: max(0, metrics.footerTop - gridTop))
+                }
+            }
+            .offset(y: gridTop)
+            ConsoleFooter(game: selected, roles: ConsoleLegend.roles(zone: zone, hasGame: selected != nil, canGoBack: true),
+                          height: metrics.footerHeight, perform: perform)
+                .frame(width: width - 2 * ConsoleStyle.margin)
+                .offset(x: ConsoleStyle.margin, y: metrics.footerTop)
+        }
+        .frame(width: width, height: metrics.size.height, alignment: .topLeading)
+    }
+
+    private func header(_ games: [Game], selected: Game?) -> some View {
+        HStack(spacing: 18) {
+            Text(route.title)
+                .font(ThemeFont.system(22, weight: 700))
+                .tracking(-0.8)
+                .accessibilityAddTraits(.isHeader)
+            if !selection.query.isEmpty {
+                Button { selection.query = "" } label: {
+                    HStack(spacing: 6) {
+                        Text(verbatim: "“\(selection.query)”").lineLimit(1)
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
+                    }
+                    .font(ThemeFont.system(14, weight: 560))
+                    .padding(.horizontal, 12)
+                    .frame(height: 28)
+                }
+                .buttonStyle(ConsoleButtonStyle(kind: .translucent))
+                .accessibilityLabel(Text("Clear Search"))
+                .accessibilityValue(Text(verbatim: selection.query))
+            }
+            Spacer(minLength: 0)
+            if route != .recents {
+                LibraryFilterMenu { isFiltering in
+                    Image(systemName: isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        .font(.system(size: 19, weight: .regular))
+                        .frame(width: 23, height: 23)
+                        .foregroundStyle(Color.white)
+                        .contentShape(Rectangle())
+                }
+                .opacity(ConsoleStyle.navOpacity)
+            }
+            AddGamesButton {
+                Image(systemName: "plus").font(.system(size: 17, weight: .regular)).frame(width: 23, height: 23)
+            }
+            .buttonStyle(ConsoleButtonStyle(kind: .bare))
+            .opacity(ConsoleStyle.navOpacity)
+            if let selected, let index = games.firstIndex(where: { $0.id == selected.id }) {
+                HStack(spacing: 0) {
+                    Text(verbatim: ConsoleStyle.counter(index + 1))
+                    Text(verbatim: "/").padding(.leading, 12.5).padding(.trailing, 13.5)
+                    Text(verbatim: ConsoleStyle.counter(games.count))
+                }
+                .font(ThemeFont.system(12, weight: 650))
+                .tracking(2)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("\(index + 1) of \(games.count)"))
+            } else if !games.isEmpty {
+                Text(verbatim: ConsoleStyle.counter(games.count))
+                    .font(ThemeFont.system(12, weight: 650))
+                    .tracking(2)
+                    .accessibilityLabel(Text("\(games.count) games"))
+            }
+        }
+        .foregroundStyle(Color.white)
+    }
+
+    private func grid(_ games: [Game], columns: Int, tile: CGFloat) -> some View {
+        let homonyms = LibraryQuery.homonyms(games)
+        let focused = zone == .content
+        return ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(tile), spacing: ConsoleStyle.coverGap, alignment: .topLeading), count: columns),
+                              alignment: .leading, spacing: Self.rowGap) {
+                        ForEach(games) { game in
+                            ConsoleGridTile(game: game, side: tile, selected: game.id == selection.selectedID, focused: focused, homonym: homonyms[game.id]) {
+                                select(game)
+                            }
+                            .id(game.id)
+                        }
+                    }
+                    .padding(.top, 18)
+                    if Self.hasStatus(route: route, model: model) {
+                        status
+                            .padding(.top, 36)
+                            .id(Self.statusID)
+                    }
+                }
+                .padding(.horizontal, ConsoleStyle.margin)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.automatic)
+            // Covers scrolled up fade out under the page's header instead of being cut
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
+                    Color.black
+                }
+            }
+            .onChange(of: zone) { _, zone in
+                guard zone == .status else { return }
+                if reduceMotion { proxy.scrollTo(Self.statusID) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.statusID) } }
+            }
+            .onChange(of: selection.selectedID) { _, id in
+                guard let id, games.contains(where: { $0.id == id }) else { return }
+                if reduceMotion { proxy.scrollTo(id) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+            }
+            .onAppear {
+                if let id = selection.selectedID, games.contains(where: { $0.id == id }) { proxy.scrollTo(id) }
+            }
+        }
+    }
+
+    private static let statusID = "console.library.status"
+
+    /// The library's status (the shared `LibraryStatusFooter`) in white, with the focus ring when a controller is on it.
+    private var status: some View {
+        LibraryStatusFooter()
+            .foregroundStyle(Color.white)
+            .tint(Color.white)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: 720, alignment: .leading)
+            .consoleFocusRing(zone == .status, cornerRadius: 12)
+    }
+
+    @ViewBuilder private var empty: some View {
+        if route != .recents, !selection.query.isEmpty || selection.gallery.isFiltering {
+            LibraryNoResults(tint: ConsoleStyle.accent).foregroundStyle(Color.white)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                switch route {
+                case .favorites:
+                    Text("No favorites yet.").font(ThemeFont.system(17, weight: 600))
+                    Text("Add a game with its heart, Y on a controller, or the period key.").opacity(0.8)
+                case .recents:
+                    Text("Nothing played yet.").font(ThemeFont.system(17, weight: 600))
+                    Text("The games you play show here, the latest first.").opacity(0.8)
+                default:
+                    Text("No games to show.").font(ThemeFont.system(17, weight: 600))
+                }
+            }
+            .font(ThemeFont.system(15))
+            .foregroundStyle(Color.white)
+        }
+    }
+}
+
+/// A cover of the grid with its name under it (and the folder's name when another game has the same name).
+private struct ConsoleGridTile: View {
+    let game: Game
+    let side: CGFloat
+    let selected: Bool
+    let focused: Bool
+    let homonym: String?
+    var select: () -> Void
+    @Environment(StudioPresentation.self) private var presentation
+
+    var body: some View {
+        Button(action: select) {
+            VStack(alignment: .leading, spacing: 10) {
+                ConsoleCover(game: game, side: side)
+                    .overlay { if selected { ConsoleSelectionRing(focused: focused) } }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: game.name)
+                        .font(ThemeFont.system(14, weight: selected ? 650 : 500))
+                        .lineLimit(1)
+                    if let homonym {
+                        Text(verbatim: homonym).font(ThemeFont.system(12)).opacity(0.65).lineLimit(1)
+                    }
+                }
+                .foregroundStyle(Color.white.opacity(selected ? 1 : 0.85))
+                .frame(width: side, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ConsoleButtonStyle(kind: .bare))
+        .simultaneousGesture(TapGesture(count: 2).onEnded { presentation.open(.details(game.id)) })
+        .help(Text(verbatim: game.name))
+        .accessibilityElement(children: .ignore)
+        .accessibilityAction(.default, select)   // the button's own press, which a replaced element loses
+        .accessibilityLabel(Text(verbatim: homonym.map { "\(game.name), \($0)" } ?? game.name))
+        .accessibilityValue(Text(verbatim: presentation.status(for: game)))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(named: Text("Details")) { presentation.open(.details(game.id)) }
+        .contextMenu { ConsoleGameMenu(game: game) }
+    }
+}
+
+/// Activity, Devices and Engines: the service's own page (the same content as its sheet and its Preferences pane) in a dark panel under
+/// the nav, with the footer. The controller reaches the panel from the nav and B goes back to Home; the controls inside are the system's.
+struct ConsoleServicePage: View {
+    let route: StudioRoute
+    let metrics: ConsoleMetrics
+    let focused: Bool
+    var perform: (ConsoleLegendRole) -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let width = metrics.size.width
+        let panelTop = ConsoleStyle.pageTop + metrics.stripHeader + 21
+        ZStack(alignment: .topLeading) {
+            Text(route.title)
+                .font(ThemeFont.system(22, weight: 700))
+                .tracking(-0.8)
+                .foregroundStyle(Color.white)
+                .frame(height: metrics.stripHeader)
+                .accessibilityAddTraits(.isHeader)
+                .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
+            ServicePage(route: route)
+                .scrollContentBackground(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(ConsoleStyle.panel.opacity(0.9))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .circular))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24, style: .circular)
+                        .strokeBorder(Color.white.opacity(focused ? 0.3 : 0.12), lineWidth: focused ? 1.5 : 1)
+                        .allowsHitTesting(false)
+                }
+                .frame(width: min(1040, width - 2 * ConsoleStyle.margin), height: max(120, metrics.footerTop - 24 - panelTop))
+                .offset(x: ConsoleStyle.margin, y: panelTop)
+            ConsoleFooter(game: model.selectedGame, roles: [.back], height: metrics.footerHeight, perform: perform)
+                .frame(width: width - 2 * ConsoleStyle.margin)
+                .offset(x: ConsoleStyle.margin, y: metrics.footerTop)
+        }
+        .frame(width: width, height: metrics.size.height, alignment: .topLeading)
+    }
+}
+
+/// No game to show: the shared first-run content (reading the library, Add Games, what a first build needs) on the theme's dark
+/// picture-less backdrop, in white with the white capsule.
+struct ConsoleWelcome: View {
+    let metrics: ConsoleMetrics
+
+    var body: some View {
+        WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.system(metrics.titleSize * 0.75, weight: 700), titleTracking: -2.2,
+                                        accent: .white, accentLabel: ConsoleStyle.ink, text: .white, buttonRadius: 999))
+            .frame(maxWidth: 860, alignment: .leading)
+            .padding(.leading, ConsoleStyle.margin)
+            .padding(.trailing, 24)
+            .padding(.top, ConsoleStyle.pageTop + 24)
+            .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
+    }
+}

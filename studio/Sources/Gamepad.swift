@@ -2,25 +2,27 @@ import Foundation
 import GameController
 import Observation
 
-/// Game controller input for the library window (Cinema, the Gallery, the couch mode): the first connected controller's directions and buttons
-/// as simple events, with key repeat while a direction is held.
+/// Game controller input for the library window, in every theme: the first connected controller's directions and buttons as simple events,
+/// with key repeat while a direction is held. A: the primary action, B: back, X: Details, Y: favorite, ≡: full screen.
 @MainActor
 @Observable
 final class Gamepad {
     enum Event: Equatable {
-        case left, right, up, down, primary, back, secondary, menu
+        case left, right, up, down, primary, back, secondary, favorite, menu
     }
 
     struct Glyphs: Equatable {
         var primary = "a.circle.fill"
         var back = "b.circle.fill"
-        var secondary = "y.circle.fill"
+        var secondary = "x.circle.fill"
+        var favorite = "y.circle.fill"
         var menu = "line.3.horizontal.circle.fill"
     }
 
-    private(set) var name: String?
+    /// Set by `refresh`; the snapshot tool sets a controller of its own to draw the legend a theme shows with one.
+    var name: String?
     private(set) var batteryLevel: Float?
-    private(set) var glyphs = Glyphs()
+    var glyphs = Glyphs()
     @ObservationIgnored var onEvent: (@MainActor (Event) -> Void)?
     @ObservationIgnored private var heldDirection: Event?
     @ObservationIgnored private var repeatTask: Task<Void, Never>?
@@ -49,7 +51,8 @@ final class Gamepad {
         if let battery = controller.battery, battery.batteryState != .unknown { batteryLevel = battery.batteryLevel } else { batteryLevel = nil }
         glyphs = Glyphs(primary: pad.buttonA.sfSymbolsName ?? "a.circle.fill",
                         back: pad.buttonB.sfSymbolsName ?? "b.circle.fill",
-                        secondary: pad.buttonY.sfSymbolsName ?? "y.circle.fill",
+                        secondary: pad.buttonX.sfSymbolsName ?? "x.circle.fill",
+                        favorite: pad.buttonY.sfSymbolsName ?? "y.circle.fill",
                         menu: pad.buttonMenu.sfSymbolsName ?? "line.3.horizontal.circle.fill")
         bind(pad)
     }
@@ -57,7 +60,8 @@ final class Gamepad {
     private func bind(_ pad: GCExtendedGamepad) {
         pad.buttonA.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.primary) } }
         pad.buttonB.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.back) } }
-        pad.buttonY.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.secondary) } }
+        pad.buttonX.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.secondary) } }
+        pad.buttonY.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.favorite) } }
         pad.buttonMenu.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.menu) } }
         pad.dpad.valueChangedHandler = { [weak self] _, x, y in self?.direction(x: x, y: y) }
         pad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in self?.direction(x: x, y: y) }

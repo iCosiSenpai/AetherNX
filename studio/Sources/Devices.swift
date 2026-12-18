@@ -70,6 +70,8 @@ final class DeviceCenter {
     @ObservationIgnored private var onRefresh: [@MainActor () -> Void] = []
 
     func refresh(engine: URL?, then done: (@MainActor () -> Void)? = nil) {
+        // A read-only run (the snapshot tool) lists no device and no signing team: they are this Mac's own, and no tool runs
+        if Library.isReadOnly { hasLoaded = true; done?(); return }
         guard let engine else { return }
         if let done { onRefresh.append(done) }
         guard !isLoading else { return }

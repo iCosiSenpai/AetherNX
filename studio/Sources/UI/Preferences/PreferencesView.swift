@@ -45,6 +45,7 @@ struct PreferencesView: View {
     private var content: some View {
         switch pane {
         case .general: PreferencesGeneralPane()
+        case .appearance: PreferencesAppearancePane()
         case .library: PreferencesLibraryPane()
         case .building: PreferencesBuildingPane()
         case .engines: PreferencesEnginesPane()

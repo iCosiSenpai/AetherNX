@@ -1,110 +1,85 @@
 import SwiftUI
 
-/// The main window: the toolbar over Cinema or the Gallery, or the welcome when there is nothing to show yet; the sheets
-/// and alerts; the keyboard and a game controller moving the selection (one focusable region whose selection draws the ring:
-/// lazy rows and grids do not create their off-screen tiles, so focus cannot move tile by tile).
+/// The main window's coordinator: one theme's structure on screen (`ThemeRoot`), and around it what every theme shares — the sheets
+/// and alerts, files dropped on the window, the keyboard and a game controller, the first-run sheet and the update notice. The services
+/// live in `AppModel`; the selection, the route, the search and the filters in `StudioSelection`; the actions in `StudioPresentation`.
+/// None of them is made or reset by a theme, so changing theme keeps a running build, the selection and an open sheet.
 struct StudioRootView: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @FocusState private var libraryFocused: Bool
+    @AppStorage(StudioTheme.key) private var storedTheme: String?
+    @FocusState private var windowFocused: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let games = visibleGames
-            let shown = galleryGames(games)
-            ZStack(alignment: .top) {
-                (selection.view == .gallery ? StudioStyle.galleryBackground : StudioStyle.cinemaBackground)
-                    .ignoresSafeArea()
-                content(games: games, shown: shown, size: size, top: proxy.safeAreaInsets.top)
-                    .frame(width: size.width, height: size.height, alignment: .top)
-            }
-            .foregroundStyle(selection.view == .gallery ? StudioStyle.galleryText : StudioStyle.cinemaText)
+        let theme = StudioTheme.effective(storedTheme)
+        ThemeRoot(theme: theme)
+            .frame(minWidth: 960, minHeight: 640)
             .focusable()
-            .focused($libraryFocused)
+            .focused($windowFocused)
             .focusEffectDisabled()
-            .onMoveCommand { direction in move(direction, games: games, shown: shown, width: size.width) }
-            .onKeyPress(.escape) {
-                guard selection.view == .gallery, !selection.query.isEmpty else { return .ignored }
-                selection.query = ""
-                return .handled
-            }
+            .onMoveCommand { direction in move(direction) }
+            .onKeyPress(.return) { presentation.navigate(.primary) ? .handled : .ignored }
+            .onKeyPress(.escape) { back() ? .handled : .ignored }
             .onKeyPress(.space) {   // Details, as Quick Look; never starts a game
-                guard presentation.sheet == nil, let id = selection.selectedID, !games.isEmpty else { return .ignored }
+                guard presentation.sheet == nil, let id = selectedOnScreen else { return .ignored }
                 presentation.open(.details(id))
                 return .handled
             }
             .onKeyPress(characters: ["."]) { _ in   // favorite, as in Photos
-                guard presentation.sheet == nil, let id = selection.selectedID else { return .ignored }
+                guard presentation.sheet == nil, let id = selectedOnScreen else { return .ignored }
                 selection.toggleFavorite(id)
                 return .handled
             }
             .onAppear {
-                libraryFocused = true
-                installGamepad(width: size.width)
+                windowFocused = true
+                installGamepad()
+                settleSelection()
             }
-            .onChange(of: size.width) { _, width in installGamepad(width: width) }
-        }
-        .frame(minWidth: 960, minHeight: 640)
-        .toolbar { StudioToolbar(model: model, selection: selection, presentation: presentation) }
-        .toolbarBackgroundVisibility(selection.view == .cinema || model.games.isEmpty ? .hidden : .automatic, for: .windowToolbar)
-        .navigationTitle(selection.view == .cinema ? Text("Cinema") : Text("Gallery"))
-        .background(WindowSizer())
-        .preferredColorScheme(.dark)
-        .studioUpdateNotice()
-        .studioCompanionRequests()
-        .studioFirstRun()
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selection.view)
-        .onChange(of: model.hasScanned) { _, _ in settleSelection() }
-        .onChange(of: model.games.map(\.id)) { _, _ in settleSelection() }
-        .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
-        .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
-        .onChange(of: presentation.focusReturn) { _, _ in libraryFocused = true }
-        .onAppear { settleSelection() }
-        .sheet(item: sheetBinding) { sheet in
-            sheetContent(sheet)
-                .studioCompanionRequests()
-                .environment(model)
-                .environment(selection)
-                .environment(presentation)
-        }
-        .sheet(item: gatherBinding) { request in
-            GatherPlanSheet(request: request)
-                .modifier(SheetAlerts(model: model))
-                .studioCompanionRequests()
-                .environment(model)
-        }
-        .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
-            Button(confirmation.actionTitle) { confirmation.action() }
-            Button("Cancel", role: .cancel) {}
-        } message: { confirmation in
-            Text(verbatim: confirmation.message)
-        }
-        .alert(Text("AetherNX"), isPresented: errorShown) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(verbatim: model.errorMessage ?? "")
-        }
-        .dropDestination(for: URL.self) { urls, _ in
-            let usable = urls.filter(\.isFileURL)
-            guard !usable.isEmpty else { return false }
-            model.addGameLocations(usable, selectsGames: true)   // a dry run first: nothing moves before the plan is accepted
-            return true
-        }
-    }
-
-    @ViewBuilder
-    private func content(games: [Game], shown: [Game], size: CGSize, top: CGFloat) -> some View {
-        if games.isEmpty {
-            WelcomeView(size: size)
-        } else {
-            switch selection.view {
-            case .cinema: CinemaView(games: games, size: size, topInset: top)
-            case .gallery: GalleryView(games: games, shown: shown, size: size)
+            .background(WindowSizer())
+            .preferredColorScheme(theme.colorScheme)
+            .studioUpdateNotice()
+            .studioCompanionRequests()
+            .studioFirstRun()
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: theme)
+            .onChange(of: model.hasScanned) { _, _ in settleSelection() }
+            .onChange(of: model.games.map(\.id)) { _, _ in settleSelection() }
+            .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
+            .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
+            .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
+            .onChange(of: storedTheme) { _, _ in windowFocused = true }   // the new structure takes the keys where the old one had them
+            .sheet(item: sheetBinding) { sheet in
+                sheetContent(sheet)
+                    .studioCompanionRequests()
+                    .environment(model)
+                    .environment(selection)
+                    .environment(presentation)
+                    .preferredColorScheme(theme.colorScheme)
             }
-        }
+            .sheet(item: gatherBinding) { request in
+                GatherPlanSheet(request: request)
+                    .modifier(SheetAlerts(model: model))
+                    .studioCompanionRequests()
+                    .environment(model)
+            }
+            .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
+                Button(confirmation.actionTitle) { confirmation.action() }
+                Button("Cancel", role: .cancel) {}
+            } message: { confirmation in
+                Text(verbatim: confirmation.message)
+            }
+            .alert(Text("AetherNX"), isPresented: errorShown) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: model.errorMessage ?? "")
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                let usable = urls.filter(\.isFileURL)
+                guard !usable.isEmpty else { return false }
+                model.addGameLocations(usable, selectsGames: true)   // a dry run first: nothing moves before the plan is accepted
+                return true
+            }
     }
 
     @ViewBuilder
@@ -112,6 +87,8 @@ struct StudioRootView: View {
         switch sheet {
         case .details(let id):
             if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game) } else { MissingGameSheet() }
+        case .detailsSection(let id, let section):
+            if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game, section: section) } else { MissingGameSheet() }
         case .activity:
             ActivitySheet().modifier(SheetAlerts(model: model))
         case .search:
@@ -121,25 +98,24 @@ struct StudioRootView: View {
         }
     }
 
-    // MARK: Lists and selection
+    // MARK: Selection and input
 
-    /// The library without the games the person hid (Details → Storage → Remove from Library → Hide).
-    private var visibleGames: [Game] { LibraryQuery.visible(model.games, hidden: selection.hiddenGames) }
-
-    private func galleryGames(_ games: [Game]) -> [Game] {
-        LibraryQuery.gallery(games, options: selection.gallery, query: selection.query, favorites: selection.favorites,
-                             destination: selection.destination, action: presentation.action(for:)) { model.playLog.record(for: $0)?.lastPlayed }
+    /// The selected game when the page on screen shows it: Home (it features the selection), or a list that holds it. On a service page
+    /// (Activity, Devices, Engines), or when a filter leaves it out, nothing: Return, Space and a controller act on nothing unseen.
+    private var selectedOnScreen: Game.ID? {
+        guard let id = selection.selectedID, selection.route.showsGames else { return nil }
+        if selection.route == .home { return id }
+        return ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation).contains { $0.id == id } ? id : nil
     }
 
     private func settleSelection() {
         guard model.hasScanned, !model.isScanning else { return }
-        selection.settle(in: visibleGames) { model.playLog.record(for: $0)?.lastPlayed }
+        selection.settle(in: LibraryQuery.visible(model.games, hidden: selection.hiddenGames)) { model.playLog.record(for: $0)?.lastPlayed }
         // The menus, ⌘R, ⌘I, the companion and a controller read the model's selection: it is set at launch too, not only on a change
         if model.selectedGameID != selection.selectedID { model.selectedGameID = selection.selectedID }
     }
 
-    /// The arrow keys: along Cinema's row, or across the Gallery's grid by rows and columns.
-    private func move(_ direction: MoveCommandDirection, games: [Game], shown: [Game], width: CGFloat) {
+    private func move(_ direction: MoveCommandDirection) {
         let mapped: LibraryQuery.MoveDirection
         switch direction {
         case .left: mapped = .left
@@ -148,55 +124,60 @@ struct StudioRootView: View {
         case .down: mapped = .down
         @unknown default: return
         }
-        step(mapped, games: games, shown: shown, width: width)
+        step(mapped)
     }
 
-    private func step(_ direction: LibraryQuery.MoveDirection, games: [Game], shown: [Game], width: CGFloat) {
-        let list: [Game], columns: Int
-        switch selection.view {
-        case .cinema:
-            guard direction == .left || direction == .right else { return }
-            list = CinemaView.row(games, selectedID: selection.selectedID, width: width) { model.playLog.record(for: $0)?.lastPlayed }
-            columns = list.count
-        case .gallery:
-            list = shown
-            columns = StudioStyle.galleryColumns(for: width, compact: selection.gallery.density == .compact)
-        }
+    /// The theme moves the selection its way; a theme that leaves a direction to the window gets a step along the route's list.
+    private func step(_ direction: LibraryQuery.MoveDirection) {
+        guard presentation.sheet == nil, !presentation.navigate(.move(direction)) else { return }
+        guard direction == .left || direction == .right else { return }
+        let list = selection.route.showsGames ? ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation) : []
         guard !list.isEmpty else { return }
-        guard let index = list.firstIndex(where: { $0.id == selection.selectedID }) else {
-            selection.selectedID = list[0].id
-            return
-        }
-        selection.selectedID = list[LibraryQuery.move(from: index, count: list.count, columns: columns, direction: direction)].id
+        guard let index = list.firstIndex(where: { $0.id == selection.selectedID }) else { selection.selectedID = list[0].id; return }
+        selection.selectedID = list[LibraryQuery.move(from: index, count: list.count, columns: list.count, direction: direction)].id
     }
 
-    /// A controller moves the selection, A runs the primary action, B closes a sheet, Y opens Details, Menu switches between
-    /// Cinema and the Gallery. Input reaches the window only while AetherNX is the active app (a game in front keeps it).
-    private func installGamepad(width: CGFloat) {
+    /// Esc or B: the theme's own level first (a focus zone, a panel), then a search to clear, then back to Home.
+    private func back() -> Bool {
+        if presentation.sheet != nil { return false }
+        if presentation.navigate(.back) { return true }
+        if !selection.query.isEmpty { selection.query = ""; return true }
+        if selection.route != .home { selection.route = .home; return true }
+        return false
+    }
+
+    /// A controller: the directions move, A runs the primary action (or what the theme's focus is on), B goes back, X opens Details,
+    /// Y adds or removes the favorite, ≡ switches full screen. Input reaches the window only while AetherNX is the active app.
+    private func installGamepad() {
         model.consoleHandler = { event in
             guard NSApp.isActive else { return }
-            // Nothing behind an alert or the first-run sheet: A would run the selected game's action under it
             // A message on screen: A or B closes it (a person with only a controller is never stuck behind it)
             if model.errorMessage != nil, event == .primary || event == .back { model.errorMessage = nil; return }
+            // Nothing behind an alert or the first-run sheet: A would run the selected game's action under it
             guard model.companion.request == nil, model.confirmation == nil, model.errorMessage == nil,
                   UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
             switch event {
-            case .left, .right, .up, .down:
-                if presentation.sheet != nil { return }
-                let direction: LibraryQuery.MoveDirection = event == .left ? .left : event == .right ? .right : event == .up ? .up : .down
-                step(direction, games: visibleGames, shown: galleryGames(visibleGames), width: width)
+            case .left: step(.left)
+            case .right: step(.right)
+            case .up: step(.up)
+            case .down: step(.down)
             case .primary:
-                guard presentation.sheet == nil, let game = model.selectedGame else { return }
+                guard presentation.sheet == nil else { return }
+                if presentation.navigate(.primary) { return }
+                // Only a game the page shows: never one hidden by the page (Activity, Devices, Engines) or by its list's filter
+                guard let id = selectedOnScreen, let game = model.games.first(where: { $0.id == id }) else { return }
                 presentation.perform(presentation.action(for: game), for: game)
             case .back:
-                if presentation.sheet != nil { presentation.close() } else if selection.view == .gallery { selection.view = .cinema }
+                if presentation.sheet != nil { presentation.close() } else { _ = back() }
             case .secondary:
-                guard presentation.sheet == nil, let id = selection.selectedID else { return }
+                guard presentation.sheet == nil, let id = selectedOnScreen else { return }
                 presentation.open(.details(id))
-            case .menu:   // ≡: the couch mode (Cinema, full screen); in it, switches between Cinema and the Gallery
+            case .favorite:
+                guard presentation.sheet == nil, let id = selectedOnScreen else { return }
+                selection.toggleFavorite(id)
+            case .menu:   // ≡: full screen on and off (the couch mode); the theme stays the one the person chose
                 guard presentation.sheet == nil else { return }
-                if FullScreen.isMainWindowFullScreen { selection.view = selection.view == .cinema ? .gallery : .cinema }
-                else { selection.view = .cinema; FullScreen.toggleMainWindow() }
+                FullScreen.toggleMainWindow()
             }
         }
     }
@@ -217,6 +198,21 @@ struct StudioRootView: View {
 
     private var errorShown: Binding<Bool> {
         Binding(get: { model.errorMessage != nil && presentation.sheet == nil }, set: { if !$0 { model.errorMessage = nil } })
+    }
+}
+
+/// The theme's structure: one of four roots, the only one alive. Each draws its own navigation, Home, library pages, service pages
+/// and empty states, from the same model, selection and actions.
+struct ThemeRoot: View {
+    let theme: StudioTheme
+
+    var body: some View {
+        switch theme {
+        case .applePremium: ApplePremiumRoot()
+        case .nextGenConsole: NextGenConsoleRoot()
+        case .luxuryGaming: LuxuryGamingRoot()
+        case .neoJapanese: NeoJapaneseRoot()
+        }
     }
 }
 
@@ -251,5 +247,24 @@ private struct MissingGameSheet: View {
             Button("Close") { presentation.close() }.keyboardShortcut(.cancelAction)
         }
         .padding(32)
+    }
+}
+
+extension View {
+    /// A theme root's handler for the window's arrows, Return, Esc and a controller, there while the root is on screen.
+    func themeNavigator(_ presentation: StudioPresentation, _ handle: @escaping @MainActor (ThemeNavigator.Input) -> Bool) -> some View {
+        modifier(NavigatorInstaller(presentation: presentation, handler: ThemeNavigator(handle: handle)))
+    }
+}
+
+private struct NavigatorInstaller: ViewModifier {
+    let presentation: StudioPresentation
+    let handler: ThemeNavigator
+    @State private var token: UUID?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { token = presentation.installNavigator(handler) }
+            .onDisappear { if let token { presentation.removeNavigator(token) } }
     }
 }

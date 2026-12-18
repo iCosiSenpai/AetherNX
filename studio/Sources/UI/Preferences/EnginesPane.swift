@@ -55,17 +55,63 @@ private struct EngineRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
-                Text(verbatim: record.role).font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: EngineWords.role(record.role)).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text(verbatim: record.status).font(.caption).foregroundStyle(record.isUsable ? .green : .secondary)
-            }
-            if let reason = record.reason, !reason.isEmpty {
-                Text(verbatim: reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: EngineWords.status(record.status)).font(.caption).foregroundStyle(record.isUsable ? .green : .secondary)
             }
             if let evidence = record.evidence {
-                Text("Checked so far: \(evidence.level)\(evidence.by.map { " (\($0))" } ?? "")").font(.caption2).foregroundStyle(.secondary)
+                Text("Checked so far: \(EngineWords.level(evidence.level))").font(.caption2).foregroundStyle(.secondary)
+            }
+            // What the engines command says about it, in its own words (English), with its links and commands: copyable, under Details
+            if let reason = record.reason, !reason.isEmpty {
+                DisclosureGroup {
+                    Text(verbatim: reason + (record.evidence?.by.map { "\n(\($0))" } ?? ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                } label: {
+                    Text("Details").font(.caption)
+                }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The kinds `aethernx engines --json` reports, in the app's language; anything else as the command wrote it.
+enum EngineWords {
+    static func role(_ role: String) -> String {
+        switch role {
+        case "built-in": String(localized: "built in")
+        case "generalist engine": String(localized: "engine for many games")
+        case "variant": String(localized: "variant for one game")
+        case "front end": String(localized: "front end")
+        case "port": String(localized: "port of one game")
+        default: role
+        }
+    }
+
+    static func status(_ status: String) -> String {
+        switch status {
+        case "built-in": String(localized: "built in")
+        case "installed": String(localized: "installed")
+        case "not installed": String(localized: "not installed")
+        case "deferred": String(localized: "deferred")
+        case "not detected": String(localized: "not detected")
+        case "detected": String(localized: "detected")
+        case "excluded": String(localized: "excluded")
+        default: status
+        }
+    }
+
+    static func level(_ level: String) -> String {
+        switch level {
+        case "declared": String(localized: "declared by its authors")
+        case "compiled": String(localized: "compiled")
+        case "launched": String(localized: "launched")
+        case "first frame": String(localized: "first frame drawn")
+        case "gameplay": String(localized: "gameplay")
+        default: level
+        }
     }
 }

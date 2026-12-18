@@ -1,14 +1,23 @@
 import SwiftUI
 
+/// How a theme dresses its empty state: the title's type, the accent of the one button, the colour of the text. The content is the same in
+/// every theme (reading the library, a problem, Add Games, the requirements), so each empty state already looks like its theme.
+struct WelcomeStyle {
+    var titleFont: Font
+    var titleTracking: CGFloat = -1
+    var accent: Color
+    var accentLabel: Color = .white
+    var text: Color = .primary
+    var buttonRadius: CGFloat = 999
+}
+
 /// What the window shows with no game to show: reading the library, a library that could not be read, or no games yet.
-/// With no games it offers Add Games and the few checks this Mac needs before a first build.
+/// With no games it offers Add Games and the few checks this Mac needs before a first build. A theme puts it in its own frame.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
-    @Environment(StudioPresentation.self) private var presentation
-    let size: CGSize
+    let style: WelcomeStyle
 
     var body: some View {
-        let margin = StudioStyle.margin(for: size.width)
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 if !model.hasScanned || (model.isScanning && model.games.isEmpty) {
@@ -25,38 +34,47 @@ struct WelcomeView: View {
                         LibraryProblem(message: String(localized: "Some folders could not be read: \(model.scanErrors.count). The first one says: \(model.scanErrors[0].message)"))
                     }
                     HStack(spacing: 12) {
-                        Button { model.chooseLibraryFolder(selectsGames: true) } label: { Label("Add Games…", systemImage: "plus") }
-                            .buttonStyle(PrimaryPillStyle())
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(model.engine == nil)
+                        Button { model.chooseLibraryFolder(selectsGames: true) } label: {
+                            Label("Add Games…", systemImage: "plus")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(style.accentLabel)
+                                .padding(.horizontal, 22)
+                                .frame(minHeight: 46)
+                                .background(RoundedRectangle(cornerRadius: min(style.buttonRadius, 23), style: .continuous).fill(style.accent))
+                                .contentShape(RoundedRectangle(cornerRadius: min(style.buttonRadius, 23), style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(model.engine == nil)
                         if !model.libraryFolders.isEmpty {
                             Button("Read Again") { model.rescan() }
-                                .buttonStyle(SecondaryPillStyle())
+                                .controlSize(.large)
                         }
                     }
                     RequirementsSummary()
                         .frame(maxWidth: 720, alignment: .leading)
                 }
             }
-            .padding(.horizontal, margin)
-            .padding(.top, 48)
+            .foregroundStyle(style.text)
+            .padding(.top, 8)
             .padding(.bottom, 40)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollIndicators(.automatic)
         .task { model.refreshPrerequisites() }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Your games, on this Mac")
-                .font(.system(size: StudioStyle.heroTitleSize(for: size.width) * 0.7, weight: .heavy))
-                .tracking(-2)
+                .font(style.titleFont)
+                .tracking(style.titleTracking)
                 .accessibilityAddTraits(.isHeader)
             Text(model.libraryFolders.isEmpty
                  ? "Add the folder that holds your game files (NSP, XCI, NSZ, a dump folder or a Switch 2 NUP), or drop it on this window. AetherNX shows where each file goes before it moves anything."
                  : "No games were found in your library folders. Add the folder that holds them, or drop it on this window.")
                 .font(.system(size: 16))
-                .foregroundStyle(.white.opacity(0.78))
+                .opacity(0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 640, alignment: .leading)
         }
@@ -70,7 +88,7 @@ private struct LibraryProblem: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
         }
         .padding(14)
-        .background(StudioStyle.secondaryFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -122,7 +140,7 @@ struct RequirementsSummary: View {
             }
         }
         .padding(18)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .task { if model.engine != nil, model.setupReport == nil { model.runSetupCheck() } }
     }
 }

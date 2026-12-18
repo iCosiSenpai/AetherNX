@@ -81,13 +81,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// The menus: the views (⌘1, ⌘2), Search (⌘K), Activity, the selected game's actions, adding games, and Help.
+/// The menus: the theme (⌃⌘1–4), the places (⌘1–4, Activity, Devices, Engines), Search (⌘K), the selected game's actions, adding games, and Help.
 struct StudioCommands: Commands {
     let model: AppModel
     let selection: StudioSelection
     let presentation: StudioPresentation
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
+    @AppStorage(StudioTheme.key) private var storedTheme: String?
+    @AppStorage(ApplePremium.sidebarCollapsedKey) private var sidebarCollapsed = false
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
@@ -114,15 +116,38 @@ struct StudioCommands: Commands {
                 .disabled(model.selectedGame?.requiresKeys != true)
         }
 
+        CommandGroup(replacing: .sidebar) {
+            // Apple Premium's sidebar; the other themes have none
+            Button(sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar") { sidebarCollapsed.toggle() }
+                .keyboardShortcut("s", modifiers: [.control, .command])
+                .disabled(StudioTheme.effective(storedTheme) != .applePremium)
+        }
+
         CommandGroup(before: .toolbar) {
-            Button("Cinema") { selection.view = .cinema }
-                .keyboardShortcut("1")
-            Button("Gallery") { selection.view = .gallery }
-                .keyboardShortcut("2")
-            Button("Activity") { openWindow(id: "main"); presentation.open(.activity) }
+            Menu("Theme") {
+                ForEach(StudioTheme.allCases) { theme in
+                    Toggle(isOn: Binding(get: { StudioTheme.effective(storedTheme) == theme },
+                                         set: { on in if on, storedTheme != theme.rawValue { StudioTheme.choose(theme) } })) {
+                        Text(verbatim: theme.displayName)
+                    }
+                    .keyboardShortcut(theme.shortcut, modifiers: [.control, .command])
+                }
+                Divider()
+                Button("Appearance Settings…") {
+                    PreferencesPane.show(.appearance)
+                    openSettings()
+                }
+            }
+            Divider()
+            ForEach([StudioRoute.home, .library, .favorites, .recents]) { route in
+                Button(route.title) { openWindow(id: "main"); selection.route = route }
+                    .keyboardShortcut(KeyEquivalent(Character(String(route.menuNumber))))
+            }
+            Button("Activity") { openWindow(id: "main"); selection.route = .activity }
                 .keyboardShortcut("l", modifiers: [.command, .option])
+            Button("Devices") { openWindow(id: "main"); selection.route = .devices }
+            Button("Engines") { openWindow(id: "main"); selection.route = .engines }
             Button("Couch Mode") {
-                selection.view = .cinema
                 if !FullScreen.toggleMainWindow() { openWindow(id: "main") }
             }
             .keyboardShortcut("c", modifiers: [.control, .command])

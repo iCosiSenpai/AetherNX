@@ -30,8 +30,43 @@ private struct FirstRunModifier: ViewModifier {
 private struct FirstRunSheet: View {
     @Environment(AppModel.self) private var model
     @State private var downloadsArtwork = false
+    /// The disclosure first; then, for a person new to AetherNX, the look of the window (one glance, nothing to answer).
+    @State private var choosingTheme = false
 
     var body: some View {
+        if choosingTheme { themeStep } else { disclosure }
+    }
+
+    /// The four themes, as in Preferences → Appearance: a tap changes the window behind the sheet at once; Done keeps what shows.
+    private var themeStep: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Choose a look")
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Four ways to move through the same library. You can change it any time in Preferences → Appearance or View → Theme.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 30)
+            .padding(.top, 26)
+            ThemeChooser(columns: 2)
+                .padding(.horizontal, 30)
+                .padding(.vertical, 20)
+            HStack {
+                Button("Back") { choosingTheme = false }
+                Spacer()
+                Button("Done") { finish() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+        }
+        .frame(width: 560)
+        .interactiveDismissDisabled()
+    }
+
+    private var disclosure: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Inset as the grouped form's section headers are, so the three blocks line up
             VStack(alignment: .leading, spacing: 6) {
@@ -82,7 +117,7 @@ private struct FirstRunSheet: View {
             .formStyle(.grouped)
             HStack {
                 Spacer()
-                Button("Continue") { finish() }
+                Button("Continue") { choosingTheme = true }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 20)

@@ -5,6 +5,8 @@ import Observation
 /// Which sheet or panel is open over the library. One at a time, so focus has one place to return to.
 enum StudioSheet: Identifiable, Equatable {
     case details(Game.ID)
+    /// Details open at one section (a theme's Saves, Play Options or Builds button).
+    case detailsSection(Game.ID, DetailsSection)
     case activity
     case search
     case resolve(Game.ID, ActionBlocker)
@@ -13,6 +15,7 @@ enum StudioSheet: Identifiable, Equatable {
     var id: String {
         switch self {
         case .details(let id): "details:\(id)"
+        case .detailsSection(let id, let section): "details:\(id):\(section.rawValue)"
         case .activity: "activity"
         case .search: "search"
         case .resolve(let id, _): "resolve:\(id)"
@@ -32,10 +35,85 @@ final class StudioPresentation {
 
     @ObservationIgnored let model: AppModel
     @ObservationIgnored let selection: StudioSelection
+    /// What a source vouches for about a game beyond the scan (`GameMetadata`). The app has no such source yet: every field is nil and
+    /// the themes leave those places out. The snapshot tool gives its fixture's.
+    @ObservationIgnored var metadata: (Game) -> GameMetadata = { _ in .none }
+    /// The clock the relative dates are written against ("Yesterday, 21:40"); the snapshot tool stops it.
+    @ObservationIgnored var now: () -> Date = { Date() }
+    /// The theme on screen moves the selection its own way (a row, a grid, a list, zones): it puts its handler here while it is on
+    /// screen, and takes it away when it goes. The window's arrow keys and a controller's directions, A and B come through it first.
+    @ObservationIgnored private var navigator: (token: UUID, handler: ThemeNavigator)?
 
     init(model: AppModel, selection: StudioSelection) {
         self.model = model
         self.selection = selection
+    }
+
+    // MARK: The theme on screen
+
+    /// Installs the theme's handler; the returned token removes it, and only it (a theme that left late cannot remove its successor's).
+    func installNavigator(_ handler: ThemeNavigator) -> UUID {
+        let token = UUID()
+        navigator = (token, handler)
+        return token
+    }
+
+    func removeNavigator(_ token: UUID) {
+        if navigator?.token == token { navigator = nil }
+    }
+
+    /// The theme's answer to a move or a button, or false when it leaves it to the window.
+    func navigate(_ input: ThemeNavigator.Input) -> Bool {
+        guard sheet == nil, let navigator else { return false }
+        return navigator.handler.handle(input)
+    }
+
+    // MARK: Facts
+
+    /// The facts the themes write about a game: the scan, the play log, the engine and the metadata source; nil where nothing vouches.
+    func facts(for game: Game) -> GameFacts {
+        let extra = metadata(game)
+        let record = model.playLog.record(for: game)
+        let now = now()
+        let engineID = engine(for: game).engine
+        let engineName = engineID.map { id in model.engines.record(id)?.name ?? (id == EngineRecord.builtIn ? "HorizonNative" : id) }
+        return GameFacts(title: game.name,
+                         franchise: extra.franchise,
+                         subtitle: extra.subtitle,
+                         platform: game.platformName,
+                         genre: extra.genre,
+                         japaneseTitle: extra.japaneseTitle,
+                         cutout: extra.cutout,
+                         focus: extra.focus,
+                         playTime: record.flatMap { GameFacts.playTime(seconds: $0.seconds) },
+                         lastPlayedDay: record?.lastPlayed.map { GameFacts.day($0, now: now, withTime: false) },
+                         lastPlayed: record?.lastPlayed.map { GameFacts.day($0, now: now, withTime: true) },
+                         engine: engineName,
+                         version: game.displayVersion)
+    }
+
+    /// The name a theme shows on its profile (Preferences → Appearance); empty: the Mac account's name. Kept on this Mac, never sent.
+    var profileName: String = UserDefaults.standard.string(forKey: StudioPresentation.profileNameKey) ?? "" {
+        didSet { if profileName != oldValue { UserDefaults.standard.set(profileName, forKey: Self.profileNameKey) } }
+    }
+    static let profileNameKey = "studioProfileName"
+
+    /// The person at this Mac, for the themes that show a profile: the chosen name, else the account's full name; and its initials.
+    var person: (name: String, initials: String) {
+        let chosen = profileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = !chosen.isEmpty ? chosen : NSFullUserName().isEmpty ? NSUserName() : NSFullUserName()
+        return (name, Self.initials(name))
+    }
+
+    /// Two letters for an avatar: the first letters of the first two words; a single word written in two parts ("MacSenpai") gives its
+    /// two capitals.
+    static func initials(_ name: String) -> String {
+        let words = name.split(whereSeparator: \.isWhitespace)
+        if words.count == 1, let word = words.first {
+            let capitals = word.filter(\.isUppercase)
+            if capitals.count >= 2 { return String(capitals.prefix(2)) }
+        }
+        return ArtworkPlaceholder.initials(name)
     }
 
     func open(_ sheet: StudioSheet) { self.sheet = sheet }
@@ -130,4 +208,18 @@ final class StudioPresentation {
             }
         }
     }
+}
+
+/// How the theme on screen answers the window's arrow keys and a controller: it moves along its own rows, grids and zones, and runs
+/// what its focus is on. `handle` returns false for an input the theme leaves to the window (which then does the shared thing).
+struct ThemeNavigator {
+    enum Input: Equatable {
+        case move(LibraryQuery.MoveDirection)
+        /// Return, or a controller's A.
+        case primary
+        /// Esc, or a controller's B.
+        case back
+    }
+
+    var handle: @MainActor (Input) -> Bool
 }

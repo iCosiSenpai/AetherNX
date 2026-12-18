@@ -60,13 +60,11 @@
 "%lld cheats in %lld file(s)" = "%lld trucchi in %lld file";
 "%lld compressed package(s) (.nsz / .xcz): the first build converts them once." = "%lld pacchetti compressi (.nsz / .xcz): la prima build li converte una volta sola.";
 "%lld DLC" = "%lld DLC";
-"%lld folders not recognised as games" = "%lld cartelle non riconosciute come giochi";
 "%lld games" = "%lld giochi";
 "%lld item(s) of %@ are deleted now, without going to the Trash. This cannot be undone." = "%1$lld elementi di %2$@ vengono eliminati ora, senza passare dal Cestino. L'operazione non si può annullare.";
 "%lld keys, including header_key" = "%lld chiavi, compresa header_key";
 "%lld mod(s) added to %@: on at its next start." = "%lld mod aggiunte a %@: attive al prossimo avvio.";
 "%lld of %lld" = "%1$lld di %2$lld";
-"%lld of %lld games" = "%1$lld di %2$lld giochi";
 "%lld of %lld on" = "%lld attive su %lld";
 "%lld option(s) of the list could not be read and are not shown." = "%lld opzioni dell'elenco non sono leggibili e non vengono mostrate.";
 "%lld running or waiting" = "%lld in corso o in attesa";
@@ -218,7 +216,6 @@
 "Change" = "Cambia";
 "Change Google Drive Folder…" = "Cambia cartella di Google Drive…";
 "Change it in Play Options. The Mac app reads it at its next start." = "Cambialo in Opzioni di gioco. L'app per Mac lo legge al prossimo avvio.";
-"Change the filters to see more of your collection." = "Cambia i filtri per vedere altro della tua collezione.";
 "Change…" = "Cambia…";
 "Cheats" = "Trucchi";
 "Cheats need the game's title ID: build the game once." = "I trucchi richiedono il title ID del gioco: compila il gioco una volta.";
@@ -231,7 +228,6 @@
 "Checked %@" = "Controllato %@";
 "Checked again after the install, and in place: %@" = "Ricontrollato dopo l'installazione, a posto: %@";
 "Checked again after the install, still missing: %@" = "Ricontrollato dopo l'installazione, ancora da sistemare: %@";
-"Checked so far: %@%@" = "Verificato finora: %1$@%2$@";
 "Checking for updates…" = "Controllo degli aggiornamenti…";
 "Checking for Updates…" = "Controllo aggiornamenti…";
 "Checking memory use" = "Verifica dell'uso della memoria";
@@ -268,11 +264,7 @@
 "Choose your prod.keys file." = "Scegli il tuo file prod.keys.";
 "Choose…" = "Scegli…";
 "Chosen for this game." = "Scelto per questo gioco.";
-"Cinema" = "Cinema";
-"Cinema or Gallery" = "Cinema o Galleria";
-"Cinema shows one game large with your recent games (⌘1); Gallery shows your whole collection (⌘2)" = "Cinema mostra un gioco in grande con i tuoi giochi recenti (⌘1); Galleria mostra tutta la collezione (⌘2)";
 "Clear" = "Pulisci";
-"Clears the search" = "Cancella la ricerca";
 "Close" = "Chiudi";
 "Cloud saves" = "Salvataggi cloud";
 "Cloud Saves" = "Salvataggi cloud";
@@ -284,8 +276,6 @@
 "Cloud saves: off for %lld game(s) that followed the library's setting." = "Salvataggi cloud: disattivati per %lld giochi che seguivano l'impostazione della libreria.";
 "Collecting shaders" = "Raccolta degli shader";
 "Collection" = "Collezione";
-"Comfortable" = "Comoda";
-"Compact" = "Compatta";
 "Companion" = "Companion";
 "Compiles HorizonNative, the engine that plays the game in place of the console's system, with this game's settings." = "Compila HorizonNative, il motore che fa girare il gioco al posto del sistema della console, con le impostazioni di questo gioco.";
 "Compiles the iPhone and iPad app with Xcode's tools." = "Compila l'app per iPhone e iPad con gli strumenti di Xcode.";
@@ -332,7 +322,6 @@
 "Delete the stored artwork?" = "Eliminare le immagini salvate?";
 "Deletes this device's key on this Mac: it has to pair again before it connects" = "Cancella la chiave di questo dispositivo su questo Mac: dovrà abbinarsi di nuovo prima di collegarsi";
 "Deleting %@ of %@…" = "Eliminazione di %@ di %@…";
-"Density" = "Densità";
 "Destination" = "Destinazione";
 "Details" = "Dettagli";
 "Developer Mode off" = "Modalità sviluppatore disattivata";
@@ -386,7 +375,6 @@
 "Extracted game files and the shader cache. The next build starts from scratch." = "I file estratti del gioco e la cache degli shader. La prossima build riparte da zero.";
 "Extracting the game files" = "Estrazione dei file del gioco";
 "Failed" = "Non riuscito";
-"favorite" = "preferito";
 "Favorite" = "Preferito";
 "Favorites" = "Preferiti";
 "File" = "File";
@@ -414,7 +402,6 @@
 "From the file's name" = "Dal nome del file";
 "Function tables" = "Tabelle delle funzioni";
 "Functions and symbols of every module, with a C++ project that has the SDK headers." = "Funzioni e simboli di ogni modulo, con un progetto C++ che include gli header dell'SDK.";
-"Gallery" = "Galleria";
 "Game" = "Gioco";
 "Game default" = "Predefinita del gioco";
 "Game files" = "File del gioco";
@@ -500,7 +487,6 @@
 "Its folder: %@" = "La sua cartella: %@";
 "Its free space could not be read." = "Impossibile leggerne lo spazio libero.";
 "Its game could not be told from the file." = "Dal file non si riesce a capire di quale gioco sia.";
-"Jobs running and waiting, with their progress (⌥⌘L)" = "Attività in corso e in attesa, con il loro avanzamento (⌥⌘L)";
 "Keep extracted game files" = "Conserva i file estratti del gioco";
 "Keep the Existing Files" = "Mantieni i file esistenti";
 "Key file" = "File della chiave";
@@ -512,7 +498,6 @@
 "Last install" = "Ultima installazione";
 "Last job" = "Ultima attività";
 "last played %@" = "ultima partita %@";
-"Last played %@" = "Ultima partita %@";
 "Last saved %@" = "Ultimo salvataggio: %@";
 "Later" = "Più tardi";
 "Left in place, outside what a game may remove: %@" = "Lasciati al loro posto, fuori da ciò che un gioco può rimuovere: %@";
@@ -612,7 +597,6 @@
 "No folders yet." = "Ancora nessuna cartella.";
 "No game installed from this Mac yet." = "Ancora nessun gioco installato da questo Mac.";
 "No game matches “%@”." = "Nessun gioco corrisponde a “%@”.";
-"No games match" = "Nessun gioco corrisponde";
 "No games were found in your library folders. Add the folder that holds them, or drop it on this window." = "Nelle cartelle della libreria non ci sono giochi. Aggiungi la cartella che li contiene, oppure trascinala in questa finestra.";
 "No hidden games." = "Nessun gioco nascosto.";
 "No iPhone or iPad paired yet. Install AetherNX Companion on the device, then pair it here." = "Nessun iPhone o iPad ancora abbinato. Installa AetherNX Companion sul dispositivo, poi abbinalo qui.";
@@ -655,7 +639,6 @@
 "Notes" = "Note";
 "Nothing built yet." = "Ancora nessuna build.";
 "Nothing in the cloud folder yet: the game sends its save after it next saves." = "Ancora niente nella cartella cloud: il gioco invia il salvataggio dopo il prossimo salvataggio.";
-"Nothing in your library matches “%@” with these filters." = "Con questi filtri nulla nella tua libreria corrisponde a “%@”.";
 "Nothing is running." = "Non c'è niente in corso.";
 "Nothing of this game takes space on this Mac." = "Niente di questo gioco occupa spazio su questo Mac.";
 "Nothing on this Mac yet: the build folder, the saves and the log appear once the game is built and played." = "Ancora niente su questo Mac: la cartella di build, i salvataggi e il log compaiono dopo che il gioco è stato compilato e avviato.";
@@ -735,7 +718,6 @@
 "Preparing the Xcode project" = "Preparazione del progetto Xcode";
 "Preparing Xcode project" = "Preparazione progetto Xcode";
 "Preparing · %@" = "In preparazione · %@";
-"Primary action" = "Azione principale";
 "Problem" = "Problema";
 "prod.keys, dumped from your own Switch, decrypts the game packages. AetherNX passes it to the builds on this Mac; it is never uploaded or put into an app, and no key is ever shown. Game dumps and .nup packages need no keys. The standard location is ~/.switch/prod.keys." = "prod.keys, estratto dalla tua Switch, decifra i pacchetti dei giochi. AetherNX lo passa alle build su questo Mac; non viene mai caricato online né messo in un'app, e nessuna chiave viene mai mostrata. I dump dei giochi e i pacchetti .nup non hanno bisogno di chiavi. La posizione standard è ~/.switch/prod.keys.";
 "Profile" = "Profilo";
@@ -760,7 +742,6 @@
 "Ready" = "Pronto";
 "Ready to install: waiting for the running job to end…" = "Pronto per l'installazione: in attesa che finisca il lavoro in corso…";
 "Ready to play" = "Pronto per giocare";
-"Recent" = "Recenti";
 "Recently Played" = "Giocati di recente";
 "Refresh" = "Aggiorna";
 "Release Notes" = "Note di rilascio";
@@ -794,7 +775,6 @@
 "Restore" = "Ripristina";
 "Restore this save of %@?" = "Ripristinare questo salvataggio di %@?";
 "Restore…" = "Ripristina…";
-"Runs on %@" = "Funziona su %@";
 "Runs the shader translator of this engine version." = "Esegue il traduttore degli shader di questa versione del motore.";
 "Same file there: left as it is" = "Lì c'è già lo stesso file: resta com'è";
 "Same file there: this copy is removed" = "Lì c'è già lo stesso file: questa copia viene rimossa";
@@ -807,11 +787,8 @@
 "Search" = "Cerca";
 "Search the library" = "Cerca nella libreria";
 "Search the library (⌘K)" = "Cerca nella libreria (⌘K)";
-"Search: %@. Clear" = "Ricerca: %@. Cancella";
 "Search…" = "Cerca…";
 "Select" = "Seleziona";
-"Selected game" = "Gioco selezionato";
-"Selects this game; double-click runs its primary action" = "Seleziona questo gioco; il doppio clic esegue l'azione principale";
 "Set by the app's own env.txt, which wins over a choice made here." = "Impostata dall'env.txt dell'app, che prevale su una scelta fatta qui.";
 "Set by this game's env.txt, which wins over a choice made here." = "Impostata dall'env.txt di questo gioco, che prevale su una scelta fatta qui.";
 "Set your prod.keys in Settings → Keys before building." = "Imposta il tuo prod.keys in Impostazioni → Chiavi prima di compilare.";
@@ -825,8 +802,6 @@
 "Show Again" = "Mostra di nuovo";
 "Show All %lld" = "Mostra tutti e %lld";
 "Show All Again" = "Mostra di nuovo tutti";
-"Show All Games" = "Mostra tutti i giochi";
-"Show All in Gallery" = "Mostra tutto in Galleria";
 "Show Build Folder" = "Mostra cartella di build";
 "Show developer tools" = "Mostra strumenti per sviluppatori";
 "Show Fewer" = "Mostra meno";
@@ -837,7 +812,6 @@
 "Show Saves" = "Mostra salvataggi";
 "Show the frame rate" = "Mostra i frame al secondo";
 "Show the game's details in the main window" = "Mostra i dettagli del gioco nella finestra principale";
-"Shows only the games this destination can run" = "Mostra solo i giochi che questa destinazione può eseguire";
 "Sign in to Nextendo in Preferences → Online: until then, every game starts offline." = "Accedi a Nextendo in Preferenze → Online: fino ad allora ogni gioco parte offline.";
 "Sign In with Nextendo…" = "Accedi con Nextendo…";
 "Sign Out" = "Esci dall'account";
@@ -852,7 +826,6 @@
 "Some items could not be removed. %@" = "Impossibile rimuovere alcuni elementi. %@";
 "Some of the changes are for the app itself: they arrive with a new release of the app, not with this update." = "Alcune modifiche riguardano l'app stessa: arrivano con una nuova versione dell'app, non con questo aggiornamento.";
 "Some things a build needs are missing." = "Manca qualcosa che serve per compilare.";
-"Sort by" = "Ordina per";
 "Speed and Disk Space" = "Velocità e spazio su disco";
 "Started" = "Avviato";
 "starting" = "avvio";
@@ -1022,7 +995,6 @@
 "This version of AetherNX cannot read this entry of the scan: %@" = "Questa versione di AetherNX non sa leggere questa voce della scansione: %@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "Questa versione di AetherNX non è ancora registrata presso Nextendo, quindi non può accedere.";
 "Tick what goes; nothing is ticked at first. The game's files and its build stay." = "Seleziona cosa rimuovere; all'inizio non è selezionato nulla. I file del gioco e la sua build restano.";
-"Tile size" = "Dimensione dei riquadri";
 "Time left: %@" = "Tempo rimasto: %@";
 "Title" = "Titolo";
 "Title ID" = "ID del titolo";
@@ -1065,7 +1037,6 @@
 "Version %@ is out. You have %@." = "È uscita la versione %@. Hai la %@.";
 "Version %@ is ready" = "La versione %@ è pronta";
 "Versions, builds, saves and settings of %@" = "Versioni, build, salvataggi e impostazioni di %@";
-"View" = "Vista";
 "Waiting" = "In attesa";
 "Waiting in the queue" = "In coda";
 "Waiting in the queue: %lld" = "In coda: %lld";
@@ -1096,6 +1067,131 @@
 "Your library is empty." = "La tua libreria è vuota.";
 "your Nextendo account" = "il tuo account Nextendo";
 "Your prod.keys, dumped from your own Switch: they decrypt the game packages. Never uploaded, never put in the apps." = "Le tue prod.keys, estratte dalla tua Switch: decifrano i pacchetti dei giochi. Mai caricate online, mai messe nelle app.";
-"“%@”" = "“%@”";
 "“%@” is not an AetherNX folder: it has no aethernx command and build scripts." = "“%@” non è una cartella di AetherNX: non contiene il comando aethernx e gli script di build.";
 "↑ ↓ to move, ↵ to select" = "↑ ↓ per spostarti, ↵ per scegliere";
+
+/* Four themes (2026-12-18): shared layer */
+"%@, %@" = "%1$@, %2$@";
+"%lld h %@ min" = "%1$lld h %2$@ min";
+"%lld min" = "%lld min";
+"A sidebar, a banner and your recent games" = "Una barra laterale, un banner e i giochi recenti";
+"A theme from another version of AetherNX is saved (%@); %@ shows until you choose one here." = "È salvato un tema di un'altra versione di AetherNX (%1$@); finché non ne scegli uno qui si vede %2$@.";
+"Add games (⌘O); you can also drop files on the window" = "Aggiungi giochi (⌘O); puoi anche trascinare i file sulla finestra";
+"Add to Favorites (⌘D)" = "Aggiungi ai preferiti (⌘D)";
+"All games" = "Tutti i giochi";
+"An editorial page with the featured game" = "Una pagina editoriale con il gioco in evidenza";
+"Appearance" = "Aspetto";
+"Appearance Settings…" = "Impostazioni Aspetto…";
+"Clear Filters" = "Rimuovi filtri";
+"Details (⌘I)" = "Dettagli (⌘I)";
+"Each theme is a whole way of moving through the same library: its own navigation, Home and pages. Your games, builds, saves and settings are the same in all four." = "Ogni tema è un modo completo di muoversi nella stessa libreria, con navigazione, Home e pagine propri. Giochi, build, salvataggi e impostazioni sono gli stessi in tutti e quattro.";
+"Filtering" = "Filtri attivi";
+"Filters and Order" = "Filtri e ordinamento";
+"Filters and order" = "Filtri e ordinamento";
+"Full-window artwork, made for a controller" = "Immagine a tutta finestra, pensata per il controller";
+"Home" = "Home";
+"In use" = "In uso";
+"No games match these filters." = "Nessun gioco corrisponde a questi filtri.";
+"No theme chosen yet: %@ is shown." = "Nessun tema scelto: si vede %@.";
+"Only Favorites" = "Solo preferiti";
+"Only Games for This Destination" = "Solo giochi per questa destinazione";
+"Preferences" = "Preferenze";
+"Preferences (⌘,)" = "Preferenze (⌘,)";
+"Recents" = "Recenti";
+"Remove from Favorites (⌘D)" = "Rimuovi dai preferiti (⌘D)";
+"Show All in Library" = "Mostra tutti nella libreria";
+"Sort By" = "Ordina per";
+"Theme" = "Tema";
+"Today" = "Oggi";
+"Yesterday" = "Ieri";
+"Your library as a list, beside the game's card" = "La libreria come elenco, accanto alla scheda del gioco";
+"Choose a look" = "Scegli un aspetto";
+"Four ways to move through the same library. You can change it any time in Preferences → Appearance or View → Theme." = "Quattro modi di muoversi nella stessa libreria. Puoi cambiarlo quando vuoi in Preferenze → Aspetto o Vista → Tema.";
+"Name on the profile" = "Nome sul profilo";
+"The themes that show a profile show this name and its initials. Empty: your Mac account's name. It stays on this Mac." = "I temi che mostrano un profilo usano questo nome e le sue iniziali. Vuoto: il nome del tuo account del Mac. Resta su questo Mac.";
+"Your Mac account's name" = "Il nome del tuo account del Mac";
+
+/* Four themes (2026-12-18): the themes' own strings */
+"Add a game with the heart on its banner, or with ⌘D." = "Aggiungi un gioco con il cuore nel suo banner, oppure con ⌘D.";
+"Continue Playing" = "Continua a giocare";
+"Hide Sidebar" = "Nascondi barra laterale";
+"Manage" = "Gestione";
+"More" = "Altro";
+"No favorites yet" = "Ancora nessun preferito";
+"No games played yet" = "Ancora nessun gioco avviato";
+"See All" = "Vedi tutti";
+"See All Recents" = "Vedi tutti i recenti";
+"Selects the game" = "Seleziona il gioco";
+"Show Sidebar" = "Mostra barra laterale";
+"Sidebar" = "Barra laterale";
+"Start Playing" = "Inizia a giocare";
+"The games you play appear here, the latest first." = "Qui compaiono i giochi che avvii, dal più recente.";
+
+/* Four themes (2026-12-18): the themes' own strings */
+"Add a game with its heart, Y on a controller, or the period key." = "Aggiungi un gioco con il suo cuore, con Y sul controller o con il tasto punto.";
+"Clear Search" = "Cancella la ricerca";
+"Controller button" = "Pulsante del controller";
+"Keyboard" = "Tastiera";
+"No favorites yet." = "Ancora nessun preferito.";
+"No games to show." = "Nessun gioco da mostrare.";
+"Nothing played yet." = "Non hai ancora giocato a nulla.";
+"Space" = "Spazio";
+"The games you play show here, the latest first." = "Qui compaiono i giochi a cui giochi, a partire dall’ultimo.";
+"Folders not recognised as games: %lld" = "Cartelle non riconosciute come giochi: %lld";
+
+/* Four themes (2026-12-18): the themes' own strings */
+"Add a game with the heart on its card, or with ⌘D." = "Aggiungi un gioco con il cuore sulla sua scheda, o con ⌘D.";
+"Last Played" = "Ultima partita";
+"Manage Builds" = "Gestisci build";
+"No game played yet." = "Non hai ancora giocato a nessun gioco.";
+"Not known" = "Non noto";
+"Play Time" = "Tempo di gioco";
+"Show Covers Only" = "Mostra solo le copertine";
+"Show the Full List" = "Mostra l'elenco completo";
+
+/* Four themes (2026-12-18): the themes' own strings */
+"%lld of %lld, %@" = "%1$lld di %2$lld, %3$@";
+"Add one with the heart on Home, or with ⌘D." = "Aggiungine uno con il cuore nella Home, o con ⌘D.";
+"Add your games with Add Games, or drop them on this window." = "Aggiungi i tuoi giochi con Aggiungi giochi, o trascinali su questa finestra.";
+"Clear the search “%@”" = "Cancella la ricerca “%@”";
+"Double-click: %@" = "Doppio clic: %@";
+"Featured" = "In evidenza";
+"Filters" = "Filtri";
+"No games yet." = "Ancora nessun gioco.";
+
+/* Four themes (2026-12-18): review fixes */
+"Checked so far: %@" = "Verificato finora: %@";
+"Games: %lld" = "Giochi: %lld";
+"Not in this list" = "Non in questo elenco";
+"Opens your recent games" = "Apre i giochi recenti";
+"batches" = "lotti";
+"built in" = "integrato";
+"compiled" = "compilato";
+"compiling mesh libraries" = "compilazione delle librerie mesh";
+"declared by its authors" = "dichiarato dagli autori";
+"deferred" = "rinviato";
+"detected" = "rilevato";
+"engine for many games" = "motore per molti giochi";
+"excluded" = "escluso";
+"files" = "file";
+"first frame drawn" = "primo fotogramma disegnato";
+"front end" = "interfaccia";
+"gameplay" = "gioco in corso";
+"installed" = "installato";
+"launched" = "avviato";
+"listing the files" = "elenco dei file";
+"modules" = "moduli";
+"not detected" = "non rilevato";
+"not installed" = "non installato";
+"pairs" = "coppie";
+"port of one game" = "porting di un gioco";
+"reading the code modules" = "lettura dei moduli di codice";
+"reading the files' headers" = "lettura delle intestazioni dei file";
+"removing old libraries and cache entries" = "rimozione di vecchie librerie e voci della cache";
+"shaders" = "shader";
+"shared fonts" = "font condivisi";
+"splitting" = "suddivisione";
+"starting the game" = "avvio del gioco";
+"translating" = "traduzione";
+"variant for one game" = "variante per un gioco";
+"writing" = "scrittura";

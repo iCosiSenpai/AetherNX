@@ -4,9 +4,7 @@ import SwiftUI
 /// folder hidden. Progress is drawn as a bar only when the tool counts it; otherwise it is indeterminate, and an estimated
 /// total says so.
 struct ActivitySheet: View {
-    @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @State private var showsLog = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -18,6 +16,18 @@ struct ActivitySheet: View {
             }
             .padding(20)
             Divider()
+            ActivityContent()
+        }
+        .frame(minWidth: 560, idealWidth: 640, minHeight: 420, idealHeight: 560)
+    }
+}
+
+/// Activity's content, in its sheet or on a theme's Activity page: the same job, queue and log.
+struct ActivityContent: View {
+    @Environment(AppModel.self) private var model
+    @State private var showsLog = false
+
+    var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let job = model.job {
@@ -34,8 +44,6 @@ struct ActivitySheet: View {
                 }
                 .padding(20)
             }
-        }
-        .frame(minWidth: 560, idealWidth: 640, minHeight: 420, idealHeight: 560)
     }
 }
 
@@ -147,7 +155,7 @@ private struct JobPanel: View {
         func amount(_ value: Double) -> String {
             count.unit == "B" ? Int64(value).formatted(.byteCount(style: .file)) : Int(value).formatted()
         }
-        let unit = count.unit == "B" || count.unit.isEmpty ? "" : " \(count.unit)"
+        let unit = count.unit == "B" || count.unit.isEmpty ? "" : " \(StageGuide.unit(count.unit))"
         guard let total = count.total, total > 0 else { return amount(count.done) + unit }
         return count.estimated
             ? String(localized: "\(amount(count.done)) of about \(amount(total))\(unit)")
