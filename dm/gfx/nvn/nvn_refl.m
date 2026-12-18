@@ -267,15 +267,16 @@ int nvn_refl_from_json(NSDictionary *j, nvn_refl *o, char *err, int errlen) {
         if ([fe isKindOfClass:[NSDictionary class]]) {
             for (NSDictionary *c in JA(fe[@"calls"])) { if (![c isKindOfClass:[NSDictionary class]]) FAIL("fetch call %d is not an object", o->nfc);
                 int i = JI(c[@"fc"], -1), r = JI(c[@"tex_reg"], -1), l = JI(c[@"varying_locn"], -1); NSArray *fp = c[@"frag_pos"];
+                if (i < 0 || i >= 32) FAIL("fetch call %d out of range", i);   // its bit and its fc_scale row are indexed by it before the table's order is checked
                 if ([fp isKindOfClass:[NSArray class]]) {   // a pixel-position sample: two uniform references, no interpolated output
-                    if (fp.count != 2 || i >= 32) FAIL("fetch call %d: frag_pos is not two uniform references", i);
+                    if (fp.count != 2) FAIL("fetch call %d: frag_pos is not two uniform references", i);
                     for (int q = 0; q < 2; q++) { NSArray *x = fp[q]; int sl = [x isKindOfClass:[NSArray class]] && x.count == 3 ? JI(x[0], -1) : -1, vec = sl >= 0 ? JI(x[1], -1) : -1, cmp = sl >= 0 ? JI(x[2], -1) : -1;
                         if (sl < 0 || sl > 15 || vec < 0 || vec > 4095 || cmp < 0 || cmp > 3) FAIL("fetch call %d: frag_pos uniform reference out of range", i);
                         o->fc_scale[i][q] = (uint32_t)(sl << 16 | vec << 2 | cmp); }
                     o->fc_fpos |= 1u << i; l = 0xff; }
-                else if (JI(c[@"tiled"], 0)) { if (i >= 32) FAIL("fetch call %d out of range", i); o->fc_tiled |= 1u << i; l = 0xfe; }
+                else if (JI(c[@"tiled"], 0)) { o->fc_tiled |= 1u << i; l = 0xfe; }
                 else if (l < 0 || l >= 32) l = -1;
-                if (i != o->nfc || i >= 32 || r < 0 || r >= 256 || l < 0) FAIL("fetch call table not contiguous or out of range (entry %d)", i);
+                if (i != o->nfc || r < 0 || r >= 256 || l < 0) FAIL("fetch call table not contiguous or out of range (entry %d)", i);
                 if (JI(c[@"proj"], 0)) o->fc_proj |= 1u << i;
                 o->fc_reg[o->nfc] = (uint8_t)r; o->fc_locn[o->nfc] = (uint8_t)l; o->nfc++; }
             for (NSNumber *r in JA(fe[@"mixed_regs"])) { int mr = JI(r, -1); if (mr >= 0 && mr < 256) o->fc_mixed[mr >> 6] |= 1ull << (mr & 63); }
