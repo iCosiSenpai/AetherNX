@@ -264,7 +264,9 @@ jobs:
   build:
     name: Build check (Mac host, gfx tests, iOS sources)
     runs-on: xcode-27
-    timeout-minutes: 40
+    # 20 to 39 minutes on GitHub's 3-core runners in December 2026 (the gfx tests compile their shared sources, nvn_mtl.m among them, once per
+    # test at -j3); 40 cut a run that had compiled every test (2026-12-18, f49c2fb4d) in the last step
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
