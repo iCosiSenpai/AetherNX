@@ -20,14 +20,16 @@ static void keys(void) {
         pso_key raw = {.dfmt = cases[i][0], .sfmt = cases[i][1]}, k = raw;
         pso_key_norm(&k, 0);
         CHECK(k.dfmt == cases[i][2] && k.sfmt == cases[i][3], "live key resolves only a missing combined plane");
-        pso_skey sk, parsed; char hex[sizeof sk * 2 + 1];
-        pso_skey_from(&raw, nil, nil, 0, NULL, &sk); pso_skey_hex(&sk, hex);
-        int rc = pso_skey_parse(hex, &parsed);
-        CHECK(!rc, "historical prewarm row parses"); if (rc) continue;
-        CHECK(parsed.k.dfmt == cases[i][2] && parsed.k.sfmt == cases[i][3], "prewarm and live formats agree");
         CHECK(pso_ds_valid(k.dfmt, k.sfmt) == (i < 8), "conflicting and non-renderable formats remain invalid");
         pso_key again = k; pso_key_norm(&again, 0);
         CHECK(again.dfmt == k.dfmt && again.sfmt == k.sfmt, "format normalization is idempotent");
+        // A row as a live draw writes it: its vertex shader's key, the formats as they were before pso_ds_pair. pso_skey_parse normalizes them, and refuses a row whose formats
+        // make no pipeline (pso_skey_valid: a prewarm list a player can edit is read at every start)
+        pso_skey sk, parsed; char hex[sizeof sk * 2 + 1];
+        pso_skey_from(&raw, nil, nil, 0, NULL, &sk); memcpy(sk.vs, "0123456789abcdef_b", sizeof "0123456789abcdef_b"); pso_skey_hex(&sk, hex);
+        int rc = pso_skey_parse(hex, &parsed);
+        CHECK(!rc == (i < 8), "a historical prewarm row parses, one with conflicting or non-renderable formats is refused"); if (rc) continue;
+        CHECK(parsed.k.dfmt == cases[i][2] && parsed.k.sfmt == cases[i][3], "prewarm and live formats agree");
     }
     CHECK(PSO_D16 == MTLPixelFormatDepth16Unorm && PSO_D32 == MTLPixelFormatDepth32Float && PSO_S8 == MTLPixelFormatStencil8
           && PSO_D32S8 == MTLPixelFormatDepth32Float_Stencil8 && PSO_X32S8 == MTLPixelFormatX32_Stencil8, "serialized constants match the Metal SDK");
