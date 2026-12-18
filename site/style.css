@@ -250,6 +250,7 @@ p { margin: 0 0 1em; }
 .feature { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); gap: clamp(28px, 4vw, 64px); align-items: center; margin-bottom: clamp(56px, 8vw, 104px); }
 .feature-flip { grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr); }
 .feature-flip .shot { order: 2; }
+.feature-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 .feature-copy p { color: var(--ink-2); }
 .shot-card { background: transparent; }
 

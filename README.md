@@ -40,7 +40,8 @@ Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](ht
 
 Build time and disk use depend on the game and target. **Preferences → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
 
-<img src="docs/images/studio/cinema.png" alt="Cinema: the selected game's picture across the window, its title large, its state, Play and Details, and the recent games below (fictional games from a test library)">
+<img src="docs/images/studio/apple-premium.png" width="49%" alt="Apple Premium: a sidebar with Home, Library, Favorites, Recents, Activity, Devices and Engines, a banner of the game to continue with Play, Details and the favorite, and a row of recently played games with their play time (fictional games and artwork from a test library)">
+<img src="docs/images/studio/next-gen-console.png" width="49%" alt="Next-Gen Console: the featured game's picture across the window, tabs above, Play, Details and the favorite, a row of recent games with a counter, and a legend of the controller's buttons at the bottom (fictional games and artwork from a test library)">
 
 ## What it is
 
@@ -61,7 +62,8 @@ HorizonNative is a fork of [**nxnative**](https://github.com/seedds/nxnative) by
 
 Use your own game files and, for encrypted packages, the `prod.keys` from your own Switch.
 
-<img src="docs/images/studio/gallery.png" alt="Gallery: the collection in a grid, each game with its state in words, filters and order above, and the selected game's bar at the bottom (fictional games from a test library)">
+<img src="docs/images/studio/luxury-gaming.png" width="49%" alt="Luxury Gaming: the library as a list with play times beside the selected game's card, with its play time, when it was last played, its engine and version, Play and Details, and Saves, Play Options and Manage Builds below (fictional games and artwork from a test library)">
+<img src="docs/images/studio/neo-japanese.png" width="49%" alt="Neo Japanese: an editorial page on paper, the featured game's title set large beside its cover tilted over a vermilion disc, Play, Details and the favorite, and the recently played games below (fictional games and artwork from a test library)">
 
 <details>
 <summary><b>From a terminal, or installing the tools by hand</b></summary>
@@ -93,7 +95,7 @@ One window in four themes, each a whole way of moving through the same library, 
 
 - **Apple Premium**: a sidebar (Home, Library, Favorites, Recents; Activity, Devices, Engines), a banner of the featured game and a row of recent games. The sidebar shrinks to its symbols (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd>).
 - **Next-Gen Console**: the featured game's picture across the window, tabs, a row of recent games and a legend of the controller's (or the keyboard's) buttons; made to be driven with a controller.
-- **Luxury Gaming**: the library as a list beside the game's card, with its play time, last game, engine and version, and Saves, Play Options and Builds at hand.
+- **Luxury Gaming**: the library as a list beside the game's card, with its play time, when it was last played, its engine and version, and Saves, Play Options and Builds at hand.
 - **Neo Japanese**: an editorial page with the featured game over a vermilion disc and a row of recent games below.
 
 Every theme reaches the same things: Home, the whole library with **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), filters (system, state, what runs at the destination, favorites) and order (title, last played, size), Favorites, Recents, the **destination** (Mac, iPhone, iPad), **Activity**, Devices, Engines and Preferences. The selection, the destination, the filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title. Two games with one name are told apart by their folders.
