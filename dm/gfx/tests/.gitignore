@@ -3,6 +3,8 @@
 t_*
 !t_*.*
 *.dSYM/
+# The sources the tests share, compiled once per profile and set of flags (Makefile: t_obj)
+obj/
 # Tools built here that are not tests
 nvn_replay
 .precommit.err
