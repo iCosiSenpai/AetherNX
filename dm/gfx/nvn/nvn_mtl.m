@@ -10972,8 +10972,8 @@ static int bind_vbufs(__unsafe_unretained id<MTL4RenderCommandEncoder> en, const
     unsigned used = vs_streams(rf); int bad = -1;
     // Only the streams the vertex shader's inputs read are bound: the pipeline's vertex descriptor names no other (pso_desc takes the same inputs), and a game leaves the streams
     // of earlier meshes bound, each looked up and compared draw after draw (docs/reference/frame-rate.md, "Vertex streams the shader does not read looked up every draw").
-    // With no vertex shader (a draw without one, or a unit test) every bound stream is, as before. Unread streams still count in ubd_conflict and vbuf_prepare, and their table
-    // slots keep what they held, which no pipeline of this draw reads
+    // With no vertex shader (a draw without one, or a unit test) every bound stream is, as before. ubd_conflict and vbuf_prepare also take only the streams read (vs_streams), and
+    // unread streams' table slots keep what they held, which no pipeline of this draw reads
     unsigned want = rf ? used : 0xffffu;
     int rng = g_vbuf_cache && pc_tp() == g_pc_rep_tp;
     if (__builtin_expect(gen != g_vbuf_clean_pgen, 0)) { g_vbuf_dirty = 0xffffu; g_vbuf_clean_pgen = gen; }

@@ -26,6 +26,8 @@ vertex main0_out main0(uint n [[vertex_id]]) {
     return out;
 }
 '''
+# The same capture reading vertex attribute 0 (a float on stream 0) into b.z: t_transform_feedback's capture that reads a deferred inline update through its vertex stream
+SOURCE_INPUT = SOURCE.replace('vertex main0_out main0(uint n [[vertex_id]]) {', 'struct main0_in { float m0 [[attribute(0)]]; };\nvertex main0_out main0(main0_in in [[stage_in]], uint n [[vertex_id]]) {').replace('n + 60, n + 70', 'in.m0, n + 70')
 LAYOUT = [{'stride': 20, 'outputs': [[0, 2], [1, 3]]}, [], [], []]
 SPLIT_LAYOUT = [{'stride': 12, 'outputs': [[0, 3]]}, {'stride': 4, 'outputs': [[1, 1]]}, {'stride': 4, 'outputs': [[1, 1]]}, []]
 
@@ -42,6 +44,7 @@ class FeedbackTests(unittest.TestCase):
             source.write_text(fixture())
             Path(str(source) + '.geo').write_text(fixture(True))
             Path(str(source) + '.split').write_text(SOURCE + scope['vs_tf'](SOURCE, SPLIT_LAYOUT))
+            Path(str(source) + '.input').write_text(SOURCE_INPUT + scope['vs_tf'](SOURCE_INPUT, LAYOUT))
             result = subprocess.run([os.environ['DM_TEST_TRANSFORM_FEEDBACK'], str(source)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             # the same replay with every capture through tf_prepare in a pass of its own
