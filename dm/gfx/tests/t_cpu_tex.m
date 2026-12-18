@@ -107,11 +107,22 @@ static void finalized_upload(int write_after_record) {
     CHECK(registered && registered.width == 4, "finalized registered descriptor resolves a Metal texture");
     CHECK(tex_fit(2, tex_by_id(2), MTLTextureType2DArray, &compatible_id), "late compatible view resolves");
     CHECK(mtl_wait(mtl_sub_commit(),5000000000ull), "registered descriptor upload completed");
-    CHECK(!g_treg[1].view && !g_treg[2].view && !g_treg[2].alt, "late descriptor views retire at submission end");
+    // Late views of a texture the owner still holds (its ghost entry) outlive the submission (treg_finish_submission): made again in every submission, they were a view per ID per
+    // submission. They go once the owner lets the texture go (below)
+    void *late1 = g_treg[1].view, *late2 = g_treg[2].view, *late_alt = g_treg[2].alt;
+    CHECK(own_resolve_ref(snap.serial) && late1 && late2 && late_alt && !g_treg[1].transient_sub && !g_treg[2].transient_sub, "late descriptor views of a texture the owner holds outlive the submission");
+    mtl_sub_begin(); uint64_t again_id = 0;
+    CHECK((__bridge void *)tex_by_id(1) == late1 && tex_fit(2, tex_by_id(2), MTLTextureType2DArray, &again_id) && g_treg[2].view == late2 && g_treg[2].alt == late_alt, "and the next submission reads the same views");
+    CHECK(mtl_wait(mtl_sub_commit(),5000000000ull), "submission over the kept views completed");
     // Resolve again: a retired serial may already hold an NvPkg in the ghost cache.
     mtl_sub_begin(); mtl_exec(nvn_rec_linear(handle, NULL));
     CHECK(mtl_wait(mtl_sub_commit(),5000000000ull), "recorded snapshot can be replayed again");
     CHECK(!memcmp(mem+131072, pixels, sizeof pixels), "replayed retired snapshot keeps its CPU content");
+    // The owner lets the texture go (own_drop_object drops its ghost entry and notes the serial): the next submission's end takes the late views with it
+    own_drop_object((__bridge id)own_resolve_ref(snap.serial));
+    CHECK(!own_resolve_ref(snap.serial), "the owner no longer holds the finalized texture");
+    mtl_sub_begin(); CHECK(mtl_wait(mtl_sub_commit(),5000000000ull), "submission after the owner let go completed");
+    CHECK(!g_treg[1].view && !g_treg[2].view && !g_treg[2].alt, "late descriptor views retire at the end of the submission after the owner lets their texture go");
     mtl_reg_tex(1,NULL,NULL); mtl_reg_tex(2,NULL,NULL); h_nvnCommandBufferFinalize(&cmd);
     h_nvnMemoryPoolFinalize((NVNmemoryPool *)&pool);
     CHECK(!tex_cpu_written(&snap), "pool finalization drops retired CPU classification");
