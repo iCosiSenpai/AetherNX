@@ -1,7 +1,7 @@
 """The logic operation (dmsh_logic.py, dmsh_side.py, dmsh_entry.fs_uint): main0's entry point, or main0_u under its constant, reads each colour output's attachment and combines it with what the body returned,
 integer outputs bit for bit and float outputs through their normalized target's bits, the output stays a library that compiles for the Mac and the iPhone, and shaders without colour
 outputs get none. With --fixture <dir>, writes the replay test's shaders (t_logic.m): the base and side libraries and their generated reflection"""
-import ast, collections, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, threading, types, unittest
+import ast, collections, itertools, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, threading, types, unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'tools'))
 import dmsh_abi, dmsh_atomic, dmsh_chain, dmsh_entry, dmsh_fetch, dmsh_logic, dmsh_reflect, dmsh_rewrite, dmsh_side, dmsh_wide
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # its sibling test module, also when the file runs alone (python -m unittest <file>, as CI does)
@@ -121,12 +121,15 @@ def fixture(out):   # Actual build reflection and libraries, starting at the syn
         for dest, data in zip(dests, split(compile_lib(pathlib.Path(source).read_text() + VERTEX, work, 'fixture').read_bytes())):
             pathlib.Path(dest).write_bytes(data)
 
-    ns = dict(globals(), loc={key: ('synthetic', 0)}, pc_of={key: []}, out=str(out), w=str(work), CHAIN=dmsh_chain.version(),
+    # The modules dmsh_build.py imports before its command line runs (those need no game profile), so finish sees each helper module it calls, as the build does
+    tree = ast.parse((pathlib.Path(dmsh_entry.__file__).parent / 'dmsh_build.py').read_text())
+    mods = {}; exec(compile(ast.Module(body=list(itertools.takewhile(lambda n: isinstance(n, ast.Import), tree.body)), type_ignores=[]), 'dmsh_build.py', 'exec'), mods)
+    ns = dict(mods, **globals())
+    ns.update(loc={key: ('synthetic', 0)}, pc_of={key: []}, out=str(out), w=str(work), CHAIN=dmsh_chain.version(),
               IOSOUT=None, TARGETS={'mac'}, BF_WANT=set(), SIDE_STATS=collections.Counter(), BF_STATS=collections.Counter(),
               SPIRV_CROSS='synthetic-msl', XC=[], SOURCE_ONLY=False, clone=shutil.copyfile,
               subprocess=types.SimpleNamespace(run=lambda *a, **kw: subprocess.CompletedProcess(a, 0), CalledProcessError=subprocess.CalledProcessError),
               MTL=types.SimpleNamespace(compile=compile_msl, compile_split=compile_split, with_compiler=lambda target, refl: refl))
-    tree = ast.parse((pathlib.Path(dmsh_entry.__file__).parent / 'dmsh_build.py').read_text())
     tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in {'cross_msl', 'finish', 'ps_libraries', 'ps_omap', 'write_refl', 'atomic_json'}]
     exec(compile(tree, 'dmsh_build.py', 'exec'), ns)
     status, reason, refl = ns['finish'](key, str(work), {'stage': 'ps', 'code': str(code)}, b'')
