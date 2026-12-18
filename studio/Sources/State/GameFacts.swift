@@ -55,18 +55,18 @@ struct GameFacts: Equatable {
         return String(localized: "\(hours) h \(String(format: "%02d", rest)) min")
     }
 
-    /// "Today", "Yesterday", the weekday within a week, else the date; with the time when `withTime`.
+    /// "Today", "Yesterday", the weekday within a week, else the date; with the time when `withTime`. The day and the time are both read in the calendar's time zone.
     static func day(_ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current, withTime: Bool) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
         let day: String
         switch days {
         case 0: day = String(localized: "Today")
         case 1: day = String(localized: "Yesterday")
-        case 2..<7: day = date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).weekday(.wide)).capitalized(with: locale)
-        default: day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar))
+        case 2..<7: day = date.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).weekday(.wide)).capitalized(with: locale)
+        default: day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: calendar.timeZone))
         }
         guard withTime else { return day }
-        let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar))
+        let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: calendar.timeZone))
         return String(localized: "\(day), \(time)")
     }
 }
