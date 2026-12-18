@@ -102,8 +102,9 @@ int main(void) { @autoreleasepool {
         uint64_t r[2]; memcpy(r, map + (size_t)entry * DMSH_GMEM_MAP_ENTRY, sizeof r);
         CHECK("the entry holds the whole chunk", r[0] <= chunk << DMSH_GMEM_HINT_SHIFT && r[1] >= (chunk + 1) << DMSH_GMEM_HINT_SHIFT);
     }
-    // A texture a shader read is made, and goes into the table in place: no new table, and the budget does not apply. One nobody read is not made: its entry is its stand-in (pool_stand; the
-    // dummy with DM_NVN_POOL_STANDIN=0). A render target no pass has written stays the dummy
+    // A texture a shader read is made, and goes into the table by a patch: no table built whole, and the budget does not apply. The patch goes into another buffer (pool_snap_set): the
+    // table a draw already encoded reads keeps its entries, as the new texture is not resident for that draw's submission. One nobody read is not made: its entry is its stand-in
+    // (pool_stand; the dummy with DM_NVN_POOL_STANDIN=0). A render target no pass has written stays the dummy
     {
         tex_t rd = {.magic = MAGIC('T', 'E', 'X', 0), .has_layout = 1, .serial = 99801}, un = rd, rt = rd;
         rd.d = (nvn_texdesc){.target = 1, .format = NVN_FORMAT_RGBA8, .width = 2048, .height = 2048, .depth = 1, .levels = 1, .samples = 1}; nvn_tex_layout(&rd.d, &rd.L);
@@ -124,10 +125,12 @@ int main(void) { @autoreleasepool {
         os_unfair_lock_unlock(&g_rmu); finish();
         ((uint32_t *)g_seen_buf.contents)[301 / 32] |= 1u << (301 % 32) | 1u << (303 % 32);
         mtl_sub_begin(); os_unfair_lock_lock(&g_rmu);
+        uint64_t builds = g_stat_pool_builds;
         pool_gpu(0, MTLTextureType2D, 0, 0, &tb2);
         const uint64_t *e2 = (const uint64_t *)((const uint8_t *)tb2.contents + DMSH_POOL_HEAD);
         CHECK("a read texture goes in, past the budget", g_treg[301].view && e2[301] == g_treg[301].view_rid && e2[301] != dummy);
-        CHECK("and into the table a draw already encoded reads", e[301] != dummy && e[301] != was && !g_treg[301].stand);
+        CHECK("by a patch, not a table built whole", g_stat_pool_builds == builds && !g_treg[301].stand);
+        CHECK("into another buffer: the table a draw already encoded reads keeps what it held", tb2 != tb && e[301] == was);
         CHECK("an unread one is still not made", UNREAD(e2, 302));
         CHECK("a read render target no pass wrote stays the dummy", e2[303] == dummy);
         os_unfair_lock_unlock(&g_rmu); finish();
