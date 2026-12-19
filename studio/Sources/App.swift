@@ -7,6 +7,7 @@ struct AetherNXApp: App {
     @State private var model: AppModel
     @State private var selection: StudioSelection
     @State private var presentation: StudioPresentation
+    @State private var motion: MotionGate
     @AppStorage(Pref.showsMenuBarItem) private var showsMenuBarItem = true
 
     init() {
@@ -15,6 +16,7 @@ struct AetherNXApp: App {
         _model = State(initialValue: model)
         _selection = State(initialValue: selection)
         _presentation = State(initialValue: StudioPresentation(model: model, selection: selection))
+        _motion = State(initialValue: MotionGate(playLog: model.playLog))
     }
 
     var body: some Scene {
@@ -23,6 +25,7 @@ struct AetherNXApp: App {
                 .environment(model)
                 .environment(selection)
                 .environment(presentation)
+                .environment(motion)
                 .onAppear { appDelegate.model = model }
         }
         .windowStyle(.hiddenTitleBar)
@@ -124,6 +127,15 @@ struct StudioCommands: Commands {
         }
 
         CommandGroup(before: .toolbar) {
+            // While the setup is up: its steps, as a browser's Back and Forward (a controller's B and A do the same). They read no step, so
+            // a step change does not rebuild the menus; the stage ignores what its step does not allow
+            if model.setup != nil {
+                Button("Previous Step") { model.setup?.input?(.back) }
+                    .keyboardShortcut("[")
+                Button("Next Step") { model.setup?.input?(.primary) }
+                    .keyboardShortcut("]")
+                Divider()
+            }
             Menu("Theme") {
                 ForEach(StudioTheme.allCases) { theme in
                     Toggle(isOn: Binding(get: { StudioTheme.effective(storedTheme) == theme },
@@ -201,6 +213,11 @@ struct StudioCommands: Commands {
         }
 
         CommandGroup(replacing: .help) {
+            Button("Setup Assistant…") {
+                openWindow(id: "main")
+                withAnimation(.easeInOut(duration: 0.3)) { model.runSetupAgain() }
+            }
+            .disabled(model.setup != nil)
             Button("Requirements…") {
                 PreferencesPane.show(.requirements)
                 openSettings()

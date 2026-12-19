@@ -18,6 +18,11 @@ enum Pref {
     static let macSigningIdentity = "macSigningIdentity"
     static let extraArguments = "extraArguments"
     static let setupCompleted = "setupCompleted"
+    /// The version of the setup's steps the person went through (SetupFlow.version); absent before 2.0.0.
+    static let setupVersion = "setupVersion"
+    /// Where a first run that was quit goes on (a SetupStep raw value), and the artwork choice it holds until Done.
+    static let setupStep = "setupStep"
+    static let setupArtwork = "setupArtwork"
     static let downloadArtwork = "downloadArtwork"
     static let libraryFilter = "libraryFilter"
     static let librarySort = "librarySort"
@@ -199,6 +204,8 @@ final class AppModel {
     var keys = KeysStatus.current()
     var confirmation: Confirmation?
     var errorMessage: String?
+    /// The setup on screen (SetupStage): a first run until it ends, or a walk through it again. Nil: the window shows its theme.
+    var setup: SetupFlow?
     /// Game controller input, which the main window turns into moves and actions (StudioRootView.installGamepad).
     let gamepad = Gamepad()
     @ObservationIgnored var consoleHandler: (@MainActor (Gamepad.Event) -> Void)?
@@ -227,9 +234,11 @@ final class AppModel {
         readEngineVersion()
         engines.load(engine: engine)
         rescan()
-        // Not before the first-run disclosure: its Continue starts the check (D-6)
-        if UserDefaults.standard.bool(forKey: Pref.checkUpdatesAtLaunch), UserDefaults.standard.bool(forKey: Pref.setupCompleted) {
-            checkForUpdates(userInitiated: false)
+        // Not before the setup's end: its Start runs the check (D-6)
+        if UserDefaults.standard.bool(forKey: Pref.setupCompleted) {
+            if UserDefaults.standard.bool(forKey: Pref.checkUpdatesAtLaunch) { checkForUpdates(userInitiated: false) }
+        } else {
+            setup = SetupFlow(mode: .firstRun)
         }
         gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
@@ -1083,6 +1092,11 @@ final class AppModel {
         panel.showsHiddenFiles = true
         panel.message = String(localized: "Choose your prod.keys file, or the folder that holds it.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        useKeysFile(url)
+    }
+
+    /// A prod.keys file, or the folder that holds it, chosen in a panel or dropped on the setup's Keys step.
+    func useKeysFile(_ url: URL) {
         var isFolder: ObjCBool = false
         FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder)
         let file = isFolder.boolValue ? url.appending(path: "prod.keys") : url
@@ -1093,6 +1107,51 @@ final class AppModel {
         UserDefaults.standard.set(file.path, forKey: Pref.keysPath)
         keys = KeysStatus.current()
         rescan()
+    }
+
+    // MARK: Setup
+
+    /// Help › Setup Assistant… and Preferences: the setup again, each step from what is set now. Nothing is erased, and `setupCompleted`
+    /// stays set, so the controller, artwork lookups and the update check keep working during the walk. A first run on screen stays as it is.
+    func runSetupAgain() {
+        guard setup == nil else { return }
+        setup = SetupFlow(mode: .again)
+    }
+
+    /// The notice after an update: the steps this version added, from the first one (never forced).
+    func runNewSetupSteps() {
+        guard setup == nil else { return }
+        setup = SetupFlow(mode: .newSteps)
+    }
+
+    /// Later, on that notice: it does not come back for this version of the steps.
+    func declineNewSetupSteps() {
+        UserDefaults.standard.set(SetupFlow.version, forKey: Pref.setupVersion)
+    }
+
+    /// Start, on the Done step. At a first run, what the disclosure gated begins now (D-6): artwork lookups if the person turned them on,
+    /// and the update check of this launch, unless it already ran. The stage stays for the hand-off; `closeSetup` removes it.
+    func finishSetup(_ flow: SetupFlow) {
+        let defaults = UserDefaults.standard
+        let firstRun = !defaults.bool(forKey: Pref.setupCompleted)
+        if flow.mode == .firstRun { defaults.set(flow.downloadsArtwork, forKey: Pref.downloadArtwork) }
+        defaults.set(true, forKey: Pref.setupCompleted)
+        defaults.set(SetupFlow.version, forKey: Pref.setupVersion)
+        SetupFlow.forgetWalk(in: defaults)
+        guard firstRun else { return }
+        if flow.downloadsArtwork {
+            // The views ask for a game's artwork when they appear: those already on screen are asked for here
+            for game in games { artwork.request(game) }
+        }
+        if defaults.bool(forKey: Pref.checkUpdatesAtLaunch), updates.lastChecked == nil, !updates.isChecking {
+            checkForUpdates(userInitiated: false)
+        }
+    }
+
+    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed).
+    func closeSetup() {
+        guard let flow = setup, flow.mode != .firstRun || UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
+        setup = nil
     }
 
     // MARK: Danger Zone

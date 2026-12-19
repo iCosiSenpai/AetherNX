@@ -1,22 +1,98 @@
 import SwiftUI
 
 /// The main window's coordinator: one theme's structure on screen (`ThemeRoot`), and around it what every theme shares — the sheets
-/// and alerts, files dropped on the window, the keyboard and a game controller, the first-run sheet and the update notice. The services
+/// and alerts, files dropped on the window, the keyboard and a game controller, the setup and the update notice. The services
 /// live in `AppModel`; the selection, the route, the search and the filters in `StudioSelection`; the actions in `StudioPresentation`.
 /// None of them is made or reset by a theme, so changing theme keeps a running build, the selection and an open sheet.
+///
+/// While the setup is up (`AppModel.setup`), its stage covers the window and takes the keyboard and the controller; the theme under it
+/// is drawn, at a first run only from the Theme step on, and takes no input.
 struct StudioRootView: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(MotionGate.self) private var gate
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @FocusState private var windowFocused: Bool
 
     var body: some View {
         let theme = StudioTheme.effective(storedTheme)
-        ThemeRoot(theme: theme)
-            .frame(minWidth: 960, minHeight: 640)
-            .focusable()
+        let flow = model.setup
+        ZStack {
+            if flow?.showsTheme ?? true {
+                themeLayer(theme, under: flow)
+            }
+            if let flow {
+                SetupStage(flow: flow)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+        .overlayPreferenceValue(BrandAnchorKey.self) { anchors in
+            if let flow = model.setup, flow.isHandingOff, gate.level == .full {
+                SetupHandoffFlight(anchors: anchors, color: SetupSkin.theme(theme).brand)
+            }
+        }
+        .frame(minWidth: 960, minHeight: 640)
+        .onAppear {
+            windowFocused = model.setup == nil
+            installGamepad()
+            settleSelection()
+        }
+        .background(WindowSizer())
+        .background(MotionGate.WindowProbe(gate: gate))
+        .preferredColorScheme(theme.colorScheme)
+        .studioUpdateNotice()
+        .studioCompanionRequests()
+        .onChange(of: model.setup == nil) { _, gone in if gone { windowFocused = true } }
+        .onChange(of: model.hasScanned) { _, _ in settleSelection() }
+        .onChange(of: model.games.map(\.id)) { _, _ in settleSelection() }
+        .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
+        .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
+        .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
+        .onChange(of: storedTheme) { _, _ in if model.setup == nil { windowFocused = true } }   // the new structure takes the keys where the old one had them
+        .sheet(item: sheetBinding) { sheet in
+            sheetContent(sheet)
+                .studioCompanionRequests()
+                .environment(model)
+                .environment(selection)
+                .environment(presentation)
+                .environment(gate)
+                .preferredColorScheme(theme.colorScheme)
+        }
+        .sheet(item: gatherBinding) { request in
+            GatherPlanSheet(request: request)
+                .modifier(SheetAlerts(model: model))
+                .studioCompanionRequests()
+                .environment(model)
+        }
+        .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
+            Button(confirmation.actionTitle) { confirmation.action() }
+            Button("Cancel", role: .cancel) {}
+        } message: { confirmation in
+            Text(verbatim: confirmation.message)
+        }
+        .alert(Text("AetherNX"), isPresented: errorShown) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: model.errorMessage ?? "")
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            let usable = urls.filter(\.isFileURL)
+            guard !usable.isEmpty else { return false }
+            model.addGameLocations(usable, selectsGames: true)   // a dry run first: nothing moves before the plan is accepted
+            return true
+        }
+    }
+
+    /// The theme's structure with the window's keys. Under the setup it is drawn behind the stage's veil, out of focus and a little
+    /// closer, and takes no input; at the setup's hand-off it comes into focus and settles.
+    private func themeLayer(_ theme: StudioTheme, under flow: SetupFlow?) -> some View {
+        let covered = flow != nil && flow?.isHandingOff != true
+        return ThemeRoot(theme: theme)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: theme)
+            .focusable(flow == nil)
             .focused($windowFocused)
             .focusEffectDisabled()
             .onMoveCommand { direction in move(direction) }
@@ -32,54 +108,10 @@ struct StudioRootView: View {
                 selection.toggleFavorite(id)
                 return .handled
             }
-            .onAppear {
-                windowFocused = true
-                installGamepad()
-                settleSelection()
-            }
-            .background(WindowSizer())
-            .preferredColorScheme(theme.colorScheme)
-            .studioUpdateNotice()
-            .studioCompanionRequests()
-            .studioFirstRun()
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: theme)
-            .onChange(of: model.hasScanned) { _, _ in settleSelection() }
-            .onChange(of: model.games.map(\.id)) { _, _ in settleSelection() }
-            .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
-            .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
-            .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
-            .onChange(of: storedTheme) { _, _ in windowFocused = true }   // the new structure takes the keys where the old one had them
-            .sheet(item: sheetBinding) { sheet in
-                sheetContent(sheet)
-                    .studioCompanionRequests()
-                    .environment(model)
-                    .environment(selection)
-                    .environment(presentation)
-                    .preferredColorScheme(theme.colorScheme)
-            }
-            .sheet(item: gatherBinding) { request in
-                GatherPlanSheet(request: request)
-                    .modifier(SheetAlerts(model: model))
-                    .studioCompanionRequests()
-                    .environment(model)
-            }
-            .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
-                Button(confirmation.actionTitle) { confirmation.action() }
-                Button("Cancel", role: .cancel) {}
-            } message: { confirmation in
-                Text(verbatim: confirmation.message)
-            }
-            .alert(Text("AetherNX"), isPresented: errorShown) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(verbatim: model.errorMessage ?? "")
-            }
-            .dropDestination(for: URL.self) { urls, _ in
-                let usable = urls.filter(\.isFileURL)
-                guard !usable.isEmpty else { return false }
-                model.addGameLocations(usable, selectsGames: true)   // a dry run first: nothing moves before the plan is accepted
-                return true
-            }
+            .allowsHitTesting(flow == nil)
+            .accessibilityHidden(flow != nil)
+            .blur(radius: covered ? 22 : 0, opaque: true)
+            .scaleEffect(covered ? 1.03 : 1)
     }
 
     @ViewBuilder
@@ -153,7 +185,13 @@ struct StudioRootView: View {
             guard NSApp.isActive else { return }
             // A message on screen: A or B closes it (a person with only a controller is never stuck behind it)
             if model.errorMessage != nil, event == .primary || event == .back { model.errorMessage = nil; return }
-            // Nothing behind an alert or the first-run sheet: A would run the selected game's action under it
+            // The setup on screen takes the controller: the whole walk can be done with a pad. Nothing behind an alert or a plan to accept
+            if let flow = model.setup {
+                guard model.companion.request == nil, model.confirmation == nil, model.gatherRequest == nil else { return }
+                flow.input?(event)
+                return
+            }
+            // Nothing behind an alert, nor before the setup ended: A would run the selected game's action under it
             guard model.companion.request == nil, model.confirmation == nil, model.errorMessage == nil,
                   UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
             switch event {

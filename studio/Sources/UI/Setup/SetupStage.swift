@@ -1,0 +1,584 @@
+import AppKit
+import SwiftUI
+
+/// The colours and shapes the stage takes: a neutral "Aether" skin for a first run until a theme is chosen, then the theme's own
+/// (animated setup spec §4, the setup in each theme's skin). A walk again takes the theme's from the start.
+struct SetupSkin: Equatable {
+    enum Kind: Equatable { case aether, theme(StudioTheme) }
+
+    var kind: Kind
+    var palette: SetupPalette
+    var text: Color
+    var accent: Color
+    var accentLabel: Color
+    var card: Color
+    var line: Color
+    /// The brand glyph's colour: the theme's BrandMark's, so the hand-off lands on the same colour.
+    var brand: Color
+    var dark: Bool
+    var buttonRadius: CGFloat
+    /// A switch's colour when on: the accent, except where the accent is white (Next-Gen Console) and the knob would vanish.
+    var control: Color { kind == .theme(.nextGenConsole) ? ConsoleStyle.accent : accent }
+
+    static let aether = SetupSkin(kind: .aether,
+                                  palette: SetupPalette(base: Color(hex: 0x08151D),
+                                                        lights: [Color(hex: 0x1F7A8C, opacity: 0.55), Color(hex: 0x2C4FA0, opacity: 0.45), Color(hex: 0x5D4AA8, opacity: 0.35)],
+                                                        specks: Color(hex: 0xBFE8F0, opacity: 0.75)),
+                                  text: .white, accent: Color(hex: 0x5CC8DA), accentLabel: Color(hex: 0x04121A), card: .white.opacity(0.07),
+                                  line: .white.opacity(0.16), brand: Color(hex: 0x5CC8DA), dark: true, buttonRadius: 10)
+
+    static func theme(_ theme: StudioTheme) -> SetupSkin {
+        switch theme {
+        case .applePremium:
+            SetupSkin(kind: .theme(theme),
+                      palette: SetupPalette(base: Color(hex: 0xF4F6F9),
+                                            lights: [Color(hex: 0x3C7A8C, opacity: 0.30), Color(hex: 0xB9C99A, opacity: 0.38), Color(hex: 0x0B2233, opacity: 0.14)],
+                                            specks: nil),
+                      text: ApplePremium.ink, accent: Color(hex: 0x0876EE), accentLabel: .white, card: .white.opacity(0.72),
+                      line: .black.opacity(0.10), brand: ApplePremium.blue, dark: false, buttonRadius: 999)
+        case .nextGenConsole:
+            SetupSkin(kind: .theme(theme),
+                      palette: SetupPalette(base: Color(hex: 0x06131D),
+                                            lights: [Color(hex: 0x0F3B4C, opacity: 0.85), Color(hex: 0x2E7C86, opacity: 0.55), Color(hex: 0x7FC6D9, opacity: 0.22)],
+                                            specks: .white.opacity(0.7)),
+                      text: .white, accent: .white, accentLabel: Color(hex: 0x06131D), card: .white.opacity(0.08),
+                      line: .white.opacity(0.22), brand: .white, dark: true, buttonRadius: 999)
+        case .luxuryGaming:
+            SetupSkin(kind: .theme(theme),
+                      palette: SetupPalette(base: Color(hex: 0x141415),
+                                            lights: [Luxury.gold.opacity(0.16), Color(hex: 0x3C7A8C, opacity: 0.22), Color(hex: 0x6B5A3E, opacity: 0.25)],
+                                            specks: Luxury.gold.opacity(0.6)),
+                      text: Luxury.ivory, accent: Luxury.gold, accentLabel: Color(hex: 0x141415), card: .white.opacity(0.045),
+                      line: Luxury.gold.opacity(0.35), brand: Luxury.gold, dark: true, buttonRadius: 9)
+        case .neoJapanese:
+            SetupSkin(kind: .theme(theme),
+                      palette: SetupPalette(base: NeoPalette.paper,
+                                            lights: [NeoPalette.vermilion.opacity(0.10), Color(hex: 0xE8DCC4, opacity: 0.7), NeoPalette.ink.opacity(0.05)],
+                                            specks: nil),
+                      text: NeoPalette.ink, accent: NeoPalette.vermilion, accentLabel: .white, card: .white.opacity(0.5),
+                      line: NeoPalette.ink.opacity(0.25), brand: NeoPalette.vermilion, dark: false, buttonRadius: 4)
+        }
+    }
+
+    var theme: StudioTheme? { if case .theme(let theme) = kind { theme } else { nil } }
+    var secondaryText: Color { text.opacity(0.68) }
+}
+
+extension EnvironmentValues {
+    @Entry var setupSkin = SetupSkin.aether
+}
+
+/// The setup, over the whole window: the step rail on top, one step's content in a column, Back and Continue below, over a backdrop
+/// that moves while the window is seen. It replaces the first-run sheet; Help › Setup Assistant… brings it back (`AppModel.runSetupAgain`).
+/// Every step does its job through `AppModel`, as Preferences does.
+struct SetupStage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(MotionGate.self) private var gate
+    @AppStorage(StudioTheme.key) private var storedTheme: String?
+    let flow: SetupFlow
+    @Namespace private var space
+    @FocusState private var focused: Bool
+    /// Raised once a step has waited a while: Continue gets one shimmer.
+    @State private var hint = 0
+    /// Raised by the Done step: one burst of light.
+    @State private var burst = 0
+    @State private var confirmsClose = false
+    @State private var appeared = false
+    /// The preview that grows into the stage when a theme is chosen.
+    @State private var growing: StudioTheme?
+    @State private var grown = false
+
+    private var theme: StudioTheme { StudioTheme.effective(storedTheme) }
+    private var skin: SetupSkin { flow.mode != .firstRun || flow.step > .theme || flow.themeChosen ? .theme(theme) : .aether }
+    /// How much of the stage's backdrop covers the theme under it: the theme shows at about a quarter once it is there, all of it at the hand-off.
+    private var veil: Double { flow.isHandingOff ? 0 : flow.showsTheme ? 0.72 : 1 }
+    private var full: Bool { gate.level == .full }
+
+    var body: some View {
+        let skin = skin
+        ZStack {
+            if !flow.showsTheme {
+                Color.black.ignoresSafeArea()   // the first run opens from black
+            }
+            backdrop(skin)
+            Color.clear.matchedGeometryEffect(id: "stageFrame", in: space, isSource: true)
+            VStack(spacing: 0) {
+                SetupHeader(flow: flow, skin: skin, space: space, jump: go, close: requestClose)
+                content(skin)
+                footer(skin)
+            }
+            .opacity(flow.isHandingOff ? 0 : appeared ? 1 : 0)
+            growingPreview
+        }
+        .environment(\.setupSkin, skin)
+        .environment(\.colorScheme, skin.dark ? .dark : .light)
+        .foregroundStyle(skin.text)
+        .tint(skin.accent)
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onMoveCommand { move($0) }
+        .onExitCommand { escape() }
+        .onAppear {
+            focused = true
+            flow.input = { event in handle(event) }
+            withAnimation(gate.animation(.easeOut(duration: 0.4))) { appeared = true }
+        }
+        .onDisappear { flow.input = nil }
+        .task(id: flow.step) {
+            // One hint per step, after a while on it: never a loop
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled, full, gate.windowShows, !flow.isHandingOff else { return }
+            hint += 1
+        }
+        .alert(Text("Close the setup?"), isPresented: $confirmsClose) {
+            Button("Close") { close() }
+            Button("Keep Going", role: .cancel) {}
+        } message: {
+            Text("What you changed so far stays as it is.")
+        }
+    }
+
+    // MARK: Backdrop
+
+    private func backdrop(_ skin: SetupSkin) -> some View {
+        SetupAmbient(palette: skin.palette, running: gate.ambientRuns, level: gate.level, camera: full ? Self.camera(flow.step) : nil, burst: burst,
+                     burstColors: [skin.accent, skin.brand, skin.text, skin.palette.lights.first ?? skin.accent])
+            .opacity(veil * (appeared ? 1 : 0))
+            .animation(full ? .easeOut(duration: 1.2) : nil, value: appeared)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+
+    /// Where the backdrop's camera looks at each step: a transform the window server eases as the content changes, for depth.
+    private static func camera(_ step: SetupStep) -> CGSize {
+        let moves: [CGSize] = [CGSize(width: 0, height: 0), CGSize(width: -24, height: 10), CGSize(width: 26, height: -8), CGSize(width: -16, height: -14),
+                               CGSize(width: 18, height: 12), CGSize(width: -26, height: 6), CGSize(width: 0, height: -16), CGSize(width: 22, height: 10),
+                               CGSize(width: 0, height: 0)]
+        return moves[step.rawValue]
+    }
+
+    // MARK: Content
+
+    private func content(_ skin: SetupSkin) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                SetupHero(step: flow.step, skin: skin)
+                ZStack(alignment: .topLeading) {
+                    stepView(flow.step)
+                        .id(flow.step)
+                        .transition(.asymmetric(insertion: full ? .identity : .opacity, removal: AnyTransition(SetupLeave(flow: flow, kind: skin.kind, full: full))))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: 640, alignment: .leading)
+            .padding(.horizontal, 72)
+            .padding(.top, 20)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.automatic)
+        .scrollContentBackground(.hidden)
+        .environment(\.motionEntrance, entrance(skin))
+    }
+
+    /// How a step's parts come in, in the stage's skin: forward from the right, back from the left; enter slower than leave.
+    private func entrance(_ skin: SetupSkin) -> MotionEntrance? {
+        guard full else { return nil }
+        let side = CGFloat(flow.direction)
+        let duration = flow.direction > 0 ? 0.45 : 0.35
+        switch skin.kind {
+        case .aether: return MotionEntrance(offset: CGSize(width: 36 * side, height: 0), duration: duration)
+        case .theme(.applePremium): return MotionEntrance(offset: CGSize(width: 0, height: 8), scale: 0.98, duration: duration * 0.8)
+        case .theme(.nextGenConsole): return MotionEntrance(offset: CGSize(width: 56 * side, height: 0), duration: duration, bounce: 0.12)
+        case .theme(.luxuryGaming): return MotionEntrance(offset: CGSize(width: 0, height: 6), duration: duration + 0.1, expoOut: true)
+        case .theme(.neoJapanese): return MotionEntrance(offset: CGSize(width: 24 * side, height: 0), duration: duration * 0.7, stagger: 0.05)
+        }
+    }
+
+    @ViewBuilder
+    private func stepView(_ step: SetupStep) -> some View {
+        switch step {
+        case .welcome: SetupWelcomeStep(flow: flow)
+        case .network: SetupNetworkStep(flow: flow)
+        case .engine: SetupEngineStep()
+        case .keys: SetupKeysStep()
+        case .library: SetupLibraryStep()
+        case .builds: SetupBuildsStep()
+        case .theme: SetupThemeStep(space: space, choose: choose)
+        case .companion: SetupCompanionStep()
+        case .done: SetupDoneStep(flow: flow, go: go, celebrate: { if full { burst += 1 } })
+        }
+    }
+
+    // MARK: Footer
+
+    private func footer(_ skin: SetupSkin) -> some View {
+        HStack(spacing: 12) {
+            if !flow.isFirst {
+                Button("Back") { back() }
+                    .buttonStyle(SetupButtonStyle(skin: skin, prominent: false))
+                    .keyboardShortcut(.cancelAction)
+            }
+            Spacer(minLength: 12)
+            Button { primary() } label: {
+                Text(primaryTitle)
+                    .contentTransition(.opacity)
+            }
+            .buttonStyle(SetupButtonStyle(skin: skin, prominent: true))
+            .shimmerOnce(trigger: hint, cornerRadius: min(skin.buttonRadius, 20))
+            .keyboardShortcut(.defaultAction)
+            .disabled(flow.isHandingOff)
+        }
+        .padding(.horizontal, 72)
+        .padding(.top, 14)
+        .padding(.bottom, 22)
+    }
+
+    private var primaryTitle: LocalizedStringKey {
+        switch flow.step {
+        case .welcome: "Get Started"
+        case .engine: model.engine == nil ? "Continue Without an Engine" : "Continue"
+        case .keys: model.keys.isUsable ? "Continue" : "Skip"
+        case .companion: UserDefaults.standard.bool(forKey: Pref.companionLink) || model.companion.state != .off ? "Continue" : "Skip"
+        case .done: "Start"
+        default: "Continue"
+        }
+    }
+
+    // MARK: Growing preview (Theme step)
+
+    @ViewBuilder
+    private var growingPreview: some View {
+        if let growing {
+            ThemePreview(theme: growing)
+                .clipShape(RoundedRectangle(cornerRadius: grown ? 0 : 8, style: .continuous))
+                .matchedGeometryEffect(id: grown ? "stageFrame" : "preview-\(growing.rawValue)", in: space, properties: .frame, isSource: false)
+                .opacity(grown ? 0 : 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .onAppear {
+                    withAnimation(.smooth(duration: 0.5)) { grown = true } completion: {
+                        self.growing = nil
+                        grown = false
+                    }
+                }
+        }
+    }
+
+    // MARK: Moving through the steps
+
+    private func go(_ target: SetupStep) {
+        guard target != flow.step, !flow.isHandingOff else { return }
+        let forward = target > flow.step
+        withAnimation(gate.animation(forward ? .smooth(duration: 0.45) : .smooth(duration: 0.35))) {
+            flow.go(to: target)
+        }
+    }
+
+    private func primary() {
+        guard !flow.isHandingOff else { return }
+        if let next = flow.step.next { go(next) } else { start() }
+    }
+
+    private func back() {
+        if let previous = flow.step.previous { go(previous) }
+    }
+
+    /// Esc: back a step; on the first step of a walk again, close.
+    private func escape() {
+        if flow.isFirst { if flow.canClose { requestClose() } } else { back() }
+    }
+
+    private func requestClose() {
+        guard flow.canClose else { return }
+        if flow.visited.count > 1 { confirmsClose = true } else { close() }
+    }
+
+    private func close() {
+        withAnimation(gate.animation(.smooth(duration: 0.3))) { model.closeSetup() }
+    }
+
+    /// Start: the settings are written now (D-6), then the brand flies into the theme and the stage gives way.
+    private func start() {
+        model.finishSetup(flow)
+        guard gate.level != .off else {
+            flow.beginHandoff()
+            model.closeSetup()
+            return
+        }
+        withAnimation(full ? .smooth(duration: 0.6) : .easeInOut(duration: 0.2)) { flow.beginHandoff() } completion: {
+            model.closeSetup()
+        }
+    }
+
+    private func choose(_ chosen: StudioTheme) {
+        let changes = storedTheme != chosen.rawValue
+        withAnimation(gate.animation(.smooth(duration: 0.35))) {
+            if changes { storedTheme = chosen.rawValue }
+            flow.themeChosen = true
+        }
+        if changes, full, growing == nil { growing = chosen }
+    }
+
+    // MARK: Keyboard and controller
+
+    private func move(_ direction: MoveCommandDirection) {
+        guard flow.step == .theme else { return }
+        let columns = 2, all = StudioTheme.allCases
+        guard let index = all.firstIndex(of: theme) else { return }
+        let target: Int
+        switch direction {
+        case .left: target = index % columns == 0 ? index : index - 1
+        case .right: target = index % columns == columns - 1 ? index : min(all.count - 1, index + 1)
+        case .up: target = index - columns >= 0 ? index - columns : index
+        case .down: target = index + columns < all.count ? index + columns : index
+        @unknown default: return
+        }
+        if target != index { choose(all[target]) }
+    }
+
+    private func handle(_ event: Gamepad.Event) {
+        switch event {
+        case .primary: primary()
+        case .back: escape()
+        case .left: move(.left)
+        case .right: move(.right)
+        case .up: move(.up)
+        case .down: move(.down)
+        case .secondary, .favorite, .menu: break
+        }
+    }
+}
+
+/// How a step's content leaves: toward where the person came from, read when it leaves (the step and the way are changed together).
+private struct SetupLeave: Transition {
+    let flow: SetupFlow
+    let kind: SetupSkin.Kind
+    let full: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let gone = !phase.isIdentity
+        let side = CGFloat(flow.direction)
+        let shift: CGFloat
+        switch kind {
+        case .aether: shift = -24 * side
+        case .theme(.nextGenConsole): shift = -40 * side
+        case .theme(.neoJapanese): shift = -16 * side
+        case .theme(.applePremium), .theme(.luxuryGaming): shift = 0
+        }
+        return content
+            .opacity(gone ? 0 : 1)
+            .visualEffect { effect, _ in effect.offset(x: gone && full ? shift : 0) }    }
+}
+
+// MARK: The hero
+
+/// The step's symbol at the head of the column, one morphing into the next; at Welcome, the brand mark drawing itself.
+private struct SetupHero: View {
+    let step: SetupStep
+    let skin: SetupSkin
+    @Environment(MotionGate.self) private var gate
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            if step == .welcome {
+                DrawnBrandGlyph(color: skin.brand)
+                    .frame(width: 66, height: 64)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            } else {
+                Image(systemName: step.symbol)
+                    .font(.system(size: 30, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(skin.accent)
+                    .contentTransition(gate.level == .full ? .symbolEffect(.replace.magic(fallback: .downUp)) : .opacity)
+                    .frame(width: 64, height: 64)
+                    .background(skin.accent.opacity(skin.dark ? 0.16 : 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
+        }
+        .frame(height: 66, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The brand glyph tracing its two strokes, then filling.
+struct DrawnBrandGlyph: View {
+    let color: Color
+    @Environment(MotionGate.self) private var gate
+    @State private var traced = false
+    @State private var filled = false
+
+    var body: some View {
+        ZStack {
+            BrandGlyph().fill(color).opacity(filled ? 1 : 0)
+            BrandGlyph().trim(from: 0, to: traced ? 1 : 0)
+                .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                .opacity(filled ? 0 : 1)
+        }
+        .onAppear {
+            guard gate.level == .full else { traced = true; filled = true; return }
+            withAnimation(.easeInOut(duration: 0.9)) { traced = true }
+            withAnimation(.easeOut(duration: 0.4).delay(0.7)) { filled = true }
+        }
+    }
+}
+
+// MARK: The header and its rail
+
+private struct SetupHeader: View {
+    @Environment(AppModel.self) private var model
+    @Environment(MotionGate.self) private var gate
+    let flow: SetupFlow
+    let skin: SetupSkin
+    let space: Namespace.ID
+    let jump: (SetupStep) -> Void
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                BrandGlyph().fill(skin.brand)
+                    .frame(width: 20, height: 19)
+                    .brandAnchor(.stage)
+                Text(verbatim: "AetherNX")
+                    .font(ThemeFont.system(14, weight: 680))
+                    .tracking(-0.3)
+                    .fixedSize()
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "AetherNX"))
+            .padding(.leading, 96)   // the window's own buttons, wherever the theme puts them
+            .frame(width: 250, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
+                rail(labels: .all)
+                rail(labels: .current)
+                rail(labels: .none)
+            }
+            .frame(maxWidth: .infinity)
+            HStack(spacing: 12) {
+                SetupActivityBadge()
+                counter
+                if flow.canClose {
+                    Button(action: close) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .frame(width: 28, height: 28)
+                            .background(skin.text.opacity(0.1), in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(Text("Close Setup"))
+                    .accessibilityLabel(Text("Close Setup"))
+                }
+            }
+            .frame(width: 250, alignment: .trailing)
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 68)
+        .background(Color.clear.contentShape(Rectangle()).windowDragArea())
+    }
+
+    private var counter: some View {
+        let number = flow.step.rawValue + 1, total = SetupStep.allCases.count
+        let neo = skin.kind == .theme(.neoJapanese)
+        let text = neo ? String(format: "%02d / %02d", number, total) : "\(number) / \(total)"
+        return Text(verbatim: text)
+            .font(neo ? ThemeFont.mincho(15) : .system(size: 13, weight: .semibold).monospacedDigit())
+            .foregroundStyle(skin.secondaryText)
+            .contentTransition(.numericText(value: Double(number)))
+            .accessibilityLabel(Text("Step \(number) of \(total)"))
+    }
+
+    private enum Labels { case all, current, none }
+
+    private func rail(labels: Labels) -> some View {
+        HStack(spacing: 2) {
+            ForEach(SetupStep.allCases) { step in
+                let current = step == flow.step
+                Button { jump(step) } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: current ? "circle.inset.filled" : flow.visited.contains(step) ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 11, weight: .semibold))
+                            .contentTransition(gate.level == .full ? .symbolEffect(.replace) : .opacity)
+                        if labels == .all || (labels == .current && current) {
+                            Text(step.title)
+                                .font(.system(size: 12, weight: current ? .semibold : .regular))
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                    }
+                    .foregroundStyle(current ? skin.text : skin.secondaryText)
+                    .padding(.horizontal, 9)
+                    .frame(height: 26)
+                    .background {
+                        if current {
+                            Capsule().fill(skin.accent.opacity(skin.dark ? 0.24 : 0.16))
+                                .matchedGeometryEffect(id: "railCurrent", in: space)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!flow.canJump(to: step) || current || flow.isHandingOff)
+                .opacity(flow.canJump(to: step) || current ? 1 : 0.55)
+                .accessibilityLabel(Text(step.title))
+                .accessibilityValue(current ? Text("Current step") : flow.visited.contains(step) ? Text("Visited") : Text(""))
+            }
+        }
+        .fixedSize()
+    }
+}
+
+/// What runs on while the setup goes on (a download, a scan): Continue never waits for it.
+private struct SetupActivityBadge: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.setupSkin) private var skin
+
+    var body: some View {
+        let job = model.job.flatMap { $0.isRunning ? $0 : nil }
+        if job != nil || model.isScanning {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Group {
+                    if let job { Text(verbatim: job.title) } else { Text("Reading your library…") }
+                }
+                .font(.system(size: 11, weight: .medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 24)
+            .background(skin.text.opacity(0.08), in: Capsule())
+            .transition(.opacity)
+        }
+    }
+}
+
+// MARK: Buttons
+
+struct SetupButtonStyle: ButtonStyle {
+    let skin: SetupSkin
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let radius = min(skin.buttonRadius, 20)
+        configuration.label
+            .font(.system(size: 14, weight: .semibold))
+            .lineLimit(1)
+            .foregroundStyle(prominent ? skin.accentLabel : skin.text)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 38)
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(prominent ? skin.accent : skin.text.opacity(0.08))
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(prominent ? Color.clear : skin.line, lineWidth: 1)
+            }
+            .contentShape(Rectangle())   // rectangles: the window unions every control's shape into its drag regions at each frame of a change
+            .opacity(isEnabled ? 1 : 0.45)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
