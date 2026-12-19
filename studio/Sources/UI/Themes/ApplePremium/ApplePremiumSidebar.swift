@@ -99,6 +99,7 @@ private struct ApplePremiumSidebarRow: View {
                         .font(ThemeFont.system(16, weight: isCurrent ? 610 : 400))
                         .foregroundStyle(ApplePremium.ink)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)   // a long word (German, French) shrinks a little before it is cut
                     // How many jobs run or wait, only while there are some (the board shows none)
                     if route == .activity, case let count = ActivityCount(model), count.running > 0 {
                         Spacer(minLength: 4)
@@ -117,7 +118,7 @@ private struct ApplePremiumSidebarRow: View {
         .accessibilityLabel(Text(route.title))
         .accessibilityValue(route == .activity ? ActivityCount(model).accessibilityValue : Text(verbatim: ""))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .help(compact ? Text(route.title) : Text(verbatim: ""))   // a name only where the row shows none
+        .help(Text(route.title))   // the whole name, also where a long one is cut
     }
 
     /// The board's symbols: a house, four squares, a heart, a clock, a pulse, a phone with a home bar, a box.

@@ -45,6 +45,7 @@ struct ConsoleNav: View {
             row(gap: 42, brandMargin: 38, compact: false)
             row(gap: 28, brandMargin: 16, compact: false)
             row(gap: 20, brandMargin: 8, compact: true)
+            row(gap: 14, brandMargin: 0, compact: true, tabSize: 16)   // long words at 960 points (G30)
         }
         .padding(.horizontal, ConsoleStyle.navMargin)
         .frame(width: width, height: ConsoleStyle.navHeight)
@@ -52,13 +53,13 @@ struct ConsoleNav: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func row(gap: CGFloat, brandMargin: CGFloat, compact: Bool) -> some View {
+    private func row(gap: CGFloat, brandMargin: CGFloat, compact: Bool, tabSize: CGFloat = 18) -> some View {
         let running = ActivityCount(model)
         return HStack(spacing: gap) {
             // The window's close, minimize and full-screen buttons are moved here (themeWindow): their room, 62 × 13
             Color.clear.frame(width: 62, height: 13).accessibilityHidden(true)
             BrandMark(glyph: .white, text: .white).padding(.trailing, brandMargin)
-            ForEach(Self.tabs(for: selection.route)) { route in tab(route) }
+            ForEach(Self.tabs(for: selection.route)) { route in tab(route, size: tabSize) }
             Spacer(minLength: 0)
             if selection.route != .activity, running.running > 0 { activityEntry(running) }
             SearchButton {
@@ -94,11 +95,11 @@ struct ConsoleNav: View {
     }
 
     /// A tab: 18 points at weight 560, at 77% unless it is the page; the page's has a 3-point white rule 13 points under its words.
-    private func tab(_ route: StudioRoute) -> some View {
+    private func tab(_ route: StudioRoute, size: CGFloat) -> some View {
         let isCurrent = selection.route == route
         return Button { activate(.route(route)) } label: {
             Text(ConsoleNav.tabTitle(route))
-                .font(ThemeFont.system(18, weight: 560))
+                .font(ThemeFont.system(size, weight: 560))
                 .fixedSize()
                 .padding(.top, isCurrent ? 13 : 0)
                 .padding(.bottom, isCurrent ? 16 : 0)

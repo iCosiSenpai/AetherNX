@@ -158,41 +158,19 @@ struct NeoJapaneseRoot: View {
 /// right Featured (Home), Library, Favorites, the search, the destination and Settings, 32 apart. Activity joins them while a job
 /// runs or waits. The line's empty paper moves the window.
 struct NeoNavigation: View {
-    /// A narrow window: Activity shows its dot and count without its word.
+    /// A narrow window: Activity shows its dot and count without its word, the destination its symbol.
     var compact = false
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
 
     var body: some View {
-        let activity = ActivityCount(model)
         VStack(spacing: 0) {
-            HStack(spacing: 32) {
-                Color.clear.frame(width: 62, height: 13)   // the window's close, minimize and zoom buttons
-                    .accessibilityHidden(true)
-                BrandMark(glyph: NeoPalette.vermilion, text: NeoPalette.ink)
-                Spacer(minLength: 0)
-                HStack(spacing: 32) {
-                    if activity.running > 0 || selection.route == .activity {
-                        activityItem(activity)
-                    }
-                    place(.home, title: Text("Featured"))
-                    place(.library, title: Text(StudioRoute.library.title))
-                    place(.favorites, title: Text(StudioRoute.favorites.title))
-                    SearchButton { NeoGlyph(kind: .search) }
-                        .buttonStyle(NeoNavButtonStyle())
-                    DestinationMenu { destination in
-                        HStack(spacing: 10) {
-                            NeoGlyph(kind: destination.neoIcon)
-                            Text(destination.title).font(NeoType.nav)
-                            NeoGlyph(kind: .chevronDown)
-                        }
-                        .foregroundStyle(NeoPalette.ink)
-                        .contentShape(Rectangle())
-                    }
-                    SettingsButton { _ in NeoGlyph(kind: .gear) }
-                        .buttonStyle(NeoNavButtonStyle(selected: selection.route == .settings))
-                }
-                .fixedSize()
+            // The board's line, then tighter ones when the words are longer than the window has room for (German, French at 960
+            // points): the gaps close, the destination keeps its symbol, Activity its dot and count (G30)
+            ViewThatFits(in: .horizontal) {
+                line(gap: 32, activityCompact: compact, destinationCompact: false)
+                line(gap: 24, activityCompact: true, destinationCompact: true)
+                line(gap: 16, activityCompact: true, destinationCompact: true, brandGap: 12)
             }
             .padding(.horizontal, NeoMetrics.margin)
             .frame(height: NeoMetrics.navHeight - NeoMetrics.rule)
@@ -200,6 +178,38 @@ struct NeoNavigation: View {
             NeoRule().padding(.horizontal, NeoMetrics.margin)
         }
         .frame(height: NeoMetrics.navHeight)
+    }
+
+    private func line(gap: CGFloat, activityCompact: Bool, destinationCompact: Bool, brandGap: CGFloat = 32) -> some View {
+        let activity = ActivityCount(model)
+        return HStack(spacing: brandGap) {
+            Color.clear.frame(width: 62, height: 13)   // the window's close, minimize and zoom buttons
+                .accessibilityHidden(true)
+            BrandMark(glyph: NeoPalette.vermilion, text: NeoPalette.ink)
+            Spacer(minLength: 0)
+            HStack(spacing: gap) {
+                if activity.running > 0 || selection.route == .activity {
+                    activityItem(activity, compact: activityCompact)
+                }
+                place(.home, title: Text("Featured"))
+                place(.library, title: Text(StudioRoute.library.title))
+                place(.favorites, title: Text(StudioRoute.favorites.title))
+                SearchButton { NeoGlyph(kind: .search) }
+                    .buttonStyle(NeoNavButtonStyle())
+                DestinationMenu { destination in
+                    HStack(spacing: 10) {
+                        NeoGlyph(kind: destination.neoIcon)
+                        if !destinationCompact { Text(destination.title).font(NeoType.nav) }
+                        NeoGlyph(kind: .chevronDown)
+                    }
+                    .foregroundStyle(NeoPalette.ink)
+                    .contentShape(Rectangle())
+                }
+                SettingsButton { _ in NeoGlyph(kind: .gear) }
+                    .buttonStyle(NeoNavButtonStyle(selected: selection.route == .settings))
+            }
+            .fixedSize()
+        }
     }
 
     private func place(_ route: StudioRoute, title: Text) -> some View {
@@ -210,7 +220,7 @@ struct NeoNavigation: View {
     }
 
     /// Activity, while there is something to follow: a vermilion dot and how many jobs run or wait.
-    private func activityItem(_ activity: ActivityCount) -> some View {
+    private func activityItem(_ activity: ActivityCount, compact: Bool) -> some View {
         Button { selection.route = .activity } label: {
             HStack(spacing: 8) {
                 // The dot says that something runs; on the Activity page with nothing running, only the word, as the other places

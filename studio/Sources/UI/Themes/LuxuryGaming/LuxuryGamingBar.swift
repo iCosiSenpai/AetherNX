@@ -16,7 +16,12 @@ struct LuxuryGamingBar: View {
         ZStack(alignment: .bottom) {
             Luxury.ground.windowDragArea()
             Rectangle().fill(Luxury.hairline(0.122, contrast)).frame(height: 1).allowsHitTesting(false)
-            content(route)
+            // The board's bar; then closer gaps and the destination's symbol only; then the tightest, for long words at 960 points (G30)
+            ViewThatFits(in: .horizontal) {
+                content(route, compact: compact, gap: compact ? 30 : 38)
+                content(route, compact: true, gap: 30)
+                content(route, compact: true, gap: 18)
+            }
                 .padding(.horizontal, 42)
                 .frame(height: Luxury.barHeight)
                 .offset(y: -0.5)   // the board centres the bar's content above its 1-point bottom border
@@ -24,18 +29,18 @@ struct LuxuryGamingBar: View {
         .frame(height: Luxury.barHeight)
     }
 
-    private func content(_ route: StudioRoute) -> some View {
+    private func content(_ route: StudioRoute, compact: Bool, gap: CGFloat) -> some View {
         HStack(spacing: 0) {
             // The window's close, minimize and full-screen buttons are moved here (`themeWindow`): the board's dots, 62 wide
             Color.clear.frame(width: 62, height: 13)
-                .padding(.trailing, compact ? 30 : 38)
+                .padding(.trailing, gap)
             HStack(spacing: 0) {
                 BrandMark(glyph: Luxury.gold, text: Luxury.ivory)
-                Color.clear.frame(width: 36, height: 1)
+                Color.clear.frame(width: min(36, gap), height: 1)
                 Rectangle().fill(Luxury.hairline(0.2, contrast)).frame(width: 1, height: 30)
             }
-            .padding(.trailing, compact ? 30 : 38)
-            HStack(spacing: compact ? 30 : 38) {
+            .padding(.trailing, gap)
+            HStack(spacing: gap) {
                 LuxuryNavItem(title: "Collection", isSelected: [.home, .library, .recents].contains(route)) {
                     if route != .home && route != .library { go(.home) }
                 }
@@ -45,8 +50,8 @@ struct LuxuryGamingBar: View {
                 }
                 .accessibilityValue(ActivityCount(model).accessibilityValue)
             }
-            Spacer(minLength: 24)
-            HStack(spacing: compact ? 22 : 32) {
+            Spacer(minLength: min(24, gap))
+            HStack(spacing: compact ? min(22, gap) : 32) {
                 SearchButton { LuxuryIcon(name: "magnifyingglass", size: 19.5) }
                     .buttonStyle(LuxuryPlainButtonStyle())
                 DestinationMenu { destination in
