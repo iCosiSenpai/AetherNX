@@ -47,6 +47,7 @@
 "stage.mac_app" = "App per Mac";
 "stage.prepare_xcode" = "preparazione di Xcode";
 "stage.app_build" = "build dell'app";
+"stage.acnh_60fps" = "preparazione di Animal Crossing a 60 fps";
 "step.reading_modules" = "lettura dei moduli di codice";
 "step.main_of_base" = "main del gioco base";
 "step.main_of_update" = "main dell'aggiornamento v{version}";
@@ -140,6 +141,7 @@
 "build.no_game_name" = "nessun nome del gioco in {file} o nel profilo del gioco: indica --app-name";
 "build.no_game_name_old" = "nessun nome del gioco nell'estrazione del gioco base ({file}; un'estrazione più vecchia non lo salvava: elimina extract/ ed esegui di nuovo, oppure indica --app-name)";
 "build.version_missing" = "la versione da impacchettare (-p / PACKAGE) non è nella cartella, che contiene {versions}";
+"build.native_defaults_failed" = "Impossibile impostare i valori nativi predefiniti in {where} ({error}). Uso l'immagine originale del gioco.";
 "keys.too_old" = "{file}: prod.keys non contiene {key} (chiave master {revision}, arrivata con il firmware {firmware}): le chiavi sono più vecchie del gioco; estrai di nuovo prod.keys da una console con firmware {firmware} o successivo";
 "keys.too_old_more" = "{file} (e altri {more} file): prod.keys non contiene {key} (chiave master {revision}, arrivata con il firmware {firmware}): le chiavi sono più vecchie del gioco; estrai di nuovo prod.keys da una console con firmware {firmware} o successivo";
 "keys.no_title_key" = "{file}: nessuna title key per il rights ID {rights_id}: nel pacchetto manca il suo common ticket";

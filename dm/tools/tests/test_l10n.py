@@ -27,7 +27,7 @@ def problems(folder, table, kind, languages):
     ref, counted = l10n.reference(folder, table, kind)
     out = []
     for code in l10n.LANGUAGES:
-        if code == 'en' and kind == 'printf': continue   # the sources' own: checked below for its plurals
+        if code == 'en' and kind != 'fields': continue   # the sources' own: checked below for its plurals
         s, d = l10n.files_of(folder, table, code)
         out += [f'{code}: {p}' for p in l10n.check(code, kind, table, ref, counted, s, d, complete=code in languages)]
     return out
@@ -74,9 +74,9 @@ class Tables(unittest.TestCase):
 
     def test_the_game_apps(self):
         languages = l10n.shipped(REPO / 'dm/ios/project.yml')
-        for table in ('Localizable', 'Settings'):
+        for table, kind in (('Localizable', 'printf'), ('Settings', 'plain')):   # the settings list's texts are shown as they are: a % there is a percent sign
             with self.subTest(table=table):
-                self.assertEqual(problems(REPO / 'dm/ios/Sources', table, 'printf', languages), [])
+                self.assertEqual(problems(REPO / 'dm/ios/Sources', table, kind, languages), [])
 
     def test_the_checks_catch_what_they_should(self):
         import tempfile

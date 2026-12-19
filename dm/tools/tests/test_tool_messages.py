@@ -17,8 +17,8 @@ tool_messages = importlib.import_module('tool_messages')
 RATCHET = {   # as test_messages.RATCHET: English message sites per file, only ever lower
     'scripts/aethernx_cli.py': 0,
     'scripts/device_install.py': 0,
-    'scripts/engine_adapters.py': 55,
-    'scripts/engine_sources.py': 89,
+    'scripts/engine_adapters.py': 54,
+    'scripts/engine_sources.py': 80,
     'scripts/verified_games.py': 3,
 }
 
@@ -26,7 +26,7 @@ RATCHET = {   # as test_messages.RATCHET: English message sites per file, only e
 class Tools(test_messages.Catalog, unittest.TestCase):
     catalog = tool_messages.T
     ledger = tool_messages.LEDGER
-    sources = [REPO / 'scripts' / n for n in ('aethernx_cli.py', 'engine_adapters.py', 'device_install.py', 'engine_sources.py')]
+    sources = [REPO / 'scripts' / n for n in ('aethernx_cli.py', 'engine_adapters.py', 'device_install.py', 'engine_sources.py', 'verified_games.py')]
     names = {'T'}
     script = 'scripts/tool_messages.py'
 

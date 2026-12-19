@@ -82,7 +82,8 @@ final class StudioSelection {
     /// Games hidden from the library by their entry (`Game.id`, the folder): one copy of a game can be hidden and the other kept.
     /// Their files stay where they are.
     private(set) var hiddenGames: Set<String>
-    /// The engine chosen per game (by its stable key); a game not listed is Automatic (EngineResolver).
+    /// The engine chosen per game (by its stable key) for the Mac, and under `<key>#ios` for iPhone and iPad; a game not listed is Automatic
+    /// (EngineResolver: the recommended engine).
     private(set) var engineChoice: [String: String]
     /// The search field's text (⌘K); not kept between launches.
     var query = ""
@@ -105,13 +106,17 @@ final class StudioSelection {
         route = routeBeforeSettings == .settings ? .home : routeBeforeSettings
     }
 
-    func chosenEngine(for game: Game) -> String? { engineChoice[PlayLog.key(for: game)] }
+    func chosenEngine(for game: Game, at destination: Destination = .mac) -> String? { engineChoice[Self.engineKey(game, destination)] }
 
-    /// nil or EngineResolver.automatic: back to Automatic.
-    func setEngine(_ id: String?, for game: Game) {
-        let key = PlayLog.key(for: game)
+    /// nil or EngineResolver.automatic: back to Automatic. iPhone and iPad share one choice (one IPA for both).
+    func setEngine(_ id: String?, for game: Game, at destination: Destination = .mac) {
+        let key = Self.engineKey(game, destination)
         if let id, id != EngineResolver.automatic { engineChoice[key] = id } else { engineChoice[key] = nil }
         defaults.set(engineChoice, forKey: Keys.engineChoice)
+    }
+
+    private static func engineKey(_ game: Game, _ destination: Destination) -> String {
+        destination == .mac ? PlayLog.key(for: game) : PlayLog.key(for: game) + "#ios"
     }
 
     func isHidden(_ game: Game) -> Bool { hiddenGames.contains(game.id) }

@@ -53,7 +53,7 @@ Update 1.3 (v196608), SDK 11.4.3, on NVN. **Ubisoft's Scimitar engine** (`scimit
 - **Gameplay on the Mac:** AC2's scenes need the full Mac shader libraries (`--platform mac`), about 2.5 hours to compile here; the iPhone build has its libraries.
 - **Returning to the collection's menu** from a game presumably restarts program 0 the same way (not checked).
 - **Memory keys:** still the survey's guesses; not measured in a level.
-- **Pipelines:** `pso_manifest.tsv` is empty (nothing recorded yet); the pairs are the single-stage cover only.
+- **Pipelines:** `pso_manifest.tsv.gz` is empty (nothing recorded yet); the pairs are the single-stage cover only. The shader split tables are made by the NSP script in `<title ID>_build/profile/0100670014482000/`, as for every game.
 
 ## Resuming
 

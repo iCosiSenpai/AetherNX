@@ -5,7 +5,8 @@ companion/tests/test_companion.py, dm/tools/tests/test_launcher_strings.py, dm/t
 A table is <language>.lproj/<Name>.strings ("key" = "text"; per line, comments between) and, for counted texts, <Name>.stringsdict. Two kinds:
   printf   the key is the English text of a source (Localizable, InfoPlist, Settings): a translation takes the key's arguments (%@ %lld, numbered %1$@
            to reorder them);
-  fields   the key is a message code (Engine, Tools: dm/tools/messages.py): a translation takes the English template's {name} fields, in any order.
+  fields   the key is a message code (Engine, Tools: dm/tools/messages.py): a translation takes the English template's {name} fields, in any order;
+  plain    the key is an English text shown as it is, never a format (the game apps' Settings: the settings list's texts, where % is a percent sign).
 A language an app ships (its CFBundleLocalizations) has every key of its reference table (the sources' English keys, which the Italian table holds
 complete, or the English templates of a message table), none left over, and a complete plural rule: every CLDR category its language has, for
 integers, in each counted entry. A language not shipped yet is a draft: its folder has every table, and what it holds is checked the same way, but
@@ -176,6 +177,7 @@ def check(language, kind, table, ref_strings, ref_dict, path_strings, path_dict,
     for key, text, _ in pairs:
         if key not in ref_strings and key not in ref_dict: continue
         if not text.strip(): out.append(f'{table}: an empty translation of {key!r}'); continue
+        if kind == 'plain': continue
         if kind == 'printf':
             if arguments(text) != arguments(key): out.append(f'{table}: {key!r}: arguments {arguments(text)}, the key takes {arguments(key)} (reordered ones need their numbers: %1$@)')
             if '%' in ARGUMENT.sub('', key + text): out.append(f'{table}: {key!r}: an argument the checks do not know')
@@ -217,7 +219,7 @@ def app_tables():
         ('Studio', REPO / 'studio/Resources', REPO / 'studio/Info.plist', [('Localizable', 'printf'), ('InfoPlist', 'printf'), ('Tools', 'fields')]),
         ('Companion', REPO / 'companion/Resources', REPO / 'companion/project.yml', [('Localizable', 'printf'), ('InfoPlist', 'printf')]),
         ('Engine messages', REPO / 'dm/i18n', REPO / 'studio/Info.plist', [('Engine', 'fields')]),
-        ('Game apps', REPO / 'dm/ios/Sources', REPO / 'dm/ios/project.yml', [('Localizable', 'printf'), ('Settings', 'printf')]),
+        ('Game apps', REPO / 'dm/ios/Sources', REPO / 'dm/ios/project.yml', [('Localizable', 'printf'), ('Settings', 'plain')]),
     ]
 
 

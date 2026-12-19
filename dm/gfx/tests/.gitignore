@@ -2,6 +2,7 @@
 # Patterns, so a new test needs no line here; the sources (t_*.c, t_*.m) and everything else with an extension stay tracked
 t_*
 !t_*.*
+*.dylib
 *.dSYM/
 # The sources the tests share, compiled once per profile and set of flags (Makefile: t_obj)
 obj/

@@ -1,9 +1,11 @@
 // Mac app launcher: the settings window shown before the game starts, in the launcher's own process (launcher.c calls dm_mac_launcher before it starts the host). Its settings come from the
-// app's Resources/dm/launcher.json (dm/games/settings.py with SETTINGS_PLATFORM=mac); the model and the shared parts are the iOS launcher's (dm/ios/Sources/LauncherSettings.swift,
-// LauncherRow.swift), and so is the store: launcher.<VAR> in the app's preferences, which LauncherModel reads on both windowed and no-window launches (docs/frontends.md, Saved choices).
-// The Mac window presents settings by category. Play sets the environment the host inherits. Closing the window ends the app before the game starts.
-// "Show this window at launch" off: no window unless Option is held at launch, and LauncherModel applies the saved choices and launcher.json defaults without saving. A background launch
-// leaves the window behind the active app.
+// app's Resources/dm/launcher.json (dm/games/settings.py with SETTINGS_PLATFORM=mac); the model and the Switch-style card/row components are shared with the iOS launcher
+// (dm/ios/Sources/LauncherSettings.swift, LauncherRow.swift), and so is the store: launcher.<VAR> in the app's preferences, which LauncherModel reads on both windowed and no-window launches
+// (docs/frontends.md, Saved choices). Basic settings (level basic), the user, Cloud saves, the prewarm list and the support links sit on the main page under a Switch-style game header, and
+// infrequent settings, the connected controllers and the env files in use sit in a secondary Advanced settings page. Play puts the settings into this process's environment, which the host
+// inherits; Quit, closing the window or ⌘Q ends the app without the game. "Show this window at launch" off: no window unless Option is held at launch, and LauncherModel applies the saved
+// choices and launcher.json defaults without saving. The window never takes focus by itself: an app opened in the background (open -g) keeps its window behind until the player switches to it.
+// A game controller moves through the window as through the iPhone's screen (LauncherNav).
 import AppKit
 import AVFAudio
 import CoreAudio
@@ -14,9 +16,9 @@ private func info(_ key: String) -> String? { Bundle.main.object(forInfoDictiona
 
 /// The host's comparison of the two saves (dm/host/save_sync.c). This launcher links save_sync.o but imports no C header (pack_app.py builds it with swiftc and no bridging
 /// header), so the symbol is declared here.
-@_silgen_name("save_sync_report")
-private func save_sync_report(_ save: UnsafePointer<CChar>, _ title: UnsafePointer<CChar>, _ folder: UnsafePointer<CChar>?, _ waitMs: Int32,
-                              _ out: UnsafeMutablePointer<CChar>, _ n: Int) -> Int32
+@_silgen_name("save_sync_report_user")
+private func save_sync_report_user(_ save: UnsafePointer<CChar>, _ title: UnsafePointer<CChar>, _ folder: UnsafePointer<CChar>?, _ user: Int32, _ waitMs: Int32,
+                                   _ out: UnsafeMutablePointer<CChar>, _ n: Int) -> Int32
 
 /// Cloud saves before Play: this Mac's save against the cloud's (SaveSyncReport, shared with the iPhone launcher), and the question it needs, as alerts.
 /// It runs with the window's Play and, with the window off, before dmMacLauncher returns; DM_LAUNCHER=0 asks nothing (the host takes the newer save).
@@ -28,16 +30,20 @@ enum SaveCheck {
         getenv("DM_SAVE_SYNC").map { String(cString: $0) } ?? MacCloudRoute.current(defaults: defaults).active
     }
 
-    /// Blocks while the cloud's file comes (SaveSyncReport.waitMs at most): call it off the main thread. nil: no report (sync is then left to the host as before)
-    static func report(folder: String? = nil) -> SaveSyncReport? {
+    /// Blocks while the cloud's file comes (SaveSyncReport.waitMs at most): call it off the main thread. The chosen user's save (AccountUsers) against its own file in the cloud folder.
+    /// nil: no report (sync is then left to the host as before)
+    static func report(folder: String? = nil, defaults: UserDefaults = .standard) -> SaveSyncReport? {
         // getenv, not ProcessInfo.environment: launcher.c sets DM_SAVE and applies the env files in this process before the window
-        guard let save = getenv("DM_SAVE") else { fputs("launcher: save sync: no DM_SAVE\n", stderr); return nil }
+        let slot = AccountUsers.effectiveSlot(defaults: defaults)
+        guard let save = AccountUsers.saveDir(slot: slot) else { fputs("launcher: save sync: no DM_SAVE\n", stderr); return nil }
         guard let id = info("DMTitleID"), !id.isEmpty else { fputs("launcher: save sync: no DMTitleID\n", stderr); return nil }
-        let folder = folder ?? effectiveFolder()
+        let folder = folder ?? effectiveFolder(defaults: defaults)
         var buf = [CChar](repeating: 0, count: 1024)
-        let r = (folder.isEmpty ? "0" : folder).withCString { save_sync_report(save, id, $0, SaveSyncReport.waitMs, &buf, buf.count) }
+        let r = save.withCString { savePtr in
+            (folder.isEmpty ? "0" : folder).withCString { save_sync_report_user(savePtr, id, $0, Int32(slot), SaveSyncReport.waitMs, &buf, buf.count) }
+        }
         let line = String(cString: buf)
-        guard r == 0 else { fputs("launcher: save sync: no report on \(String(cString: save))\n", stderr); return nil }
+        guard r == 0 else { fputs("launcher: save sync: no report on \(save)\n", stderr); return nil }
         fputs("launcher: save sync: \(line)\n", stderr)
         return SaveSyncReport(line: line)
     }
@@ -112,7 +118,7 @@ enum SaveCheck {
         while true {
             let box = Box(), sem = DispatchSemaphore(value: 0)
             DispatchQueue.global(qos: .userInitiated).async {
-                let r = report(folder: folder)
+                let r = report(folder: folder, defaults: defaults)
                 box.lock.lock(); box.report = r; box.lock.unlock()
                 sem.signal()
                 DispatchQueue.main.async { if box.waiting { app.abortModal() } }   // runs inside the waiting alert's modal loop, if there is one
@@ -143,105 +149,318 @@ enum SaveCheck {
     }
 }
 
+/// The window's content: the Switch-style components of dm/ios/Sources/LauncherRow.swift, a main page and a secondary Advanced settings page
 struct LauncherView: View {
-    enum Page: Hashable, Identifiable {
-        case settings(String), cloud, support
-
-        var id: String {
-            switch self {
-            case .settings(let name): "settings." + name
-            case .cloud: "cloud"
-            case .support: "support"
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .settings(let name): Setting.text(name)   // the section's name is its identity (symbol, "Controls"); only what is shown is translated
-            case .cloud: String(localized: "Cloud Saves")
-            case .support: String(localized: "Support")
-            }
-        }
-
-        var symbol: String {
-            switch self {
-            case .settings("Game"): "display"
-            case .settings("Controls"): "gamecontroller"
-            case .settings("Performance"): "gauge.with.dots.needle.50percent"
-            case .settings: "slider.horizontal.3"
-            case .cloud: "icloud"
-            case .support: "questionmark.circle"
-            }
-        }
-
-        var focus: LauncherFocus { .summary(id) }
-
-        func rows(_ model: LauncherModel, advanced: Bool) -> [Setting] {
-            guard case .settings(let section) = self else { return [] }
-            let visible = model.rows(in: section)
-            let basic = visible.filter(\.basic)
-            return advanced || basic.isEmpty ? visible : basic
-        }
-
-        func offersAdvanced(_ model: LauncherModel) -> Bool {
-            guard case .settings(let section) = self else { return false }
-            let visible = model.rows(in: section)
-            return visible.contains(where: \.basic) && visible.contains { !$0.basic }
-        }
-    }
-
     @ObservedObject var m: LauncherModel
-    var problem: String? = nil
-    var name = info("CFBundleName") ?? String(localized: "Game")
-    var version = info("CFBundleShortVersionString") ?? ""
+    var problem: String? = nil   // why the settings list could not be read (dm/launcher.json damaged): the window says so and Play starts the game with its tested defaults
+    var bar: CGFloat = 52   // the title bar's height (52 pt with the unified iconOnly toolbar)
     let done: (Bool) -> Void
+    let fit: (CGFloat) -> Void   // the main page's height (below the title bar): the window takes max(height + bar, minHeight) capped to its display
     @AppStorage("window.show") private var show = true
-    @AppStorage("window.advanced") private var advanced = false
     @AppStorage("cloudSaves.folder") private var cloudFolder = ""
     @StateObject private var nav = LauncherNav()
     @StateObject private var controllers = ControllerListModel()
+    @State private var inAdvanced: Bool
+    @State private var checking = false
+    @State private var checkingShown = false
+    @State private var check = 0   // which Play the running check is for: one the player went on from without it is dropped
+    @State private var mainHeight: CGFloat = 0
+    @State private var mainPosition = ScrollPosition(edge: .top)
+    // a controller's A on Choose Folder…, its step on the user, A on the peers field and on Update
+    @State private var choosingCloud = 0
+    @State private var userNudge = 0
+    @State private var editPeers = 0
+    @State private var prewarmRun = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
-    @State private var page: Page?
-    @State private var choosing = false
-    @State private var checking = false
-    @State private var check = 0
 
-    private let icon = NSApp.applicationIconImage
-    private let tint = GameTint.from(NSApp.applicationIconImage?.cgImage(forProposedRect: nil, context: nil, hints: nil))
-
-    static func pages(for model: LauncherModel) -> [Page] { model.sections.map(Page.settings) + [.cloud, .support] }
-
-    private var pages: [Page] { Self.pages(for: m) }
-    private var selected: Page { page ?? pages[0] }
-
-    private var focusOrder: [LauncherFocus] {
-        var order: [LauncherFocus] = [.play]
-        if problem == nil {
-            order += pages.map(\.focus)
-            if selected.offersAdvanced(m) { order.append(.advanced) }
-            order += selected.rows(m, advanced: advanced).filter { !m.fixed.contains($0.env) }.map { .row($0.env) }
-            if selected == .settings("Controls") && !controllers.merge {
-                order += controllers.rows.filter { $0.player >= 0 }.map { .controller($0.id) }
-            }
-            if selected == .cloud && CloudSavesSection.fixed == nil {
-                order.append(.cloud)
-                if !cloudFolder.isEmpty { order.append(.cloudOff) }
-            }
-            if selected == .support { order += SupportLink.allCases.map { .support($0.rawValue) } }
-            if m.changed { order.append(.reset) }
-        }
-        return order + [.showAtLaunch, .quit]
+    init(m: LauncherModel, problem: String? = nil, bar: CGFloat = 52, initialAdvanced: Bool = false, done: @escaping (Bool) -> Void, fit: @escaping (CGFloat) -> Void) {
+        self.m = m
+        self.problem = problem
+        self.bar = bar
+        self.done = done
+        self.fit = fit
+        _inAdvanced = State(initialValue: initialAdvanced)
     }
 
-    private func select(_ next: Page) {
-        page = next
-        if nav.active { nav.focus = next.focus }
+    static let publisher: String? = LauncherPublisher.read()
+    static let art: Image? = info("CFBundleIconFile").flatMap { Bundle.main.image(forResource: $0) }.map { Image(nsImage: $0) }
+    static let icon: CGFloat = 112
+    private let tint = GameTint.from(NSApp.applicationIconImage?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+
+    private var basicRows: [Setting] { m.settings.filter { $0.basic && m.visible($0) } }
+
+    private var mainOrder: [LauncherFocus] {
+        var o: [LauncherFocus] = [.play]
+        if problem == nil {
+            for row in basicRows where !m.fixed.contains(row.env) {
+                o.append(.row(row.env))
+                if row.env == "DM_LDN", m.values["DM_LDN"] == "lan", !m.fixed.contains("DM_LAN_PEERS") { o.append(.lanPeers) }
+            }
+            if AccountUsers.fixedEnvValue() == nil { o.append(.user) }
+            if CloudSavesRow.fixed == nil {
+                o.append(.cloud)
+                if !cloudFolder.isEmpty { o.append(.cloudOff) }
+            }
+            if PrewarmManifestUpdate.available { o.append(.prewarmUpdate) }
+            if PrewarmUpload.available { o.append(.prewarmUpload) }
+            o.append(.advanced)
+        }
+        o += SupportLink.allCases.map { .support($0.rawValue) }
+        return o + [.showAtLaunch, .quit]
+    }
+
+    private func openAdvanced() {
+        if reduceMotion { inAdvanced = true } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { inAdvanced = true } }
+        if nav.active { nav.focus = .back }
+    }
+
+    private func closeAdvanced() {
+        if reduceMotion { inAdvanced = false } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { inAdvanced = false } }
+        if nav.active { nav.focus = .advanced }
+    }
+
+    var body: some View {
+        ZStack {
+            if inAdvanced {
+                advancedPage
+                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)))
+            } else {
+                mainPage
+                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)))
+            }
+        }
+        .clipped()
+        .frame(minWidth: LauncherWindowLayout.minWidth, idealWidth: LauncherWindowLayout.width, minHeight: LauncherWindowLayout.least)
+        .background(Surface.ground)
+        .ignoresSafeArea(edges: .top)
+        .onChange(of: mainHeight, initial: true) {
+            if mainHeight > 0 { fit(mainHeight) }
+        }
+        .onChange(of: show) { _, on in
+            guard !on, !inAdvanced else { return }
+            withAnimation(.easeOut(duration: 0.2)) { mainPosition.scrollTo(edge: .bottom) }
+        }
+        .onAppear {
+            nav.order = { inAdvanced ? AdvancedSettingsContent.order(m, controllers) : mainOrder }
+            nav.play = start
+            nav.back = { if inAdvanced { closeAdvanced(); return true }; return false }
+            nav.adjust = { f, d in
+                switch f {
+                case .controller(let id): controllers.step(id, d)
+                case .row(let e): if let s = m.settings.first(where: { $0.env == e }) { m.step(s, by: d) }
+                case .user: if AccountUsers.step(by: d) { userNudge += 1 }
+                default: break
+                }
+            }
+            nav.activate = activate
+            LanPlay.follow(m)   // LAN play: the permission prompt only; the game process advertises (LauncherRow.swift)
+        }
+        .onChange(of: m.values["DM_LDN"] ?? "") { _, _ in LanPlay.follow(m) }
+        .task { await nav.run() }
+        .onChange(of: m.values["DM_PAD_MERGE"]) { _, value in controllers.merge = value == "1"; controllers.refresh() }
+        .task {
+            controllers.merge = m.values["DM_PAD_MERGE"] == "1"
+            while !Task.isCancelled { controllers.refresh(); try? await Task.sleep(for: .seconds(1)) }
+        }
+    }
+
+    private func activate(_ f: LauncherFocus) {
+        switch f {
+        case .controller(let id): controllers.step(id, 1)
+        case .row(let e):
+            guard let s = m.settings.first(where: { $0.env == e }), s.kind != "range" else { return }
+            m.step(s, by: s.kind == "toggle" ? (m.value(s) == s.onValue ? -1 : 1) : 1)
+        case .user: if AccountUsers.step(by: 1) { userNudge += 1 }
+        case .advanced: openAdvanced()
+        case .back: closeAdvanced()
+        case .reset: m.reset()
+        case .cloud: choosingCloud += 1
+        case .cloudOff: CloudSavesRow.turnOff(); cloudFolder = ""; nav.focus = .cloud
+        case .lanPeers: editPeers += 1
+        case .prewarmUpdate: prewarmRun += 1
+        case .prewarmUpload: PrewarmUpload.setEnabled(!PrewarmUpload.enabled)
+        case .showAtLaunch: show.toggle()
+        case .quit: done(false)
+        case .support(let e): if let l = SupportLink(rawValue: e) { openURL(l.url) }
+        default: break
+        }
+    }
+
+    /// Scrolls to what a controller focuses
+    private func following<Content: View>(_ position: Binding<ScrollPosition>? = nil, @ViewBuilder _ content: @escaping () -> Content) -> some View {
+        ScrollViewReader { proxy in
+            Group {
+                if let position { ScrollView { content() }.scrollPosition(position) } else { ScrollView { content() } }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: nav.focus) { _, f in
+                guard let f else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { proxy.scrollTo(f.scrollID, anchor: .center) }
+            }
+        }
+    }
+
+    private var mainPage: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: bar)
+            following($mainPosition) {
+                VStack(spacing: 0) {
+                    header
+                    mainSettings
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mainHeight = $0 }
+            }
+        }
+    }
+
+    private var advancedPage: some View {
+        following {
+            AdvancedSettingsContent(m: m, nav: nav, controllers: controllers, tint: tint, editPeers: editPeers)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            advancedBar
+        }
+    }
+
+    /// Top navigation bar on the secondary Advanced page, aligned with the 52 pt title bar and traffic lights
+    private var advancedBar: some View {
+        HStack(spacing: 10) {
+            Button(action: closeAdvanced) {
+                Label("Back", systemImage: "chevron.left")
+            }
+            .keyboardShortcut(.cancelAction)
+            .focusRing(nav.isFocused(.back), tint, radius: 8)
+            .accessibilityLabel("Back to game settings")
+            Button("") { closeAdvanced() }
+                .keyboardShortcut("[", modifiers: .command)
+                .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+            Text("Advanced settings").font(.headline).lineLimit(1)
+            Spacer(minLength: 12)
+            Button(action: start) {
+                Label("Play", systemImage: "play.fill").font(.system(.body, design: .rounded).weight(.semibold)).padding(.horizontal, 8)
+            }
+            .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.regular)
+            .tint(tint.fill)
+            .keyboardShortcut(.defaultAction)
+            .disabled(checking)
+            .fixedSize()
+        }
+        .padding(.leading, 86).padding(.trailing, 16)
+        .frame(maxWidth: .infinity, minHeight: bar, maxHeight: bar)
+        .background(WindowDrag())
+        .background(Surface.ground)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    /// The game as the Switch's page for a game shows it: its tile on the left, and beside it its name, who made it and its version, and Play
+    private var header: some View {
+        HStack(alignment: .center, spacing: 20) {
+            GameIcon(art: Self.art, side: Self.icon)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(info("CFBundleName") ?? String(localized: "Game")).font(.system(.title, design: .rounded).weight(.bold)).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(info("CFBundleName") ?? "")
+                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    if checkingShown {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.small)
+                            Text("Checking the cloud save…").foregroundStyle(.secondary)
+                            Button("Play Without It") { checking = false; checkingShown = false; SaveCheck.apply("offline"); play() }
+                                .buttonStyle(.link)
+                        }
+                        .lineLimit(1)
+                        .transition(.opacity)
+                    } else {
+                        Text(launcherByline(publisher: Self.publisher, version: info("CFBundleShortVersionString") ?? "")).foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .transition(.opacity)
+                    }
+                }
+                .font(.callout)
+                .padding(.top, 3)
+                Button { start() } label: {
+                    Label("Play", systemImage: "play.fill").font(.system(.title3, design: .rounded).weight(.semibold)).padding(.horizontal, 30)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(tint.fill)
+                .controlSize(.extraLarge)
+                .keyboardShortcut(.defaultAction)
+                .disabled(checking)
+                .focusCapsule(nav.isFocused(.play), tint)
+                .accessibilityHint("Starts the game with these settings")
+                .padding(.top, 12)
+                PadHint(nav: nav).padding(.top, 8)
+            }
+            Spacer(minLength: 0)
+        }
+        .animation(.easeOut(duration: 0.15), value: checkingShown)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 18)
+        .id(LauncherFocus.play.scrollID)
+    }
+
+    private var mainSettings: some View {
+        VStack(spacing: 12) {
+            if let problem {
+                Box {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("This app's settings list cannot be read.")
+                            Text("Play starts the game with its own defaults. Pack the game again to restore its settings. (\(problem))").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                Box {
+                    ForEach(basicRows) { row in
+                        SettingLine(row, m, focused: nav.isFocused(.row(row.env)), tint: tint).equatable()
+                        if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersRow(m: m, focused: nav.isFocused(.lanPeers), tint: tint, edit: editPeers) }
+                    }
+                    if m.values["DM_MIC"] == "1" { MicrophoneDeviceRow() }
+                    AccountUserRow(checking: checking, focused: nav.isFocused(.user), tint: tint, nudge: userNudge)
+                    CloudSavesRow(folder: $cloudFolder, tint: tint, nav: nav, choose: choosingCloud)
+                }
+                if PrewarmManifestUpdate.available || PrewarmUpload.available {
+                    Box {
+                        if PrewarmManifestUpdate.available { PrewarmManifestRow(focused: nav.isFocused(.prewarmUpdate), tint: tint, run: prewarmRun) }   // this game's prewarm list from AetherNX's repository
+                        if PrewarmUpload.available { PrewarmUploadRow(focused: nav.isFocused(.prewarmUpload), tint: tint) }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+                    }
+                }
+                Box(inset: false) {
+                    AdvancedNavRow(changed: AdvancedSettingsContent.changedCount(m), focused: nav.isFocused(.advanced), tint: tint, open: openAdvanced)
+                }
+            }
+            SupportBox(tint: tint) { nav.isFocused(.support($0.rawValue)) }
+            lastLine.padding(.top, 4)
+        }
+        .padding(.horizontal, 20).padding(.bottom, 18)
+    }
+
+    /// Whether this window shows at all, as a welcome window asks it: a checkbox on its last line, not a row among the game's settings, with Quit beside it
+    private var lastLine: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 16) {
+                Toggle("Show this window at launch", isOn: $show).toggleStyle(.checkbox)
+                    .focusRing(nav.isFocused(.showAtLaunch), tint, radius: 6)
+                Button("Quit") { done(false) }
+                    .buttonStyle(.link)
+                    .keyboardShortcut(.cancelAction)   // Escape, as before the window took this layout (on the Advanced page Escape is its Back)
+                    .focusRing(nav.isFocused(.quit), tint, radius: 6)
+            }
+            if !show { Text("Hold Option (⌥) while opening the app to see it again.").font(.footnote) }
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .id(LauncherFocus.showAtLaunch.scrollID)
     }
 
     private func play() {
         controllers.merge = m.values["DM_PAD_MERGE"] == "1"
         controllers.apply()
+        AccountUsers.applyToEnv()
         done(true)
     }
 
@@ -250,319 +469,59 @@ struct LauncherView: View {
         guard !checking else { return }
         let folder = SaveCheck.effectiveFolder()
         guard SaveSyncReport.syncEnabled(folder) else { play(); return }
-        check += 1
-        checking = true
+        check += 1; checking = true
         let mine = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            guard checking, check == mine else { return }
+            checkingShown = true
+            if inAdvanced { closeAdvanced() }
+            withAnimation(.easeOut(duration: 0.2)) { mainPosition.scrollTo(edge: .top) }
+        }
         DispatchQueue.global(qos: .userInitiated).async {
-            let report = SaveCheck.report(folder: folder)
+            let r = SaveCheck.report(folder: folder)
             DispatchQueue.main.async {
-                guard checking, check == mine else { return }
-                checking = false
-                switch SaveCheck.ask(report, cancel: String(localized: "Cancel")) {
+                guard checking, check == mine else { return }   // the player played without it
+                checking = false; checkingShown = false
+                switch SaveCheck.ask(r, cancel: String(localized: "Cancel")) {
                 case .play(let choice): SaveCheck.apply(choice); play()
                 case .retry: start()
-                case .cancel: break
+                case .cancel: break   // back to the window, nothing chosen
                 }
             }
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            LauncherHero(icon: icon, name: name, version: version)
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
-                .padding(.bottom, 14)
-
-            if let problem {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("This app's settings list cannot be read.", systemImage: "exclamationmark.triangle")
-                        .font(.headline)
-                    Text("Play starts the game with its own defaults. Pack the game again to restore its settings. (\(problem))")
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(20)
-            } else {
-                navigation
-                Divider()
-                settings
-            }
-
-            footer
-        }
-        .frame(minWidth: 580, minHeight: 430)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear {
-            nav.order = { focusOrder }
-            nav.play = start
-            nav.adjust = { focus, direction in
-                if case .controller(let id) = focus { controllers.step(id, direction) }
-                if case .row(let env) = focus, let setting = m.settings.first(where: { $0.env == env }) {
-                    m.step(setting, by: direction)
-                }
-            }
-            nav.activate = activate
-            LanPlay.follow(m)   // LAN play: the permission prompt only; the game process advertises (LauncherRow.swift)
-        }
-        .onChange(of: m.values["DM_LDN"] ?? "") { _, _ in LanPlay.follow(m) }
-        .task { await nav.run() }
-        .onChange(of: m.values["DM_PAD_MERGE"]) { _, value in
-            controllers.merge = value == "1"
-            controllers.refresh()
-        }
-        .task {
-            controllers.merge = m.values["DM_PAD_MERGE"] == "1"
-            while !Task.isCancelled {
-                controllers.refresh()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
-    }
-
-    private var navigation: some View {
-        HStack(spacing: 12) {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(pages) { entry in
-                            Button { select(entry) } label: {
-                                Label(entry.title, systemImage: entry.symbol)
-                                    .font(.system(.subheadline, weight: selected == entry ? .semibold : .medium))
-                                    .labelStyle(.titleAndIcon)
-                                    .foregroundStyle(selected == entry ? .primary : .secondary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(selected == entry ? tint.mark.opacity(0.1) : .clear, in: .rect(cornerRadius: 8))
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(selected == entry ? .isSelected : [])
-                            .focusRing(nav.isFocused(entry.focus), tint, radius: 9)
-                            .id(entry.id)
-                        }
-                    }
-                    .padding(6)
-                }
-                .scrollIndicators(.hidden)
-                .onChange(of: nav.focus) { _, focus in
-                    if case .summary(let id) = focus { proxy.scrollTo(id, anchor: .center) }
-                }
-            }
-            if selected.offersAdvanced(m) {
-                Toggle("Advanced", isOn: $advanced)
-                    .toggleStyle(.checkbox)
-                    .focusRing(nav.isFocused(.advanced), tint, radius: 6)
-            }
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 22)
-        .padding(.bottom, 4)
-    }
-
-    private var settings: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                switch selected {
-                case .settings:
-                    VStack(alignment: .leading, spacing: 0) {
-                        let rows = selected.rows(m, advanced: advanced)
-                        ForEach(rows) { setting in
-                            SettingRow(s: setting, m: m, tint: tint, focused: nav.isFocused(.row(setting.env)))
-                                .padding(.vertical, 10)
-                            if setting.env == "DM_LDN" && m.values["DM_LDN"] == "lan" { LanPeersField(m: m).padding(.bottom, 10) }   // LAN play's other players
-                            if setting.id != rows.last?.id { Divider().opacity(0.65) }
-                        }
-                        if rows.contains(where: { $0.env == "DM_MIC" }) && m.values["DM_MIC"] == "1" {
-                            Divider().opacity(0.65)
-                            MicrophoneDevicePicker().padding(.vertical, 10)
-                        }
-                        if selected == .settings("Controls") {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Connected Controllers").font(.headline).accessibilityAddTraits(.isHeader)
-                                ConnectedControllers(controllers: controllers, tint: tint) { nav.isFocused(.controller($0)) }
-                            }
-                            .padding(.vertical, 12)
-                        } else if rows.isEmpty {
-                            Text("No settings are available in this category.").foregroundStyle(.secondary).padding(.vertical, 12)
-                        }
-                    }
-                case .cloud:
-                    CloudSavesSection(tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), choose: $choosing)
-                    if PrewarmManifestUpdate.available {   // this game's prewarm list from AetherNX's repository (PrewarmUpload.swift)
-                        Divider().opacity(0.65)
-                        PrewarmManifestSetting().padding(.vertical, 10)
-                    }
-                    if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
-                        Divider().opacity(0.65)
-                        PrewarmUploadSetting().padding(.vertical, 10)
-                    }
-                case .support:
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(SupportLink.allCases) { link in
-                            Link(destination: link.url) {
-                                Label { Text(link.title) } icon: { SupportChip(link: link, size: 22) }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .help(link.subtitle)
-                            .focusRing(nav.isFocused(.support(link.rawValue)), tint)
-                            .id(LauncherFocus.support(link.rawValue).scrollID)
-                        }
-                    }
-                    .padding(.vertical, 10)
-                }
-            }
-            .defaultScrollAnchor(.top)
-            .id(selected)
-            .onChange(of: nav.focus) { _, focus in
-                guard let focus else { return }
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
-                    proxy.scrollTo(focus.scrollID, anchor: .center)
-                }
-            }
-            .contentMargins(.horizontal, 26, for: .scrollContent)
-            .contentMargins(.vertical, 8, for: .scrollContent)
-        }
-    }
-
-    private var footer: some View {
-        VStack(spacing: 0) {
-            Divider()
-            if checking {
-                HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text("Checking the cloud save…").foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Play Without It") { checking = false; SaveCheck.apply("offline"); play() }
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 12)
-            }
-            HStack(spacing: 12) {
-                Toggle("Show at launch", isOn: $show).toggleStyle(.checkbox)
-                    .help("Show this window when opening the game")
-                    .focusRing(nav.isFocused(.showAtLaunch), tint, radius: 6)
-                Spacer()
-                if problem == nil {
-                    Button("Reset Defaults") { m.reset() }
-                        .disabled(!m.changed)
-                        .help("Restore this game's tested settings")
-                        .focusRing(nav.isFocused(.reset), tint, radius: 8)
-                }
-                Button("Quit") { done(false) }.keyboardShortcut(.cancelAction)
-                    .focusRing(nav.isFocused(.quit), tint, radius: 8)
-                Button(action: start) {
-                    Label("Play", systemImage: "play.fill")
-                        .padding(.horizontal, 12)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.roundedRectangle(radius: 9))
-                .controlSize(.large)
-                .tint(tint.fill)
-                .keyboardShortcut(.defaultAction)
-                .disabled(checking)
-                .focusRing(nav.isFocused(.play), tint, radius: 9)
-                .accessibilityHint("Starts the game with these settings")
-            }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 12)
-            PadHint(nav: nav).padding(.bottom, nav.active ? 10 : 0)
-        }
-    }
-
-    private func activate(_ focus: LauncherFocus) {
-        switch focus {
-        case .summary(let id):
-            if let target = pages.first(where: { $0.id == id }) { select(target) }
-        case .controller(let id): controllers.step(id, 1)
-        case .row(let env):
-            guard let setting = m.settings.first(where: { $0.env == env }), setting.kind != "range" else { return }
-            m.step(setting, by: setting.kind == "toggle" && m.value(setting) == setting.onValue ? -1 : 1)
-        case .advanced: advanced.toggle()
-        case .reset: m.reset()
-        case .cloud: if CloudSavesSection.fixed == nil { choosing = true }
-        case .cloudOff:
-            for key in ["cloudSaves.primaryRoot", "cloudSaves.fallbackRoot", "cloudSaves.fromLibrary"] { UserDefaults.standard.removeObject(forKey: key) }
-            cloudFolder = ""; nav.focus = .cloud
-        case .showAtLaunch: show.toggle()
-        case .quit: done(false)
-        case .support(let id): if let link = SupportLink(rawValue: id) { openURL(link.url) }
-        default: break
         }
     }
 }
 
-private struct LauncherHero: View {
-    let icon: NSImage?
-    let name: String
-    let version: String
-
-    var body: some View {
-        HStack(spacing: 17) {
-            if let icon {
-                Image(nsImage: icon).resizable().interpolation(.high).scaledToFit()
-                    .frame(width: 76, height: 76)
-                    .shadow(color: .black.opacity(0.25), radius: 12, y: 5)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(name)
-                    .font(.system(size: 25, weight: .semibold))
-                    .tracking(-0.45)
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if !version.isEmpty {
-                    Text("Version \(version)")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.72))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(17)
-        .background {
-            ZStack(alignment: .trailing) {
-                Color(red: 0.045, green: 0.068, blue: 0.12)
-                if let icon {
-                    Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit)
-                        .frame(width: 265, height: 265)
-                        .blur(radius: 52)
-                        .opacity(0.35)
-                }
-                LinearGradient(
-                    colors: [Color(red: 0.045, green: 0.068, blue: 0.12), .clear],
-                    startPoint: .leading, endPoint: .trailing
-                )
-            }
-        }
-        .clipShape(.rect(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.09))
-                .allowsHitTesting(false)
-        }
-    }
+/// An AppKit view behind the Advanced navigation bar's controls so dragging its empty area moves the window
+private struct WindowDrag: NSViewRepresentable {
+    final class Strip: NSView { override var mouseDownCanMoveWindow: Bool { true } }
+    func makeNSView(context: Context) -> Strip { Strip() }
+    func updateNSView(_ strip: Strip, context: Context) {}
 }
 
-/// The microphone the game hears (DM_MIC_DEVICE, a CoreAudio device UID; launcher.c microphone_at_launch passes the saved one). A DM_MIC_DEVICE set at launch is shown, not changed
-private struct MicrophoneDevicePicker: View {
+/// The microphone's input device, a row of the basic box while Microphone is on. Kept in this app's preferences as launcher.DM_MIC_DEVICE (a Core Audio UID, or
+/// "default" for the system's input), which launcher.c puts into DM_MIC_DEVICE; a DM_MIC_DEVICE set at launch or by an env file wins, and is shown here
+private struct MicrophoneDeviceRow: View {
     @AppStorage("launcher.DM_MIC_DEVICE") private var savedDevice = "default"
     @State private var devices = MicrophoneInputDevices.list()
+    private let fixed = getenv("DM_MIC_DEVICE").map { String(cString: $0) }
+
+    private var options: [[String]] {
+        let value = fixed ?? savedDevice
+        return [["default", String(localized: "System Default")]]
+            + (value != "default" && !devices.contains { $0.uid == value } ? [[value, String(localized: "Selected device unavailable")]] : [])
+            + devices.map { [$0.uid, $0.name] }
+    }
 
     var body: some View {
-        Group {
-            if let uid = getenv("DM_MIC_DEVICE") {
-                let value = String(cString: uid)
-                LabeledContent("Microphone input", value: devices.first { $0.uid == value }?.name ?? String(localized: "System Default"))
-            } else {
-                Picker("Microphone input", selection: $savedDevice) {
-                    Text("System Default").tag("default")
-                    if savedDevice != "default", !devices.contains(where: { $0.uid == savedDevice }) {
-                        Text("Selected device unavailable").tag(savedDevice)
-                    }
-                    ForEach(devices) { Text($0.name).tag($0.uid) }
-                }
+        HStack(spacing: 12) {
+            RowLabel(icon: "waveform.badge.mic") {
+                Text("Microphone input").opacity(fixed == nil ? 1 : 0.5)
+                if fixed != nil { Text("Set at launch or by an env file").font(.footnote).foregroundStyle(.secondary) }
             }
+            Spacer(minLength: 8)
+            MenuChoice(title: String(localized: "Microphone input"), options: options, value: fixed ?? savedDevice, set: { savedDevice = $0 })
+                .disabled(fixed != nil)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             devices = MicrophoneInputDevices.list()
@@ -610,7 +569,7 @@ private enum MicrophoneInputDevices {
         return buffers.contains { $0.mNumberChannels > 0 }
     }
 
-    /// A DualSense or DualSense Edge on USB: CoreAudio exposes its USB VID:PID at the end of ModelUID ("<name>:054C:0CE6" / ":0DF2").
+    // A DualSense or DualSense Edge on USB: CoreAudio exposes its USB VID:PID at the end of ModelUID ("<name>:054C:0CE6" / ":0DF2").
     private static func dualSenseOverUSB(_ device: AudioDeviceID) -> Bool {
         var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyTransportType,
                                                  mScope: kAudioObjectPropertyScopeGlobal,
@@ -641,61 +600,87 @@ private enum MicrophoneInputDevices {
     }
 }
 
-/// Cloud saves: a folder the save is synced through (dm/host/save_sync.h), the one the iPhone app picks in its launcher's Cloud Saves section. It is kept in this app's
-/// preferences as cloudSaves.folder, which launcher.c puts into DM_SAVE_SYNC before the host starts; a DM_SAVE_SYNC an env file or the launch environment set wins, and is shown here.
-struct CloudSavesSection: View {
-    let tint: GameTint
-    let focused: Bool
-    var offFocused = false
-    @Binding var choose: Bool
-    @AppStorage("cloudSaves.folder") private var folder = ""
+/// Cloud saves: a folder the save is synced through (dm/host/save_sync.h), the one the iPhone app picks in its launcher's Cloud saves row. It is kept in this app's
+/// preferences as cloudSaves.folder, which launcher.c puts into DM_SAVE_SYNC before the host starts (with AetherNX Studio's primary and fallback folders, MacCloudRoute);
+/// a DM_SAVE_SYNC an env file or the launch environment set wins, and is shown here.
+struct CloudSavesRow: View {
+    @Binding var folder: String
+    var tint: GameTint = .system
+    var nav: LauncherNav? = nil
+    var choose = 0   // a change opens the folder panel (the controller's A on Choose Folder…)
     static let fixed: String? = {
         let env = ProcessInfo.processInfo.environment
         let keys = ((env["DM_ENV_FILE_KEYS"] ?? "") + " " + (env["DM_ENV_LAUNCH_KEYS"] ?? "")).split(separator: " ")
         return keys.contains("DM_SAVE_SYNC") || env["DM_SAVE_SYNC"] != nil ? env["DM_SAVE_SYNC"] : nil
     }()
 
+    private var route: MacCloudRoute { MacCloudRoute.current() }
+    private var managed: Bool { !(UserDefaults.standard.string(forKey: "cloudSaves.primaryRoot") ?? "").isEmpty }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LabeledContent("Folder") {
-                Text(Self.fixed.map { $0 == "0" || $0.isEmpty ? String(localized: "Off") : Self.shown($0) } ?? (folder.isEmpty ? String(localized: "Off") : Self.shown(folder)))
-                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+        HStack(spacing: 12) {
+            RowLabel(icon: "icloud", changed: Self.fixed == nil && !folder.isEmpty, changedHelp: String(localized: "Cloud saves on")) {
+                HStack(spacing: 6) {
+                    Text("Cloud saves").opacity(Self.fixed == nil ? 1 : 0.5)
+                    InfoButton(title: String(localized: "Cloud saves"), text: String(localized: "Choose the same iCloud Drive folder on each device to share saves. A replaced save is kept in save-backups."))
+                }
+                Group {
+                    if let fixed = Self.fixed {
+                        if fixed == "0" || fixed.isEmpty { Text("Off (env.txt)") } else { FolderPath(path: fixed, suffix: " (env.txt)") }
+                    } else if !folder.isEmpty {
+                        FolderPath(path: route.active.isEmpty || route.active == "0" ? folder : route.active)
+                        if managed {
+                            if route.usesStandby { Text("Chosen in AetherNX Studio: the fallback folder, as the primary one is unavailable") } else { Text("Chosen in AetherNX Studio") }
+                        }
+                    } else {
+                        Text("Off")
+                    }
+                }
+                .font(.footnote).foregroundStyle(.secondary)
             }
-            if Self.fixed != nil {
-                Label("DM_SAVE_SYNC is set by an env file or at launch, so this start uses it.", systemImage: "lock.fill").font(.callout).foregroundStyle(.secondary)
-            } else {
-                HStack {
-                    Button(folder.isEmpty ? "Choose a Folder…" : "Choose a Different Folder…", action: pick)
-                        .focusRing(focused, tint, radius: 8)
-                    if !folder.isEmpty { Button("Turn Off") { clearRouting(); folder = "" }.focusRing(offFocused, tint, radius: 8) }
+            Spacer(minLength: 8)
+            if Self.fixed == nil {
+                Button(folder.isEmpty ? "Choose Folder…" : "Change…", action: pick)
+                    .focusRing(nav?.isFocused(.cloud) ?? false, tint, radius: 8)
+                if !folder.isEmpty {
+                    Button("Turn Off") { Self.turnOff(); folder = "" }
+                        .focusRing(nav?.isFocused(.cloudOff) ?? false, tint, radius: 8)
                 }
             }
-            Text("Choose the same iCloud Drive folder on each device to share saves. A replaced save is kept in save-backups.")
-                .font(.footnote).foregroundStyle(.secondary)
         }
-        .padding(.vertical, 10)
-        .id("cloud")
-        .onChange(of: choose) { _, now in if now { choose = false; pick() } }
+        .contextMenu {
+            if !folder.isEmpty { Button("Show in Finder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: folder) } }
+        }
+        .id(LauncherFocus.cloud.scrollID)
+        .onChange(of: choose) { _, _ in pick() }
     }
 
-    private func clearRouting() {
-        for key in ["cloudSaves.primaryRoot", "cloudSaves.fallbackRoot", "cloudSaves.fromLibrary"] {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
+    /// Off for this game, also when AetherNX Studio had routed it through the library's folders
+    static func turnOff() {
+        for key in ["cloudSaves.primaryRoot", "cloudSaves.fallbackRoot", "cloudSaves.fromLibrary"] { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     private func pick() {
+        guard Self.fixed == nil else { return }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false; panel.canCreateDirectories = true
         panel.prompt = String(localized: "Use for Cloud Saves")
         panel.message = String(localized: "The folder the iPhone app chose in its launcher's Cloud Saves")
         panel.directoryURL = URL(fileURLWithPath: folder.isEmpty ? Self.drive : folder)
-        if panel.runModal() == .OK, let url = panel.url { clearRouting(); folder = url.path }
+        if panel.runModal() == .OK, let url = panel.url { Self.turnOff(); folder = url.path }
     }
 
     static let drive = NSHomeDirectory() + "/Library/Mobile Documents/com~apple~CloudDocs"   // iCloud Drive, as the Finder shows it
 
-    /// A path under iCloud Drive as the Finder and the Files app name it: iCloud Drive › Documents › dev › Zelda; any other path as it is
+    /// The path as `shown` writes it, then with its leading folders left out, one more each time: what a row too narrow for the whole path shows
+    static func fitting(_ path: String) -> [String] {
+        let full = shown(path), mark = full.contains(" › ") ? " › " : "/"
+        let parts = full.components(separatedBy: mark).filter { !$0.isEmpty }
+        guard parts.count > 1 else { return [full] }
+        return [full] + (1..<parts.count).map { "…" + mark + parts[$0...].joined(separator: mark) }
+    }
+
+    /// A path under iCloud Drive as the Finder and the Files app name it: iCloud Drive › Documents › dev › Zelda (AetherNX's own container: iCloud Drive › AetherNX); any other path as it is
     static func shown(_ path: String) -> String {
         let native = CloudFolders.native().path
         if path == native || path.hasPrefix(native + "/") {
@@ -706,33 +691,61 @@ struct CloudSavesSection: View {
     }
 }
 
+/// A folder's path in one line. A row too narrow for it leaves out leading folders, whole ones ("… › Switch Saves › Zelda") instead of cutting mid-name.
+private struct FolderPath: View {
+    let path: String
+    var suffix = ""
+
+    var body: some View {
+        let fits = CloudSavesRow.fitting(path)
+        ViewThatFits(in: .horizontal) {
+            ForEach(fits, id: \.self) { Text($0 + suffix) }
+            Text((fits.last ?? path) + suffix).truncationMode(.middle)
+        }
+        .lineLimit(1)
+        .help(path)
+    }
+}
+
 private final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model: LauncherModel
     let problem: String?
     var window: NSWindow?
     var play = false
+    var content: CGFloat = 0   // the main page's height below the title bar
+    var placed = false   // the window has its measured height and its place on the screen; until then it is transparent (place)
+    private var userResized = false   // true once the user or window manager resizes the window; fit() stops overriding height
+    private var programmaticResize = false
+    private var dragged = false
+    private var screenWork: DispatchWorkItem?
 
     init(_ model: LauncherModel, problem: String?) { self.model = model; self.problem = problem }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let name = info("CFBundleName") ?? String(localized: "Game")
         let menu = NSMenu(), item = NSMenuItem(), app = NSMenu()
+        app.addItem(withTitle: String(localized: "Hide \(name)"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(.separator())
+        app.addItem(withTitle: String(localized: "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         app.addItem(withTitle: String(localized: "Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(.separator())
         app.addItem(withTitle: String(localized: "Quit \(name)"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.submenu = app; menu.addItem(item); NSApp.mainMenu = menu
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 510), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = "AetherNX"; w.isReleasedWhenClosed = false; w.delegate = self
-        w.contentMinSize = NSSize(width: 580, height: 430)
+        let w = LauncherWindowLayout.makeWindow(title: name)
+        w.delegate = self
+        w.alphaValue = 0   // until place(): avoids showing at the placeholder height before the first layout pass
         window = w
         if let screen = w.screen ?? NSScreen.main {
-            w.setFrame(LauncherWindowLayout.initial(w.frame.size, visible: screen.visibleFrame), display: false)
+            w.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.midX - w.frame.width / 2, y: screen.visibleFrame.maxY))
         }
-        let host = NSHostingView(rootView: LauncherView(m: model, problem: problem, done: { [weak self] in self?.finish($0) }))
-        host.sizingOptions = []
+        let barHeight = w.frame.height - w.contentLayoutRect.height
+        let host = SettingsHost(rootView: LauncherView(m: model, problem: problem, bar: barHeight, done: { [weak self] in self?.finish($0) }, fit: { [weak self] in self?.fit($0) }))
+        host.sizingOptions = [.minSize]
         w.contentView = host
         host.layoutSubtreeIfNeeded()
         // no activation and no ordering in front of another app's windows: LaunchServices activates an app opened from Finder or the Dock (applicationDidBecomeActive), open -g does not
         if NSApp.isActive { w.makeKeyAndOrderFront(nil) } else { w.orderBack(nil) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.place() }
     }
     func applicationDidBecomeActive(_ n: Notification) { window?.makeKeyAndOrderFront(nil) }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {   // ⌘Q, or a logout or restart: the app ends without the game (exit 0, as Quit)
@@ -740,10 +753,94 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate 
         return .terminateNow   // not terminateCancel, which a logout or restart takes as a refusal and stops
     }
     func windowWillClose(_ n: Notification) { finish(false) }
+    func windowDidResize(_ n: Notification) {
+        if placed && !programmaticResize { userResized = true }
+    }
+
+    private func setWindowFrame(_ w: NSWindow, _ frame: NSRect, animate: Bool) {
+        programmaticResize = true
+        defer { programmaticResize = false }
+        w.setFrame(frame, display: true, animate: animate)
+    }
+
+    /// The window moved onto another display (a window manager moved it, or the player dragged it): clamp its height to that display's visible height minus margin.
+    /// During a live mouse drag, wait via one cancellable work item until the button is released so setFrame never fights the window server or double-fires.
+    func windowDidChangeScreen(_ n: Notification) {
+        guard placed, content > 0 else { return }
+        screenWork?.cancel(); screenWork = nil
+        if NSEvent.pressedMouseButtons != 0 {
+            dragged = true
+            let work = DispatchWorkItem { [weak self] in self?.finishScreenChange() }
+            screenWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+            return
+        }
+        finishScreenChange()
+    }
+
+    private func finishScreenChange() {
+        screenWork = nil
+        guard placed, content > 0, let w = window, let screen = w.screen else { return }
+        if NSEvent.pressedMouseButtons != 0 {
+            dragged = true
+            let work = DispatchWorkItem { [weak self] in self?.finishScreenChange() }
+            screenWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+            return
+        }
+        let wasDragged = dragged
+        dragged = false
+        let chrome = w.frame.height - w.contentLayoutRect.height
+        let target = userResized ? w.frame.height : max(content + chrome, LauncherWindowLayout.minHeight)
+        let visible = screen.visibleFrame
+        let width = min(w.frame.width, max(LauncherWindowLayout.minWidth, visible.width))
+        if wasDragged {
+            var next = LauncherWindowLayout.fitted(w.frame, height: target, visible: visible)
+            next.size.width = width
+            if abs(next.height - w.frame.height) > 0.5 || abs(next.maxY - w.frame.maxY) > 0.5 || abs(next.width - w.frame.width) > 0.5 {
+                setWindowFrame(w, next, animate: false)
+            }
+        } else {
+            // Moved by a window manager: refit to the destination display's height and centre it there
+            let probe = NSRect(x: w.frame.minX, y: visible.maxY - LauncherWindowLayout.margin(visible), width: width, height: 1)
+            let h = LauncherWindowLayout.fitted(probe, height: target, visible: visible).height
+            setWindowFrame(w, NSRect(x: w.frame.minX, y: w.frame.maxY - h, width: width, height: h), animate: false)
+            w.center()
+        }
+    }
+
+    /// Main page content height (LauncherView.fit): fit once before place(), and adjust while the window has not been manually resized
+    /// if the main page itself grows/shrinks (e.g. toggling Microphone or Show at launch).
+    func fit(_ height: CGFloat) {
+        content = height
+        guard let w = window, let screen = w.screen else { return }
+        if placed && userResized { return }
+        let chrome = w.frame.height - w.contentLayoutRect.height
+        let target = max(height + chrome, LauncherWindowLayout.minHeight)
+        let next = LauncherWindowLayout.fitted(w.frame, height: target, visible: screen.visibleFrame)
+        if !placed {
+            setWindowFrame(w, next, animate: false)
+            place()
+        } else if abs(next.height - w.frame.height) > 0.5 {
+            setWindowFrame(w, next, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        }
+    }
+
+    func place() {
+        guard !placed, let w = window else { return }
+        placed = true
+        w.center()
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            w.alphaValue = 1
+        } else {
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.12; w.animator().alphaValue = 1 }
+        }
+    }
 
     func finish(_ play: Bool) {
         guard let w = window else { return }
         window = nil; self.play = play
+        screenWork?.cancel(); screenWork = nil
         // The main thread blocks in launcher.c's waitpid once run() returns, so the window must leave the screen now: no fade-out (it runs on later run-loop passes),
         // and dmMacLauncher flushes the order-out (AppKit commits it at the end of a pass). Without both, the window stayed on screen, not responding, until the game ended
         w.animationBehavior = .none
@@ -753,11 +850,44 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 }
 
+/// The settings' hosting view. A click on a window that is not the key window acts on what it lands on, including SlidingChoice's DragGesture.
+final class SettingsHost<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 enum LauncherWindowLayout {
-    static func initial(_ preferred: NSSize, visible: NSRect) -> NSRect {
-        let width = min(preferred.width, visible.width)
-        let height = min(preferred.height, visible.height)
-        return NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2, width: width, height: height)
+    static let minWidth: CGFloat = 520
+    static let width: CGFloat = 560
+    static let minHeight: CGFloat = 640   // initial comfortable height so the secondary Advanced list scrolls cleanly without resizing the window
+    static let least: CGFloat = 320       // minimum window height, and a window dragged near the screen's bottom edge is never squashed below this
+
+    /// Builds the launcher's NSWindow: resizable with .fullScreenNone so tiling window managers such as AeroSpace leave it floating (no AXFullScreenButton)
+    /// while keeping manual resizing and the green zoom button working.
+    static func makeWindow(title: String) -> NSWindow {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: minHeight),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        w.collectionBehavior.insert(.fullScreenNone)
+        w.minSize = NSSize(width: minWidth, height: least)
+        w.title = title; w.isReleasedWhenClosed = false
+        w.backgroundColor = Surface.groundColor
+        w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
+        let bar = NSToolbar(identifier: "launcher")
+        bar.displayMode = .iconOnly; bar.allowsUserCustomization = false; bar.allowsDisplayModeCustomization = false
+        w.toolbar = bar; w.toolbarStyle = .unified; w.titlebarSeparatorStyle = .none
+        return w
+    }
+
+    /// The room the window keeps to the screen's top and bottom edges: 64 pt on a 14-inch laptop's screen and larger, down to 20 pt on a 700 pt screen.
+    static func margin(_ visible: NSRect) -> CGFloat { min(64, max(20, 20 + ((visible.height - 700) / 5.5).rounded())) }
+
+    /// The window's frame at a target height. Preserves the top edge (clamped inside the top margin), caps to the visible screen minus top and bottom margins,
+    /// and never collapses below `least` when dragged near the bottom edge.
+    static func fitted(_ frame: NSRect, height: CGFloat, visible: NSRect) -> NSRect {
+        let m = margin(visible)
+        let top = min(frame.maxY, visible.maxY - m)
+        let maxH = max(least, visible.height - 2 * m)
+        let h = max(min(height, top - visible.minY - m, maxH), min(height, least))
+        return NSRect(x: frame.minX, y: top - h, width: frame.width, height: h)
     }
 }
 
@@ -801,11 +931,11 @@ private func launcherSettings() -> LauncherSettingsFile {
 }
 
 // Record which settings in dm/launcher.json are already set in the launch environment, before launcher.c reads env.txt.
-// DM_LAN_PEERS is not a row. A value set at launch is still fixed, or the peers field replaces it with the saved text.
+// DM_LAN_PEERS, DM_USER, DM_KEYMAP and DM_PAD_MAP are not rows. A value set at launch is still fixed, or the saved one replaces it.
 @_cdecl("dm_mac_record_launch_keys")
 public func dmMacRecordLaunchKeys() {
     var keys = (launcherSettings().settings ?? []).map(\.env).filter { getenv($0) != nil }
-    if getenv("DM_LAN_PEERS") != nil && !keys.contains("DM_LAN_PEERS") { keys.append("DM_LAN_PEERS") }
+    for extra in ["DM_LAN_PEERS", "DM_USER", "DM_KEYMAP", "DM_PAD_MAP"] where getenv(extra) != nil && !keys.contains(extra) { keys.append(extra) }
     setenv("DM_ENV_LAUNCH_KEYS", keys.joined(separator: " "), 1)
 }
 
@@ -819,12 +949,14 @@ public func dmMacLauncher(_ showWindow: Int32) -> Int32 {
     if file.problem == nil && settings.isEmpty { return 1 }
     if showWindow == 0 {
         LauncherModel(settings).apply(persist: false)
+        AccountUsers.applyToEnv()
         return 1
     }
     if (UserDefaults.standard.object(forKey: "window.show") as? Bool) == false && !NSEvent.modifierFlags.contains(.option) {
         fputs("launcher: settings window off (hold Option at launch to show it)\n", stderr)
         guard SaveCheck.withoutWindow() else { return 0 }
         LauncherModel(settings).apply(persist: false)
+        AccountUsers.applyToEnv()
         return 1
     }
     let model = LauncherModel(settings)
@@ -840,7 +972,8 @@ public func dmMacLauncher(_ showWindow: Int32) -> Int32 {
     return 1
 }
 
-private struct MacCloudRoute {
+/// The route the save takes at this start: the folder chosen here, or AetherNX Studio's primary folder for the library (with its fallback as the standby when both are there)
+struct MacCloudRoute {
     let active: String
     var standby: String? = nil
     var usesStandby = false

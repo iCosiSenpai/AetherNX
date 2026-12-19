@@ -23,7 +23,7 @@ def status():
         for table, kind in tables:
             ref, counted = l10n.reference(folder, table, kind)
             for code in l10n.LANGUAGES:
-                if code == 'en' and kind == 'printf': continue   # the sources' own language
+                if code == 'en' and kind != 'fields': continue   # the sources' own language
                 s, d = l10n.files_of(folder, table, code)
                 have = ({k for k, _, _ in l10n.strings(s)} if s.is_file() else set()) | set(l10n.stringsdict(d))
                 rows.append({'app': app, 'table': table, 'language': code, 'shipped': code in shipped, 'total': len(set(ref) | set(counted)),

@@ -5,7 +5,6 @@
 #include "hle.h"
 #include "hle_net.h"
 #include "hle_online.h"
-#include "hle_tls.h"
 #include "net_socket.h"
 
 // ---------- prepo: telemetry reports. Saving / submitting all report success; nothing is sent ----------
@@ -103,20 +102,15 @@ HLE_FORCE("_ZN2nn8irsensor30GetHandAnalysisSilhouetteStateEPNS0_27HandAnalysisSi
 HLE_FORCE("_ZN2nn8irsensor30GetImageTransferProcessorStateEPNS0_27ImageTransferProcessorStateEPvmRKNS0_14IrCameraHandleE", "IR camera (cut)", Result, h_irs_ImageState,
           void *s, void *b, size_t n, const void *h) { (void)s; (void)b; (void)n; (void)h; return RES_FAIL; }
 
-// ---------- ssl: offline, creating a context fails ----------
-// Online (hle_tls.c): a server CA the game imports joins the system's roots for names that are not redirected to Nextendo; a client certificate and a revocation list are
-// accepted with an id and not used (Nextendo asks for no client certificate; the system checks revocation its own way)
+// ---------- ssl: what hle_ssl.c does not implement. Online, a client certificate and a revocation list are accepted with an id and not used (Nextendo asks for no client
+// certificate; the system checks revocation its own way); with online play through Nextendo the built-in certificates are Nextendo's roots ----------
 HLE_FORCE("_ZN2nn3ssl7Context15ImportClientPkiEPmPKcS4_jj", "SSL: accepted and unused online; offline (cut)", Result, h_ssl_ImpCli, void *self, uint64_t *id, const char *a, const char *b, unsigned x, unsigned y) {
-    (void)self; (void)a; (void)b; (void)x; (void)y; if (id) *id = dm_online() ? 0x2000 : 0; return dm_online() ? RES_OK : RES_FAIL;
-}
-HLE_FORCE("_ZN2nn3ssl7Context15ImportServerPkiEPmPKcjNS0_17CertificateFormatE", "SSL: the game's CA for names not redirected online; offline (cut)", Result, h_ssl_ImpSrv, void *self, uint64_t *id, const char *a, unsigned n, int f) {
-    if (dm_online()) return dm_tls_ctx_import(self, id, a, n, f);
-    (void)self; (void)a; (void)n; (void)f; if (id) *id = 0; return RES_FAIL;
+    (void)self; (void)a; (void)b; (void)x; (void)y; int on = dm_net_online_enabled(); if (id) *id = on ? 0x2000 : 0; return on ? RES_OK : RES_FAIL;
 }
 HLE_FORCE("_ZN2nn3ssl7Context9ImportCrlEPmPKcj", "SSL: accepted and unused online; offline (cut)", Result, h_ssl_ImpCrl, void *self, uint64_t *id, const char *a, unsigned n) {
-    (void)self; (void)a; (void)n; if (id) *id = dm_online() ? 0x3000 : 0; return dm_online() ? RES_OK : RES_FAIL;
+    (void)self; (void)a; (void)n; int on = dm_net_online_enabled(); if (id) *id = on ? 0x3000 : 0; return on ? RES_OK : RES_FAIL;
 }
-HLE_FORCE("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj", "SSL: online, Nextendo's roots; offline (cut)", Result, h_ssl_Certs,
+HLE_FORCE("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj", "SSL: Nextendo's roots online; otherwise (cut)", Result, h_ssl_Certs,
           void **out, uint8_t *buf, unsigned bn, const int32_t *ids, unsigned n) {
     void *p = dm_online() ? dm_online_builtin_certs(buf, bn, ids, n) : NULL; if (out) *out = p; return p ? RES_OK : RES_FAIL;
 }
@@ -167,18 +161,8 @@ HLE_FORCE("_ZN2nn3ngc15ProfanityFilter19CheckProfanityWordsEPjjPPKDsm", "profani
 HLE_FORCE("_ZN2nn3ngc47CheckProfanityWordsInTextForPlatformRegionChinaEPbPKc", "China-region profanity check (ngct:u): no profanity", Result, h_ngc_CheckCn, uint8_t *out, const char *text) { (void)text; if (out) *out = 0; return RES_OK; }
 HLE_FORCE("_ZN2nn3ngc46MaskProfanityWordsInTextForPlatformRegionChinaEPc", "China-region profanity masking (ngct:u): nothing is masked", Result, h_ngc_MaskCn, char *text) { (void)text; return RES_OK; }
 
-// ---------- err: error display applet. Only logged, no UI is shown ----------
-HLE_FORCE("_ZN2nn3err9ShowErrorENS0_9ErrorCodeE", "error display applet; the host only logs it", void, h_err_ShowCode, uint64_t code) { DM_APPLET("error"); LOG("game asks to show an error: %04u-%04u", (unsigned)(code & 0xffffffff), (unsigned)(code >> 32)); }
-HLE_FORCE("_ZN2nn3err9ShowErrorERKNS0_18ErrorResultVariantE", "error display applet; the host only logs it", void, h_err_ShowVar, const void *v) { DM_APPLET("error"); (void)v; LOG("game asks to show an error (ErrorResultVariant)"); }
-HLE_FORCE("_ZN2nn3err40ShowUnacceptableAddOnContentVersionErrorEv", "add-on content version mismatch error applet; the host only logs it", void, h_err_AocVer, void) { DM_APPLET("error"); LOG("game asks to show an error: add-on content version mismatch"); }
-// A Switch 2 Edition's program asks it when its upgrade add-on is older than it needs: Super Mario Bros. Wonder's Switch 2 program 1.2.1 reads aocup:/System/AocUpgradeVersion.txt and stops
-// below 3 (main+0x132b9b4); the console then asks the player to update the add-on. Unhooked, the SDK's applet call crashed on a null handle (sdk StartLibraryAppletImmediately)
-HLE_FORCE("_ZN2nn3err50ShowUnacceptableAddOnContentForUpgradeVersionErrorEv", "upgrade add-on too old error applet; the host only logs it", void, h_err_AocUpgVer, void) {
-    DM_APPLET("error"); LOG("[RED] game asks to show an error: its upgrade add-on content is older than this program needs (pack the add-on of the same version as the game)");
-}
-HLE_FORCE("_ZN2nn3err39ShowUnacceptableApplicationVersionErrorEv", "game version mismatch error applet; the host only logs it", void, h_err_AppVer, void) { DM_APPLET("error"); LOG("game asks to show an error: game version mismatch"); }
-// Pokémon Legends: Z-A (SDK 19): the application's own error screen (an error code number and two messages in the argument) goes through the error applet as well
-HLE_FORCE("_ZN2nn3err20ShowApplicationErrorERKNS0_19ApplicationErrorArgE", "application error applet; the host only logs it", void, h_err_ShowApp, const void *arg) { DM_APPLET("error"); (void)arg; LOG("game asks to show an application error (ApplicationErrorArg)"); }
+// ---------- err: network service error applet forms. Only logged: the host cuts online services itself, so these are its own answer, not a fault the player can act on.
+// The other nn::err Show forms show a dialog in hle_err.c ----------
 // Pokémon Sword (SDK 7.3.2): the error applet's network service form, after a failed online call
 HLE_FORCE("_ZN2nn3err23ShowNetworkServiceErrorENS0_9ErrorCodeE", "network service error applet; the host only logs it", void, h_err_ShowNet, uint64_t code) { DM_APPLET("error"); LOG("game asks to show a network service error: %04u-%04u", (unsigned)(code & 0xffffffff), (unsigned)(code >> 32)); }
 

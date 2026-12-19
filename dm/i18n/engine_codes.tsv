@@ -132,3 +132,5 @@ keys.too_old	-	file,firmware,key,revision
 keys.too_old_more	-	file,firmware,key,more,revision
 keys.no_title_key	-	file,rights_id
 keys.no_title_key_more	-	file,more,rights_id
+stage.acnh_60fps	-	-
+build.native_defaults_failed	-	error,where

@@ -161,7 +161,8 @@ class Tables(unittest.TestCase):
                     with self.subTest(language=code, table=name, key=key):
                         self.assertTrue(text.strip(), 'an empty translation')
                         self.assertEqual(arguments(text), arguments(key), 'the same arguments; in another order they need their numbers (%1$@ %2$@)')
-                        self.assertNotIn('%', ARGUMENT.sub('', key + text), 'an argument the checks do not know')
+                        if name == 'Localizable':   # the settings list's texts are looked up by name and shown as they are (Setting.text): a % there is a percent sign
+                            self.assertNotIn('%', ARGUMENT.sub('', key + text), 'an argument the checks do not know')
 
     def test_the_settings_list(self):
         # dm/games/settings.tsv's texts reach the app in launcher.json as written; the app shows each one's translation (Setting.text), so a text added to the list

@@ -31,6 +31,8 @@ int dm_online_resolve(const char *host, uint32_t *addrs, int max);
 void dm_online_remember(const char *host, const uint32_t *addrs, int n);
 // The host name to send as SNI for a TLS connection to addr (network byte order) when the game named none: the last name resolved to that address; 0 if none
 int dm_online_sni(uint32_t addr, char *host, size_t cap);
+// Nextendo's root certificate number i as DER (DM_NEXTENDO_CA, loaded once and kept for the run): 1 with *der and *len set, 0 past the last one or with online play off
+int dm_online_root(int i, const uint8_t **der, uint32_t *len);
 // Whether TLS to this host name is verified against Nextendo's roots (a redirected name) instead of the system's
 int dm_online_nextendo_tls(const char *host);
 // The ALPN list for a redirected TLS connection: what the game offers, but h2 only on hosts with npln or gs.nintendo.net (NPLN is gRPC over HTTP/2) and http/1.1 otherwise

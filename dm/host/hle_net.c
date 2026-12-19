@@ -3,7 +3,6 @@
 #include "hle.h"
 #include "hle_net.h"
 #include "hle_online.h"
-#include "hle_tls.h"
 #include "net_socket.h"
 #include <pthread.h>
 #include <stdatomic.h>
@@ -72,7 +71,9 @@ HLE_FORCE("_ZN2nn4nifm22GetCurrentProxySettingEPNS0_12ProxySettingE", "offline: 
 
 // The C entry points forward to the C++ library on Horizon. A repeated Initialize still takes a reference, and Finalize returns NotInitialized once they have all been released.
 // Shadow Generations drains these references before reinitializing SSL (main+0x12bf4e0); returning success from every Finalize leaves it spinning before the title screen.
+// In online mode (DM_NETWORK=online), releasing the last reference tears down the TLS backend's contexts and connections (hle_ssl_apple.m; weak no-op for tests without it).
 enum { SSL_NOT_INITIALIZED = 0xca7b, SSL_ALREADY_INITIALIZED = 0x1927b };
+__attribute__((weak)) uint32_t dm_ssl_finalize(void) { return RES_OK; }
 static _Atomic uint64_t g_ssl_refs;
 static Result ssl_init(void) {
     return atomic_fetch_add(&g_ssl_refs, 1) ? SSL_ALREADY_INITIALIZED : RES_OK;
@@ -80,7 +81,9 @@ static Result ssl_init(void) {
 static Result ssl_finalize(void) {
     uint64_t refs = atomic_load(&g_ssl_refs);
     while (refs && !atomic_compare_exchange_weak(&g_ssl_refs, &refs, refs - 1)) {}
-    return refs ? RES_OK : SSL_NOT_INITIALIZED;
+    if (!refs) return SSL_NOT_INITIALIZED;
+    if (refs == 1 && dm_net_online_enabled()) (void)dm_ssl_finalize();
+    return RES_OK;
 }
 HLE_FORCE("nnsslInitialize", "offline ssl initialization reference", Result, h_ssl_Initialize, void) { return ssl_init(); }
 HLE_FORCE("nnsslInitializeWithConcurrencyLimit", "offline ssl initialization reference", Result, h_ssl_InitializeLimit, unsigned limit) { (void)limit; return ssl_init(); }
@@ -605,96 +608,21 @@ HLE_FORCE("nnsocketCancel", "offline/LAN: -1 with ENETDOWN; online: cancels look
 HLE_FORCE("nnsocketGetLastErrno", "the game's errno in network mode, as GetLastErrno reads it; the host's copy offline", int, h_nsk_GetErrno, void) { return dm_sk_errno(); }
 HLE_FORCE("nnsocketSetLastErrno", "the host's copy, and the game's errno in network mode", void, h_nsk_SetErrno, int e) { dm_sk_set_errno(e); }
 
-// ---------- ssl: offline, Initialize and a context's Create / Destroy succeed, everything else that contacts the service fails; online, TLS on the host (hle_tls.c) ----------
-// A context is a session of the local ssl service, so on Horizon Create works with no network and only a connection needs one; DRAGON QUEST BUILDERS 2 ends its startup when Create fails (main+0x861260).
-// Not cut: Context / Connection construction and destruction, the context and connection ids (only read and write game objects). The method names are those of the sdk
-// modules of Tears of the Kingdom (SDK 20.5) and Skyward Sword HD (SDK 11.4); offline each answers as before
-#define ON dm_online()
-#define SSF(m, cname, ...) HLE_FORCE(m, "ssl service: TLS on the host online (hle_tls.c); offline (cut) fails", Result, cname, __VA_ARGS__)
-HLE_FORCE("_ZN2nn3ssl10InitializeEv", "offline ssl initialization reference", Result, h_ssl_InitCpp, void) { return ssl_init(); }
-HLE_FORCE("_ZN2nn3ssl10InitializeEj", "offline ssl initialization reference", Result, h_ssl_InitLimitCpp, unsigned limit) { (void)limit; return ssl_init(); }
-HLE_FORCE("_ZN2nn3ssl8FinalizeEv", "releases an offline ssl initialization reference", Result, h_ssl_FinCpp, void) { return ssl_finalize(); }
-HLE_FORCE("_ZN2nn3ssl7Context6CreateENS1_10SslVersionE", "a session of the local ssl service: succeeds offline, connects to nothing (cut)", Result, h_ssl_CtxCreate, void *self, int v) { (void)self; (void)v; return RES_OK; }
-HLE_FORCE("_ZN2nn3ssl7Context7DestroyEv", "pairs with Create; online, drops the context's imported certificates", Result, h_ssl_CtxDestroy, void *self) { return ON ? dm_tls_ctx_destroy(self) : RES_OK; }
-// Online the device's own certificates (InternalPki) and options are accepted with an id: Nextendo asks for no client certificate
-SSF("_ZN2nn3ssl7Context19RegisterInternalPkiEPmNS1_11InternalPkiE", h_ssl_CtxRegPki, void *self, uint64_t *id, int p) { (void)self; (void)p; if (id) *id = ON ? 0x1000 + (uint64_t)p : 0; return ON ? RES_OK : RES_FAIL; }
-SSF("_ZN2nn3ssl7Context9RemovePkiEm", h_ssl_CtxRemovePki, void *self, uint64_t id) { (void)self; (void)id; return ON ? RES_OK : RES_FAIL; }
-SSF("_ZN2nn3ssl7Context9SetOptionENS1_13ContextOptionEi", h_ssl_CtxSetOpt, void *self, int o, int v) { (void)self; (void)o; (void)v; return ON ? RES_OK : RES_FAIL; }
-SSF("_ZN2nn3ssl7Context9GetOptionEPiNS1_13ContextOptionE", h_ssl_CtxGetOpt, void *self, int *v, int o) { (void)self; (void)o; if (v) *v = 0; return ON ? RES_OK : RES_FAIL; }
-SSF("_ZN2nn3ssl7Context12AddPolicyOidEPKcj", h_ssl_CtxOid, void *self, const char *oid, unsigned n) { (void)self; (void)oid; (void)n; return ON ? RES_OK : RES_FAIL; }
-// Online the built-in certificates are Nextendo's roots (dm_online_builtin_certs); the other SDK's GetBuiltInCertificates is in hle_offline.c
-SSF("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", h_ssl_BiBufSize, uint32_t *o, const int32_t *ids, unsigned n) {
-    uint32_t s = ON ? dm_online_builtin_size(ids, n) : 0; if (o) *o = s; return s ? RES_OK : RES_FAIL;
+// ---------- ssl: Initialize / Finalize reference counting and features not implemented by TLS. Contexts and connections are hle_ssl.c's (online mode TLS; offline/LAN as before) ----------
+#define SSF(m, cname, ...) HLE_FORCE(m, "ssl service (cut): fails", Result, cname, __VA_ARGS__)
+HLE_FORCE("_ZN2nn3ssl10InitializeEv", "ssl initialization reference", Result, h_ssl_InitCpp, void) { return ssl_init(); }
+HLE_FORCE("_ZN2nn3ssl10InitializeEj", "ssl initialization reference", Result, h_ssl_InitLimitCpp, unsigned limit) { (void)limit; return ssl_init(); }
+HLE_FORCE("_ZN2nn3ssl8FinalizeEv", "releases an ssl initialization reference", Result, h_ssl_FinCpp, void) { return ssl_finalize(); }
+// Online the device's own certificates (InternalPki) are accepted with an id and not used: Nextendo asks for no client certificate
+HLE_FORCE("_ZN2nn3ssl7Context19RegisterInternalPkiEPmNS1_11InternalPkiE", "ssl: online, accepted with an id and unused; offline (cut) fails", Result, h_ssl_CtxRegPki, void *self, uint64_t *id, int p) {
+    (void)self; int on = dm_net_online_enabled(); if (id) *id = on ? 0x1000 + (uint64_t)p : 0; return on ? RES_OK : RES_FAIL;
 }
-SSF("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS1_22BuiltInCertificateInfoEPhjPNS0_15CaCertificateIdEj", h_ssl_BiCerts, void **o, uint8_t *b, unsigned bs, const int32_t *ids, unsigned n) {
-    if (!ON) return RES_FAIL;
+// With online play through Nextendo the built-in certificates are Nextendo's roots (dm_online_builtin_certs, docs/online.md); the other SDK's GetBuiltInCertificates is in hle_offline.c
+HLE_FORCE("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", "ssl: Nextendo's roots online; otherwise (cut) fails", Result, h_ssl_BiBufSize, uint32_t *o, const int32_t *ids, unsigned n) {
+    uint32_t s = dm_online() ? dm_online_builtin_size(ids, n) : 0; if (o) *o = s; return s ? RES_OK : RES_FAIL;
+}
+HLE_FORCE("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS1_22BuiltInCertificateInfoEPhjPNS0_15CaCertificateIdEj", "ssl: Nextendo's roots online; otherwise (cut) fails", Result, h_ssl_BiCerts,
+          void **o, uint8_t *b, unsigned bs, const int32_t *ids, unsigned n) {
+    if (!dm_online()) return RES_FAIL;   // offline the out pointer is left as the game set it, as before
     void *p = dm_online_builtin_certs(b, bs, ids, n); if (o) *o = p; return p ? RES_OK : RES_FAIL;
 }
-SSF("_ZN2nn3ssl10Connection6CreateEPNS0_7ContextE", h_ssl_CnCreate, void *self, void *ctx) { return ON ? dm_tls_create(self, ctx) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection7DestroyEv", h_ssl_CnDestroy, void *self) { return ON ? dm_tls_destroy(self) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection11DoHandshakeEv", h_ssl_CnHandshake, void *self) { return ON ? dm_tls_handshake(self, NULL, NULL, NULL, 0) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection11DoHandshakeEPjS2_", h_ssl_CnHandshake2, void *self, uint32_t *sz, uint32_t *cnt) {
-    if (sz) *sz = 0; if (cnt) *cnt = 0; return ON ? dm_tls_handshake(self, sz, cnt, NULL, 0) : RES_FAIL;
-}
-SSF("_ZN2nn3ssl10Connection11DoHandshakeEPjS2_Pcj", h_ssl_CnHandshake4, void *self, uint32_t *sz, uint32_t *cnt, char *buf, unsigned cap) {
-    if (sz) *sz = 0; if (cnt) *cnt = 0; return ON ? dm_tls_handshake(self, sz, cnt, buf, cap) : RES_FAIL;
-}
-SSF("_ZN2nn3ssl10Connection11SetHostNameEPKcj", h_ssl_CnHost, void *self, const char *h, unsigned n) { return ON ? dm_tls_set_host(self, h, n) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection11GetHostNameEPcPjj", h_ssl_CnGetHost, void *self, char *h, uint32_t *n, unsigned cap) { if (n) *n = 0; return ON ? dm_tls_get_host(self, h, n, cap) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection9SetIoModeENS1_6IoModeE", h_ssl_CnIoMode, void *self, int m) { return ON ? dm_tls_set_io_mode(self, m) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection9GetIoModeEPNS1_6IoModeE", h_ssl_CnGetIoMode, void *self, int *m) { return ON ? dm_tls_get_io_mode(self, m) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection19SetSessionCacheModeENS1_16SessionCacheModeE", h_ssl_CnCache, void *self, int m) { return ON ? dm_tls_setting(self, 1, 1, &m) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection19GetSessionCacheModeEPNS1_16SessionCacheModeE", h_ssl_CnGetCache, void *self, int *m) { return ON ? dm_tls_setting(self, 1, 0, m) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection20SetRenegotiationModeENS1_17RenegotiationModeE", h_ssl_CnReneg, void *self, int m) { return ON ? dm_tls_setting(self, 2, 1, &m) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection20GetRenegotiationModeEPNS1_17RenegotiationModeE", h_ssl_CnGetReneg, void *self, int *m) { return ON ? dm_tls_setting(self, 2, 0, m) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection15SetVerifyOptionENS1_12VerifyOptionE", h_ssl_CnVerify, void *self, int v) { return ON ? dm_tls_setting(self, 0, 1, &v) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection15GetVerifyOptionEPNS1_12VerifyOptionE", h_ssl_CnGetVerify, void *self, int *v) { return ON ? dm_tls_setting(self, 0, 0, v) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection9SetOptionENS1_10OptionTypeEb", h_ssl_CnSetOpt, void *self, int o, unsigned on) { return ON ? dm_tls_set_option(self, o, on & 1) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection9GetOptionEPbNS1_10OptionTypeE", h_ssl_CnGetOpt, void *self, uint8_t *on, int o) { if (on) *on = 0; return ON ? dm_tls_get_option(self, on, o) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection16SetNextAlpnProtoEPKhj", h_ssl_CnSetAlpn, void *self, const uint8_t *p, unsigned n) { return ON ? dm_tls_set_alpn(self, p, n) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection16GetNextAlpnProtoEPNS1_14AlpnProtoStateEPhPjj", h_ssl_CnGetAlpn, void *self, int *st, uint8_t *p, uint32_t *n, unsigned cap) {
-    if (st) *st = 0; if (n) *n = 0; return ON ? dm_tls_get_alpn(self, st, p, n, cap) : RES_FAIL;
-}
-SSF("_ZN2nn3ssl10Connection19SetServerCertBufferEPcj", h_ssl_CnCertBuf, void *self, char *b, unsigned n) { return ON ? dm_tls_set_cert_buffer(self, b, n) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection29GetNeededServerCertBufferSizeEPj", h_ssl_CnCertSize, void *self, uint32_t *n) { if (n) *n = 0; return ON ? dm_tls_cert_size(self, n) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection17FlushSessionCacheEv", h_ssl_CnFlush, void *self) { (void)self; return ON ? RES_OK : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection19SetSocketDescriptorEi", h_ssl_CnSock, void *self, int s) { return ON ? dm_tls_set_socket(self, s) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection19GetSocketDescriptorEPi", h_ssl_CnGetSock, void *self, int *s) { if (s) *s = -1; return ON ? dm_tls_get_socket(self, s) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection12GetLastErrorEPNS_6ResultE", h_ssl_CnLastErr, void *self, uint32_t *r) { if (ON) return dm_tls_last_error(self, r); if (r) *r = RES_FAIL; return RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection18GetVerifyCertErrorEPNS_6ResultE", h_ssl_CnVerifyErr, void *self, uint32_t *r) { if (ON) return dm_tls_verify_error(self, r); if (r) *r = RES_FAIL; return RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection19GetVerifyCertErrorsEPNS_6ResultEPjS4_j", h_ssl_CnVerifyErrs, void *self, uint32_t *r, uint32_t *n, uint32_t *total, unsigned cap) {
-    if (n) *n = 0; if (total) *total = 0;
-    if (!ON) return RES_FAIL;
-    uint32_t e = 0; uint32_t res = dm_tls_verify_error(self, &e);
-    if (!res && e) { if (total) *total = 1; if (r && cap) { r[0] = e; if (n) *n = 1; } }
-    return res;
-}
-SSF("_ZN2nn3ssl10Connection4PeekEPcPij", h_ssl_CnPeek, void *self, char *b, int *o, unsigned n) { if (o) *o = 0; return ON ? dm_tls_read(self, b, o, n, 1) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection4ReadEPcPij", h_ssl_CnRead3, void *self, char *b, int *o, unsigned n) { if (o) *o = -1; return ON ? dm_tls_read(self, b, o, n, 0) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection5WriteEPKcPij", h_ssl_CnWrite3, void *self, const char *b, int *o, unsigned n) { if (o) *o = -1; return ON ? dm_tls_write(self, b, o, n) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection7PendingEPi", h_ssl_CnPending2, void *self, int *n) { if (n) *n = 0; return ON ? dm_tls_pending(self, n) : RES_FAIL; }
-SSF("_ZN2nn3ssl10Connection4PollEPNS1_9PollEventES3_j", h_ssl_CnPoll, void *self, uint32_t *o, uint32_t *i, unsigned t) { if (o) *o = 0; return ON ? dm_tls_poll(self, o, i, t) : RES_FAIL; }
-// The forms that answer a count: -1 on a failure, its Result kept for GetLastError
-HLE_FORCE("_ZN2nn3ssl10Connection4ReadEPcj", "ssl service: TLS on the host online; offline (cut) read returns -1", int, h_ssl_CnRead, void *self, char *b, unsigned n) {
-    int got = -1; if (ON) dm_tls_read(self, b, &got, n, 0); return got;
-}
-HLE_FORCE("_ZN2nn3ssl10Connection5WriteEPKcj", "ssl service: TLS on the host online; offline (cut) write returns -1", int, h_ssl_CnWrite, void *self, const char *b, unsigned n) {
-    int put = -1; if (ON) dm_tls_write(self, b, &put, n); return put;
-}
-HLE_FORCE("_ZN2nn3ssl10Connection7PendingEv", "ssl service: decrypted bytes ready online; offline (cut) none", int, h_ssl_CnPending, void *self) { int n = 0; if (ON) dm_tls_pending(self, &n); return n; }
-#undef ON
-// C interface: all return nnResult
-#define SSC(m, cname) HLE_FORCE(m, "ssl service (cut): fails", Result, cname, void) { return RES_FAIL; }
-SSC("nnsslConnectionCreate", h_nssl_Create) SSC("nnsslConnectionDestroy", h_nssl_Destroy)
-SSC("nnsslConnectionDoHandshakeWithCertBuffer", h_nssl_Handshake) SSC("nnsslConnectionGetConnectionId", h_nssl_GetId)
-SSC("nnsslConnectionGetNextAlpnProto", h_nssl_GetAlpn) SSC("nnsslConnectionGetVerifyCertError", h_nssl_VerifyErr)
-SSC("nnsslConnectionPeek", h_nssl_Peek) SSC("nnsslConnectionPending", h_nssl_Pending) SSC("nnsslConnectionRead", h_nssl_Read)
-SSC("nnsslConnectionSetHostName", h_nssl_SetHost) SSC("nnsslConnectionSetIoMode", h_nssl_SetIo)
-SSC("nnsslConnectionSetNextAlpnProto", h_nssl_SetAlpn) SSC("nnsslConnectionSetOption", h_nssl_SetOpt)
-SSC("nnsslConnectionSetSessionCacheMode", h_nssl_SetCache) SSC("nnsslConnectionSetSocketDescriptor", h_nssl_SetSock)
-SSC("nnsslConnectionSetVerifyOption", h_nssl_SetVerify) SSC("nnsslConnectionWrite", h_nssl_Write)
-SSC("nnsslContextDestroy", h_nssl_CtxDestroy) SSC("nnsslContextGetContextId", h_nssl_CtxGetId)
-
-// Program restart (hle_restart.c), RESET: no network request is pending in a new program
-static void net_restart_reset(void) { atomic_store(&g_nifm_hold, 0); }
-DM_RESTART_HOOK(DM_RESTART_RESET, 60, net_restart_reset);

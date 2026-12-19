@@ -246,6 +246,7 @@ ENGINE_TEXTS = {
     'stage.mac_app': 'Mac app',
     'stage.prepare_xcode': 'prepare Xcode',
     'stage.app_build': 'app build',
+    'stage.acnh_60fps': 'prepare Animal Crossing 60 fps',
     # ---- steps within a stage (stage.step, step.step, progress.step) ----
     'step.reading_modules': 'reading the code modules',
     'step.main_of_base': 'main of the base game',
@@ -344,6 +345,7 @@ ENGINE_TEXTS = {
     'build.no_game_name': 'no game name in {file} or the game profile: give --app-name',
     'build.no_game_name_old': 'no game name in the base extraction ({file}; an older extraction did not save it: delete extract/ and run again, or give --app-name)',
     'build.version_missing': 'the version to pack (-p / PACKAGE) is not in the folder, which holds {versions}',
+    'build.native_defaults_failed': 'Cannot set native defaults in {where} ({error}). Using the original game image.',
     'keys.too_old': '{file}: prod.keys has no {key} (master key {revision}, which came with firmware {firmware}): the keys are older than the game; dump prod.keys '
                     'again from a console on firmware {firmware} or later',
     'keys.too_old_more': '{file} (and {more} more files): prod.keys has no {key} (master key {revision}, which came with firmware {firmware}): the keys are older than '

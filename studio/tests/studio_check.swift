@@ -624,6 +624,151 @@ expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtrac
                                macSigningIdentity: nil, extra: "", engine: "horizonnative") == ["build", "/g", "--target", "mac", "--progress", "json", "--keep-extracted"],
        "the built-in engine named explicitly is the usual build")
 
+// MARK: The recommended engine (scan `capabilities.recommended`, docs/engines.md, Recommending an engine)
+
+let recommendedJSON = #"""
+{"id": "/r/a", "kind": "packages", "title_id": "0100000000E40000", "name": "Harbor", "folder": "/r/a",
+ "capabilities": {"generation": 1, "generation_source": "profile", "engines": {"horizonnative": {"mac": true, "ios": true, "reason": null}},
+  "recommended": {
+   "mac": {"engine": "nxnative", "name": "nxnative (seedds, command line)", "installed": false, "why": "nxnative has the best verification", "level": "gameplay",
+           "date": "2026-12-05", "source": "https://github.com/seedds/nxnative/blob/x/README.md", "install": ["engines", "install", "nxnative"], "inherited_from": null,
+           "version": "1.6.9", "fps": 59.5, "by": "source project", "match": "version", "future_field": {"a": 1},
+           "candidates": [{"engine": "nxnative", "name": "nxnative (seedds, command line)", "offered": true, "reason": null, "installed": false, "match": "version",
+                           "version": "1.6.9", "level": "gameplay", "fps": "59.5", "date": "2026-12-05", "by": "source project", "inherited_from": null},
+                          {"engine": "nxkit", "name": "nxkit", "offered": false, "reason": "nxkit is not installed", "installed": false, "match": "title",
+                           "version": null, "level": "compiled", "fps": null, "date": "2026-11-30", "by": "source project", "inherited_from": null},
+                          {"engine": 42, "name": "a candidate this version cannot read"}]},
+   "ios": {"engine": "horizonnative", "name": "HorizonNative", "installed": true, "why": "verified by nxnative with the profile", "level": "gameplay",
+           "date": "2026-11-24", "source": null, "install": null, "inherited_from": "nxnative", "version": "1.6.9", "fps": null, "by": "source project",
+           "match": "main build", "candidates": []}}}}
+"""#
+let harbor = scanGame(recommendedJSON)
+let macPick = harbor.capabilities?.recommendation(for: .mac), iosPick = harbor.capabilities?.recommendation(for: .iPad)
+expect(macPick?.engine == "nxnative" && macPick?.installed == false && macPick?.install == ["engines", "install", "nxnative"] && macPick?.match == "version",
+       "the scan's recommendation is read, unknown fields ignored")
+expect(macPick?.fps == "59.5" && macPick?.version == "1.6.9" && macPick?.by == "source project", "a frame rate written as a number reads as the record wrote it")
+expect(macPick?.candidates.map(\.engine) == ["nxnative", "nxkit"] && macPick?.others.map(\.engine) == ["nxkit"],
+       "a candidate this version cannot read is left out alone; the others leave the recommended engine out")
+expect(macPick?.candidates.last?.offered == false && macPick?.candidates.last?.reason == "nxkit is not installed", "a candidate not offered keeps its reason")
+expect(iosPick?.engine == "horizonnative" && iosPick?.isInherited == true && iosPick?.candidates.isEmpty == true, "iPhone and iPad share the ios recommendation")
+let brokenRecommendation = scanGame(#"""
+{"id": "/r/b", "kind": "dump", "title_id": "0100000000E50000", "name": "Isle", "folder": "/r/b",
+ "capabilities": {"generation": 1, "engines": {"horizonnative": {"mac": true, "ios": true}}, "recommended": {"mac": {"name": "no engine named"}, "ios": "nonsense"}}}
+"""#)
+expect(brokenRecommendation.capabilities?.engines["horizonnative"]?.mac == true && brokenRecommendation.capabilities?.recommended?.mac == nil,
+       "a recommendation this version cannot read is left out, never the engines' support with it")
+expect(scanGame(#"{"id": "/r/c", "kind": "dump", "title_id": "0100000000E60000", "name": "Jetty", "folder": "/r/c", "capabilities": {"generation": 1, "engines": {}}}"#)
+    .capabilities?.recommended == nil, "a scan older than the recommendation has none")
+
+// What the record says, in the player's words: never AetherNX's own verification unless this repository recorded it
+expect(RecommendationText.facts(macPick!)?.hasPrefix("Gameplay at \(59.5.formatted(.number.precision(.fractionLength(0...2)))) fps · version 1.6.9 · ") == true
+       && RecommendationText.facts(macPick!)?.hasSuffix("its project's own claim, not reproduced here") == true, "the facts: evidence, rate, version, date and author")
+expect(RecommendationText.facts(iosPick!)?.contains("this exact build") == true && RecommendationText.facts(iosPick!)?.hasSuffix("verified by nxnative") == true,
+       "a record HorizonNative inherits reads verified by nxnative")
+expect(RecommendationText.author(by: "this repository", inheritedFrom: nil) == "recorded by AetherNX", "only this repository's records are AetherNX's")
+expect(RecommendationText.rate("50-52") == "50-52" && RecommendationText.rate("60") == 60.0.formatted(.number.precision(.fractionLength(0...2))),
+       "a measured rate in the reader's numbers, a range as written")
+expect(RecommendationText.date("2026-12-05") != "2026-12-05" && RecommendationText.date("soon") == "soon", "a record's day is written for the reader; anything else as it is")
+var untested = macPick!
+untested.level = nil
+expect(RecommendationText.facts(level: nil, fps: nil, match: nil, version: nil, date: nil, by: nil, inheritedFrom: nil) == nil
+       && RecommendationText.headline(untested, name: "HorizonNative").hasPrefix("No engine has a record of this version"), "no record: built from the profile, untested")
+
+// Which engine Automatic uses: the recommendation, installed first; a working build still plays
+let catalogJSON = #"""
+{"schema": 1, "engines": [
+  {"id": "horizonnative", "name": "HorizonNative", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build", "--engine", "horizonnative"],
+   "outputs": {"1": ["mac-app", "ipa"], "2": ["mac-app"]}, "platforms": ["macos", "ios"], "license": "MIT"},
+  {"id": "nxnative", "name": "nxnative (seedds, command line)", "role": "generalist engine", "verdict": "a-pinned", "status": "not installed", "adapter": "nxnative",
+   "build": ["build", "--engine", "nxnative"], "outputs": {"1": ["mac-app", "ipa"]}, "platforms": ["macos", "ios"],
+   "download": {"repo": "seedds/nxnative", "kind": "git", "verify": "git", "version": "173427ead3b09caa643dca88b713a108c2ac99ea", "size": 162184067,
+                "telemetry": {"env": {"DM_PREWARM_UPLOAD_URL": ""}, "files": [], "note": "off"}},
+   "installed": {"active": null, "previous": null, "versions": [], "folder": "/e/nxnative"}},
+  {"id": "nxkit", "name": "nxkit", "role": "generalist engine", "verdict": "a", "status": "installed", "adapter": "nxkit", "build": ["build", "--engine", "nxkit"],
+   "outputs": {"1": ["mac-app"]}, "platforms": ["macos"], "download": {"repo": "v0lumehi/nxkit", "version": "0.18.4", "size": 13146602},
+   "installed": {"active": "0.18.3", "versions": ["0.18.3"], "folder": "/e/nxkit"}},
+  {"id": "kartnative", "name": "kartnative", "role": "variant", "verdict": "c", "status": "excluded", "build": null, "reason": "diverged"},
+  {"id": 7}],
+ "blocklist": [{"repo": "a/b", "reason": "lure"}, {"repo": "c/d", "reason": "game code"}]}
+"""#
+let catalog = EngineCatalog.decode(Data(catalogJSON.utf8))
+let catalogByID = Dictionary(uniqueKeysWithValues: (catalog?.records ?? []).map { ($0.id, $0) })
+expect(catalog?.records.count == 4 && catalog?.blocklisted == 2, "the catalog: a record this version cannot read is skipped, the blocklist only counted")
+expect(catalogByID["nxnative"]?.download?.size == 162184067 && catalogByID["nxnative"]?.isDownloadable == true && catalogByID["nxnative"]?.isInstalled == false
+       && catalogByID["nxnative"]?.installsOnDevices == true && catalogByID["nxnative"]?.makesIPAs == true, "a downloadable engine: its size, state and outputs")
+expect(catalogByID["nxkit"]?.hasUpdate == true && catalogByID["nxkit"]?.installedVersion == "0.18.3" && catalogByID["nxkit"]?.makesIPAs == false,
+       "an installed engine behind the catalogued version offers its update")
+expect(EngineRecord.shortVersion("173427ead3b09caa643dca88b713a108c2ac99ea") == "173427ea" && EngineRecord.shortVersion("0.18.4") == "0.18.4", "a commit is shown short")
+let usableNow = (catalog?.records ?? []).filter(\.isUsable)
+let auto = EngineResolver.resolve(harbor, at: .mac, chosen: nil, usable: usableNow)
+expect(auto.engine == "nxnative" && auto.needsInstall && auto.basis == .recommended && auto.buildEngine == "auto",
+       "automatic: the recommended engine, installed first by the build (--engine auto)")
+expect(EngineResolver.resolve(harbor, at: .iPhone, chosen: nil, usable: usableNow).buildEngine == nil, "the built-in engine recommended: the usual build")
+var harborBuilt = harbor
+harborBuilt.macApps = ["/r/a/Harbor.app"]
+let keeps = EngineResolver.resolve(harborBuilt, at: .mac, chosen: nil, usable: usableNow)
+expect(keeps.engine == "horizonnative" && keeps.app == "/r/a/Harbor.app" && keeps.basis == .build && !keeps.needsInstall,
+       "a working build still plays: never a silent switch to the recommended engine")
+let chosenOffered = EngineResolver.resolve(harbor, at: .mac, chosen: "nxnative", usable: usableNow)
+expect(chosenOffered.engine == "nxnative" && chosenOffered.needsInstall && chosenOffered.buildEngine == "nxnative", "a chosen engine the version is offered to, installed first")
+expect(EngineResolver.resolve(harbor, at: .mac, chosen: "nxkit", usable: usableNow).engine == nil, "a chosen engine that cannot make it here says why")
+let kestrel = scanGame(#"""
+{"id": "/r/d", "kind": "dump", "title_id": "0400000000E70000", "name": "Kestrel", "folder": "/r/d",
+ "capabilities": {"generation": 2, "engines": {"horizonnative": {"mac": true, "ios": false, "reason": "AetherNX builds a Switch 2 game as a Mac app only"}},
+  "recommended": {"mac": null, "ios": {"engine": "nx18", "name": "NX 18 (kencalx/NX18)", "installed": false, "level": "gameplay", "candidates": []}}}}
+"""#)
+let kestrelPhone = EngineResolver.resolve(kestrel, at: .iPhone, chosen: nil, usable: usableNow)
+var phoneEngine = ready
+phoneEngine.mobileEngine = true
+expect(kestrelPhone.engine == "nx18" && kestrelPhone.buildEngine == "auto" && GameAction.derive(for: kestrel, at: .iPhone, context: phoneEngine) == .prepare(.ios),
+       "a Switch 2 game another engine has a record of on iPhone and iPad is prepared there with it")
+expect(GameAction.derive(for: kestrel, at: .iPhone, context: ready) == .unavailable(.switch2MobileUnsupported)
+       && EngineResolver.resolve(kestrel, at: .mac, chosen: nil, usable: usableNow).engine == "horizonnative",
+       "without one, a Switch 2 game stays on the Mac, with the built-in engine there")
+expect(EngineWords.shortName("NX 18 (kencalx/NX18)") == "NX 18" && EngineWords.shortName("HorizonNative") == "HorizonNative", "a name inside a sentence leaves its parenthesis out")
+let options = EngineOptions.options(for: harbor, at: .mac, catalog: catalog?.records ?? [])
+expect(options.map(\.id) == ["horizonnative", "nxnative"] && options.last?.installed == false, "the choices: built in, then the offered candidates; never one not offered")
+
+// The build: --engine auto for the recommended engine, only its own options; an install keeps the device's
+expect(AppModel.buildArguments(folder: "/g", target: .ios, keys: "/k", keepExtracted: true, language: "it", pipelineArchive: false, showFPS: true,
+                               macSigningIdentity: nil, extra: "", engine: "auto") == ["build", "/g", "--target", "ios", "--engine", "auto", "--progress", "json", "-k", "/k"],
+       "an IPA with the recommended engine: its target, --engine auto, none of the built-in engine's options")
+expect(AppModel.buildArguments(folder: "/g", target: .device, keys: nil, keepExtracted: true, language: "it", pipelineArchive: true, showFPS: true, macSigningIdentity: nil, extra: "",
+                               install: InstallOptions(device: "D", team: "T", files: "auto", launch: true, iCloudContainer: ""), engine: "auto")
+       == ["install", "/g", "--engine", "auto", "--progress", "json", "--device", "D", "--team", "T", "--files", "auto", "--launch"],
+       "an install with the recommended engine")
+
+// A build that installs its engine first: the install's stages, then the build's, whose counter starts again
+let twoRuns = Job(title: "Building Mac app", gameID: "/r/a", target: .mac)
+twoRuns.phaseCount = 2
+var fractions: [Double] = []
+for line in [#"{"ev":"say","t":1,"msg":"engine: nxnative (best)"}"#,
+             #"{"ev":"stage","t":1,"k":1,"n":3,"name":"download nxnative 173427ead3b09caa643dca88b713a108c2ac99ea","step":""}"#,
+             #"{"ev":"progress","t":2,"k":1,"name":"download nxnative","step":"objects","done":50,"total":100,"unit":"B","est":false,"frac":0.5}"#,
+             #"{"ev":"stage_end","t":3,"k":1,"name":"download nxnative 173427ea","ok":true,"summary":"","elapsed":4}"#,
+             #"{"ev":"stage","t":3,"k":2,"n":3,"name":"verify nxnative 173427ea","step":"revision"}"#, #"{"ev":"stage_end","t":4,"k":2,"name":"verify nxnative 173427ea","ok":true,"elapsed":1}"#,
+             #"{"ev":"stage","t":4,"k":3,"n":3,"name":"install nxnative 173427ea","step":""}"#, #"{"ev":"stage_end","t":5,"k":3,"name":"install nxnative 173427ea","ok":true,"elapsed":1}"#,
+             #"{"ev":"stage","t":6,"k":1,"n":9,"name":"extract base","step":""}"#, #"{"ev":"stage_end","t":7,"k":1,"name":"extract base","ok":true,"elapsed":30}"#,
+             #"{"ev":"stage","t":8,"k":2,"n":9,"name":"rewrite","step":""}"#] {
+    _ = twoRuns.handle(line: line, isError: false)
+    if let fraction = twoRuns.fraction { fractions.append(fraction) }
+}
+expect(twoRuns.phase == 1 && twoRuns.finishedStages.map(\.index) == [1, 2, 3, 4], "the build's stages after the install's: a second run, each finished stage its own")
+expect(zip(fractions, fractions.dropFirst()).allSatisfy { $0 <= $1 } && (fractions.last ?? 1) < 1 && (fractions.last ?? 0) > 0.5,
+       "the progress spans both runs and never goes back \(fractions)")
+expect(StageGuide.title(for: "download nxnative 173427ea") == "Downloading nxnative" && StageGuide.title(for: "verify the nxkit release") == "Checking the nxkit release"
+       && StageGuide.title(for: "install nxkit 0.18.4") == "Installing nxkit" && StageGuide.title(for: "install on the device") == "Installing on the device",
+       "an engine's stages in words, the device's install still its own")
+let verifyJob = Job(title: "Checking", gameID: nil, target: nil)
+verifyJob.keepsOutput = true
+for line in ["{", #" "schema": 1, "engine": "nxkit", "ok": false, "version": "0.18.4","#, #" "checks": [{"key": "signature", "ok": true, "detail": "ok"}, {"key": "hash", "ok": false, "detail": "nxb differs"}]"#, "}"] {
+    expect(verifyJob.handle(line: line, isError: false) == nil, "a check's JSON is kept for the caller, not logged")
+}
+let verified = try? JSONDecoder.snakeCase.decode(EngineVerification.self, from: Data(verifyJob.output.joined(separator: "\n").utf8))
+expect(verified?.ok == false && verified?.failed?.key == "hash" && verified?.failed?.detail == "nxb differs", "the check's result: the first check that failed")
+expect(EngineWords.installFirst(name: "nxnative", download: catalogByID["nxnative"]?.download).contains("github.com/seedds/nxnative")
+       && EngineWords.largeDownload > catalogByID["nxnative"]?.download?.size ?? 0, "the one line before a download says where from and how large; this one asks nothing")
+
 let twinsInLibrary = [twins[0], twins[1], s1]
 expect(LibraryQuery.homonyms(twinsInLibrary) == ["/z/1": "1", "/z/2": "2"], "two games with one name are labelled by their folders, a unique name is not")
 

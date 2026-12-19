@@ -233,11 +233,12 @@ struct StudioCommands: Commands {
                 ForEach(BuildTarget.menuOrder) { target in
                     Button(target.commandTitle) {
                         guard let game else { return }
-                        let engine = target == .mac ? presentation.engine(for: game, at: .mac).engine : nil
-                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+                        let engine = presentation.engine(for: game, at: target == .mac ? .mac : .iPhone).buildEngine
+                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine) }
                     }
                         .keyboardShortcut(target.shortcut.key, modifiers: target.shortcut.modifiers)
-                        .disabled(game?.isBuildable != true || !model.canQueueBuild || (game?.isSwitch2 == true && target != .mac))
+                        .disabled(game?.isBuildable != true || !model.canQueueBuild
+                                  || (game.map { $0.isSwitch2 && target != .mac && presentation.engine(for: $0, at: .iPhone).buildEngine == nil } ?? false))
                 }
             }
             Button("Unpack") { if let game { model.unpack(game) } }

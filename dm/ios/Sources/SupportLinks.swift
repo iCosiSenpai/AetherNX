@@ -191,38 +191,36 @@ struct SupportChip: View {
     }
 }
 
-/// The links, last on the settings screen: each opens its page in the browser
-struct SupportSection: View {
+/// The links, last on the settings screen's main page: each opens its page in the browser
+struct SupportBox: View {
     let tint: GameTint
     let focused: (SupportLink) -> Bool
     var body: some View {
-        Section {
-            ForEach(SupportLink.allCases) { link in
-                Link(destination: link.url) {
-                    HStack(spacing: 12) {
-                        SupportChip(link: link)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(link.title).fontWeight(.semibold).foregroundStyle(.primary)
-                            Text(link.subtitle).font(.footnote).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            BoxTitle(text: String(localized: "Support HorizonNative"))
+            Box {
+                ForEach(SupportLink.allCases) { link in
+                    Link(destination: link.url) {
+                        HStack(spacing: 12) {
+                            SupportChip(link: link, size: 26)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(link.title).fontWeight(.semibold).foregroundStyle(.primary)
+                                Text(link.subtitle).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
                         }
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .focusRing(focused(link), tint, radius: 8)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(verbatim: "\(link.title), \(link.subtitle)"))
+                    .accessibilityHint("Opens in the browser")
+                    .id(LauncherFocus.support(link.rawValue).scrollID)
                 }
-#if os(macOS)
-                .buttonStyle(.plain)   // a Form row on the Mac; on iOS the list row keeps its tap highlight
-#endif
-                .focusRing(focused(link), tint, radius: 10)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(verbatim: "\(link.title), \(link.subtitle)"))
-                .accessibilityHint("Opens in the browser")
-                .id(LauncherFocus.support(link.rawValue).scrollID)
             }
-        } header: {
-            Text("Support HorizonNative")
-        } footer: {
-            Text("HorizonNative is free and made by iCosiSenpai. A donation keeps it going.")
+            Text("HorizonNative is free and made by iCosiSenpai. A donation keeps it going.").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10)
         }
     }
 }

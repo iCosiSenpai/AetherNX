@@ -9,7 +9,7 @@ enum StageGuide {
         let detail: String
     }
 
-    static func entry(for stage: ToolLine) -> Entry? { ToolStage(stage).map(entry) }
+    static func entry(for stage: ToolLine) -> Entry? { ToolStage(stage).map(entry) ?? engineInstall(stage) }
     static func entry(for stage: String) -> Entry? { entry(for: ToolLine(stage)) }
 
     static func entry(_ stage: ToolStage) -> Entry {
@@ -95,6 +95,46 @@ enum StageGuide {
         case .copyGameFiles:
             Entry(title: String(localized: "Copying the game files to the device"),
                   detail: String(localized: "The game data goes to the app's own folder on the device, once: later installs of the app keep it there."))
+        }
+    }
+
+    /// An engine's install (`aethernx engines install`, and a build that installs its engine first): by its code (`engines.stage_download`,
+    /// `engines.stage_verify`, `engines.stage_install`, nxkit's own), else by the English "download <engine> <version>", "verify <engine> <version>"
+    /// or "verify the nxkit release", "install <engine> <version>".
+    static func engineInstall(_ stage: ToolLine) -> Entry? {
+        var action = "", engine = ""
+        if let message = stage.message {
+            switch message.code {
+            case "engines.stage_verify_nxkit": action = "verify-nxkit"
+            case "engines.stage_install_nxkit": action = "install"; engine = "nxkit"
+            case "engines.stage_download", "engines.stage_verify", "engines.stage_install":
+                action = String(message.code.dropFirst("engines.stage_".count))
+                if case .text(let id)? = message.args["engine"] { engine = id }
+            default: break
+            }
+        }
+        if action.isEmpty {
+            if stage.english.lowercased().hasPrefix("verify the nxkit release") { action = "verify-nxkit" }
+            else {
+                let words = stage.english.split(separator: " ").map(String.init)
+                if words.count >= 2, ["download", "verify", "install"].contains(words[0].lowercased()) { action = words[0].lowercased(); engine = words[1] }
+            }
+        }
+        switch action {
+        case "verify-nxkit":
+            return Entry(title: String(localized: "Checking the nxkit release"),
+                         detail: String(localized: "The release's signature by nxkit's own key, then every file against its checksum. A copy that fails a check is never installed."))
+        case "download":
+            return Entry(title: String(localized: "Downloading \(engine)"),
+                         detail: String(localized: "From the engine's official repository on GitHub, over HTTPS only. Nothing of it runs before it is checked."))
+        case "verify":
+            return Entry(title: String(localized: "Checking \(engine)"),
+                         detail: String(localized: "Its publisher's signature where there is one, else the checksums pinned in AetherNX or the hashes of its pinned commit. A copy that fails a check is never installed."))
+        case "install":
+            return Entry(title: String(localized: "Installing \(engine)"),
+                         detail: String(localized: "The checked copy goes into a folder of its own, version by version, and its reports are switched off before it first runs."))
+        default:
+            return nil
         }
     }
 

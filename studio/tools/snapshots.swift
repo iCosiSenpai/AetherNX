@@ -17,7 +17,9 @@ import SwiftUI
 // shows — read from wherever it says: the program links them into its own home folder, never into the app or the repository.
 // SNAPSHOT_LIBRARY_FOLDERS (comma-separated paths) names library folders for the pages that speak of them (an empty library with folders
 // set, Settings › Library); nothing reads them. The profile's name is the fixture's `person`, else "Player", never this Mac's account.
-// The sheets (Details, Activity, Search) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none).
+// The sheets (Details, Activity, Search) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none); Details once per
+// section of SNAPSHOT_DETAILS (overview,engine by default), named <theme>-details[-<section>]. SNAPSHOT_ENGINES names an `aethernx engines --json`
+// file the engines list is read from in place of the command's own answer (a catalog with engines installed, say).
 //
 // Nothing is written but the pictures and this program's own preferences domain (it has no bundle ID): Library.isReadOnly is set before the
 // model exists, no tool runs (the scan comes from the file; the requirements' checks and `aethernx doctor` are skipped in snapshot mode),
@@ -175,6 +177,11 @@ MainActor.assumeIsolated {
     }
     let model = AppModel()
     for _ in 0..<40 where !model.hasScanned { pump(0.25) }
+    if let path = env["SNAPSHOT_ENGINES"] {
+        for _ in 0..<120 where !model.engines.hasLoaded { pump(0.25) }   // the command's own answer first, so it cannot land over the file's
+        guard let data = try? Data(contentsOf: URL(filePath: path)) else { print("cannot read the engines \(path)"); exit(1) }
+        model.engines.loadSnapshot(data)
+    }
     // A job as the build reports it: stage 5 of 9, a counted step with an estimated total, and two stages done
     let jobGame = scan.games.first { $0.titleId == env["SNAPSHOT_JOB"] } ?? scan.games.sorted(by: StudioSelection.titleOrder).last
     let job = Job(title: String(localized: "Building Mac app"), gameID: jobGame?.id, target: .mac)
@@ -321,7 +328,13 @@ MainActor.assumeIsolated {
                    name: "\(theme.rawValue)-\(name)", size: size, dark: theme.colorScheme == .dark)
         }
         if let game = model.games.first(where: { $0.id == selection.selectedID }) {
-            sheet(GameDetailsSheet(game: game), "details", NSSize(width: 880, height: 600))
+            let sections = (env["SNAPSHOT_DETAILS"]?.split(separator: ",").compactMap { DetailsSection(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 }
+                ?? [.overview, .engine]
+            for section in sections {
+                presentation.detailsSection = section
+                sheet(GameDetailsSheet(game: game), section == .overview ? "details" : "details-\(section.rawValue)", NSSize(width: 880, height: 600))
+            }
+            presentation.detailsSection = .overview
         }
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))

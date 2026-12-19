@@ -45,7 +45,7 @@ int main(void) { @autoreleasepool {
     c = bind_stages(&other, 0x3);   // crashed in keys_hash before: the new combination re-read the freed program's stages
     CHECK(c == &other, "the stages left on the freed program are unbound: the new program alone is effective");
     CHECK(!S.bst[2] && !S.bst[3] && !S.bst[4], "geometry and tessellation are unbound");
-    CHECK(g_red_once[183] == 3, "reported (once in the log; counted per stage)");   // bind_stages' key (nvn_mtl.m RED_ONCE(183, ...))
+    CHECK(g_red_once[190] == 3, "reported (once in the log; counted per stage)");   // bind_stages' key (nvn_mtl.m RED_ONCE(190, ...))
     NvProg *eff = c ? prog_get(c) : nil;
     CHECK(eff == pother, "the effective program's shaders are its own");
 
