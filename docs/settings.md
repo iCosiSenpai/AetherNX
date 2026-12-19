@@ -4,7 +4,7 @@ The screen before the game starts is laid out as a Switch game's page: the game'
 
 A changed setting's symbol takes the accent colour, and sliders and menus of more than two options show a **Reset** link while they differ from the game's tested default; touch and hold any changed row (right-click on the Mac) for **Use tested default**. A row a file or the program that started the app sets is greyed out and says so ([Settings in a file](#settings-in-a-file)); a value there that the setting does not offer is shown as it is, with a warning, and the game gets it as the file says. **Play** takes the game icon's colour.
 
-The screen, the Mac window and the in-game menu follow the system language: English, Italian, Spanish, or Brazilian or European Portuguese. This page uses the English names.
+The screen, the Mac window and the in-game menu follow the system language: English, Italian, French, German, Dutch, Spanish, Brazilian or European Portuguese, Japanese, Simplified or Traditional Chinese, or Korean. This page uses the English names.
 
 **With a game controller**: up and down move through the page, left and right change the setting that is selected (on **User**, the next user), A chooses (a menu's next value, a switch on or off, a button, **Advanced settings**, the address field of the other players), B goes back (to **Play** on the main page, out of the Advanced page), and + (Menu) starts the game from anywhere. The selected item has a ring in the game's colour, and a line under **Play** shows the buttons in your controller's own symbols. The same works in the Mac window, where the controller also reaches **Show this window at launch** and **Quit**.
 
