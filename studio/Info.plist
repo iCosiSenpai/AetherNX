@@ -10,6 +10,7 @@
         <string>it</string>
         <string>es</string>
         <string>pt-BR</string>
+        <string>pt-PT</string>
     </array>
     <key>CFBundleExecutable</key>
     <string>AetherNX</string>
