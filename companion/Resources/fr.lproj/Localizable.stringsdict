@@ -1,5 +1,114 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<dict/>
+<dict>
+	<key>%lld cheats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@cheats@</string>
+		<key>cheats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld triches</string>
+			<key>one</key>
+			<string>%lld triche</string>
+			<key>other</key>
+			<string>%lld triches</string>
+		</dict>
+	</dict>
+	<key>%lld files and folders · %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@entries@</string>
+		<key>entries</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld fichiers et dossiers · %2$@</string>
+			<key>one</key>
+			<string>%1$lld fichier ou dossier · %2$@</string>
+			<key>other</key>
+			<string>%1$lld fichiers et dossiers · %2$@</string>
+		</dict>
+	</dict>
+	<key>%lld games · %lld on iPhone or iPad</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld jeux · %2$lld sur iPhone ou iPad</string>
+			<key>one</key>
+			<string>%1$lld jeu · %2$lld sur iPhone ou iPad</string>
+			<key>other</key>
+			<string>%1$lld jeux · %2$lld sur iPhone ou iPad</string>
+		</dict>
+	</dict>
+	<key>%lld mods</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@mods@</string>
+		<key>mods</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld mods</string>
+			<key>one</key>
+			<string>%lld mod</string>
+			<key>other</key>
+			<string>%lld mods</string>
+		</dict>
+	</dict>
+	<key>%lld of %lld on</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@on@</string>
+		<key>on</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld sur %2$lld activées</string>
+			<key>one</key>
+			<string>%1$lld sur %2$lld activée</string>
+			<key>other</key>
+			<string>%1$lld sur %2$lld activées</string>
+		</dict>
+	</dict>
+	<key>About %lld min left in this step</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Encore environ %lld min pour cette étape</string>
+			<key>one</key>
+			<string>Encore environ %lld min pour cette étape</string>
+			<key>other</key>
+			<string>Encore environ %lld min pour cette étape</string>
+		</dict>
+	</dict>
+</dict>
 </plist>
