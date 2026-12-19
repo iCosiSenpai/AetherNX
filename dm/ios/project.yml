@@ -16,7 +16,7 @@ targets:
       - path: Sources         # with the string tables (Sources/<language>.lproj/*.strings), which go into the app as resources
         # Info.plist: generated per project under Gen/, so games never share the generated plist. The .lproj folders: the languages not shipped yet
         # (drafts, dm/tools/l10n_check.py); a language leaves this list when it joins CFBundleLocalizations below
-        excludes: [Info.plist, es.lproj, pt-BR.lproj, pt-PT.lproj, nl.lproj, ja.lproj, zh-Hans.lproj, zh-Hant.lproj, ko.lproj]
+        excludes: [Info.plist, es.lproj, pt-BR.lproj, pt-PT.lproj, ja.lproj, zh-Hans.lproj, zh-Hant.lproj, ko.lproj]
       - path: Gen/embed.S
       - path: Gen/dm          # Rewriter tables (*.fixups.tsv / gates / cuts / obs) + shader map / c1 list / warm-up list
         type: folder
@@ -38,7 +38,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, it, fr, de]     # the launcher's and the in-game menu's languages (Sources/<language>.lproj; dm/tools/tests/test_launcher_strings.py, test_l10n.py)
+        CFBundleLocalizations: [en, it, fr, de, nl]     # the launcher's and the in-game menu's languages (Sources/<language>.lproj; dm/tools/tests/test_launcher_strings.py, test_l10n.py)
         UILaunchScreen: {}
         UIFileSharingEnabled: true          # Documents (log.txt, saves) visible in the Files app
         LSSupportsOpeningDocumentsInPlace: true

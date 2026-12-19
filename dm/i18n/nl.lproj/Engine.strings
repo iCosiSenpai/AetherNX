@@ -1,1 +1,148 @@
-/* Dutch: a draft, not shipped until "nl" is in the app's CFBundleLocalizations. The keys are the codes of en.lproj/Engine.strings and .stringsdict; python3 dm/tools/i18n_status.py --language nl lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */
+/* Dutch translation of the English table en.lproj/Engine.strings, keyed by code (docs/frontends.md, Messages in the player's language) */
+
+"run.interrupted" = "onderbroken";
+/* signal: SIGTERM (the app stopped it) or SIGHUP (its terminal closed) */
+"run.stopped" = "gestopt ({signal})";
+/* The summary of a stage that was stopped */
+"run.stopped_word" = "gestopt";
+"run.install_stopped" = "de installatie is gestopt ({reason}); er is niets gewijzigd";
+"run.tool_failed" = "{reason} (volledige uitvoer: {log})";
+/* tool: a program's file name (nx_extract, xcodebuild); status: its exit code */
+"run.tool_exit" = "{tool}: afsluitcode {status}";
+"stage.decompress_nsz" = "NSZ decomprimeren";
+"stage.build_id_lookup" = "build-ID opzoeken";
+"stage.survey_romfs" = "analyse: RomFS-manifest";
+"stage.survey_modules" = "analyse: codemodules";
+"stage.survey_imports" = "analyse: imports vs. host-hooks";
+/* A stage of the build; name: the version extracted (base, v65536) */
+"stage.extract" = "{name} extraheren";
+/* A stage of the build; name: the version unpacked from a NUP */
+"stage.unpack" = "{name} uitpakken";
+"stage.check_files" = "bestanden van {version} controleren";
+/* A stage of the build; name: the version whose RomFS image is packed */
+"stage.pack" = "{name} inpakken";
+"stage.external_dlc" = "externe DLC klaarzetten";
+"stage.unpack_dlc" = "DLC uitpakken";
+"stage.pack_dlc" = "DLC inpakken";
+"stage.extract_dlc" = "DLC extraheren";
+/* A stage of the build: the code modules rewritten for Apple's rules */
+"stage.rewrite" = "herschrijven";
+"stage.nro_capture" = "NRO vastleggen";
+"stage.glslc_capture" = "GLSLC vastleggen";
+"stage.ue_shader_decode" = "UE-shaders decoderen";
+"stage.jit_capture" = "JIT vastleggen";
+/* A stage of the build; api: a graphics API (GL, Vulkan) */
+"stage.shader_capture" = "{api}-shaders vastleggen";
+"stage.heap_check" = "heapcontrole";
+"stage.address_regions" = "adresbereiken";
+"stage.shader_split" = "shaders splitsen";
+"stage.mac_shaders" = "Mac-shaders";
+"stage.ios_shaders" = "iOS-shaders";
+"stage.vulkan_shaders" = "Vulkan-shaders";
+"stage.gl_shaders" = "GL-shaders";
+"stage.ipa_pack" = "IPA inpakken";
+"stage.mac_host" = "Mac-host";
+"stage.pipeline_prebuild" = "Pipelines vooraf bouwen";
+"stage.pipeline_archive" = "Pipelinearchief";
+"stage.mac_app" = "Mac-app";
+"stage.prepare_xcode" = "Xcode voorbereiden";
+"stage.app_build" = "app bouwen";
+"stage.acnh_60fps" = "Animal Crossing 60 fps voorbereiden";
+"step.reading_modules" = "codemodules lezen";
+"step.main_of_base" = "main van de basisgame";
+"step.main_of_update" = "main van update v{version}";
+/* A step of a build stage */
+"step.reading" = "lezen";
+"step.rewrite_sites" = "te herschrijven plekken in {module}";
+"step.reading_file_heads" = "begin van de bestanden lezen";
+"step.checking_inputs" = "invoer controleren";
+"step.copying_images" = "images kopiëren";
+"step.unpacking" = "uitpakken";
+"step.packing" = "inpakken";
+"step.extracting" = "extraheren";
+"step.checking_the_inputs" = "de invoer controleren";
+/* A step of a build stage: the code modules being rewritten (main, subsdk0, …) */
+"step.modules" = "{modules}";
+"step.modules_nros" = "{modules} en {count} NRO's";
+"step.finding_nros" = "de NRO's zoeken die {count} NRR-bestanden registreren";
+"step.building_host" = "de Mac-host bouwen";
+"step.building_host_oodle" = "de Mac-host bouwen voor de Oodle-decoder van de game";
+"step.booting" = "de game opstarten";
+"step.booting_named" = "de game opstarten ({name})";
+/* A step of a build stage: the memory image of the game is written */
+"step.image" = "image";
+"step.ue_archives" = "{version}: shaderarchieven uit de paks";
+"step.ue_archives_iostore" = "{version}: shaderarchieven uit de paks en IoStore-containers";
+"step.ue_decoding" = "{version}: {count} shaders decoderen in de Mac-host";
+"step.splitting" = "opsplitsen";
+"step.checking_regressions" = "controleren op regressies";
+"step.pruning" = "oude bibliotheken en cache-items opruimen";
+"step.translating" = "vertalen";
+"step.arch_compiling" = "{arch}: compileren";
+"step.generating_sources" = "bronbestanden genereren";
+"step.pipeline_archive" = "pipelinearchief (metal-tt)";
+"step.listing_files" = "bestanden inventariseren";
+"step.building" = "bouwen";
+"step.shared_fonts" = "gedeelde lettertypen";
+"step.pipeline_archive_arch" = "{arch} (metal-tt, enkele minuten als de invoer is gewijzigd)";
+"step.starting" = "starten";
+"step.packing_derived_data" = "afgeleide Xcode-gegevens inpakken";
+"summary.reused" = "hergebruikt";
+/* note: what the stage made the last time, as it wrote it then (English) */
+"summary.reused_note" = "{note}, hergebruikt (invoer ongewijzigd)";
+"summary.nsz" = "{converted} geconverteerd, {reused} hergebruikt ({folder})";
+"summary.build_id_profile" = "main {build} is {version} van gameprofiel {profile}";
+"summary.no_profile_build" = "geen profiel registreert deze build van main";
+"summary.size" = "{size_ibytes}";
+"summary.size_reused" = "{size_ibytes}, hergebruikt (invoer ongewijzigd)";
+"summary.size_checked" = "{size_ibytes}, hergebruikt (image gecontroleerd)";
+/* How many game files are damaged */
+"summary.damaged" = "{count} beschadigd";
+/* The summary of a stage that checked the game files and found nothing wrong */
+"summary.ok" = "ok";
+"summary.dlc" = "{count} DLC";
+"summary.dlc_reused" = "{count} DLC, hergebruikt (invoer ongewijzigd)";
+"summary.modules" = "{modules}";
+"summary.modules_nros" = "{modules} en {count} NRO's";
+"summary.modules_reused" = "{modules}, hergebruikt (invoer ongewijzigd)";
+"summary.modules_nros_reused" = "{modules} en {count} NRO's, hergebruikt (invoer ongewijzigd)";
+"summary.archive_failed" = "mislukt, de app wordt zonder archief ingepakt";
+"summary.no_archive" = "geen archief om mee te bundelen";
+"summary.arch_size" = "{arch}, {size_ibytes}";
+"summary.app_reused" = "{app}, hergebruikt (invoer ongewijzigd)";
+"summary.app_size" = "{app}, {size_ibytes}";
+"build.no_readable_meta" = "geen gamepakket met leesbare content meta in {folder}";
+"build.no_such_title" = "geen game {title_id} (--title-id / TITLE_ID) in {folder}, die {titles} bevat";
+"build.several_games" = "meer dan één game in de map: {titles}; houd één game per map, of geef met --title-id / TITLE_ID op welke moet worden ingepakt (een cartridgedump met twee games)";
+"build.no_base" = "geen NSP van de basisgame gevonden in {folder} (title-ID {title_id})";
+"build.no_update_nsp" = "geen NSP voor update {version} (het gameprofiel heeft deze versies nodig: {versions})";
+"build.not_a_folder_or_nup" = "geen map of NUP-bestand: {path}";
+"build.several_nups" = "meer dan één NUP in {folder}: {files}; houd één game per map, of geef het .nup-bestand op om in te pakken in plaats van de map";
+"build.not_a_folder" = "geen map: {folder}";
+"build.no_such_file" = "bestand bestaat niet: {path}";
+"build.not_given_json" = "{what} niet opgegeven: de JSON-modus stelt geen vragen; geef het op in de opdrachtregel (-h voor gebruik)";
+"build.not_given" = "{what} niet opgegeven en er is geen toetsenbordinvoer om ernaar te vragen: geef het op in de opdrachtregel (-h voor gebruik)";
+"build.no_language" = "de game heeft geen {code} ({language}); de talen ervan: {languages} (--language / LANGUAGE)";
+"build.nsz_missing" = "NSZ- en XCZ-bestanden hebben de nsz-tool nodig in de huidige Python ({python}: pip install nsz) of een nsz-programma van versie 5.0 of nieuwer in PATH ({tools})";
+"build.nsz_missing_checked" = "NSZ- en XCZ-bestanden hebben de nsz-tool nodig in de huidige Python ({python}: pip install nsz) of een nsz-programma van versie 5.0 of nieuwer in PATH ({tools}); gecontroleerd: {checked}";
+/* report: the list of damaged files (English) */
+"build.damaged" = "{report}\nPak opnieuw in vanaf een goede kopie van de game (--allow-damaged pakt deze bestanden in zoals ze zijn)";
+"build.capstone" = "Capstone {version} wordt niet ondersteund; de herschrijver vereist Capstone 5.x. Voer uit: {command}";
+"build.python_modules" = "de huidige Python ({python}) mist modules: {modules} (pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd; backports.zstd alleen vóór Python 3.14)";
+"build.python_modules_short" = "de huidige Python ({python}) mist modules: {modules}";
+"build.tools_missing" = "tools niet gevonden: {tools}";
+"build.metal_missing" = "de Metal-compiler werkt niet ({error}): installeer hem met xcodebuild -downloadComponent MetalToolchain";
+"build.command_line_tools" = "de geselecteerde ontwikkelaarsmap is die van de Command Line Tools ({folder}), die geen iOS-SDK hebben: selecteer Xcode met sudo xcode-select -s /Applications/Xcode.app";
+"build.no_ios_sdk" = "de iOS-SDK is niet geïnstalleerd: installeer het iOS-platform in Xcode → Settings → Components, of met xcodebuild -downloadPlatform iOS";
+"build.glslang_missing" = "glslangValidator niet gevonden (brew install glslang): het compileert de GLSL-shaders van een OpenGL-game";
+"build.intel_mac" = "deze stap start de game op in de Mac-host, die de eigen arm64-code van de game native uitvoert: daarvoor is een Mac met Apple silicon nodig, en deze Mac heeft een Intel-processor";
+/* gb: a whole number of gigabytes */
+"build.disk_full" = "minder dan {gb} GB vrij op het volume van {folder}";
+"build.no_game_name" = "geen gamenaam in {file} of het gameprofiel: geef --app-name op";
+"build.no_game_name_old" = "geen gamenaam in de extractie van de basisgame ({file}; een oudere extractie bewaarde die niet: verwijder extract/ en voer opnieuw uit, of geef --app-name op)";
+"build.version_missing" = "de versie om in te pakken (-p / PACKAGE) staat niet in de map, die {versions} bevat";
+"build.native_defaults_failed" = "Kan geen native standaardwaarden instellen in {where} ({error}). De originele game-image wordt gebruikt.";
+"keys.too_old" = "{file}: prod.keys heeft geen {key} (masterkey {revision}, uitgebracht met firmware {firmware}): de sleutels zijn ouder dan de game; dump prod.keys opnieuw van een console met firmware {firmware} of nieuwer";
+"keys.too_old_more" = "{file} (en nog {more} bestanden): prod.keys heeft geen {key} (masterkey {revision}, uitgebracht met firmware {firmware}): de sleutels zijn ouder dan de game; dump prod.keys opnieuw van een console met firmware {firmware} of nieuwer";
+"keys.no_title_key" = "{file}: geen title key voor rights-ID {rights_id}: het pakket heeft er geen common ticket voor";
+"keys.no_title_key_more" = "{file} (en nog {more} bestanden): geen title key voor rights-ID {rights_id}: het pakket heeft er geen common ticket voor";
