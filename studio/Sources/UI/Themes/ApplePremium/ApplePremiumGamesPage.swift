@@ -18,7 +18,7 @@ struct ApplePremiumGamesPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     empty
-                    footer
+                    footer(showsProblems: !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
                 }
                 .padding(.horizontal, ApplePremium.margin)
                 .padding(.bottom, 40)
@@ -36,7 +36,7 @@ struct ApplePremiumGamesPage: View {
                                     .id(game.id)
                             }
                         }
-                        footer
+                        footer(showsProblems: true)
                     }
                     .padding(.horizontal, ApplePremium.margin)
                     .padding(.top, 8)
@@ -62,46 +62,19 @@ struct ApplePremiumGamesPage: View {
     }
 
     /// After the last row: the free space on the library's disk and the folders the scan did not recognise, with Show in Finder.
-    private var footer: some View {
-        LibraryStatusFooter()
+    private func footer(showsProblems: Bool) -> some View {
+        LibraryStatusFooter(showsProblems: showsProblems)
             .foregroundStyle(ApplePremium.ink)
             .tint(ApplePremium.blue)
             .padding(.top, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A page with nothing to show says why, and what changes it.
-    @ViewBuilder private var empty: some View {
-        let visible = LibraryQuery.visible(model.games, hidden: selection.hiddenGames)
-        if route == .favorites, !visible.contains(where: { selection.isFavorite($0.id) }) {
-            ApplePremiumEmptyNote(title: Text("No favorites yet"),
-                                  detail: Text("Add a game with the heart on its banner, or with ⌘D."))
-        } else if route == .recents {
-            ApplePremiumEmptyNote(title: Text("No games played yet"),
-                                  detail: Text("The games you play appear here, the latest first."))
-        } else {
-            LibraryNoResults(tint: ApplePremium.action)
-                .foregroundStyle(ApplePremium.ink)
-        }
-    }
-}
-
-/// A short explanation where a page has no games, in the page's type.
-private struct ApplePremiumEmptyNote: View {
-    let title: Text
-    let detail: Text
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            title
-                .font(ThemeFont.system(17, weight: 600))
-                .foregroundStyle(ApplePremium.ink)
-            detail
-                .font(ThemeFont.system(15))
-                .foregroundStyle(ApplePremium.ink.opacity(0.7))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.vertical, 24)
-        .accessibilityElement(children: .combine)
+    /// A page with nothing to show says why, and what changes it (the shared states: no games, all hidden, no favorites, nothing played,
+    /// no match).
+    private var empty: some View {
+        LibraryEmptyPage(state: LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), route: route,
+                         style: ApplePremium.emptyPage)
+            .padding(.vertical, 16)
     }
 }

@@ -11,8 +11,9 @@ struct WelcomeStyle {
     var buttonRadius: CGFloat = 999
 }
 
-/// What the window shows with no game to show: reading the library, a library that could not be read, or no games yet.
-/// With no games it offers Add Games and the few checks this Mac needs before a first build. A theme puts it in its own frame.
+/// What Home shows with no game at all: reading the library, or no games yet. It offers Add Games and the few checks this Mac needs
+/// before a first build, and says in the app's words which folders the scan did not take as games. A theme puts it in its own frame;
+/// the other pages of games have their own empty states (`LibraryEmptyPage`).
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     let style: WelcomeStyle
@@ -28,27 +29,16 @@ struct WelcomeView: View {
                     .padding(.top, 40)
                 } else {
                     header
-                    if let failure = model.scanFailure {
-                        LibraryProblem(message: failure)
-                    } else if !model.scanErrors.isEmpty {
-                        LibraryProblem(message: String(localized: "Some folders could not be read: \(model.scanErrors.count). The first one says: \(model.scanErrors[0].message)"))
-                    }
+                    LibraryScanProblems()
                     HStack(spacing: 12) {
-                        Button { model.chooseLibraryFolder(selectsGames: true) } label: {
-                            Label("Add Games…", systemImage: "plus")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(style.accentLabel)
-                                .padding(.horizontal, 22)
-                                .frame(minHeight: 46)
-                                .background(RoundedRectangle(cornerRadius: min(style.buttonRadius, 23), style: .continuous).fill(style.accent))
-                                .contentShape(RoundedRectangle(cornerRadius: min(style.buttonRadius, 23), style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(model.engine == nil)
+                        Button { model.chooseLibraryFolder(selectsGames: true) } label: { Label("Add Games…", systemImage: "plus") }
+                            .buttonStyle(WelcomeButtonStyle(style: style))
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(model.engine == nil)
                         if !model.libraryFolders.isEmpty {
                             Button("Read Library Again") { model.rescan() }
-                                .controlSize(.large)
+                                .buttonStyle(StudioControlButtonStyle())
+                                .disabled(model.engine == nil || model.isScanning)
                         }
                     }
                     RequirementsSummary()
@@ -78,17 +68,6 @@ struct WelcomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 640, alignment: .leading)
         }
-    }
-}
-
-private struct LibraryProblem: View {
-    let message: String
-    var body: some View {
-        Label { Text(verbatim: message).fixedSize(horizontal: false, vertical: true) } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-        }
-        .padding(14)
-        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

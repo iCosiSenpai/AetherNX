@@ -372,6 +372,8 @@ enum ThemeLibrary {
 /// and Clear Filters when one is on.
 struct LibraryFilterMenu<Label: View>: View {
     @Environment(StudioSelection.self) private var selection
+    /// Favorites lists only favorites already: its menu leaves the toggle out.
+    var offersFavoritesOnly = true
     @ViewBuilder var label: (_ isFiltering: Bool) -> Label
 
     var body: some View {
@@ -390,7 +392,9 @@ struct LibraryFilterMenu<Label: View>: View {
                 Text("Needs Attention").tag(GalleryOptions.Status.attention)
             } label: { Text("State") }
             Toggle(isOn: $selection.gallery.compatibleOnly) { Text("Only Games for This Destination") }
-            Toggle(isOn: $selection.gallery.favoritesOnly) { Text("Only Favorites") }
+            if offersFavoritesOnly {
+                Toggle(isOn: $selection.gallery.favoritesOnly) { Text("Only Favorites") }
+            }
             Divider()
             Picker(selection: $selection.gallery.sort) {
                 Text("Title").tag(GalleryOptions.Sort.title)
@@ -522,6 +526,8 @@ extension View {
 /// Show in Finder. Every theme's library page ends with it, in the theme's colours (`.foregroundStyle` from outside; secondary text
 /// follows the colour scheme).
 struct LibraryStatusFooter: View {
+    /// false under a page that already shows the scan's problems (an empty page's `LibraryScanProblems`): only the free space then.
+    var showsProblems = true
     @Environment(AppModel.self) private var model
     @State private var free: Int64?
 
@@ -531,13 +537,25 @@ struct LibraryStatusFooter: View {
                 Text("\(free.fileSize) free on \(Storage.volumeName(of: first))")
                     .font(.system(size: 12)).opacity(0.7)
             }
-            if !model.scanErrors.isEmpty {
+            // The last read failed as a whole: the games listed are those of the read before (G12)
+            if showsProblems, let failure = model.scanFailure {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("The library could not be read again: the games listed are those of the last read.").font(.system(size: 13, weight: .medium))
+                        Text(verbatim: Redaction.redact(failure)).font(.system(size: 11)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.paletteWarning)
+                }
+            }
+            if showsProblems, !model.scanErrors.isEmpty {
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(model.scanErrors, id: \.self) { error in
                             HStack(alignment: .firstTextBaseline) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: URL(filePath: error.folder).lastPathComponent).font(.system(size: 13, weight: .medium))
+                                        .help(Text(verbatim: Redaction.redact(error.folder)))
                                     Text(verbatim: Redaction.redact(error.message)).font(.system(size: 11)).opacity(0.7)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }

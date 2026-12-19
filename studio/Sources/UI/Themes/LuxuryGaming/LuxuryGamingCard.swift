@@ -348,42 +348,19 @@ struct LuxurySettingsPane: View {
     }
 }
 
-/// The card's place when the list has nothing to show: no favorites yet, nothing played yet, or nothing that matches the search and
-/// the filters (with the one button that clears them).
+/// The card's place when the list has nothing to show: the shared states (no games yet, all hidden, no favorites, nothing played, no
+/// match) in Georgia and champagne, with the page's one button.
 struct LuxuryEmptyCard: View {
+    let state: LibraryPageState
     let route: StudioRoute
     var margin: CGFloat = 50
-    @Environment(StudioSelection.self) private var selection
 
     var body: some View {
-        let filtered = selection.gallery.isFiltering || !selection.query.isEmpty
-        VStack(alignment: .leading, spacing: 16) {
-            if route == .favorites, selection.favorites.isEmpty {
-                title(Text("No favorites yet."))
-                note(Text("Add a game with the heart on its card, or with ⌘D."))
-            } else if route == .recents {
-                title(Text("No game played yet."))
-                note(Text("The games you play appear here, the latest first."))
-            } else {
-                title(selection.query.isEmpty ? Text("No games match these filters.") : Text("No game matches “\(selection.query)”."))
-                if filtered {
-                    Button { selection.gallery.resetFilters(); selection.query = "" } label: { Text("Clear Filters") }
-                        .buttonStyle(LuxuryPrimaryButtonStyle(minWidth: 0))
-                        .padding(.top, 8)
-                }
-            }
-        }
-        .padding(.horizontal, margin)
-        .padding(.top, 120)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func title(_ text: Text) -> some View {
-        text.font(ThemeFont.georgia(34)).tracking(-1).foregroundStyle(Luxury.ivory).fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func note(_ text: Text) -> some View {
-        text.font(ThemeFont.system(15)).foregroundStyle(Luxury.footerText).fixedSize(horizontal: false, vertical: true)
+        LibraryEmptyPage(state: state, route: route,
+                         style: WelcomeStyle(titleFont: ThemeFont.georgia(34), titleTracking: -1, accent: Luxury.gold, accentLabel: Luxury.onGold,
+                                             text: Luxury.ivory, buttonRadius: 9))
+            .padding(.horizontal, margin)
+            .padding(.top, 120)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

@@ -802,7 +802,6 @@
 "Signing for your device" = "Firma per il tuo dispositivo";
 "Signing identity" = "Identità di firma";
 "Size" = "Dimensione";
-"Some folders could not be read: %lld. The first one says: %@" = "Alcune cartelle non sono leggibili: %1$lld. La prima dice: %2$@";
 "Some items could not be removed. %@" = "Impossibile rimuovere alcuni elementi. %@";
 "Some of the changes are for the app itself: they arrive with a new release of the app, not with this update." = "Alcune modifiche riguardano l'app stessa: arrivano con una nuova versione dell'app, non con questo aggiornamento.";
 "Some things a build needs are missing." = "Manca qualcosa che serve per compilare.";
@@ -1084,13 +1083,11 @@
 "Your Mac account's name" = "Il nome del tuo account del Mac";
 
 /* Four themes (2026-12-18): the themes' own strings */
-"Add a game with the heart on its banner, or with ⌘D." = "Aggiungi un gioco con il cuore nel suo banner, oppure con ⌘D.";
 "Continue Playing" = "Continua a giocare";
 "Hide Sidebar" = "Nascondi barra laterale";
 "Manage" = "Gestione";
 "More" = "Altro";
 "No favorites yet" = "Ancora nessun preferito";
-"No games played yet" = "Ancora nessun gioco avviato";
 "See All" = "Vedi tutti";
 "See All Recents" = "Vedi tutti i recenti";
 "Selects the game" = "Seleziona il gioco";
@@ -1100,22 +1097,15 @@
 "The games you play appear here, the latest first." = "Qui compaiono i giochi che avvii, dal più recente.";
 
 /* Four themes (2026-12-18): the themes' own strings */
-"Add a game with its heart, Y on a controller, or the period key." = "Aggiungi un gioco con il suo cuore, con Y sul controller o con il tasto punto.";
 "Clear Search" = "Cancella la ricerca";
 "Controller button" = "Pulsante del controller";
 "Keyboard" = "Tastiera";
-"No favorites yet." = "Ancora nessun preferito.";
-"No games to show." = "Nessun gioco da mostrare.";
-"Nothing played yet." = "Non hai ancora giocato a nulla.";
 "Space" = "Spazio";
-"The games you play show here, the latest first." = "Qui compaiono i giochi a cui giochi, a partire dall’ultimo.";
 "Folders not recognised as games: %lld" = "Cartelle non riconosciute come giochi: %lld";
 
 /* Four themes (2026-12-18): the themes' own strings */
-"Add a game with the heart on its card, or with ⌘D." = "Aggiungi un gioco con il cuore sulla sua scheda, o con ⌘D.";
 "Last Played" = "Ultima partita";
 "Manage Builds" = "Gestisci build";
-"No game played yet." = "Non hai ancora giocato a nessun gioco.";
 "Not known" = "Non noto";
 "Play Time" = "Tempo di gioco";
 "Show Covers Only" = "Mostra solo le copertine";
@@ -1123,13 +1113,10 @@
 
 /* Four themes (2026-12-18): the themes' own strings */
 "%lld of %lld, %@" = "%1$lld di %2$lld, %3$@";
-"Add one with the heart on Home, or with ⌘D." = "Aggiungine uno con il cuore nella Home, o con ⌘D.";
-"Add your games with Add Games, or drop them on this window." = "Aggiungi i tuoi giochi con Aggiungi giochi, o trascinali su questa finestra.";
 "Clear the search “%@”" = "Cancella la ricerca “%@”";
 "Double-click: %@" = "Doppio clic: %@";
 "Featured" = "In evidenza";
 "Filters" = "Filtri";
-"No games yet." = "Ancora nessun gioco.";
 
 /* Four themes (2026-12-18): review fixes */
 "Checked so far: %@" = "Verificato finora: %@";
@@ -1213,3 +1200,14 @@
 /* GUI mandate (2026-12-19): sheets in the theme's clothes */
 "Up and down to move, A to select" = "Su e giù per spostarti, A per scegliere";
 "Every game is hidden: Settings › Library shows them again." = "Tutti i giochi sono nascosti: Impostazioni › Libreria li mostra di nuovo.";
+
+/* GUI mandate (2026-12-19): each page of games has its own empty state */
+"The library could not be read" = "Non è stato possibile leggere la libreria";
+"Nothing played yet" = "Non hai ancora giocato a nulla";
+"No games yet" = "Ancora nessun gioco";
+"All your games are hidden" = "Tutti i tuoi giochi sono nascosti";
+"Add the folder that holds your game files, or drop it on this window." = "Aggiungi la cartella che contiene i file dei tuoi giochi, oppure trascinala su questa finestra.";
+"A hidden game stays on disk with its builds and saves. Show them all again, or one by one in Settings › Library." = "Un gioco nascosto resta sul disco con le sue build e i suoi salvataggi. Mostrali di nuovo tutti, oppure uno per uno in Impostazioni › Libreria.";
+"Add a game with its heart, with ⌘D, or with Y on a controller." = "Aggiungi un gioco con il suo cuore, con ⌘D o con Y sul controller.";
+"Clear the filters to see every game again." = "Togli i filtri per rivedere tutti i giochi.";
+"The library could not be read again: the games listed are those of the last read." = "Non è stato possibile rileggere la libreria: i giochi in elenco sono quelli dell'ultima lettura.";

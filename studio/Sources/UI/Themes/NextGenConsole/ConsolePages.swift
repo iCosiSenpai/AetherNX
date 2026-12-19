@@ -43,7 +43,9 @@ struct ConsoleGridPage: View {
                 if games.isEmpty {
                     VStack(alignment: .leading, spacing: 28) {
                         empty
-                        if Self.hasStatus(route: route, model: model) { status }
+                        if Self.hasStatus(route: route, model: model) {
+                            status(showsProblems: !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
+                        }
                     }
                     .padding(.horizontal, ConsoleStyle.margin)
                     .padding(.top, 20)
@@ -68,7 +70,7 @@ struct ConsoleGridPage: View {
                 .font(ThemeFont.system(22, weight: 700))
                 .tracking(-0.8)
                 .accessibilityAddTraits(.isHeader)
-            if !selection.query.isEmpty {
+            if !selection.query.isEmpty, route != .recents {   // Recents takes no search: no chip there (G36)
                 Button { selection.query = "" } label: {
                     HStack(spacing: 6) {
                         Text(verbatim: "“\(selection.query)”").lineLimit(1)
@@ -83,8 +85,8 @@ struct ConsoleGridPage: View {
                 .accessibilityValue(Text(verbatim: selection.query))
             }
             Spacer(minLength: 0)
-            if route != .recents {
-                LibraryFilterMenu { isFiltering in
+            if route != .recents, !model.games.isEmpty {
+                LibraryFilterMenu(offersFavoritesOnly: route != .favorites) { isFiltering in
                     Image(systemName: isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                         .font(.system(size: 19, weight: .regular))
                         .frame(width: 23, height: 23)
@@ -135,7 +137,7 @@ struct ConsoleGridPage: View {
                     }
                     .padding(.top, 18)
                     if Self.hasStatus(route: route, model: model) {
-                        status
+                        status(showsProblems: true)
                             .padding(.top, 36)
                             .id(Self.statusID)
                     }
@@ -169,8 +171,8 @@ struct ConsoleGridPage: View {
     private static let statusID = "console.library.status"
 
     /// The library's status (the shared `LibraryStatusFooter`) in white, with the focus ring when a controller is on it.
-    private var status: some View {
-        LibraryStatusFooter()
+    private func status(showsProblems: Bool) -> some View {
+        LibraryStatusFooter(showsProblems: showsProblems)
             .foregroundStyle(Color.white)
             .tint(Color.white)
             .padding(.vertical, 10)
@@ -179,25 +181,10 @@ struct ConsoleGridPage: View {
             .consoleFocusRing(zone == .status, cornerRadius: 12)
     }
 
-    @ViewBuilder private var empty: some View {
-        if route != .recents, !selection.query.isEmpty || selection.gallery.isFiltering {
-            LibraryNoResults(tint: ConsoleStyle.accent).foregroundStyle(Color.white)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                switch route {
-                case .favorites:
-                    Text("No favorites yet.").font(ThemeFont.system(17, weight: 600))
-                    Text("Add a game with its heart, Y on a controller, or the period key.").opacity(0.8)
-                case .recents:
-                    Text("Nothing played yet.").font(ThemeFont.system(17, weight: 600))
-                    Text("The games you play show here, the latest first.").opacity(0.8)
-                default:
-                    Text("No games to show.").font(ThemeFont.system(17, weight: 600))
-                }
-            }
-            .font(ThemeFont.system(15))
-            .foregroundStyle(Color.white)
-        }
+    /// A page with nothing to show: the shared states in white, with the page's one button (A runs it too).
+    private var empty: some View {
+        LibraryEmptyPage(state: LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), route: route,
+                         style: ConsoleStyle.emptyPage)
     }
 }
 
@@ -323,6 +310,24 @@ struct ConsolePageMask: View {
             LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
             Color.black
         }
+    }
+}
+
+/// Home with every game hidden: the shared state in white over the theme's dark backdrop, Show All Again (A runs it too).
+struct ConsoleEmptyHome: View {
+    let metrics: ConsoleMetrics
+    @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
+
+    var body: some View {
+        LibraryEmptyPage(state: LibraryPageState.of(.home, model: model, selection: selection, presentation: presentation), route: .home,
+                         style: ConsoleStyle.emptyPage)
+            .frame(maxWidth: 860, alignment: .leading)
+            .padding(.leading, ConsoleStyle.margin)
+            .padding(.trailing, 24)
+            .padding(.top, ConsoleStyle.pageTop + 24)
+            .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
     }
 }
 

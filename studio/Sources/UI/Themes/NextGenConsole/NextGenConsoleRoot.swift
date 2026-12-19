@@ -71,17 +71,17 @@ struct NextGenConsoleRoot: View {
         case .activity, .devices, .engines:
             ConsoleServicePage(route: route, metrics: metrics, focused: focus.zone == .content) { run($0) }
         case .library, .favorites, .recents:
-            if model.games.isEmpty {
-                ConsoleWelcome(metrics: metrics)
-            } else {
-                ConsoleGridPage(route: route, metrics: metrics, zone: focus.zone, select: { choose($0) }, perform: { run($0) })
-            }
+            // Each page of games keeps its own title and says what it is missing (no games, no favorites, nothing played…); the
+            // Welcome page is Home's only (G06)
+            ConsoleGridPage(route: route, metrics: metrics, zone: focus.zone, select: { choose($0) }, perform: { run($0) })
         case .home:
             if let featured {
                 ConsoleHome(game: featured, metrics: metrics, zone: focus.zone, focusedAction: focus.zone == .actions ? focus.action : nil,
                             select: { choose($0) }, perform: { run($0) })
-            } else {
+            } else if model.games.isEmpty {
                 ConsoleWelcome(metrics: metrics)
+            } else {
+                ConsoleEmptyHome(metrics: metrics)   // every game hidden
             }
         }
     }
@@ -224,8 +224,16 @@ struct NextGenConsoleRoot: View {
             return true
         case .content:
             if selection.route.showsGames {
-                if model.games.isEmpty {
-                    if model.engine != nil { model.chooseLibraryFolder(selectsGames: true) }
+                // A page with nothing to show: A does its one button (Add Games, Show All Again, Show Library, Clear Filters)
+                let state = LibraryPageState.of(selection.route, model: model, selection: selection, presentation: presentation)
+                if state != .games {
+                    switch state {
+                    case .noGames: if model.engine != nil { model.chooseLibraryFolder(selectsGames: true) }
+                    case .allHidden: selection.showAllHidden()
+                    case .noFavorites, .nothingPlayed: selection.route = .library
+                    case .noMatches: selection.gallery.resetFilters(); selection.query = ""
+                    case .reading, .games: break
+                    }
                     return true
                 }
                 if selection.route != .home {

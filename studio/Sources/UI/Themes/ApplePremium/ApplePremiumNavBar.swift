@@ -5,6 +5,7 @@ import SwiftUI
 /// and Add Games go into a More menu, so nothing leaves the window. Its empty space moves the window.
 struct ApplePremiumNavBar: View {
     let route: StudioRoute
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -25,8 +26,9 @@ struct ApplePremiumNavBar: View {
                 .fixedSize()
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if route == .library || route == .favorites {
-                LibraryFilterMenu { isFiltering in
+            // The filters where they apply: the library and the favorites, once there are games to filter (G36)
+            if route == .library || route == .favorites, !model.games.isEmpty {
+                LibraryFilterMenu(offersFavoritesOnly: route != .favorites) { isFiltering in
                     ApplePremiumSymbol(name: isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease", size: 18)
                         .foregroundStyle(isFiltering ? ApplePremium.blue : ApplePremium.ink)
                         .frame(height: 39)

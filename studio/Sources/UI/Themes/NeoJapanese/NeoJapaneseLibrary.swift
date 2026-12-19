@@ -178,7 +178,7 @@ struct NeoLibraryPage: View {
                     // The library's disk and the folders the scan did not recognise, under the section's closing rule
                     if !model.libraryFolders.isEmpty || !model.scanErrors.isEmpty {
                         NeoRule().padding(.top, 44)
-                        LibraryStatusFooter()
+                        LibraryStatusFooter(showsProblems: !games.isEmpty || !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
                             .foregroundStyle(NeoPalette.ink)
                             .tint(NeoPalette.ink)
                             .padding(.top, 14)
@@ -207,19 +207,11 @@ struct NeoLibraryPage: View {
     /// Where the grid starts under the navigation: the section's head, its rule and the space under it.
     static let gridTop: CGFloat = 200
 
-    @ViewBuilder private var emptyState: some View {
-        if selection.gallery.isFiltering || !selection.query.isEmpty {
-            LibraryNoResults(tint: NeoPalette.button)
-        } else {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(route == .favorites ? "No favorites yet." : route == .recents ? "No game played yet." : "No games yet.")
-                    .font(ThemeFont.system(20, weight: 650))
-                Text(route == .favorites ? "Add one with the heart on Home, or with ⌘D." : route == .recents ? "The games you play appear here, the latest first." : "Add your games with Add Games, or drop them on this window.")
-                    .font(NeoType.body)
-                    .foregroundStyle(NeoPalette.muted)
-            }
-            .foregroundStyle(NeoPalette.ink)
-        }
+    /// A page with nothing to show: the shared states in the page's ink, with its near-black button.
+    private var emptyState: some View {
+        LibraryEmptyPage(state: LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), route: route,
+                         style: WelcomeStyle(titleFont: ThemeFont.system(24, weight: 700), titleTracking: -0.6, accent: NeoPalette.button,
+                                             accentLabel: .white, text: NeoPalette.ink, buttonRadius: 4))
     }
 }
 
@@ -227,6 +219,7 @@ struct NeoLibraryPage: View {
 struct NeoPageHeader: View {
     let route: StudioRoute
     var count: Int?
+    @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
 
     var body: some View {
@@ -235,14 +228,14 @@ struct NeoPageHeader: View {
                 NeoMicroLine(figure: String(localized: "Games: \(count)").uppercased())   // no plural form to get wrong ("1 games")
             }
             HStack(alignment: .lastTextBaseline, spacing: 24) {
-                Text(route.title)
+                Text(route == .home ? "Featured" : route.title)
                     .font(NeoType.pageTitle)
                     .tracking(-1.6)
                     .foregroundStyle(NeoPalette.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                if route.showsGames {
-                    if !selection.query.isEmpty {
+                if route.showsGames, route != .home {
+                    if !selection.query.isEmpty, route != .recents {   // Recents takes no search (G36)
                         Button { selection.query = "" } label: {
                             HStack(spacing: 8) {
                                 Text(verbatim: "“\(selection.query)”")
@@ -252,8 +245,8 @@ struct NeoPageHeader: View {
                         .buttonStyle(NeoNavButtonStyle(selected: true))
                         .accessibilityLabel(Text("Clear the search “\(selection.query)”"))
                     }
-                    if route != .recents {
-                        LibraryFilterMenu { isFiltering in
+                    if route != .recents, !model.games.isEmpty {
+                        LibraryFilterMenu(offersFavoritesOnly: route != .favorites) { isFiltering in
                             HStack(spacing: 8) {
                                 NeoGlyph(kind: .filter, size: 19)
                                 Text("Filters")

@@ -61,10 +61,17 @@ struct ApplePremiumRoot: View {
             ApplePremiumSettingsPage()
         } else if !route.showsGames {
             ServicePage(route: route, layout: StudioFormLayout(leading: ApplePremium.margin, trailing: ApplePremium.margin, top: 4))
-        } else if LibraryQuery.visible(model.games, hidden: selection.hiddenGames).isEmpty {
-            WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.system(34, weight: 700), titleTracking: -1.1,
-                                            accent: ApplePremium.action, text: ApplePremium.ink))
-                .padding(.horizontal, ApplePremium.margin)
+        } else if route == .home, case let state = LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), state != .games {
+            // Home: the Welcome page with no game at all; every game hidden says so, with Show All Again
+            if state.isWelcome {
+                WelcomeView(style: ApplePremium.welcome)
+                    .padding(.horizontal, ApplePremium.margin)
+            } else {
+                LibraryEmptyPage(state: state, route: route, style: ApplePremium.emptyPage)
+                    .padding(.horizontal, ApplePremium.margin)
+                    .padding(.top, 8)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
         } else if route == .home {
             ApplePremiumHome(width: contentWidth, windowHeight: windowHeight)
         } else {

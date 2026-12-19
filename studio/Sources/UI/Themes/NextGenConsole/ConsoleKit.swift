@@ -49,6 +49,9 @@ enum ConsoleStyle {
         }
     }
 
+    /// The empty pages in white, with the white capsule and dark words.
+    static let emptyPage = WelcomeStyle(titleFont: ThemeFont.system(30, weight: 700), titleTracking: -1, accent: .white, accentLabel: ink, text: .white)
+
     /// "01", "10", "120": a place or a count with at least two digits, as the board's counter.
     static func counter(_ value: Int) -> String { String(format: "%02d", value) }
 }

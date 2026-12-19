@@ -135,11 +135,22 @@ struct LuxuryGamingList: View {
                 .help(rail ? Text("Show the Full List") : Text("Show Covers Only"))
                 .padding(.trailing, rail ? 0 : 18)
             }
-            if !rail {
-                // On Home the list is the whole collection in its own order: a filter or an order chosen here opens the Library
-                LibraryFilterMenu { isFiltering in
+            if rail, !model.scanErrors.isEmpty || model.scanFailure != nil, let toggle {
+                // Covers only: the library's problems are under the full list, so the rail says there are some (G13)
+                Button(action: toggle) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 13)).foregroundStyle(Luxury.warning)
+                }
+                .buttonStyle(LuxuryPlainButtonStyle())
+                .accessibilityLabel(Text("Folders not recognised as games: \(model.scanErrors.count)"))
+                .help(Text("Folders not recognised as games: \(model.scanErrors.count)"))
+                .padding(.leading, 8)
+            }
+            if !rail, route != .recents, !model.games.isEmpty {
+                // On Home the list is the whole collection in its own order: a filter or an order chosen here opens the Library. Recents
+                // takes no filter (G25)
+                LibraryFilterMenu(offersFavoritesOnly: route != .favorites) { isFiltering in
                     LuxuryLineIcon(kind: .sliders)
-                        .foregroundStyle(isFiltering && route != .home ? Luxury.gold : Luxury.ivory)
+                        .foregroundStyle(isFiltering && (route == .library || route == .favorites) ? Luxury.gold : Luxury.ivory)
                         .contentShape(Rectangle())
                 }
                 .padding(.trailing, 1)   // the menu's button sits a point right of a plain view

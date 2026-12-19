@@ -54,8 +54,8 @@ struct LuxuryGamingRoot: View {
         .themeWindow(trafficLights: CGPoint(x: 42, y: 35))
         .themeNavigator(presentation) { input in navigate(input) }
         .onChange(of: selection.gallery) { old, new in
-            // A filter or an order chosen from Home's list header: the library is the list that has them
-            if old != new, selection.route == .home { selection.route = .library }
+            // A filter or an order chosen from the list header beside Home or a service page: the library is the list that has them (G25)
+            if old != new, [.home, .activity, .devices, .engines].contains(selection.route) { selection.route = .library }
         }
     }
 
@@ -63,15 +63,16 @@ struct LuxuryGamingRoot: View {
 
     @ViewBuilder
     private func cardArea(games: [Game], route: StudioRoute, layout: LuxuryCardLayout) -> some View {
+        let state = LibraryPageState.of(route, model: model, selection: selection, presentation: presentation)
         if !LuxuryCollection.showsCard(route) {   // Activity, Devices and Engines work with an empty library too
             LuxuryServicePage(route: route, margin: layout.margin)
-        } else if model.games.isEmpty {
+        } else if route == .home, state.isWelcome {   // the Welcome page is Home's only (G06)
             WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.georgia(44), titleTracking: -1.5, accent: Luxury.gold, accentLabel: Luxury.onGold,
                                             text: Luxury.ivory, buttonRadius: 9))
                 .padding(.horizontal, layout.margin)
                 .padding(.top, 40)
-        } else if games.isEmpty {
-            LuxuryEmptyCard(route: route, margin: layout.margin)
+        } else if state != .games {
+            LuxuryEmptyCard(state: state, route: route, margin: layout.margin)
         } else if let game = shownGame(in: games) {
             ZStack(alignment: .topLeading) {
                 LuxuryGamingCard(game: game, layout: layout)

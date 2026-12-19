@@ -86,6 +86,10 @@ enum ApplePremium {
         max(1, (width - coverGap * CGFloat(columns - 1)) / CGFloat(columns))
     }
 
+    /// The Welcome page and the empty pages in the board's type and its blue button.
+    static let welcome = WelcomeStyle(titleFont: ThemeFont.system(34, weight: 700), titleTracking: -1.1, accent: action, text: ink)
+    static let emptyPage = WelcomeStyle(titleFont: ThemeFont.system(24, weight: 700), titleTracking: -0.6, accent: action, text: ink)
+
     /// The banner's least height: its padding, the label, two lines of title, the facts and the buttons (a longer title grows it).
     static let bannerMinHeight: CGFloat = 352
     /// What the window keeps under the banner at the board's size: 920 − 412, so the recent row stays in view on shorter windows.

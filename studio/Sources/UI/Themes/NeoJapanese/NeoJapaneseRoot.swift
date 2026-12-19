@@ -46,10 +46,11 @@ struct NeoJapaneseRoot: View {
             } else if let featured = ThemeLibrary.featured(model: model, selection: selection) {
                 NeoHome(featured: featured, row: shelfRow(anchor: currentAnchor(), featured: featured), size: size) { selection.route = .recents }
             } else {
-                NeoLibraryPage(route: .library, size: size)
+                // Every game hidden: Featured says so under its own heading (G11), never the Library's page
+                NeoLibraryPage(route: .home, size: size)
             }
         case .library, .favorites, .recents:
-            if model.games.isEmpty { welcome } else { NeoLibraryPage(route: selection.route, size: size) }
+            NeoLibraryPage(route: selection.route, size: size)   // its own empty state; the Welcome page is Home's only (G06)
         }
     }
 
