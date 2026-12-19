@@ -1478,7 +1478,7 @@ def doctor():
 
     code, out = run_out(['xcodebuild', '-version'])
     xcode = out.splitlines()[0] if code == 0 and out else ''
-    check('xcode', 'Xcode', 'Xcode', code == 0, xcode or out[-200:], 'install Xcode 27.2 from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app',
+    check('xcode', 'Xcode', 'Xcode', code == 0, xcode or out[-200:], 'install Xcode 27.3 from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app',
           install='open:macappstore://apps.apple.com/app/id497799835')
     _, selected = run_out(['xcode-select', '-p'])
     check('xcode-select', 'Xcode', "Xcode's command-line tools selected", '.app/' in selected, selected or 'none',
