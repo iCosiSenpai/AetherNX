@@ -1,0 +1,94 @@
+"""The verified-games database (scripts/verified_games.tsv, scripts/verified_games.py): its format holds (columns, title IDs, levels, platforms, dates, version
+numbers, main builds, sources on GitHub and on no blocklisted repository, one row per title, engine and version); every engine it names is in the catalog or is
+one of the projects it records only for coverage; the records this repository made are the two it made; reading a source's words gives the level, frame
+rate, versions and builds they state; and the scan's capabilities carry the recommendation for each platform, additive to scan version 1."""
+import importlib
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / 'scripts'))
+vg = importlib.import_module('verified_games')
+ea = importlib.import_module('engine_adapters')
+
+
+class Format(unittest.TestCase):
+    def test_the_file_holds_its_format(self):
+        self.assertEqual(vg.check(), [])
+        lines = vg.DB.read_text(encoding='utf-8').splitlines()
+        self.assertTrue(lines[0].startswith('# ') and 'never edit by hand' in lines[0])
+        self.assertEqual(lines[1].split('\t'), list(vg.COLUMNS))
+
+    def test_what_it_covers(self):
+        rows = vg.read()
+        titles = {r['title_id'] for r in rows}
+        self.assertGreaterEqual(len(titles), 694)   # the report's 687 titles of integrable engines, and 7 more verified only by projects AetherNX does not drive
+        engines = {r['engine'] for r in rows}
+        others = {o[2] for o in vg.OTHER_RECORDS}
+        self.assertEqual(sorted(e for e in engines if ea.record(e) is None and e not in others), [])
+        self.assertEqual(sorted((r['title_id'], r['version']) for r in rows if r['by'] == 'this repository'), [('01002DA013484000', '1.0.1'), ('0100F2C0115B6000', '1.4.3')])
+        sshd = next(r for r in rows if r['engine'] == 'horizonnative' and r['title_id'] == '01002DA013484000')
+        self.assertEqual((sshd['version_number'], sshd['main_build'], sshd['fps'], sshd['level']), ('65536', '5441af3c89f97e1d25a8ccf14c742bf8', '59.4', 'gameplay'))
+        oot = {r['engine'] for r in rows if r['title_id'] == '0400486024DEC000'}
+        self.assertEqual(oot, {'macnativegames', 'bowshot', 'nxnative', 'nx18', 'hooklink-engine', 'nativenavi', 'kid-with-sword-remake', 'nxkit'})
+        self.assertFalse(any('rl-nxnative-a16' in r['source'] for r in rows))   # a blocklisted repository's record is left out
+        for r in rows:
+            if r['main_build'] and len(r['main_build']) == 32:
+                with self.subTest(row=(r['title_id'], r['engine'], r['version'])):   # a full main build comes from a profile row of that version
+                    self.assertIn(r['main_build'], [m for _, _, m in vg.profile_builds(r['title_id'])])
+
+    def test_a_malformed_file_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / 'v.tsv'
+            row = {k: '' for k in vg.COLUMNS}
+            row.update(title_id='0100ABCD1234000', engine='Not An Id', level='great', platform='tv', date='19-12-2026', fps='fast', by='me', source='http://x')
+            text = '#\n' + '\t'.join(vg.COLUMNS) + '\n' + '\t'.join(row[k] for k in vg.COLUMNS) + '\n'
+            bad.write_text(text + text.split('\n', 2)[2])
+            problems = ' '.join(vg.check(bad))
+            for what in ('title ID', 'engine', 'level', 'platform', 'date', 'fps', 'by', 'source', 'a second row'):
+                with self.subTest(what=what): self.assertIn(what, problems)
+
+
+class Reading(unittest.TestCase):
+    def test_a_sources_words(self):
+        for words, level, fps in (('tested (per game note)', 'gameplay', ''), ('provisional Mac profile', 'compiled', ''), ('Mac boot only', 'launched', ''),
+                                  ('README note only', 'declared', ''), ('partial: in game, 3D picture black (compat/matrix.json)', 'first frame', ''),
+                                  ('M2 Pro: 1P 56->60 fps, 4P split 21->30 fps', 'gameplay', '60'), ('50-52 fps, M2 Max, Kokiri Forest', 'gameplay', '50-52'),
+                                  ('community port, early', 'launched', ''), ('experimental, not played through', 'launched', ''),
+                                  ('title + a Tartarus room ~60 presents/s (docs/titles.md)', 'gameplay', '60'), ('experimental Mac build', 'compiled', '')):
+            with self.subTest(words=words): self.assertEqual((vg.level_of(words), vg.fps_of(words)), (level, fps))
+        self.assertEqual(vg.versions_of('1.1.1, 1.1.3 [b2881798]'), [('1.1.1', '', ''), ('1.1.3', '', 'b2881798')])
+        self.assertEqual(vg.versions_of('1.1.1 (v131072); 1.0.0 (v0) [e0f3ccfa; 33fa6c2c]'), [('1.1.1', '131072', 'e0f3ccfa'), ('1.0.0', '0', '33fa6c2c')])
+        self.assertEqual(vg.versions_of('1.0.0 (v0) [D824D4B1 (nup build)]'), [('1.0.0', '0', '')])   # a NUP's build ID is not the main module's
+        self.assertEqual(vg.versions_of('n/s'), [('', '', '')])
+        self.assertEqual(vg.platform_of('mac + iPhone 18 Pro Max'), ('mac+ios', 'iPhone 18 Pro Max'))
+        self.assertEqual(vg.platform_of('see game note'), ('', ''))
+        self.assertEqual(vg.platform_of('iOS (Mac not hand-run)')[0], 'ios')
+
+
+class ScanCapabilities(unittest.TestCase):
+    def test_the_recommendation_is_additive_to_capabilities(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'AETHERNX_ENGINES': tmp, 'HOME': tmp}), \
+                mock.patch.object(ea, 'apple_silicon', return_value=True), mock.patch.object(ea, 'this_macos', return_value=(27, 2, 1)):
+            caps = ea.capabilities('01002DA013484000', 'packages', True, version=65536, display_version='1.0.1')
+            self.assertEqual(set(caps), {'generation', 'generation_source', 'engines', 'recommended'})
+            self.assertEqual(caps['engines'], {'horizonnative': {'mac': True, 'ios': True, 'reason': None}})   # no engine installed: as before
+            mac = caps['recommended']['mac']
+            self.assertEqual((mac['engine'], mac['installed'], mac['level']), ('horizonnative', True, 'gameplay'))
+            self.assertIn('59.4 fps', mac['why'])
+            json.dumps(caps)
+            oot = ea.capabilities('0400486024DEC000', 'dump', True, nup=True, version=131072, main_build=lambda: ('e0f3ccfaf50065ae4ea01eb5aeb13b1a', 'nso'))
+            self.assertEqual(oot['recommended']['mac']['install'], ['engines', 'install', oot['recommended']['mac']['engine']])
+            self.assertFalse(oot['recommended']['mac']['installed'])
+            self.assertTrue(re.match(r'[a-z0-9-]+$', oot['recommended']['ios']['engine']))
+            self.assertEqual(ea.capabilities(None, 'archives', False)['recommended'], {'mac': None, 'ios': None})
+
+
+if __name__ == '__main__':
+    unittest.main()
