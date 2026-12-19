@@ -1,1 +1,148 @@
-/* Japanese: a draft, not shipped until "ja" is in the app's CFBundleLocalizations. The keys are the codes of en.lproj/Engine.strings and .stringsdict; python3 dm/tools/i18n_status.py --language ja lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */
+/* Japanese translation of the English table en.lproj/Engine.strings, keyed by code (docs/frontends.md, Messages in the player's language) */
+
+"run.interrupted" = "中断されました";
+/* signal: SIGTERM (the app stopped it) or SIGHUP (its terminal closed) */
+"run.stopped" = "停止しました（{signal}）";
+/* The summary of a stage that was stopped */
+"run.stopped_word" = "停止";
+"run.install_stopped" = "インストールが停止しました（{reason}）。何も変更されていません";
+"run.tool_failed" = "{reason}（全出力：{log}）";
+/* tool: a program's file name (nx_extract, xcodebuild); status: its exit code */
+"run.tool_exit" = "{tool}：終了コード{status}";
+"stage.decompress_nsz" = "NSZを解凍";
+"stage.build_id_lookup" = "ビルドIDの検索";
+"stage.survey_romfs" = "調査：RomFSマニフェスト";
+"stage.survey_modules" = "調査：コードモジュール";
+"stage.survey_imports" = "調査：インポートとホストフックの比較";
+/* A stage of the build; name: the version extracted (base, v65536) */
+"stage.extract" = "{name}を抽出";
+/* A stage of the build; name: the version unpacked from a NUP */
+"stage.unpack" = "{name}を展開";
+"stage.check_files" = "{version}のファイルを確認";
+/* A stage of the build; name: the version whose RomFS image is packed */
+"stage.pack" = "{name}をパッケージング";
+"stage.external_dlc" = "外部DLCを準備";
+"stage.unpack_dlc" = "DLCを展開";
+"stage.pack_dlc" = "DLCをパッケージング";
+"stage.extract_dlc" = "DLCを抽出";
+/* A stage of the build: the code modules rewritten for Apple's rules */
+"stage.rewrite" = "書き換え";
+"stage.nro_capture" = "NROキャプチャ";
+"stage.glslc_capture" = "GLSLCキャプチャ";
+"stage.ue_shader_decode" = "UEシェーダのデコード";
+"stage.jit_capture" = "JITキャプチャ";
+/* A stage of the build; api: a graphics API (GL, Vulkan) */
+"stage.shader_capture" = "{api}シェーダキャプチャ";
+"stage.heap_check" = "ヒープチェック";
+"stage.address_regions" = "アドレス領域";
+"stage.shader_split" = "シェーダ分割";
+"stage.mac_shaders" = "Mac用シェーダ";
+"stage.ios_shaders" = "iOS用シェーダ";
+"stage.vulkan_shaders" = "Vulkanシェーダ";
+"stage.gl_shaders" = "GLシェーダ";
+"stage.ipa_pack" = "IPAの作成";
+"stage.mac_host" = "Macホスト";
+"stage.pipeline_prebuild" = "パイプラインの事前作成";
+"stage.pipeline_archive" = "パイプラインアーカイブ";
+"stage.mac_app" = "Mac App";
+"stage.prepare_xcode" = "Xcodeを準備";
+"stage.app_build" = "Appのビルド";
+"stage.acnh_60fps" = "Animal Crossingの60 fpsを準備";
+"step.reading_modules" = "コードモジュールを読み込み中";
+"step.main_of_base" = "本編のmain";
+"step.main_of_update" = "アップデートv{version}のmain";
+/* A step of a build stage */
+"step.reading" = "読み込み中";
+"step.rewrite_sites" = "{module}内の書き換え箇所";
+"step.reading_file_heads" = "ファイルの先頭を読み込み中";
+"step.checking_inputs" = "入力を確認中";
+"step.copying_images" = "画像をコピー中";
+"step.unpacking" = "展開中";
+"step.packing" = "パッケージング中";
+"step.extracting" = "抽出中";
+"step.checking_the_inputs" = "入力を確認中";
+/* A step of a build stage: the code modules being rewritten (main, subsdk0, …) */
+"step.modules" = "{modules}";
+"step.modules_nros" = "{modules}と{count}個のNRO";
+"step.finding_nros" = "{count}個のNRRファイルが登録しているNROを検索中";
+"step.building_host" = "Macホストをビルド中";
+"step.building_host_oodle" = "ゲームのOodleデコーダ用にMacホストをビルド中";
+"step.booting" = "ゲームを起動中";
+"step.booting_named" = "ゲームを起動中（{name}）";
+/* A step of a build stage: the memory image of the game is written */
+"step.image" = "イメージ";
+"step.ue_archives" = "{version}：pakからシェーダアーカイブを取り出し中";
+"step.ue_archives_iostore" = "{version}：pakとIoStoreコンテナからシェーダアーカイブを取り出し中";
+"step.ue_decoding" = "{version}：Macホストで{count}個のシェーダをデコード中";
+"step.splitting" = "分割中";
+"step.checking_regressions" = "リグレッションを確認中";
+"step.pruning" = "古いライブラリとキャッシュエントリを削除中";
+"step.translating" = "変換中";
+"step.arch_compiling" = "{arch}：コンパイル中";
+"step.generating_sources" = "ソースを生成中";
+"step.pipeline_archive" = "パイプラインアーカイブ（metal-tt）";
+"step.listing_files" = "ファイルを一覧表示中";
+"step.building" = "ビルド中";
+"step.shared_fonts" = "共有フォント";
+"step.pipeline_archive_arch" = "{arch}（metal-tt、入力が変更された場合は数分）";
+"step.starting" = "起動中";
+"step.packing_derived_data" = "Xcodeの派生データをパッケージング中";
+"summary.reused" = "再利用";
+/* note: what the stage made the last time, as it wrote it then (English) */
+"summary.reused_note" = "{note}、再利用（入力に変更なし）";
+"summary.nsz" = "変換：{converted}、再利用：{reused}（{folder}）";
+"summary.build_id_profile" = "main {build}はゲームプロファイル{profile}の{version}です";
+"summary.no_profile_build" = "mainのビルドを登録しているプロファイルはありません";
+"summary.size" = "{size_ibytes}";
+"summary.size_reused" = "{size_ibytes}、再利用（入力に変更なし）";
+"summary.size_checked" = "{size_ibytes}、再利用（イメージ確認済み）";
+/* How many game files are damaged */
+"summary.damaged" = "破損：{count}";
+/* The summary of a stage that checked the game files and found nothing wrong */
+"summary.ok" = "OK";
+"summary.dlc" = "{count}個のDLC";
+"summary.dlc_reused" = "{count}個のDLC、再利用（入力に変更なし）";
+"summary.modules" = "{modules}";
+"summary.modules_nros" = "{modules}と{count}個のNRO";
+"summary.modules_reused" = "{modules}、再利用（入力に変更なし）";
+"summary.modules_nros_reused" = "{modules}と{count}個のNRO、再利用（入力に変更なし）";
+"summary.archive_failed" = "失敗しました。Appはアーカイブなしでパッケージングされます";
+"summary.no_archive" = "同梱するアーカイブはありません";
+"summary.arch_size" = "{arch}、{size_ibytes}";
+"summary.app_reused" = "{app}、再利用（入力に変更なし）";
+"summary.app_size" = "{app}、{size_ibytes}";
+"build.no_readable_meta" = "{folder}に、読み取り可能なcontent metaを持つゲームパッケージがありません";
+"build.no_such_title" = "{folder}にゲーム{title_id}（--title-id / TITLE_ID）がありません。このフォルダには{titles}があります";
+"build.several_games" = "フォルダに複数のゲームがあります：{titles}。1つのフォルダに1本のゲームを置くか、--title-id / TITLE_IDでパッケージングするゲームを指定してください（2本のゲームを含むカートリッジダンプの場合）";
+"build.no_base" = "{folder}に本編のNSPが見つかりません（タイトルID {title_id}）";
+"build.no_update_nsp" = "アップデート{version}のNSPがありません（ゲームプロファイルに必要なバージョン：{versions}）";
+"build.not_a_folder_or_nup" = "フォルダでもNUPファイルでもありません：{path}";
+"build.several_nups" = "{folder}に複数のNUPがあります：{files}。1つのフォルダに1本のゲームを置くか、フォルダの代わりにパッケージングする.nupファイルを指定してください";
+"build.not_a_folder" = "フォルダではありません：{folder}";
+"build.no_such_file" = "ファイルがありません：{path}";
+"build.not_given_json" = "{what}が指定されていません：JSONモードでは入力を求めません。コマンドラインで指定してください（使い方は-h）";
+"build.not_given" = "{what}が指定されておらず、入力を求めるためのキーボード入力もありません：コマンドラインで指定してください（使い方は-h）";
+"build.no_language" = "ゲームに{code}（{language}）がありません。対応言語：{languages}（--language / LANGUAGE）";
+"build.nsz_missing" = "NSZ / XCZファイルには、現在のPythonのnszツール（{python}：pip install nsz）、またはPATH上のnsz 5.0以降の実行ファイル（{tools}）が必要です";
+"build.nsz_missing_checked" = "NSZ / XCZファイルには、現在のPythonのnszツール（{python}：pip install nsz）、またはPATH上のnsz 5.0以降の実行ファイル（{tools}）が必要です。確認済み：{checked}";
+/* report: the list of damaged files (English) */
+"build.damaged" = "{report}\n正常なゲームのコピーからもう一度パッケージングしてください（--allow-damagedを使うと、これらのファイルをそのままパッケージングします）";
+"build.capstone" = "Capstone {version}はサポートされていません。リライタにはCapstone 5.xが必要です。次を実行してください：{command}";
+"build.python_modules" = "現在のPython（{python}）にモジュールがありません：{modules}（pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd。backports.zstdはPython 3.14より前のみ）";
+"build.python_modules_short" = "現在のPython（{python}）にモジュールがありません：{modules}";
+"build.tools_missing" = "ツールが見つかりません：{tools}";
+"build.metal_missing" = "Metalコンパイラが動作しません（{error}）：xcodebuild -downloadComponent MetalToolchainでインストールしてください";
+"build.command_line_tools" = "選択されているデベロッパフォルダはCommand Line Tools（{folder}）で、iOS SDKが含まれていません：sudo xcode-select -s /Applications/Xcode.appでXcodeを選択してください";
+"build.no_ios_sdk" = "iOS SDKがインストールされていません：Xcode → Settings → ComponentsでiOSプラットフォームをインストールするか、xcodebuild -downloadPlatform iOSを実行してください";
+"build.glslang_missing" = "glslangValidatorが見つかりません（brew install glslang）：OpenGLゲームのGLSLシェーダをコンパイルするツールです";
+"build.intel_mac" = "このステップでは、ゲーム自身のarm64コードをネイティブで実行するMacホストでゲームを起動します：Appleシリコン搭載のMacが必要ですが、このMacはIntelプロセッサです";
+/* gb: a whole number of gigabytes */
+"build.disk_full" = "{folder}のボリュームの空き容量が{gb} GB未満です";
+"build.no_game_name" = "{file}にもゲームプロファイルにもゲーム名がありません：--app-nameを指定してください";
+"build.no_game_name_old" = "本編の抽出データ（{file}）にゲーム名がありません（以前の抽出では保存されていませんでした：extract/を削除してもう一度実行するか、--app-nameを指定してください）";
+"build.version_missing" = "パッケージングするバージョン（-p / PACKAGE）がフォルダにありません。このフォルダには{versions}があります";
+"build.native_defaults_failed" = "{where}でネイティブのデフォルト値を設定できません（{error}）。元のゲームイメージを使用します。";
+"keys.too_old" = "{file}：prod.keysに{key}がありません（マスターキー{revision}、ファームウェア{firmware}で導入）：キーがゲームより古いです。ファームウェア{firmware}以降のコンソールからprod.keysをもう一度ダンプしてください";
+"keys.too_old_more" = "{file}（ほか{more}個のファイル）：prod.keysに{key}がありません（マスターキー{revision}、ファームウェア{firmware}で導入）：キーがゲームより古いです。ファームウェア{firmware}以降のコンソールからprod.keysをもう一度ダンプしてください";
+"keys.no_title_key" = "{file}：rights ID {rights_id}のタイトルキーがありません：パッケージにそのcommon ticketがありません";
+"keys.no_title_key_more" = "{file}（ほか{more}個のファイル）：rights ID {rights_id}のタイトルキーがありません：パッケージにそのcommon ticketがありません";
