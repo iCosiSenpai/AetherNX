@@ -109,6 +109,7 @@
 "Running on the Mac" = "Läuft auf dem Mac";
 "Saved %@ on %@ (%@)" = "Gespeichert am %@ auf %@ (%@)";
 "Saves" = "Spielstände";
+"Share" = "Teilen";
 "Signing for your device" = "Signieren für dein Gerät";
 "Starting…" = "Wird gestartet …";
 "Step %lld of %lld: %@" = "Schritt %lld von %lld: %@";

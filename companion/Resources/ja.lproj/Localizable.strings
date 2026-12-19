@@ -109,6 +109,7 @@
 "Running on the Mac" = "Macで実行中";
 "Saved %@ on %@ (%@)" = "%@に%@で保存（%@）";
 "Saves" = "セーブデータ";
+"Share" = "共有";
 "Signing for your device" = "お使いのデバイス用に署名中";
 "Starting…" = "開始中…";
 "Step %lld of %lld: %@" = "ステップ%lld/%lld：%@";

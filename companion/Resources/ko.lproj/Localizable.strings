@@ -109,6 +109,7 @@
 "Running on the Mac" = "Mac에서 실행 중";
 "Saved %@ on %@ (%@)" = "%@에 %@에서 저장됨(%@)";
 "Saves" = "세이브 데이터";
+"Share" = "공유";
 "Signing for your device" = "기기용으로 서명 중";
 "Starting…" = "시작 중…";
 "Step %lld of %lld: %@" = "단계 %lld/%lld: %@";

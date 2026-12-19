@@ -181,6 +181,7 @@ private struct SavesSection: View {
                     }
                     ShareLink(item: backup.url) { Image(systemName: "square.and.arrow.up") }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel(Text("Share"))
                 }
             }
         } header: {

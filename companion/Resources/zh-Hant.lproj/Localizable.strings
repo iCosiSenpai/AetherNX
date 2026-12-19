@@ -109,6 +109,7 @@
 "Running on the Mac" = "正在 Mac 上執行";
 "Saved %@ on %@ (%@)" = "於 %1$@ 在 %2$@（%3$@）上儲存";
 "Saves" = "存檔";
+"Share" = "分享";
 "Signing for your device" = "正在為你的裝置簽署";
 "Starting…" = "正在啟動…";
 "Step %lld of %lld: %@" = "步驟 %lld/%lld：%@";

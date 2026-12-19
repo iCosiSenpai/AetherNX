@@ -29,14 +29,23 @@ final class KeychainPairingStore: PairingStore {
         return (try? JSONDecoder().decode([MacPairing].self, from: data)) ?? []
     }
 
+    /// Replaces the item in place (or adds it the first time): a delete before the add lost every pairing when the add then failed.
     func save(_ pairings: [MacPairing]) {
-        SecItemDelete(query as CFDictionary)
         unsaved = nil
-        guard !pairings.isEmpty, let data = try? JSONEncoder().encode(pairings) else { return }
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        if SecItemAdd(item as CFDictionary, nil) != errSecSuccess { unsaved = pairings }
+        guard !pairings.isEmpty else {
+            SecItemDelete(query as CFDictionary)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(pairings) else {
+            unsaved = pairings
+            return
+        }
+        let values: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        var status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(values) { _, new in new } as CFDictionary, nil)
+        }
+        if status != errSecSuccess { unsaved = pairings }
     }
 }
 

@@ -109,6 +109,7 @@
 "Running on the Mac" = "En cours sur le Mac";
 "Saved %@ on %@ (%@)" = "Enregistrée le %@ sur %@ (%@)";
 "Saves" = "Sauvegardes";
+"Share" = "Partager";
 "Signing for your device" = "Signature pour votre appareil";
 "Starting…" = "Démarrage…";
 "Step %lld of %lld: %@" = "Étape %lld sur %lld : %@";

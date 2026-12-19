@@ -109,6 +109,7 @@
 "Running on the Mac" = "正在 Mac 上运行";
 "Saved %@ on %@ (%@)" = "于 %@ 在 %@ 上存档（%@）";
 "Saves" = "存档";
+"Share" = "共享";
 "Signing for your device" = "正在为你的设备签名";
 "Starting…" = "正在启动…";
 "Step %lld of %lld: %@" = "第 %lld 步，共 %lld 步：%@";
