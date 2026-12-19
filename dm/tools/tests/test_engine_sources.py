@@ -484,6 +484,28 @@ class Recommendation(unittest.TestCase):
         self.assertEqual(r['engine'], 'horizonnative')
         self.assertIn('no engine AetherNX can drive records 1.0.1', r['why'])
 
+    def test_horizonnative_inherits_nxnative_where_its_profile_covers_the_record(self):
+        same = {'level': 'gameplay', 'date': '2026-12-01', 'platform': 'mac', 'engine': 'nxnative'}
+        def rec(rows, profile=True, **kw):
+            with mock.patch.object(vg, 'has_profile', return_value=profile): return self.rec(rows, **kw)
+        r = rec(self.rows({**same, 'version': '1.0.1', 'version_number': '65536', 'main_build': 'aaaaaaaa'}), number='65536')
+        self.assertEqual((r['engine'], r['record']['inherited_from'], r['record']['by']), ('horizonnative', 'nxnative', 'source project'))
+        self.assertIn('verified by nxnative', r['why'])
+        self.assertIn('nothing is downloaded', r['why'])
+        self.assertEqual(sorted((c['engine'], c['inherited_from']) for c in r['candidates']), [('horizonnative', 'nxnative'), ('nxnative', '')])
+        r = rec(self.rows({**same, 'version': '1.0.1', 'version_number': '65536', 'main_build': 'bbbbbbbb'}), number='65536')
+        self.assertEqual((r['engine'], r['record']['inherited_from']), ('nxnative', ''))   # a build the profile does not name: nxnative is ahead
+        r = rec(self.rows({**same, 'version': '1.0.2', 'version_number': '131072'}), number='131072')
+        self.assertEqual(r['engine'], 'nxnative')   # a newer version than the profile covers
+        r = rec(self.rows({**same, 'version': '1.0.1'}), display='1.0.1', profile=False)
+        self.assertEqual(r['engine'], 'nxnative')   # no profile here
+        r = rec(self.rows({**same}))
+        self.assertEqual(r['engine'], 'horizonnative')   # a record that names no version: the title's profile covers it
+        r = rec(self.rows({**same, 'version': '1.0.1', 'version_number': '65536'}, {**same, 'engine': 'nxkit', 'version': '1.0.1', 'fps': '60'}), number='65536')
+        self.assertEqual(r['engine'], 'nxkit')   # an inherited record ranks as nxnative's did: a measured one still beats it
+        r = rec(self.rows({**same, 'version': '1.0.1', 'version_number': '65536'}), number='65536', offered=('horizonnative',))
+        self.assertEqual(r['engine'], 'horizonnative')   # nxnative not even offered: the inherited record stands
+
     def test_the_catalog_offers_only_what_can_make_it(self):
         with mock.patch.object(ea, 'apple_silicon', return_value=True), mock.patch.object(ea, 'this_macos', return_value=(27, 2, 1)), \
                 mock.patch.dict(os.environ, {'AETHERNX_ENGINES': tempfile.mkdtemp()}):
