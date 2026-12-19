@@ -18,8 +18,8 @@
 "Building the engine" = "Compilation du moteur";
 "Cancel" = "Annuler";
 "Cheats" = "Triches";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Les triches correspondent à une seule version du jeu : le nom du fichier est son build ID. Le jeu les lit au démarrage ; pendant qu'il tourne sur le Mac, son menu Triches les recharge. L'app iPhone et iPad lit ce dossier quand vous appuyez sur Jouer, lorsque c'est son dossier Sauvegardes cloud.";
-"Checking memory use" = "Vérification de l'utilisation de la mémoire";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Les triches correspondent à une seule version du jeu : le nom du fichier est son build ID. Le jeu les lit au démarrage ; pendant qu'il tourne sur le Mac, son menu Triches les recharge. L'app iPhone et iPad lit ce dossier quand vous appuyez sur Jouer, lorsque c'est son dossier Sauvegardes cloud.";
+"Checking memory use" = "Vérification de la mémoire utilisée";
 "Checking the game files" = "Vérification des fichiers du jeu";
 "Choose Another Folder…" = "Choisir un autre dossier…";
 "Choose the AetherNX Folder" = "Choisir le dossier AetherNX";
@@ -30,7 +30,7 @@
 "Connected to %@" = "Connecté à %@";
 "Connecting to %@…" = "Connexion à %@…";
 "Copying the game files to the device" = "Copie des fichiers du jeu sur l'appareil";
-"Declined on the Mac." = "Refusé sur le Mac.";
+"Declined on the Mac." = "Refusée sur le Mac.";
 "Decompressing the packages" = "Décompression des paquets";
 "Demo Library" = "Bibliothèque de démo";
 "Demo › %@" = "Démo › %@";
@@ -68,7 +68,7 @@
 "Mapping the address space" = "Mappage de l'espace d'adressage";
 "Mods" = "Mods";
 "No Games Here Yet" = "Encore aucun jeu ici";
-"No Mac found yet." = "Aucun Mac trouvé pour l'instant.";
+"No Mac found yet." = "Pas encore de Mac trouvé.";
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Aucun fichier de triche. Placez les fichiers de triche Atmosphère, nommés d'après le build ID du jeu (<build ID>.txt), dans le dossier Cheats de ce jeu.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "Pas de game.json ici : AetherNX sur le Mac l'écrit lors de sa prochaine analyse de la bibliothèque, avec le nom, la version et l'image du jeu.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "Aucun mod. Ajoutez-en sur le Mac (page du jeu → Mods → Ajouter…), ou placez le dossier d'un mod, avec un dossier romfs dedans, dans Mods avec l'app Fichiers.";

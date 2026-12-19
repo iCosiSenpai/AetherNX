@@ -63,7 +63,7 @@
 "Could not save prewarm list: %@" = "Impossible d'enregistrer la liste de préparation : %@";
 "DM_NICK in the environment currently overrides User 1." = "DM_NICK dans l'environnement remplace actuellement l'utilisateur 1.";
 "DM_SAVE_SYNC is set by an env file or at launch, so this start uses it." = "DM_SAVE_SYNC est défini par un fichier env ou au lancement, donc ce démarrage l'utilise.";
-"Donate any amount" = "Faire un don du montant de votre choix";
+"Donate any amount" = "Don libre";
 "Done" = "OK";
 "Downloaded file is not a valid prewarm list." = "Le fichier téléchargé n'est pas une liste de préparation valide.";
 "Downloaded list active (%@ pipelines)." = "Liste téléchargée active (%@ pipelines).";
@@ -124,7 +124,7 @@
 "No Cheats folder" = "Aucun dossier Cheats";
 "No Mods folder" = "Aucun dossier Mods";
 "No cloud save found" = "Aucune sauvegarde cloud trouvée";
-"No extended gamepad profile: not used." = "Aucun profil de manette étendu : non utilisée.";
+"No extended gamepad profile: not used." = "Aucun profil de manette étendu : non utilisé.";
 "No online prewarm list for this game yet." = "Pas encore de liste de préparation en ligne pour ce jeu.";
 "No romfs folder" = "Aucun dossier romfs";
 "None" = "Aucun";
@@ -178,10 +178,10 @@
 "Quit %@" = "Quitter %@";
 "Rename User %lld" = "Renommer l'utilisateur %lld";
 "Rename…" = "Renommer…";
-"Reset" = "Réinitialiser";
+"Reset" = "Rétablir";
 "Reset %@ to its tested default, %@" = "Rétablir %@ à sa valeur testée, %@";
 "Reset to Tested Defaults" = "Rétablir les valeurs testées";
-"Reset touch controls" = "Réinitialiser les commandes tactiles";
+"Reset touch controls" = "Rétablir les commandes tactiles";
 "Resume" = "Reprendre";
 "Resumes the game and saves its next picture to Photos" = "Reprend le jeu et enregistre son image suivante dans Photos";
 "Save" = "Enregistrer";

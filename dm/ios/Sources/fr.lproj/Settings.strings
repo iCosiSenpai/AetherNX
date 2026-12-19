@@ -53,7 +53,7 @@
 "Dynamic resolution" = "Résolution dynamique";
 "Encode thread" = "Thread d'encodage";
 "Fill the screen" = "Remplir l'écran";
-"Frame buffering" = "Mise en mémoire tampon des images";
+"Frame buffering" = "Tampon d'images";
 "Frame generation" = "Génération d'images";
 "Frame rate" = "Fréquence d'images";
 "Frame-rate counter" = "Compteur d'images par seconde";
