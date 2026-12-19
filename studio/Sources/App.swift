@@ -32,13 +32,6 @@ struct AetherNXApp: App {
             StudioCommands(model: model, selection: selection, presentation: presentation)
         }
 
-        Settings {
-            PreferencesView()
-                .environment(model)
-                .environment(selection)
-                .environment(presentation)
-        }
-
         MenuBarExtra(isInserted: $showsMenuBarItem) {
             StudioMenuBarContent()
                 .environment(model)
@@ -87,7 +80,6 @@ struct StudioCommands: Commands {
     let selection: StudioSelection
     let presentation: StudioPresentation
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @AppStorage(ApplePremium.sidebarCollapsedKey) private var sidebarCollapsed = false
 
@@ -95,9 +87,14 @@ struct StudioCommands: Commands {
         CommandGroup(after: .appInfo) {
             Button("Check for Updates…") {
                 model.checkForUpdates(userInitiated: true)
-                PreferencesPane.show(.updates)
-                openSettings()
+                showSettings(.updates)
             }
+        }
+
+        // Settings is a page of the main window, drawn by the theme: ⌘, opens it there (the window is opened again if it was closed)
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { showSettings(nil) }
+                .keyboardShortcut(",")
         }
 
         CommandGroup(replacing: .newItem) {
@@ -133,10 +130,7 @@ struct StudioCommands: Commands {
                     .keyboardShortcut(theme.shortcut, modifiers: [.control, .command])
                 }
                 Divider()
-                Button("Appearance Settings…") {
-                    PreferencesPane.show(.appearance)
-                    openSettings()
-                }
+                Button("Appearance Settings…") { showSettings(.appearance) }
             }
             Divider()
             ForEach([StudioRoute.home, .library, .favorites, .recents]) { route in
@@ -201,10 +195,7 @@ struct StudioCommands: Commands {
         }
 
         CommandGroup(replacing: .help) {
-            Button("Requirements…") {
-                PreferencesPane.show(.requirements)
-                openSettings()
-            }
+            Button("Requirements…") { showSettings(.requirements) }
             Button("Make Bug Report…") { if let game = model.selectedGame { model.makeBugReport(game) } }
                 .disabled(model.selectedGame?.isExtracted != true || !model.canStartJob)
             Divider()
@@ -212,6 +203,13 @@ struct StudioCommands: Commands {
             Link("Report a Problem", destination: Links.issues)
             Link("Release Notes", destination: Links.releases)
         }
+    }
+
+    /// The main window in front, at Settings (at `pane`, or where Settings was left).
+    private func showSettings(_ pane: PreferencesPane?) {
+        openWindow(id: "main")
+        NSApp.activate()
+        presentation.openSettings(pane)
     }
 }
 

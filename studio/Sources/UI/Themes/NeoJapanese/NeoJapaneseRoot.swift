@@ -36,6 +36,8 @@ struct NeoJapaneseRoot: View {
 
     @ViewBuilder private func page(size: CGSize) -> some View {
         switch selection.route {
+        case .settings:
+            NeoSettingsPage(size: size)
         case .activity, .devices, .engines:
             NeoServicePage(route: selection.route)
         case .home:
@@ -92,6 +94,10 @@ struct NeoJapaneseRoot: View {
     /// The library pages: the four directions move in the grid. Return and A run the selected game's button there; on Home the hero's
     /// button is the window's default and takes Return itself. Esc and B are the window's (back to Home).
     private func handle(_ input: ThemeNavigator.Input) -> Bool {
+        if selection.route == .settings, case .move(let direction) = input {   // up and down change the pane
+            _ = SettingsNavigation.move(direction, selection: selection)
+            return true
+        }
         guard !model.games.isEmpty else { return false }
         switch input {
         case .move(let direction):
@@ -145,7 +151,7 @@ struct NeoJapaneseRoot: View {
 // MARK: The navigation
 
 /// The board's navigation line (x 54, 1332 wide, 83 tall, ruled 1.5 in ink): room for the window's buttons, the brand; then at the
-/// right Featured (Home), Library, Favorites, the search, the destination and Preferences, 32 apart. Activity joins them while a job
+/// right Featured (Home), Library, Favorites, the search, the destination and Settings, 32 apart. Activity joins them while a job
 /// runs or waits. The line's empty paper moves the window.
 struct NeoNavigation: View {
     /// A narrow window: Activity shows its dot and count without its word.
@@ -179,8 +185,8 @@ struct NeoNavigation: View {
                         .foregroundStyle(NeoPalette.ink)
                         .contentShape(Rectangle())
                     }
-                    PreferencesButton { NeoGlyph(kind: .gear) }
-                        .buttonStyle(NeoNavButtonStyle())
+                    SettingsButton { _ in NeoGlyph(kind: .gear) }
+                        .buttonStyle(NeoNavButtonStyle(selected: selection.route == .settings))
                 }
                 .fixedSize()
             }

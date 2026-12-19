@@ -278,19 +278,46 @@ struct NeoPageHeader: View {
     }
 }
 
-/// Activity, Devices and Engines in the page's frame: the section's head and rule, then the service's own content.
+/// Activity, Devices and Engines in the page's frame: the section's head and rule, then the service's own content, which scrolls across
+/// the whole page under the rule (its scroller at the window's edge), its rows in line with the heading.
 struct NeoServicePage: View {
     let route: StudioRoute
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            NeoPageHeader(route: route)
-            NeoRule().padding(.top, 22)
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
+            VStack(alignment: .leading, spacing: 0) {
+                NeoPageHeader(route: route)
+                NeoRule().padding(.top, 22)
+            }
+            .padding(.horizontal, NeoMetrics.margin)
+            ServicePage(route: route, layout: StudioFormLayout(leading: NeoMetrics.margin, trailing: NeoMetrics.margin, top: 22, bottom: 48, maxWidth: 860))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.top, 8)
         }
-        .padding(.horizontal, NeoMetrics.margin)
+    }
+}
+
+/// Settings as a section of the page: its head and rule, then an index of the panes (numbered in the micro line's vermilion) beside the
+/// open pane, whose groups sit on paper ruled in the page's warm grey.
+struct NeoSettingsPage: View {
+    let size: CGSize
+    @Environment(StudioSelection.self) private var selection
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                NeoPageHeader(route: .settings)
+                NeoRule().padding(.top, 22)
+            }
+            .padding(.horizontal, NeoMetrics.margin)
+            HStack(alignment: .top, spacing: 0) {
+                SettingsPaneList(numbered: true, rowHeight: 36)
+                    .frame(width: size.width < 1100 ? 220 : 250)
+                    .padding(.leading, NeoMetrics.margin - 10)
+                    .padding(.top, 16)
+                SettingsPaneContent(pane: selection.settingsPane,
+                                    layout: StudioFormLayout(leading: 30, trailing: NeoMetrics.margin, top: 22, bottom: 48, maxWidth: 760))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Apple Premium's sidebar: the window's buttons at the top, the brand, the places (Home, Library, Favorites, Recents), Manage
-/// (Activity, Devices, Engines), and the person with Preferences at the bottom. The rows are places, never a list of games.
+/// (Activity, Devices, Engines), and the person with Settings at the bottom. The rows are places, never a list of games.
 /// `compact` draws the same rows as symbols only, for a narrow window; every row keeps its name for VoiceOver and as a tooltip.
 struct ApplePremiumSidebar: View {
     var compact: Bool
@@ -135,11 +135,12 @@ private struct ApplePremiumSidebarRow: View {
         case .activity: 18.5
         case .devices: 18.5
         case .engines: 17.5
+        case .settings: 18
         }
     }
 }
 
-/// The person at this Mac (`StudioPresentation.person`) and Preferences, anchored to the sidebar's foot.
+/// The person at this Mac (`StudioPresentation.person`) and Settings, anchored to the sidebar's foot.
 private struct ApplePremiumProfile: View {
     var compact: Bool
     @Environment(StudioPresentation.self) private var presentation
@@ -185,10 +186,18 @@ private struct ApplePremiumProfile: View {
             .accessibilityHidden(true)
     }
 
+    /// Settings: the gear, on white with the sidebar row's shadow while Settings is the page on screen.
     private var preferences: some View {
-        PreferencesButton {
-            ApplePremiumSymbol(name: "gearshape", size: 18)
+        SettingsButton { isCurrent in
+            ApplePremiumSymbol(name: isCurrent ? "gearshape.fill" : "gearshape", size: 18)
                 .foregroundStyle(ApplePremium.blue)
+                .frame(width: 45, height: 45)
+                .background {
+                    if isCurrent {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white)
+                            .shadow(color: Color(hex: 0x25354B, opacity: 0x14 / 255.0), radius: 2.5, x: 0, y: 1)
+                    }
+                }
                 .frame(width: 49, height: 45)
         }
         .buttonStyle(ApplePremiumPlainStyle())

@@ -7,7 +7,6 @@ struct ResolveSheet: View {
     @Environment(StudioPresentation.self) private var presentation
     let game: Game
     let blocker: ActionBlocker
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -39,13 +38,13 @@ struct ResolveSheet: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.canStartJob)
         case .diskOffline:
-            Button("Read Again") { presentation.close(); model.rescan() }
+            Button("Read Library Again") { presentation.close(); model.rescan() }
                 .keyboardShortcut(.defaultAction)
         case .switch2MobileUnsupported:
             Button("Use Mac") { selection.destination = .mac; presentation.close() }
                 .keyboardShortcut(.defaultAction)
         case .noEngine:
-            Button("Engines…") { presentation.close(); PreferencesPane.show(.engines); openSettings() }
+            Button("Engines…") { presentation.openSettings(.engines) }
                 .keyboardShortcut(.defaultAction)
         }
     }

@@ -4,6 +4,7 @@ import SwiftUI
 /// with this Mac, and pairing a new one. Off, nothing of the link runs: no listener and no service on the network.
 struct PreferencesCompanionPane: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.studioPalette) private var palette
     @AppStorage(Pref.companionLink) private var isOn = false
     @State private var pairing = false
     @State private var forgetting: PairedPhone?
@@ -43,10 +44,10 @@ struct PreferencesCompanionPane: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .sheet(isPresented: $pairing) {
             CompanionPairingSheet()
                 .environment(model)
+                .studioSheet(palette)
         }
         .confirmationDialog(Text("Forget \(forgetting?.name ?? "")?"), isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
                             titleVisibility: .visible, presenting: forgetting) { phone in
@@ -110,6 +111,7 @@ private struct PreferencesPhoneRow: View {
 /// and a new code on request. The code ends when the sheet closes.
 struct CompanionPairingSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.studioPalette) private var palette
     @Environment(\.dismiss) private var dismiss
     @State private var codeEnds: Date?
 
@@ -135,7 +137,7 @@ struct CompanionPairingSheet: View {
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
                     .accessibilityLabel(Text("Pairing code \(code.map(String.init).joined(separator: " "))"))
                 if let codeEnds {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -178,6 +180,7 @@ struct CompanionPairingSheet: View {
                 }
             }
         }
+        .buttonStyle(StudioControlButtonStyle())
         .padding(24)
         .frame(width: 460)
         .onAppear { showCode(host) }

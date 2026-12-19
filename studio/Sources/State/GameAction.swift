@@ -133,9 +133,9 @@ extension ActionBlocker {
     var explanation: String {
         switch self {
         case .engineMissing:
-            String(localized: "AetherNX needs its engine folder to prepare games. Choose it or download it in Preferences → Engines.")
+            String(localized: "AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library.")
         case .keysMissing:
-            String(localized: "This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Preferences → Library.")
+            String(localized: "This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Settings › Library.")
         case .archive:
             String(localized: "This game is still in an archive. Unpack it into a game folder, then prepare it.")
         case .diskOffline(let name):

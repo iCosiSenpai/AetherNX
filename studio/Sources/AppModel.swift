@@ -38,7 +38,7 @@ enum Pref {
     static let cloudSavesGoogleDrive = "cloudSavesGoogleDrive"
     static let cloudSavesFallback = "cloudSavesFallback"
     static let companionLink = "companionLink"
-    /// Settings → Online: off until the person turns it on, and nothing contacts Nextendo before.
+    /// Settings › Online: off until the person turns it on, and nothing contacts Nextendo before.
     static let onlinePlay = "onlinePlay"
     /// A Nextendo client ID in place of the one in Info.plist (docs/online.md, Registering AetherNX), set with `defaults write`; no setting shows it.
     static let nextendoClientID = "nextendoClientID"
@@ -137,7 +137,7 @@ final class AppModel {
     var libraryFolders: [String] {
         didSet { UserDefaults.standard.set(libraryFolders, forKey: Pref.libraryFolders) }
     }
-    /// Where new builds and their Mac apps go (Settings → Library): empty beside each game, else a folder, on an external drive or a network share,
+    /// Where new builds and their Mac apps go (Settings › Library): empty beside each game, else a folder, on an external drive or a network share,
     /// handed to every `aethernx` run as AETHERNX_BUILDS (docs/frontends.md, Builds in another folder).
     var buildsFolder: String {
         didSet {
@@ -188,6 +188,8 @@ final class AppModel {
     private(set) var activity: [LogLine] = []
     private var nextLineID = 0
     private(set) var setupReport: SetupReport?
+    /// When `setupReport` was made: Settings › Requirements runs the check again only when the report is old (Check Again always does).
+    private(set) var setupCheckedAt: Date?
     /// Why the last setup check gave no report (no JSON from `doctor`: a Python that cannot run, say), shown where the report would be.
     private(set) var setupError: String?
     private(set) var isCheckingSetup = false
@@ -198,7 +200,17 @@ final class AppModel {
     var gatherRequest: GatherRequest?
     var keys = KeysStatus.current()
     var confirmation: Confirmation?
-    var errorMessage: String?
+    var errorMessage: String? {
+        didSet { if errorMessage == nil { errorSettingsPane = nil } }
+    }
+    /// The pane of Settings that fixes `errorMessage`, when there is one: the message's alert offers Open Settings.
+    var errorSettingsPane: PreferencesPane?
+
+    /// A message for the window's alert, with the pane of Settings that fixes what it says.
+    func fail(_ message: String, settings pane: PreferencesPane?) {
+        errorMessage = message
+        errorSettingsPane = pane
+    }
     /// Game controller input, which the main window turns into moves and actions (StudioRootView.installGamepad).
     let gamepad = Gamepad()
     @ObservationIgnored var consoleHandler: (@MainActor (Gamepad.Event) -> Void)?
@@ -208,7 +220,7 @@ final class AppModel {
     let devices = DeviceCenter()
     /// The live link with AetherNX Companion on the local network (CompanionLink.swift); off until the person turns it on.
     let companion = CompanionHost()
-    /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings → Online.
+    /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings › Online.
     let nextendo = NextendoAccount()
     /// The engines this Mac can build with (`aethernx engines --json`), read with the engine folder.
     let engines = EngineCatalog()
@@ -252,7 +264,7 @@ final class AppModel {
         let gameID: String
         let gameName: String
         let target: BuildTarget
-        /// The device an install goes to when it is not the one of Settings → iPhone & iPad: its UDID (an install a companion asked for).
+        /// The device an install goes to when it is not the one of Settings › iPhone & iPad: its UDID (an install a companion asked for).
         var device: String?
         /// Another engine than the built-in one (`--engine`), chosen or resolved when it was queued.
         var engine: String?
@@ -403,7 +415,7 @@ final class AppModel {
     /// Checks the app and the engine. At launch the window shows what turned up, once per new finding;
     /// asked for, it always shows.
     func checkForUpdates(userInitiated: Bool) {
-        updates.check(engine: engine) {}   // the launch banner (UpdateNotice) and Preferences → Updates show what it found
+        updates.check(engine: engine) {}   // the launch banner (UpdateNotice) and Settings › Updates show what it found
     }
 
     /// The window was closed: what it showed does not open it again at the next launch.
@@ -549,7 +561,7 @@ final class AppModel {
         }
     }
 
-    /// Settings → Library: a folder for builds and Mac apps, on another disk. Nothing changes when the panel is cancelled.
+    /// Settings › Library: a folder for builds and Mac apps, on another disk. Nothing changes when the panel is cancelled.
     func chooseBuildsFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -691,7 +703,7 @@ final class AppModel {
 
     // MARK: Jobs
 
-    /// `udid` names the device an install goes to, in place of the one of Settings → iPhone & iPad (an install a companion asked for).
+    /// `udid` names the device an install goes to, in place of the one of Settings › iPhone & iPad (an install a companion asked for).
     /// `engine`: another engine than the built-in one (`aethernx build --engine <id>`, docs/engines.md); Mac apps only.
     func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
         guard let engine, game.isBuildable, removingGameID != game.id else { return }
@@ -726,7 +738,7 @@ final class AppModel {
         }
         keys = KeysStatus.current()
         guard keys.isUsable || !game.requiresKeys else {
-            errorMessage = String(localized: "Set your prod.keys in Settings → Keys before building.")
+            fail(String(localized: "Choose your prod.keys in Settings › Library before building."), settings: .library)
             return
         }
         // The build stops at once without room for the game's image; say so here, with what can be done about it
@@ -765,7 +777,7 @@ final class AppModel {
         if target == .device {
             // A device named by the caller is that one or none: an install asked for one device never lands on another
             guard let device = udid == nil ? devices.selectedDevice : devices.devices.first(where: { $0.udid == udid }) else {
-                errorMessage = devices.error ?? String(localized: "Choose the iPhone or iPad to install on in Settings → iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed.")
+                fail(devices.error ?? String(localized: "Choose the iPhone or iPad to install on in Settings › iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed."), settings: .devices)
                 return
             }
             guard device.isReachable else {
@@ -774,9 +786,9 @@ final class AppModel {
                 return
             }
             guard let team = devices.selectedTeam else {
-                errorMessage = devices.teams.isEmpty
-                    ? String(localized: "No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings → iPhone & iPad.")
-                    : String(localized: "Choose the team that signs the app in Settings → iPhone & iPad.")
+                fail(devices.teams.isEmpty
+                     ? String(localized: "No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad.")
+                     : String(localized: "Choose the team that signs the app in Settings › iPhone & iPad."), settings: .devices)
                 return
             }
             install = InstallOptions(device: device.udid, team: team,
@@ -791,7 +803,7 @@ final class AppModel {
                                              pipelineArchive: defaults.bool(forKey: Pref.pipelineArchive), showFPS: defaults.bool(forKey: Pref.showFPS),
                                              macSigningIdentity: defaults.string(forKey: Pref.macSigningIdentity), extra: defaults.string(forKey: Pref.extraArguments) ?? "",
                                              install: install, engine: engineID) else {
-            errorMessage = String(localized: "The extra build options in Settings → Building have a quote that is not closed.")
+            fail(String(localized: "The extra build options in Settings › Building have a quote that is not closed."), settings: .building)
             return
         }
         let job = Job(title: target == .device ? String(localized: "Installing on \(deviceName)") : target.jobTitle, gameID: game.id, target: target)
@@ -826,7 +838,7 @@ final class AppModel {
     func applyCloudSavesFolder() {
         guard !Library.isReadOnly else { return }
         let defaults = UserDefaults.standard
-        // Off until the person chooses (Preferences → Saves): nothing is written to iCloud Drive or a game's settings before that
+        // Off until the person chooses (Settings › Saves, Mods & Cheats): nothing is written to iCloud Drive or a game's settings before that
         let folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? ""
         let settings = CloudPlanInput(folder: folder, automatic: CloudSaves.preferredICloud(),
                                       googleBase: defaults.string(forKey: Pref.cloudSavesGoogleDrive) ?? "",
@@ -1246,13 +1258,26 @@ final class AppModel {
         }
     }
 
+    /// Settings › General › Run Setup Again…: shows the first-run setup again. The animated setup that replaces the first-run sheet
+    /// implements it (another change owns the setup flow); until then it does nothing, and the button that calls it stays where it is.
+    func runSetupAgain() {}
+
     /// What this Mac has of what AetherNX needs before its own check can run (MacPrerequisites).
     func refreshPrerequisites() {
         Task { await refreshPrerequisitesNow() }
     }
 
     func refreshPrerequisitesNow() async {
+        guard !snapshotMode else { return }   // the snapshot tool runs no tool of this Mac
         prerequisites = await MacPrerequisites.check()
+    }
+
+    /// The engine's check again when its report is older than `maxAge` (or there is none): a page that shows it does not run
+    /// `doctor` (xcodebuild, the Metal compiler) each time it appears.
+    func runSetupCheckIfStale(maxAge: TimeInterval = 600) {
+        guard engine != nil, !isCheckingSetup else { return }
+        if let checked = setupCheckedAt, setupReport != nil, Date().timeIntervalSince(checked) < maxAge { return }
+        runSetupCheck()
     }
 
     func runSetupCheck() {
@@ -1262,11 +1287,12 @@ final class AppModel {
     /// `./aethernx doctor --json`, to its end; one that is already running is waited for and then run again, so the report is from after the caller's change.
     func setupCheckNow() async {
         while isCheckingSetup { try? await Task.sleep(for: .milliseconds(200)) }
-        guard let engine else { return }
+        guard let engine, !snapshotMode else { return }
         isCheckingSetup = true
         let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine, timeout: 180)
         isCheckingSetup = false
         setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
+        setupCheckedAt = Date()
         if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             setupError = String(localized: "The setup check did not run: \(detail.isEmpty ? String(localized: "Exit code \(result.status)") : String(detail.suffix(300)))")
@@ -1285,7 +1311,7 @@ extension JSONDecoder {
 }
 
 extension AppModel {
-    /// `./aethernx build` with the settings of Settings → Building, for one target; nil when the extra options have a quote that is not closed.
+    /// `./aethernx build` with the settings of Settings › Building, for one target; nil when the extra options have a quote that is not closed.
     nonisolated static func buildArguments(folder: String, target: BuildTarget, keys: String?, keepExtracted: Bool, language: String?, pipelineArchive: Bool, showFPS: Bool,
                                            macSigningIdentity: String?, extra: String, install: InstallOptions? = nil, engine: String? = nil) -> [String]? {
         guard let extraWords = splitArguments(extra) else { return nil }
@@ -1314,7 +1340,7 @@ extension AppModel {
         return args + extraWords
     }
 
-    /// The App Store Connect API key of Settings → iPhone & iPad, for `./aethernx install`: in its environment, so that neither the key's path nor the
+    /// The App Store Connect API key of Settings › iPhone & iPad, for `./aethernx install`: in its environment, so that neither the key's path nor the
     /// account's issuer ID is written to the activity log with the command. Nothing without a key file.
     nonisolated static func signingEnvironment(keyPath: String, keyID: String, issuer: String) -> [String: String] {
         guard !keyPath.isEmpty else { return [:] }

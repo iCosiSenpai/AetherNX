@@ -92,7 +92,7 @@ final class StudioPresentation {
                          version: game.displayVersion)
     }
 
-    /// The name a theme shows on its profile (Preferences → Appearance); empty: the Mac account's name. Kept on this Mac, never sent.
+    /// The name a theme shows on its profile (Settings › Appearance); empty: the Mac account's name. Kept on this Mac, never sent.
     var profileName: String = UserDefaults.standard.string(forKey: StudioPresentation.profileNameKey) ?? "" {
         didSet { if profileName != oldValue { UserDefaults.standard.set(profileName, forKey: Self.profileNameKey) } }
     }
@@ -117,6 +117,14 @@ final class StudioPresentation {
     }
 
     func open(_ sheet: StudioSheet) { self.sheet = sheet }
+
+    /// Settings, a page of the main window, at `pane` (nil: where it was left). An open sheet closes first: Settings is a place,
+    /// not something over the library. A caller in another window or the menu bar opens the main window first (`openWindow(id: "main")`).
+    func openSettings(_ pane: PreferencesPane? = nil) {
+        if sheet != nil { close() }
+        if let pane { selection.settingsPane = pane }
+        selection.route = .settings
+    }
 
     func close() {
         sheet = nil

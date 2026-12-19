@@ -314,7 +314,7 @@ private struct BuildsSection: View {
     /// Why a target cannot be built for this game, or nil.
     private func unavailableReason(_ target: BuildTarget) -> String? {
         if target != .mac, game.isSwitch2 { return String(localized: "Switch 2 games build for the Mac only.") }
-        if game.requiresKeys, !model.keys.isUsable { return String(localized: "Needs your prod.keys (Preferences → Library).") }
+        if game.requiresKeys, !model.keys.isUsable { return String(localized: "Needs your prod.keys (Settings › Library).") }
         if !game.workReachable { return String(localized: "The build folder's disk is not connected.") }
         return nil
     }
@@ -348,7 +348,7 @@ private struct EngineChoiceGroup: View {
                     .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             if usable.count < 2 {
-                Text("Other engines appear here once installed in Preferences → Engines.").font(.caption).foregroundStyle(.secondary)
+                Text("Other engines appear here once installed in Settings › Engines.").font(.caption).foregroundStyle(.secondary)
             }
         }
     }

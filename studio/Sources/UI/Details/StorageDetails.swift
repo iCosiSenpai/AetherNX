@@ -277,7 +277,7 @@ struct RemovalPlanSheet: View {
                 .labelsHidden()
             }
             if isHiding {
-                Text("The game leaves the library and its views; nothing on disk changes. Preferences → Library shows the hidden games and brings one back.")
+                Text("The game leaves the library and its views; nothing on disk changes. Settings › Library shows the hidden games and brings one back.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 list

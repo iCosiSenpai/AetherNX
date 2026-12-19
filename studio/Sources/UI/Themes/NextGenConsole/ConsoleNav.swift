@@ -33,10 +33,10 @@ struct ConsoleNav: View {
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
 
-    /// The tabs: the board's three, and the page's own when it is another place.
+    /// The tabs: the board's three, and the page's own when it is another place (Settings has the gear instead).
     static func tabs(for route: StudioRoute) -> [StudioRoute] {
         var tabs: [StudioRoute] = [.home, .library, .favorites]
-        if !tabs.contains(route) { tabs.append(route) }
+        if !tabs.contains(route), route != .settings { tabs.append(route) }
         return tabs
     }
 
@@ -78,11 +78,14 @@ struct ConsoleNav: View {
             }
             .opacity(ConsoleStyle.navOpacity)
             .consoleFocusRing(focused == .destination, cornerRadius: 10)
-            PreferencesButton {
-                Image(systemName: "gearshape").font(.system(size: 18, weight: .regular)).frame(width: 21, height: 21)
+            SettingsButton { isCurrent in
+                Image(systemName: isCurrent ? "gearshape.fill" : "gearshape").font(.system(size: 18, weight: .regular)).frame(width: 21, height: 21)
+                    .padding(.vertical, isCurrent ? 13 : 0)
+                    .overlay(alignment: .bottom) { if isCurrent { Rectangle().fill(Color.white).frame(height: 3) } }
+                    .opacity(isCurrent ? 1 : ConsoleStyle.navOpacity)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(ConsoleButtonStyle(kind: .bare))
-            .opacity(ConsoleStyle.navOpacity)
             .consoleFocusRing(focused == .preferences, cornerRadius: 10)
             avatar
         }

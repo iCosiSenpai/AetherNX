@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Luxury Gaming's top bar, 84 points: room for the window's own buttons, the mark with a hairline after it, Collection (Home and
-/// the library), Favorites and Activity, then search, the destination, Preferences and the person's menu. Its empty space moves the
+/// the library), Favorites and Activity, then search, the destination, Settings and the person's menu. Its empty space moves the
 /// window, as a title bar does.
 struct LuxuryGamingBar: View {
     /// A narrow window: the utilities sit closer and the destination shows its symbol only.
@@ -61,8 +61,13 @@ struct LuxuryGamingBar: View {
                     .frame(height: 35)
                     .contentShape(Rectangle())
                 }
-                PreferencesButton { LuxuryIcon(name: "gearshape", size: 17.5) }
-                    .buttonStyle(LuxuryPlainButtonStyle())
+                SettingsButton { isCurrent in
+                    LuxuryIcon(name: isCurrent ? "gearshape.fill" : "gearshape", size: 17.5)
+                        .foregroundStyle(isCurrent ? Luxury.gold : Luxury.ivory)
+                        .frame(maxHeight: .infinity)
+                        .overlay(alignment: .bottom) { if isCurrent { Rectangle().fill(Luxury.gold).frame(height: 2) } }
+                }
+                .buttonStyle(LuxuryPlainButtonStyle())
                 LuxuryAccountMenu()
             }
             .foregroundStyle(Luxury.ivory)
@@ -112,12 +117,11 @@ private struct LuxuryNavItem: View {
 }
 
 /// The person's initials in the board's blue disc, opening a menu with what the bar has no room for: Add Games, the full library,
-/// Recents, Devices, Engines and Preferences.
+/// Recents, Devices, Engines and Settings.
 private struct LuxuryAccountMenu: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let person = presentation.person
@@ -136,7 +140,7 @@ private struct LuxuryAccountMenu: View {
                 }
             }
             Section {
-                Button("Preferences") { openSettings() }
+                Button("Settings…") { presentation.openSettings() }
             }
         } label: {
             Text(verbatim: person.initials)

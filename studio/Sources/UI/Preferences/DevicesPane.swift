@@ -7,7 +7,6 @@ struct PreferencesDevicesPane: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(Pref.installDevice) private var installDevice = ""
     @AppStorage(Pref.signingTeam) private var signingTeam = ""
     // installSeparateFiles is the setting's older form, read when the new one was never written
@@ -29,7 +28,6 @@ struct PreferencesDevicesPane: View {
             keySection
             iCloudSection
         }
-        .formStyle(.grouped)
         .task { if !model.devices.hasLoaded { model.devices.refresh(engine: model.engine) } }
         .task(id: keyPath) {
             let path = keyPath
@@ -55,15 +53,14 @@ struct PreferencesDevicesPane: View {
                 PreferencesDeviceRow(device: device, isChosen: isChosen(device)) { installDevice = device.udid }
             }
             choiceRow(center)
-        } header: {
             HStack {
-                Text("Devices")
                 Spacer()
                 if center.isLoading { ProgressView().controlSize(.small) }
                 Button("Refresh") { center.refresh(engine: model.engine) }
-                    .controlSize(.small)
                     .disabled(center.isLoading || model.engine == nil)
             }
+        } header: {
+            Text("Devices")
         } footer: {
             Text("Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security.")
         }
@@ -105,14 +102,11 @@ struct PreferencesDevicesPane: View {
             ForEach(installed) { game in
                 PreferencesInstalledGameRow(game: game, devices: model.devices.devices,
                                  open: {
-                                     openWindow(id: "main")
                                      selection.selectedID = game.id
                                      presentation.open(.details(game.id))
                                  },
                                  installAgain: { udid in
-                                     model.build(game, target: .device, onDevice: udid)
-                                     openWindow(id: "main")
-                                     presentation.open(.activity)
+                                     presentation.startJob(for: game) { model.build(game, target: .device, onDevice: udid) }
                                  })
             }
         } header: {
@@ -130,18 +124,27 @@ struct PreferencesDevicesPane: View {
         let typedIsID = typed.count == 10 && typed.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
         let resolved = DeviceCenter.team(chosen: signingTeam, among: center.teams)
         return Section {
-            Picker("Team", selection: $signingTeam) {
-                Text(center.teams.count == 1 ? "The only team on this Mac" : "Choose a team").tag("")
-                if !center.teams.isEmpty { Divider() }
-                ForEach(center.teams) { team in
-                    Text(verbatim: "\(team.name) (\(team.id))").tag(team.id)
+            LabeledContent("Team") {
+                Picker("Team", selection: $signingTeam) {
+                    Text(center.teams.count == 1 ? "The only team on this Mac" : "Choose a team").tag("")
+                    if !center.teams.isEmpty { Divider() }
+                    ForEach(center.teams) { team in
+                        Text(verbatim: "\(team.name) (\(team.id))").tag(team.id)
+                    }
+                    if !signingTeam.isEmpty, !center.teams.contains(where: { $0.id == signingTeam }) {
+                        Text(verbatim: signingTeam).tag(signingTeam)
+                    }
                 }
-                if !signingTeam.isEmpty, !center.teams.contains(where: { $0.id == signingTeam }) {
-                    Text(verbatim: signingTeam).tag(signingTeam)
-                }
+                .labelsHidden()
+                .fixedSize()
             }
-            TextField("Team ID", text: $signingTeam, prompt: Text(verbatim: "A1B2C3D4E5"))
-                .autocorrectionDisabled()
+            LabeledContent("Team ID") {
+                TextField("Team ID", text: $signingTeam, prompt: Text(verbatim: "A1B2C3D4E5"))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .frame(maxWidth: 200)
+            }
             if !signingTeam.isEmpty, !typedIsID {
                 PreferenceNote(.problem, "A team ID is 10 letters and digits, as Xcode › Settings › Accounts shows it.")
             }
@@ -167,10 +170,14 @@ struct PreferencesDevicesPane: View {
 
     private var installSection: some View {
         Section {
-            Picker("Game files", selection: $files) {
-                Text("Automatic").tag("auto")
-                Text("Inside the app").tag("bundle")
-                Text("On the device, copied once").tag("separate")
+            LabeledContent("Game files") {
+                Picker("Game files", selection: $files) {
+                    Text("Automatic").tag("auto")
+                    Text("Inside the app").tag("bundle")
+                    Text("On the device, copied once").tag("separate")
+                }
+                .labelsHidden()
+                .fixedSize()
             }
             Toggle("Open the game when it is installed", isOn: $launch)
             Toggle(isOn: $showFPS) {
@@ -206,10 +213,20 @@ struct PreferencesDevicesPane: View {
                 }
             }
             if !keyPath.isEmpty {
-                TextField("Key ID", text: $keyID, prompt: Text("From the file's name"))
-                    .autocorrectionDisabled()
-                SecureField("Issuer ID", text: $issuer, prompt: Text(verbatim: "00000000-0000-0000-0000-000000000000"))
-                    .autocorrectionDisabled()
+                LabeledContent("Key ID") {
+                    TextField("Key ID", text: $keyID, prompt: Text("From the file's name"))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .frame(maxWidth: 280)
+                }
+                LabeledContent("Issuer ID") {
+                    SecureField("Issuer ID", text: $issuer, prompt: Text(verbatim: "00000000-0000-0000-0000-000000000000"))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .frame(maxWidth: 320)
+                }
             }
         } header: {
             Text("App Store Connect API Key")
@@ -233,8 +250,13 @@ struct PreferencesDevicesPane: View {
 
     private var iCloudSection: some View {
         Section {
-            TextField("iCloud container", text: $iCloudContainer, prompt: Text(verbatim: "iCloud.com.example.saves"))
-                .autocorrectionDisabled()
+            LabeledContent("iCloud container") {
+                TextField("iCloud container", text: $iCloudContainer, prompt: Text(verbatim: "iCloud.com.example.saves"))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .frame(maxWidth: 320)
+            }
             if !iCloudContainer.isEmpty, !iCloudContainer.hasPrefix("iCloud.") {
                 PreferenceNote(.warning, "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers.")
             }
@@ -251,6 +273,7 @@ private struct PreferencesDeviceRow: View {
     let device: AppleDevice
     let isChosen: Bool
     let choose: () -> Void
+    @Environment(\.studioPalette) private var palette
 
     private var details: String {
         var parts = [device.model.isEmpty || device.model == device.name ? device.kind : device.model]
@@ -284,9 +307,8 @@ private struct PreferencesDeviceRow: View {
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             if isChosen {
-                Label("Installs go here", systemImage: "checkmark.circle.fill")
+                Label { Text("Installs go here") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.ok) }
                     .font(.callout)
-                    .foregroundStyle(.green)
             } else {
                 Button("Install Here", action: choose)
                     .help("Make this the device that Install puts games on")

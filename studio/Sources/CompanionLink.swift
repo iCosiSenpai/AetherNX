@@ -247,7 +247,7 @@ final class CompanionHost {
     // MARK: Requests
 
     /// The device a phone's request means, among those this Mac installs on: the reachable one with the phone's name; else the only reachable one
-    /// of its kind; else the device chosen in Settings → iPhone & iPad, when it is of that kind (an iPad's request never goes to the chosen iPhone).
+    /// of its kind; else the device chosen in Settings › iPhone & iPad, when it is of that kind (an iPad's request never goes to the chosen iPhone).
     /// iOS gives an app the device's own name only with an entitlement, and "iPhone" without it, so the name alone often decides nothing.
     nonisolated static func device(named name: String?, kind: String?, chosen: AppleDevice?, among devices: [AppleDevice]) -> AppleDevice? {
         let reachable = devices.filter(\.isReachable)

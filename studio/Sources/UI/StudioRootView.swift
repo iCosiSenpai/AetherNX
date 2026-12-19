@@ -14,6 +14,7 @@ struct StudioRootView: View {
 
     var body: some View {
         let theme = StudioTheme.effective(storedTheme)
+        let palette = StudioPalette.of(theme)
         ThemeRoot(theme: theme)
             .frame(minWidth: 960, minHeight: 640)
             .focusable()
@@ -38,7 +39,7 @@ struct StudioRootView: View {
                 settleSelection()
             }
             .background(WindowSizer())
-            .preferredColorScheme(theme.colorScheme)
+            .studioPalette(palette)
             .studioUpdateNotice()
             .studioCompanionRequests()
             .studioFirstRun()
@@ -55,13 +56,16 @@ struct StudioRootView: View {
                     .environment(model)
                     .environment(selection)
                     .environment(presentation)
-                    .preferredColorScheme(theme.colorScheme)
+                    .studioSheet(palette)
             }
             .sheet(item: gatherBinding) { request in
                 GatherPlanSheet(request: request)
                     .modifier(SheetAlerts(model: model))
                     .studioCompanionRequests()
                     .environment(model)
+                    .environment(selection)
+                    .environment(presentation)
+                    .studioSheet(palette)
             }
             .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
                 Button(confirmation.actionTitle) { confirmation.action() }
@@ -70,6 +74,9 @@ struct StudioRootView: View {
                 Text(verbatim: confirmation.message)
             }
             .alert(Text("AetherNX"), isPresented: errorShown) {
+                if let pane = model.errorSettingsPane {
+                    Button("Open Settings") { presentation.openSettings(pane) }
+                }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(verbatim: model.errorMessage ?? "")
@@ -137,10 +144,12 @@ struct StudioRootView: View {
         selection.selectedID = list[LibraryQuery.move(from: index, count: list.count, columns: list.count, direction: direction)].id
     }
 
-    /// Esc or B: the theme's own level first (a focus zone, a panel), then a search to clear, then back to Home.
+    /// Esc or B: the theme's own level first (a focus zone, a panel), then Settings back to where it was opened from, then a search to
+    /// clear, then back to Home.
     private func back() -> Bool {
         if presentation.sheet != nil { return false }
         if presentation.navigate(.back) { return true }
+        if selection.route == .settings { selection.leaveSettings(); return true }
         if !selection.query.isEmpty { selection.query = ""; return true }
         if selection.route != .home { selection.route = .home; return true }
         return false
@@ -221,6 +230,7 @@ struct ThemeRoot: View {
 struct SheetAlerts: ViewModifier {
     let model: AppModel
     var enabled = true
+    @Environment(StudioPresentation.self) private var presentation
 
     func body(content: Content) -> some View {
         content
@@ -232,6 +242,9 @@ struct SheetAlerts: ViewModifier {
                 Text(verbatim: confirmation.message)
             }
             .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { enabled && model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+                if let pane = model.errorSettingsPane {
+                    Button("Open Settings") { presentation.openSettings(pane) }
+                }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(verbatim: model.errorMessage ?? "")

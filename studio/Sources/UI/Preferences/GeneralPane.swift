@@ -2,13 +2,12 @@ import AppKit
 import SwiftUI
 import UserNotifications
 
-/// General: the artwork AetherNX downloads (and what it sends for it), notifications, the update check at launch, the menu bar
-/// item, and the language the games are built in.
+/// General: the artwork AetherNX downloads (and what it sends for it), notifications, the menu bar item, the languages (the app's,
+/// which follows macOS, and the one the games are built in), and the setup to run again. The update check at launch is in Updates.
 struct PreferencesGeneralPane: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.downloadArtwork) private var downloadArtwork = true
     @AppStorage(Pref.notifyBuilds) private var notifyBuilds = true
-    @AppStorage(Pref.checkUpdatesAtLaunch) private var checkUpdatesAtLaunch = true
     @AppStorage(Pref.showsMenuBarItem) private var showsMenuBarItem = true
     @AppStorage(Pref.language) private var language = ""
     @State private var stored: StoredArtwork?
@@ -29,14 +28,17 @@ struct PreferencesGeneralPane: View {
             Section {
                 Toggle("Download game artwork", isOn: $downloadArtwork)
                 LabeledContent("Stored on this Mac") {
-                    if let stored, stored.exists {
-                        Text("Games with artwork: \(withArt), \(stored.size.fileSize)")
-                    } else {
-                        Text("None")
+                    HStack(spacing: 10) {
+                        if let stored, stored.exists {
+                            Text("Games with artwork: \(withArt), \(stored.size.fileSize)")
+                        } else {
+                            Text("None")
+                        }
+                        Button(downloadArtwork ? "Download Artwork Again…" : "Delete Stored Artwork…") { confirmsArtwork = true }
+                            .controlSize(.small)
+                            .disabled(stored?.exists != true)
                     }
                 }
-                Button(downloadArtwork ? "Download Artwork Again…" : "Delete Stored Artwork…") { confirmsArtwork = true }
-                    .disabled(stored?.exists != true)
             } header: {
                 Text("Artwork")
             } footer: {
@@ -61,32 +63,53 @@ struct PreferencesGeneralPane: View {
             }
 
             Section {
-                Toggle("Check for updates at launch", isOn: $checkUpdatesAtLaunch)
                 Toggle("Show AetherNX in the menu bar", isOn: $showsMenuBarItem)
+                LabeledContent("App language") {
+                    HStack(spacing: 10) {
+                        Text("Follows macOS")
+                        Button("Language & Region…") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") { NSWorkspace.shared.open(url) }
+                        }
+                        .controlSize(.small)
+                    }
+                }
             } header: {
                 Text("App")
             } footer: {
-                Text("The check asks GitHub for a newer app and the engine's Git remote for a newer engine. Nothing is installed before you choose Update Now.")
+                Text("AetherNX speaks the language macOS gives it: change it for AetherNX alone in System Settings › General › Language & Region › Applications. Updates checks for a new version at launch.")
             }
 
             Section {
-                Picker("Language", selection: $language) {
-                    Text("Game default").tag("")
-                    Divider()
-                    ForEach(GameLanguage.all, id: \.code) { item in
-                        Text(verbatim: item.name).tag(item.code)
+                LabeledContent("Game language") {
+                    Picker("Game language", selection: $language) {
+                        Text("Game default").tag("")
+                        Divider()
+                        ForEach(GameLanguage.all, id: \.code) { item in
+                            Text(verbatim: item.name).tag(item.code)
+                        }
+                        if !language.isEmpty, !GameLanguage.all.contains(where: { $0.code == language }) {
+                            Text(verbatim: language).tag(language)
+                        }
                     }
-                    if !language.isEmpty, !GameLanguage.all.contains(where: { $0.code == language }) {
-                        Text(verbatim: language).tag(language)
-                    }
+                    .labelsHidden()
+                    .fixedSize()
                 }
             } header: {
                 Text("Games")
             } footer: {
                 Text("The language a build sets in the game, when the game has it. A game keeps the language it was built with until it is built again.")
             }
+
+            Section {
+                LabeledContent("First-run setup") {
+                    Button("Run Setup Again…") { model.runSetupAgain() }
+                }
+            } header: {
+                Text("Setup")
+            } footer: {
+                Text("Shows the setup of the first launch again: what AetherNX sends over the network, the artwork and the look.")
+            }
         }
-        .formStyle(.grouped)
         .task(id: artwork.art.count) { await measureArtwork() }
         .task { await readNotifications() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

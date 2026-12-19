@@ -8,7 +8,6 @@ struct StudioMenuBarContent: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Text("AetherNX \(UpdateCenter.currentVersion)")
@@ -78,11 +77,10 @@ struct StudioMenuBarContent: View {
         openWindow(id: "main")
     }
 
-    /// Preferences at Updates, where the check and the install show their progress and their errors.
+    /// Settings at Updates, in the main window, where the check and the install show their progress and their errors.
     private func showPreferences() {
-        PreferencesPane.show(.updates)
-        NSApp.activate()
-        openSettings()
+        showWindow()
+        presentation.openSettings(.updates)
     }
 }
 

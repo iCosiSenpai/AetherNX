@@ -57,10 +57,10 @@ struct ApplePremiumRoot: View {
     @ViewBuilder
     private func page(contentWidth: CGFloat, windowHeight: CGFloat) -> some View {
         let route = selection.route
-        if !route.showsGames {
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
-                .padding(.horizontal, ApplePremium.margin - 20)   // the pages pad their content by 20 themselves
+        if route == .settings {
+            ApplePremiumSettingsPage()
+        } else if !route.showsGames {
+            ServicePage(route: route, layout: StudioFormLayout(leading: ApplePremium.margin, trailing: ApplePremium.margin, top: 4))
         } else if LibraryQuery.visible(model.games, hidden: selection.hiddenGames).isEmpty {
             WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.system(34, weight: 700), titleTracking: -1.1,
                                             accent: ApplePremium.action, text: ApplePremium.ink))
@@ -78,6 +78,10 @@ struct ApplePremiumRoot: View {
     /// A runs the selected game's primary action on the game pages. Everything else is the window's.
     private func handle(_ input: ThemeNavigator.Input) -> Bool {
         let route = selection.route
+        if route == .settings, case .move(let direction) = input {   // up and down change the pane; nothing is above the list
+            _ = SettingsNavigation.move(direction, selection: selection)
+            return true
+        }
         guard route.showsGames, !model.games.isEmpty else { return false }
         switch input {
         case .move(let direction):

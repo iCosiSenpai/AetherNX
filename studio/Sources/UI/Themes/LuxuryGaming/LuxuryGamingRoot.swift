@@ -27,14 +27,24 @@ struct LuxuryGamingRoot: View {
             let games = LuxuryCollection.games(for: route, model: model, selection: selection, presentation: presentation)
             VStack(spacing: 0) {
                 LuxuryGamingBar(compact: size.width < 1060)
-                HStack(spacing: 0) {
-                    LuxuryGamingList(games: games, route: route, rail: rail, toggle: narrow ? { railChoice = !rail } : nil)
-                        .frame(width: rail ? Luxury.railWidth : Luxury.listWidth)
-                    let card = LuxuryCardLayout(width: max(0, size.width - (rail ? Luxury.railWidth : Luxury.listWidth)),
-                                                height: max(0, size.height - Luxury.barHeight))
-                    cardArea(games: games, route: route, layout: card)
-                        .frame(width: card.width, height: card.height)
-                        .clipped()
+                if route == .settings {
+                    // Settings: the panes in the list's place, the open pane in the card's
+                    let listWidth = narrow ? Luxury.settingsListWidth : Luxury.listWidth
+                    HStack(spacing: 0) {
+                        LuxurySettingsList()
+                            .frame(width: listWidth)
+                        LuxurySettingsPane(margin: LuxuryCardLayout(width: max(0, size.width - listWidth), height: max(0, size.height - Luxury.barHeight)).margin)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        LuxuryGamingList(games: games, route: route, rail: rail, toggle: narrow ? { railChoice = !rail } : nil)
+                            .frame(width: rail ? Luxury.railWidth : Luxury.listWidth)
+                        let card = LuxuryCardLayout(width: max(0, size.width - (rail ? Luxury.railWidth : Luxury.listWidth)),
+                                                    height: max(0, size.height - Luxury.barHeight))
+                        cardArea(games: games, route: route, layout: card)
+                            .frame(width: card.width, height: card.height)
+                            .clipped()
+                    }
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -97,6 +107,10 @@ struct LuxuryGamingRoot: View {
     /// stopping at the ends. Return, Esc and the controller's buttons are left to the window.
     private func navigate(_ input: ThemeNavigator.Input) -> Bool {
         guard case .move(let direction) = input else { return false }
+        if selection.route == .settings {   // up and down change the pane
+            _ = SettingsNavigation.move(direction, selection: selection)
+            return true
+        }
         let games = LuxuryCollection.games(for: selection.route, model: model, selection: selection, presentation: presentation)
         guard !games.isEmpty else { return true }
         let step = direction == .down || direction == .right ? 1 : -1

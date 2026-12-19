@@ -76,7 +76,7 @@ struct AdvancedDetails: View {
                     .disabled(!model.canStartJob)
                 }
                 if model.engine == nil {
-                    Text("The engine is not set up yet: see Preferences → Requirements.").font(.caption).foregroundStyle(.secondary)
+                    Text("The engine is not set up yet: see Settings › Requirements.").font(.caption).foregroundStyle(.secondary)
                 } else if !model.canStartJob {
                     Text("Another job is running: the report can start when it ends.").font(.caption).foregroundStyle(.secondary)
                 }

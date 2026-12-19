@@ -8,7 +8,7 @@ enum LuxuryCollection {
         switch route {
         case .library, .favorites, .recents:
             ThemeLibrary.games(for: route, model: model, selection: selection, presentation: presentation)
-        case .home, .activity, .devices, .engines:
+        case .home, .activity, .devices, .engines, .settings:
             ThemeLibrary.recent(model: model, selection: selection, limit: .max)
         }
     }

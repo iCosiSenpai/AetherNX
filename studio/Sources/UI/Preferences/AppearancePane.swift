@@ -22,18 +22,18 @@ struct PreferencesAppearancePane: View {
                         Text("No theme chosen yet: \(StudioTheme.proposed.displayName) is shown.")
                     }
                 }
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
             }
             Section {
                 @Bindable var presentation = presentation
-                TextField(text: $presentation.profileName, prompt: Text("Your Mac account's name")) { Text("Name on the profile") }
+                LabeledContent("Name on the profile") {
+                    TextField(text: $presentation.profileName, prompt: Text("Your Mac account's name")) { Text("Name on the profile") }
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 280)
+                }
             } footer: {
                 Text("The themes that show a profile show this name and its initials. Empty: your Mac account's name. It stays on this Mac.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
             }
         }
-        .formStyle(.grouped)
     }
 }

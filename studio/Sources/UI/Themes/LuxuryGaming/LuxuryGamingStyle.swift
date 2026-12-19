@@ -29,6 +29,8 @@ enum Luxury {
     /// The bar's height, the list's width, and the list's row at the board's size.
     static let barHeight: CGFloat = 84
     static let listWidth: CGFloat = 381
+    /// The panes of Settings in the list's place, on a narrow window.
+    static let settingsListWidth: CGFloat = 260
     static let railWidth: CGFloat = 84
     static let rowHeight: CGFloat = 81
     static let railRowHeight: CGFloat = 73

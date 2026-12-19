@@ -295,22 +295,6 @@ struct DestinationMenu<Label: View>: View {
     }
 }
 
-/// Opens Preferences (⌘,) at a pane.
-struct PreferencesButton<Label: View>: View {
-    var pane: PreferencesPane? = nil
-    @ViewBuilder var label: () -> Label
-    @Environment(\.openSettings) private var openSettings
-
-    var body: some View {
-        Button {
-            if let pane { PreferencesPane.show(pane) }
-            openSettings()
-        } label: { label() }
-        .accessibilityLabel(Text("Preferences"))
-        .help(Text("Preferences (⌘,)"))
-    }
-}
-
 /// Search (⌘K): the search palette, from a field-like button or a magnifying glass.
 struct SearchButton<Label: View>: View {
     @Environment(AppModel.self) private var model
@@ -449,15 +433,18 @@ struct LibraryNoResults: View {
     }
 }
 
-/// The page of a route that is a service, not a list of games: Activity, Devices, Engines, as in their sheet and Preferences panes.
+/// The page of a route that is a service, not a list of games: Activity, Devices, Engines, as in their sheet and Settings panes. It fills
+/// the space it is given (its scroller at that space's edge); `layout` puts its content in line with the theme's page title.
 struct ServicePage: View {
     let route: StudioRoute
+    var layout = StudioFormLayout()
+    @Environment(\.studioPalette) private var palette
 
     var body: some View {
         switch route {
-        case .activity: ActivityContent()
-        case .devices: PreferencesDevicesPane()
-        case .engines: PreferencesEnginesPane()
+        case .activity: ActivityContent(layout: layout)
+        case .devices: PreferencesDevicesPane().studioForm(layout, palette: palette)
+        case .engines: PreferencesEnginesPane().studioForm(layout, palette: palette)
         default: EmptyView()
         }
     }

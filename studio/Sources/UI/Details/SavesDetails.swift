@@ -6,7 +6,7 @@ import SwiftUI
 /// (`savesRevision`), the game starting or quitting, a job ending, the library's cloud folder changing, AetherNX coming to the front.
 struct SavesDetails: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
+    @Environment(StudioPresentation.self) private var presentation
     @AppStorage(Pref.cloudSavesFolder) private var libraryFolder = ""
     @AppStorage(Pref.cloudSavesGoogleDrive) private var googleDrive = ""
     let game: Game
@@ -119,12 +119,9 @@ struct SavesDetails: View {
             Text(verbatim: cloudProblem).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
         }
         HStack {
-            Text("The library's folder is set in Preferences → Saves, Mods & Cheats.").font(.caption).foregroundStyle(.secondary)
+            Text("The library's folder is set in Settings › Saves, Mods & Cheats.").font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("Open Saves Preferences…") {
-                PreferencesPane.show(.saves)
-                openSettings()
-            }
+            Button("Saves Settings…") { presentation.openSettings(.saves) }
         }
     }
 

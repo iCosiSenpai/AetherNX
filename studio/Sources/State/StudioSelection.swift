@@ -66,7 +66,15 @@ final class StudioSelection {
     }
 
     /// Where the person is: Home at every launch, then wherever the theme's navigation leads. Not kept between launches.
-    var route: StudioRoute = .home
+    var route: StudioRoute = .home {
+        didSet { if route == .settings, oldValue != .settings { routeBeforeSettings = oldValue } }
+    }
+    /// The place Settings was opened from: Back (Esc, B) returns there.
+    private(set) var routeBeforeSettings: StudioRoute = .home
+    /// The pane Settings shows, kept between launches (Settings opens where the person left it).
+    var settingsPane: PreferencesPane {
+        didSet { if settingsPane != oldValue { defaults.set(settingsPane.rawValue, forKey: PreferencesPane.key) } }
+    }
     var selectedID: Game.ID? {
         didSet { if selectedID != oldValue { defaults.set(selectedID, forKey: Keys.selectedGame) } }
     }
@@ -95,6 +103,12 @@ final class StudioSelection {
         favorites = Set(defaults.stringArray(forKey: Keys.favorites) ?? [])
         hiddenGames = Set(defaults.stringArray(forKey: Keys.hiddenGames) ?? [])
         engineChoice = defaults.dictionary(forKey: Keys.engineChoice) as? [String: String] ?? [:]
+        settingsPane = defaults.string(forKey: PreferencesPane.key).flatMap(PreferencesPane.init(rawValue:)) ?? .general
+    }
+
+    /// Back from Settings to the place it was opened from.
+    func leaveSettings() {
+        route = routeBeforeSettings == .settings ? .home : routeBeforeSettings
     }
 
     func chosenEngine(for game: Game) -> String? { engineChoice[PlayLog.key(for: game)] }
@@ -114,7 +128,7 @@ final class StudioSelection {
         if hidden, selectedID == game.id { selectedID = nil }
     }
 
-    /// Shows every hidden game again (Preferences → Library).
+    /// Shows every hidden game again (Settings › Library).
     func showAllHidden() {
         hiddenGames.removeAll()
         defaults.set([String](), forKey: Keys.hiddenGames)

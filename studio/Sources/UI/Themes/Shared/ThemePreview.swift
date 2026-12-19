@@ -114,6 +114,7 @@ extension Color {
 /// Choosing one changes the window at once and keeps everything else (a build, the selection, an open sheet).
 struct ThemeChooser: View {
     @AppStorage(StudioTheme.key) private var storedTheme: String?
+    @Environment(\.studioPalette) private var palette
     var columns = 2
 
     var body: some View {
@@ -125,13 +126,13 @@ struct ThemeChooser: View {
                         ThemePreview(theme: theme)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(theme == current ? Color.accentColor : Color.secondary.opacity(0.35), lineWidth: theme == current ? 3 : 1))
+                                .strokeBorder(theme == current ? palette.accent : palette.secondary.opacity(0.35), lineWidth: theme == current ? 3 : 1))
                         HStack(spacing: 6) {
                             Image(systemName: theme == current ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(theme == current ? Color.accentColor : Color.secondary)
+                                .foregroundStyle(theme == current ? palette.accent : palette.secondary)
                             Text(verbatim: theme.displayName).font(.system(size: 13, weight: .semibold))
                         }
-                        Text(theme.summary).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(theme.summary).font(.system(size: 11)).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     .contentShape(Rectangle())
                 }

@@ -31,9 +31,10 @@ struct PreferencesEnginesPane: View {
             } header: {
                 Text("Left out")
             }
-            if let error = model.engines.error { Text(verbatim: error).foregroundStyle(.orange) }
+            if let error = model.engines.error {
+                Section { PreferenceNote(.warning, verbatim: Redaction.redact(error)) }
+            }
         }
-        .formStyle(.grouped)
         .task { model.engines.load(engine: model.engine) }
     }
 
@@ -50,6 +51,7 @@ struct PreferencesEnginesPane: View {
 
 private struct EngineRow: View {
     let record: EngineRecord
+    @Environment(\.studioPalette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -57,7 +59,7 @@ private struct EngineRow: View {
                 Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
                 Text(verbatim: EngineWords.role(record.role)).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text(verbatim: EngineWords.status(record.status)).font(.caption).foregroundStyle(record.isUsable ? .green : .secondary)
+                Text(verbatim: EngineWords.status(record.status)).font(.caption).foregroundStyle(record.isUsable ? palette.ok : palette.secondary)
             }
             if let evidence = record.evidence {
                 Text("Checked so far: \(EngineWords.level(evidence.level))").font(.caption2).foregroundStyle(.secondary)

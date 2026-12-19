@@ -291,27 +291,60 @@ private struct LuxuryCardFooter: View {
     }
 }
 
-/// A service's page beside the list (Activity, Devices, Engines): its name in Georgia, then the same content as its sheet and pane.
+/// A service's page beside the list (Activity, Devices, Engines): its name in Georgia, then the same content as its sheet and pane, in the
+/// card's margin; the content scrolls across the whole card's place, its scroller at the window's edge.
 struct LuxuryServicePage: View {
     let route: StudioRoute
     var margin: CGFloat = 50
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(route.title)
                 .font(ThemeFont.georgia(40))
                 .tracking(-1.3)
                 .foregroundStyle(Luxury.ivory)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, margin)
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
-                .frame(maxWidth: 860, maxHeight: .infinity, alignment: .topLeading)   // the page reads from the title's edge
-                .padding(.horizontal, max(margin - 20, 8))
+            ServicePage(route: route, layout: StudioFormLayout(leading: margin, trailing: margin, top: 14, bottom: 40, maxWidth: 860))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.top, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Settings' panes in the list's place: the list's micro header ("SETTINGS"), then a row per pane in the list's ivory, the open one in
+/// champagne on the selected row's tint.
+struct LuxurySettingsList: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Luxury.micro(String(localized: "Settings"))
+                .accessibilityAddTraits(.isHeader)
+                .frame(height: 21)
+                .padding(.horizontal, 36)
+                .padding(.top, 33)
+                .padding(.bottom, 16)
+            SettingsPaneList(rowHeight: 40)
+                .padding(.horizontal, 25)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Luxury.listGround)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Luxury.hairline(0.078, contrast)).frame(width: 1).allowsHitTesting(false)
+        }
+    }
+}
+
+/// The open pane of Settings in the card's place: its name in Georgia, its groups on the list's ground.
+struct LuxurySettingsPane: View {
+    var margin: CGFloat = 50
+    @Environment(StudioSelection.self) private var selection
+
+    var body: some View {
+        SettingsPaneContent(pane: selection.settingsPane, layout: StudioFormLayout(leading: margin, trailing: margin, top: 40, bottom: 40, maxWidth: 760))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

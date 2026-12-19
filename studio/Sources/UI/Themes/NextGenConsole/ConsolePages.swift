@@ -242,8 +242,9 @@ private struct ConsoleGridTile: View {
     }
 }
 
-/// Activity, Devices and Engines: the service's own page (the same content as its sheet and its Preferences pane) in a dark panel under
-/// the nav, with the footer. The controller reaches the panel from the nav and B goes back to Home; the controls inside are the system's.
+/// Activity, Devices and Engines: the service's own page (the same content as its sheet and its Settings pane) under the nav, its groups
+/// on the theme's dark panels over the darkened picture, with the footer. The page scrolls across the whole window between its title and
+/// the footer, its scroller at the window's edge; its rows line up with the title. The controller reaches it from the nav and B goes back.
 struct ConsoleServicePage: View {
     let route: StudioRoute
     let metrics: ConsoleMetrics
@@ -253,7 +254,7 @@ struct ConsoleServicePage: View {
 
     var body: some View {
         let width = metrics.size.width
-        let panelTop = ConsoleStyle.pageTop + metrics.stripHeader + 21
+        let top = ConsoleStyle.pageTop + metrics.stripHeader + 12
         ZStack(alignment: .topLeading) {
             Text(route.title)
                 .font(ThemeFont.system(22, weight: 700))
@@ -262,23 +263,66 @@ struct ConsoleServicePage: View {
                 .frame(height: metrics.stripHeader)
                 .accessibilityAddTraits(.isHeader)
                 .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(ConsoleStyle.panel.opacity(0.9))
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .circular))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .circular)
-                        .strokeBorder(Color.white.opacity(focused ? 0.3 : 0.12), lineWidth: focused ? 1.5 : 1)
-                        .allowsHitTesting(false)
-                }
-                .frame(width: min(1040, width - 2 * ConsoleStyle.margin), height: max(120, metrics.footerTop - 24 - panelTop))
-                .offset(x: ConsoleStyle.margin, y: panelTop)
+            ServicePage(route: route, layout: StudioFormLayout(leading: ConsoleStyle.margin, trailing: ConsoleStyle.margin, top: 10, bottom: 28, maxWidth: 900))
+                .frame(width: width, height: max(120, metrics.footerTop - top))
+                .mask { ConsolePageMask() }
+                .offset(y: top)
             ConsoleFooter(game: model.selectedGame, roles: [.back], height: metrics.footerHeight, perform: perform)
                 .frame(width: width - 2 * ConsoleStyle.margin)
                 .offset(x: ConsoleStyle.margin, y: metrics.footerTop)
         }
         .frame(width: width, height: metrics.size.height, alignment: .topLeading)
+    }
+}
+
+/// Settings under the nav: "Settings" where the pages put their title, the panes as a column of the theme's capsules on the left (the
+/// controller's up and down move along it, with the white focus ring), the open pane on the right on the dark panels, scrolling to the
+/// window's edge, and the footer's legend (Back).
+struct ConsoleSettingsPage: View {
+    let metrics: ConsoleMetrics
+    let focused: Bool
+    var perform: (ConsoleLegendRole) -> Void
+    @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
+
+    var body: some View {
+        let width = metrics.size.width
+        let top = ConsoleStyle.pageTop + metrics.stripHeader + 12
+        let listWidth: CGFloat = width < 1100 ? 220 : 250
+        ZStack(alignment: .topLeading) {
+            Text(StudioRoute.settings.title)
+                .font(ThemeFont.system(22, weight: 700))
+                .tracking(-0.8)
+                .foregroundStyle(Color.white)
+                .frame(height: metrics.stripHeader)
+                .accessibilityAddTraits(.isHeader)
+                .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
+            HStack(alignment: .top, spacing: 0) {
+                SettingsPaneList(focused: focused, rowHeight: metrics.k < 0.5 ? 32 : 38)
+                    .frame(width: listWidth)
+                    .padding(.leading, ConsoleStyle.margin - 10)
+                SettingsPaneContent(pane: selection.settingsPane,
+                                    layout: StudioFormLayout(leading: 28, trailing: ConsoleStyle.margin, top: 6, bottom: 28, maxWidth: 760))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .mask { ConsolePageMask() }
+            }
+            .frame(width: width, height: max(120, metrics.footerTop - top), alignment: .topLeading)
+            .offset(y: top)
+            ConsoleFooter(game: model.selectedGame, roles: [.back], height: metrics.footerHeight, perform: perform)
+                .frame(width: width - 2 * ConsoleStyle.margin)
+                .offset(x: ConsoleStyle.margin, y: metrics.footerTop)
+        }
+        .frame(width: width, height: metrics.size.height, alignment: .topLeading)
+    }
+}
+
+/// A page's scrolling content fades out at its top edge under the title, instead of being cut on a hard line.
+struct ConsolePageMask: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
+            Color.black
+        }
     }
 }
 

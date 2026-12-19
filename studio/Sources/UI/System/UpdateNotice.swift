@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     /// The launch notice of an update: a small banner at the bottom of the window, once per new finding (`Pref.seenUpdates`),
-    /// with Details (Preferences → Updates) and Later. It never blocks the window, never shows while a sheet or an alert of the
+    /// with Details (Settings › Updates) and Later. It never blocks the window, never shows while a sheet or an alert of the
     /// window is open, and never in the session of the first-run disclosure.
     func studioUpdateNotice() -> some View {
         modifier(UpdateNoticeModifier())
@@ -23,11 +23,10 @@ enum UpdateFinding {
 
 /// Decides when the notice shows. It speaks of what the check at launch found (`UpdateCenter.findings`), and only while that
 /// is still what there is to install and the person has not seen it: Later and Details both mark it seen, as leaving the
-/// Updates page did. A check the person starts later shows its result in Preferences → Updates, not here.
+/// Updates page did. A check the person starts later shows its result in Settings › Updates, not here.
 private struct UpdateNoticeModifier: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Pref.setupCompleted) private var setupCompleted = false
     @AppStorage(Pref.seenUpdates) private var seen = ""
@@ -83,8 +82,7 @@ private struct UpdateNoticeModifier: ViewModifier {
 
     private func details() {
         model.dismissUpdateNotice()
-        PreferencesPane.show(.updates)
-        openSettings()
+        presentation.openSettings(.updates)
     }
 
     private func later() {
@@ -112,7 +110,7 @@ private struct UpdateNoticeBanner: View {
             HStack(spacing: 8) {
                 Button("Details", action: details)
                     .buttonStyle(.bordered)
-                    .accessibilityHint(Text("Opens Preferences at Updates"))
+                    .accessibilityHint(Text("Opens Settings at Updates"))
                 Button("Later", action: later)
                     .buttonStyle(.bordered)
                     .accessibilityHint(Text("Hides this notice until something newer is out"))

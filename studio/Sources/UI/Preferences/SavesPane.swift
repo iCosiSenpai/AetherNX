@@ -46,7 +46,6 @@ struct PreferencesSavesPane: View {
             cloudSection
             extrasSection
         }
-        .formStyle(.grouped)
         .task { await readPlaces() }
         .task(id: "\(libraryFolder)|\(google)|\(fallback)|\(model.games.map(\.id).joined(separator: ","))") { await count() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -62,6 +61,7 @@ struct PreferencesSavesPane: View {
     private var cloudSection: some View {
         Section {
             state
+            LabeledContent("Sync saves through") {
             Picker("Sync saves through", selection: Binding(get: { libraryFolder }, set: { choose($0) })) {
                 Text("Off").tag("")
                 Divider()
@@ -81,7 +81,10 @@ struct PreferencesSavesPane: View {
                     Text(verbatim: CloudSaves.displayName(libraryFolder)).tag(libraryFolder)
                 }
             }
+            .labelsHidden()
+            .fixedSize()
             .disabled(places == nil)
+            }
             HStack {
                 Button("Choose a Folder…") {
                     CloudSavesPanel.pick(startingAt: libraryFolder.isEmpty ? nil : libraryFolder) { url in

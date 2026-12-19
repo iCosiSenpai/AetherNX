@@ -120,7 +120,7 @@ struct Game: Decodable, Hashable, Identifiable {
     var workDir: String?
     /// The disk that holds the build folder is there (a drive or a share holding the builds may be unplugged).
     var workReachable: Bool
-    /// Where `aethernx move-build` would put the build: the builds folder of Settings → Library, or back beside the game; nil when it is there already.
+    /// Where `aethernx move-build` would put the build: the builds folder of Settings › Library, or back beside the game; nil when it is there already.
     var workMovesTo: String?
     var extractedVersions: [String]
     var displayVersion: String?
@@ -267,7 +267,7 @@ enum BuildTarget: String, CaseIterable, Identifiable {
     var detail: LocalizedStringKey {
         switch self {
         case .mac: "A Mac app you open from Finder, next to the game files."
-        case .device: "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings → iPhone & iPad."
+        case .device: "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings › iPhone & iPad."
         case .ios: "An unsigned IPA with the game inside, to install with a sideloading tool."
         case .iosSlim: "A small IPA without the game files: copy them to the app afterwards. For games too big to install."
         case .xcode: "An Xcode project, to sign and install with your developer account."

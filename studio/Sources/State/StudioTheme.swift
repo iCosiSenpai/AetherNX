@@ -96,6 +96,8 @@ enum StudioRoute: String, CaseIterable, Identifiable, Sendable {
     case devices
     /// The engines this Mac can build with.
     case engines
+    /// Settings (⌘,): the panes of `PreferencesPane`, drawn by the theme as a page of the window.
+    case settings
 
     var id: String { rawValue }
 
@@ -108,6 +110,7 @@ enum StudioRoute: String, CaseIterable, Identifiable, Sendable {
         case .activity: "Activity"
         case .devices: "Devices"
         case .engines: "Engines"
+        case .settings: "Settings"
         }
     }
 
@@ -120,6 +123,7 @@ enum StudioRoute: String, CaseIterable, Identifiable, Sendable {
         case .activity: "waveform.path.ecg"
         case .devices: "iphone"
         case .engines: "cube"
+        case .settings: "gearshape"
         }
     }
 
