@@ -55,7 +55,8 @@ enum MacPrerequisites {
             let fm = FileManager.default
             var out: [SetupReport.Check] = []
             func add(_ key: String, _ name: String, _ ok: Bool, detail: String, fix: String, required: Bool = true, install: String = "") {
-                out.append(SetupReport.Check(group: "This Mac", name: name, ok: ok, required: required, detail: detail, fix: fix, key: key, why: nil, install: ok ? "" : install))
+                out.append(SetupReport.Check(group: "This Mac", name: name, ok: ok, required: required, detail: detail, fix: fix, key: key, why: nil, install: ok ? "" : install,
+                                             groupTitle: String(localized: "This Mac", comment: "The group of setup checks about this Mac's own tools (Xcode, Git, Homebrew, Python)")))
             }
             let selected = run("/usr/bin/xcode-select", ["-p"]).trimmingCharacters(in: .whitespacesAndNewlines)
             let xcodeApps = ((try? fm.contentsOfDirectory(atPath: "/Applications")) ?? []).filter { $0.hasPrefix("Xcode") && $0.hasSuffix(".app") }.sorted()

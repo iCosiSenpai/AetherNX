@@ -35,6 +35,10 @@ struct EngineRecord: Decodable, Identifiable, Equatable {
     var installed: Installed?
     var saves: String?
 
+    /// The reason given in the app's language when the engines command gave its code (`reason_i18n`).
+    var reasonI18N: ToolMessage?
+    var reasonText: String? { reason.map { ToolText.render($0, reasonI18N) } }
+
     /// Studio can build with it now.
     var isUsable: Bool { build != nil && (status == "built-in" || status == "installed") }
     var isBuiltIn: Bool { id == EngineRecord.builtIn }

@@ -240,7 +240,10 @@ final class CompanionHost {
             line.titleId = game.titleId?.uppercased()
             line.game = game.name
         }
-        if job.state == .failed { line.message = job.failureMessage }
+        if job.state == .failed {
+            line.message = job.failureMessage
+            line.messageI18n = job.failure?.message   // the phone shows it in its own language
+        }
         return line
     }
 

@@ -656,6 +656,26 @@ stopped.cancel()   // asked for: whatever the tool's exit code (143 for a build,
 stopped.finish(status: 143)
 expect(stopped.state == .cancelled, "a stop the person asked for is a stop, also with 143")
 
+// MARK: The tools' messages by code (docs/frontends.md, Messages in the player's language): kept beside the English, shown by StageGuide and ToolText
+
+let i18nJob = Job(title: "t", gameID: nil, target: .mac)
+_ = i18nJob.handle(line: #"{"ev": "stage", "t": 1, "k": 1, "n": 3, "name": "something renamed", "name_i18n": {"code": "stage.extract", "args": {"name": "v0"}}, "step": "reading", "step_i18n": {"code": "step.reading", "args": {}}}"#, isError: false)
+expect(i18nJob.stage.message?.code == "stage.extract" && StageGuide.entry(for: i18nJob.stage) != nil && i18nJob.stageName == "something renamed",
+       "a stage is told by its code, whatever its English name says")
+_ = i18nJob.handle(line: #"{"ev": "say", "t": 2, "msg": "[12:00:00] [RED] no base game NSP found in /x (title ID 01)", "msg_i18n": {"code": "build.no_base", "args": {"folder": "/x", "title_id": "01"}}}"#, isError: false)
+expect(i18nJob.failure?.message?.code == "build.no_base" && i18nJob.failure?.english == "no base game NSP found in /x (title ID 01)",
+       "a failure keeps its code, for the app's language and the phone's")
+let i18nRefused = Job(title: "t", gameID: nil, target: nil)
+_ = i18nRefused.handle(line: "aethernx: no such folder: /x", isError: true)
+_ = i18nRefused.handle(line: #"{"ev": "error", "msg": "no such folder: /x", "msg_i18n": {"code": "cli.no_such_folder", "args": {"folder": "/x"}}}"#, isError: true)
+i18nRefused.finish(status: 1)
+expect(i18nRefused.failure?.message?.code == "cli.no_such_folder" && i18nRefused.failureMessage == "no such folder: /x",
+       "a command's JSON error line is its failure (here with no tables: in English)")
+let i18nDoctorJSON = #"{"version": "1", "ok": false, "checks": [{"group": "Keys", "group_i18n": {"code": "doctor.group_keys", "args": {}}, "name": "prod.keys", "ok": false, "required": false, "detail": "not in ~/.switch/prod.keys", "detail_i18n": {"code": "doctor.detail_no_keys", "args": {}}, "fix": "put your prod.keys in ~/.switch/prod.keys", "fix_i18n": {"code": "doctor.fix_keys", "args": {}}, "key": "keys", "why": "", "install": ""}]}"#
+let i18nDoctor = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: Data(i18nDoctorJSON.utf8))
+expect(i18nDoctor?.checks.first?.group == "Keys" && i18nDoctor?.checks.first?.groupText == "Keys" && i18nDoctor?.checks.first?.fix == "put your prod.keys in ~/.switch/prod.keys",
+       "the setup check's texts decode with their codes; the group stays the doctor's English to sort by")
+
 // MARK: Play time across a restart of AetherNX
 
 let launch = Date(timeIntervalSince1970: 1000), quit = Date(timeIntervalSince1970: 5000), later = Date(timeIntervalSince1970: 6000)

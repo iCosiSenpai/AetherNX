@@ -17,7 +17,19 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/$build_number/" "$studio/Info.plist" > "$app/Contents/Info.plist"
 cp "$root/assets/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
-cp -R "$studio/Resources/." "$app/Contents/Resources/"
+for item in "$studio/Resources"/*; do
+  case "$item" in *.lproj) ;; *) cp -R "$item" "$app/Contents/Resources/" ;; esac
+done
+# The string tables of the languages the app ships (Info.plist's CFBundleLocalizations): a draft language's folder stays out until it is listed there
+# (dm/tools/l10n_check.py). Each language folder takes the app's own tables and the engine's messages by code (dm/i18n: docs/frontends.md, Messages in
+# the player's language)
+languages="$(plutil -extract CFBundleLocalizations json -o - "$studio/Info.plist" | tr -d '[]"' | tr ',' ' ')"
+for language in $languages; do
+  mkdir -p "$app/Contents/Resources/$language.lproj"
+  for tables in "$studio/Resources/$language.lproj" "$root/dm/i18n/$language.lproj"; do
+    [ -d "$tables" ] && cp "$tables"/* "$app/Contents/Resources/$language.lproj/"
+  done
+done
 
 # The app's sources, in every subfolder of Sources (sorted, so a build does not depend on the file system's order)
 sources=()
@@ -29,7 +41,8 @@ xcrun swiftc \
   -target arm64-apple-macos26.0 \
   -module-name AetherNXStudio \
   "${sources[@]}" "$root/dm/ios/Sources/CloudFolders.swift" \
-  "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/dm/ios/Sources/Nextendo.swift" \
+  "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/companion/Sources/Core/ToolText.swift" \
+  "$root/dm/ios/Sources/Nextendo.swift" \
   -o "$app/Contents/MacOS/AetherNX"
 
 if [ -n "$identity" ]; then

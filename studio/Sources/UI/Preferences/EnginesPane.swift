@@ -68,7 +68,7 @@ private struct EngineRow: View {
             }
             .accessibilityElement(children: .combine)
             // What the engines command says about it, in its own words (English), with its links and commands: copyable, under Details
-            if let reason = record.reason, !reason.isEmpty {
+            if let reason = record.reasonText, !reason.isEmpty {
                 DisclosureGroup {
                     Text(verbatim: reason + (record.evidence?.by.map { "\n(\($0))" } ?? ""))
                         .font(.caption).foregroundStyle(.secondary)
@@ -104,6 +104,8 @@ enum EngineWords {
         case "not detected": String(localized: "not detected")
         case "detected": String(localized: "detected")
         case "excluded": String(localized: "excluded")
+        case "unsupported here": String(localized: "unsupported on this Mac", comment: "An engine's status: this Mac cannot run it (its macOS version or its processor)")
+        case "wrong revision": String(localized: "wrong revision", comment: "An engine's status: the linked checkout is not at the commit AetherNX pins")
         default: status
         }
     }

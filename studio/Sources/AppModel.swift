@@ -155,6 +155,7 @@ final class AppModel {
         var env: [String: String] = [:]
         if !buildsFolder.isEmpty { env["AETHERNX_BUILDS"] = buildsFolder }
         if keys.isUsable { env["AETHERNX_KEYS"] = keys.path }
+        env["AETHERNX_JSON_ERRORS"] = "1"   // a command that stops on an error says why with its code too (docs/frontends.md, Messages in the player's language)
         return env
     }
     private(set) var games: [Game] = []
@@ -465,7 +466,7 @@ final class AppModel {
             }
             hasScanned = true
             guard result.status == 0 else {
-                scanFailure = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n").last.map(String.init)
+                scanFailure = ToolText.error(stderr: result.stderr)
                     ?? String(localized: "The library scan stopped with exit code \(result.status).")
                 finishLibraryImport()
                 return
@@ -623,7 +624,7 @@ final class AppModel {
             let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["gather", "--dry-run", "--json", "--into", library.path] + urls.map(\.path),
                                                      directory: engine, environment: toolEnvironment)
             guard result.status == 0, let plan = try? JSONDecoder.snakeCase.decode(GatherPlan.self, from: result.stdout) else {
-                let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n").last.map(String.init)
+                let detail = ToolText.error(stderr: result.stderr)
                 errorMessage = String(localized: "AetherNX could not plan where these files go, so nothing was added: \(detail ?? String(localized: "Exit code \(result.status)"))")
                 return
             }

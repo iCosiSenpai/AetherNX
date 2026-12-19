@@ -125,7 +125,7 @@ private struct JobPanel: View {
                         ForEach(job.finishedStages) { stage in
                             HStack {
                                 Image(systemName: stage.ok ? "checkmark" : "xmark").foregroundStyle(stage.ok ? palette.ok : palette.problem).accessibilityHidden(true)
-                                Text(verbatim: StageGuide.title(for: stage.name))
+                                Text(verbatim: stage.title)
                                 Spacer()
                                 Text(Duration.seconds(stage.seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2)))
                                     .foregroundStyle(palette.secondary).monospacedDigit()
@@ -146,13 +146,13 @@ private struct JobPanel: View {
     }
 
     @ViewBuilder private var running: some View {
-        let entry = StageGuide.entry(for: job.stageName)
+        let entry = StageGuide.entry(for: job.stage)
         VStack(alignment: .leading, spacing: 8) {
             if job.stageCount > 0 {
-                Text("Step \(job.stageIndex) of \(job.stageCount): \(entry?.title ?? job.stageName)")
+                Text("Step \(job.stageIndex) of \(job.stageCount): \(entry?.title ?? job.stage.text)")
                     .font(.system(size: 14, weight: .medium))
                 if !job.stepName.isEmpty {
-                    Text(verbatim: StageGuide.step(job.stepName)).font(.system(size: 12)).foregroundStyle(palette.secondary)
+                    Text(verbatim: StageGuide.step(job.step)).font(.system(size: 12)).foregroundStyle(palette.secondary)
                 }
                 if let detail = entry?.detail {
                     Text(verbatim: detail).font(.system(size: 12)).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)

@@ -55,7 +55,7 @@ struct PreferencesRequirementsPane: View {
                 Section {
                     ForEach(checks.filter { $0.group == group }) { PreferencesCheckRow(check: $0) }
                 } header: {
-                    Text(verbatim: group)
+                    Text(verbatim: checks.first { $0.group == group }?.groupText ?? group)
                 }
             }
             if groups.contains(Self.developerGroup) {

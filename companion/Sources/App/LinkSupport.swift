@@ -220,40 +220,43 @@ enum LinkText {
         }
     }
 
-    /// A stage of the build script in the person's words, as AetherNX Studio names it (studio/Sources/JobProgress.swift, StageGuide): found by
-    /// the start of the script's own name, and one this list does not know shows by that name.
-    static func stage(_ stage: String) -> String {
-        let name = stage.lowercased()
-        func starts(_ prefixes: String...) -> Bool { prefixes.contains { name.hasPrefix($0) } }
-        if starts("decompress") { return String(localized: "Decompressing the packages") }
-        if starts("build id lookup") { return String(localized: "Identifying the game version") }
-        if starts("survey") { return String(localized: "Studying the game") }
-        if name.contains("dlc") { return String(localized: "Add-on content") }
-        if starts("extract", "unpack") { return String(localized: "Extracting the game files") }
-        if starts("check ") { return String(localized: "Checking the game files") }
-        if starts("pack ") { return String(localized: "Packing the game data") }
-        if starts("rewrite") { return String(localized: "Adapting the game code") }
-        if name.hasSuffix("capture") || starts("ue shader decode") { return String(localized: "Collecting shaders") }
-        if starts("heap check") { return String(localized: "Checking memory use") }
-        if starts("address regions") { return String(localized: "Mapping the address space") }
-        if starts("shader split") { return String(localized: "Finding the shaders") }
-        if name.hasSuffix(" shaders") { return String(localized: "Translating the shaders to Metal") }
-        if starts("pipeline") { return String(localized: "Prebuilding the graphics pipelines") }
-        if starts("mac host", "build nx_extract") { return String(localized: "Building the engine") }
-        if starts("mac app") { return String(localized: "Making the Mac app") }
-        if starts("ipa pack") { return String(localized: "Packing the IPA") }
-        if starts("prepare xcode") { return String(localized: "Preparing the Xcode project") }
-        if starts("app build") { return String(localized: "Building the app") }
-        if starts("sign for the device") { return String(localized: "Signing for your device") }
-        if starts("install on the device") { return String(localized: "Installing on the device") }
-        if starts("copy the game files") { return String(localized: "Copying the game files to the device") }
-        return stage
+    /// A stage of the build script in the person's words, as AetherNX Studio names it (studio/Sources/JobProgress.swift, StageGuide): told by its
+    /// code, else by the start of the script's own name (ToolStage); one neither tells shows by its name, in this app's language when the engine's
+    /// table has it.
+    static func stage(_ stage: ToolLine) -> String {
+        switch ToolStage(stage) {
+        case .decompress: String(localized: "Decompressing the packages")
+        case .buildID: String(localized: "Identifying the game version")
+        case .survey: String(localized: "Studying the game")
+        case .addOnContent: String(localized: "Add-on content")
+        case .extract: String(localized: "Extracting the game files")
+        case .checkFiles: String(localized: "Checking the game files")
+        case .pack: String(localized: "Packing the game data")
+        case .rewrite: String(localized: "Adapting the game code")
+        case .collectShaders: String(localized: "Collecting shaders")
+        case .heapCheck: String(localized: "Checking memory use")
+        case .addressRegions: String(localized: "Mapping the address space")
+        case .shaderSplit: String(localized: "Finding the shaders")
+        case .translateShaders: String(localized: "Translating the shaders to Metal")
+        case .pipelines: String(localized: "Prebuilding the graphics pipelines")
+        case .engine: String(localized: "Building the engine")
+        case .macApp: String(localized: "Making the Mac app")
+        case .ipa: String(localized: "Packing the IPA")
+        case .prepareXcode: String(localized: "Preparing the Xcode project")
+        case .appBuild: String(localized: "Building the app")
+        case .sign: String(localized: "Signing for your device")
+        case .install: String(localized: "Installing on the device")
+        case .copyGameFiles: String(localized: "Copying the game files to the device")
+        case .copyBuild, .checkCopy, .removeOriginal, .gatherPackages, .checkGameFolders, nil: stage.text   // the Mac's own jobs, which the phone does not follow
+        }
     }
+
+    static func stage(_ stage: String) -> String { self.stage(ToolLine(stage)) }
 
     /// "Step 3 of 7: Signing for your device"
     static func progress(_ job: BuildProgress) -> String {
         guard job.stageCount > 0, job.stageIndex > 0 else { return String(localized: "Starting…") }
-        return String(localized: "Step \(job.stageIndex) of \(job.stageCount): \(stage(job.stageName))")
+        return String(localized: "Step \(job.stageIndex) of \(job.stageCount): \(stage(job.stage))")
     }
 
     /// How a job ended.
@@ -263,7 +266,7 @@ enum LinkText {
         case .succeeded: return job.isInstall ? String(localized: "The install is done.") : String(localized: "The build is done.")
         case .cancelled: return String(localized: "It was stopped on the Mac.")
         case .failed:
-            if let failure = job.failure, !failure.isEmpty { return failure }
+            if let failure = job.failureText, !failure.isEmpty { return failure }
             return String(localized: "It stopped with an error: AetherNX on the Mac says why.")
         }
     }

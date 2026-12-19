@@ -797,7 +797,6 @@
 "Starting…" = "Avvio…";
 "Starts %@" = "Avvia %@";
 "State" = "Stato";
-"Step %lld of %lld · %@" = "Passo %lld di %lld · %@";
 "Step %lld of %lld: %@" = "Passo %lld di %lld: %@";
 "Stop" = "Interrompi";
 "Stop and Quit" = "Interrompi ed esci";
@@ -1124,8 +1123,12 @@
 "modules" = "moduli";
 "not detected" = "non rilevato";
 "not installed" = "non installato";
+/* An engine's status: this Mac cannot run it (its macOS version or its processor) */
+"unsupported on this Mac" = "non supportato su questo Mac";
 "pairs" = "coppie";
 "port of one game" = "porting di un gioco";
+/* An engine's status: the linked checkout is not at the commit AetherNX pins */
+"wrong revision" = "revisione sbagliata";
 "reading the code modules" = "lettura dei moduli di codice";
 "reading the files' headers" = "lettura delle intestazioni dei file";
 "removing old libraries and cache entries" = "rimozione di vecchie librerie e voci della cache";
@@ -1290,6 +1293,13 @@
 "Opens the setup at its first new step" = "Apre la configurazione dal primo passo nuovo";
 "Hides this offer; Help › Setup Assistant… still opens the setup" = "Nasconde questa proposta; Aiuto › Assistente di configurazione… apre comunque la configurazione";
 "Previous Step" = "Passo precedente";
+
+/* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
+"The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "Il download è incompleto o danneggiato: git fsck ha trovato oggetti mancanti o che non corrispondono al loro hash.";
+"Files of the download differ from what was downloaded." = "Alcuni file del download sono diversi da quelli scaricati.";
+"The download is not a complete AetherNX folder." = "Il download non è una cartella AetherNX completa.";
+"%@ appeared during the download: nothing was moved." = "%@ è comparso durante il download: non è stato spostato nulla.";
+"Checked, and moved to %@" = "Controllato e spostato in %@";
 "Next Step" = "Passo successivo";
 
 /* GUI mandate (2026-12-19): the setup says Settings */

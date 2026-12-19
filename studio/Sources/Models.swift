@@ -43,9 +43,20 @@ struct ScanResult: Decodable {
     }
 }
 
+/// A folder the scan could not read as a game: its message in the app's language when the scan gave its code (`message_i18n`), else the scan's English.
 struct ScanError: Decodable, Hashable {
     var folder: String
     var message: String
+}
+
+extension ScanError {
+    private enum CodingKeys: String, CodingKey { case folder, message, messageI18N }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        folder = try c.decode(String.self, forKey: .folder)
+        message = try c.toolText(.message, message: .messageI18N)
+    }
 }
 
 struct PackageFile: Decodable, Hashable, Identifiable {
@@ -90,8 +101,19 @@ struct GameCapabilities: Decodable, Hashable {
     struct Support: Decodable, Hashable {
         var mac: Bool
         var ios: Bool
+        /// Why not, in the app's language when the scan gave its code (`reason_i18n`).
         var reason: String?
         var apps: [String]?
+
+        private enum CodingKeys: String, CodingKey { case mac, ios, reason, reasonI18N, apps }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            mac = try c.decode(Bool.self, forKey: .mac)
+            ios = try c.decode(Bool.self, forKey: .ios)
+            reason = try c.toolTextIfPresent(.reason, message: .reasonI18N)
+            apps = try c.decodeIfPresent([String].self, forKey: .apps)
+        }
     }
 
     var generation: Int?
@@ -171,13 +193,15 @@ struct Game: Decodable, Hashable, Identifiable {
         logFile = try c.decodeIfPresent(String.self, forKey: .logFile)
         decompDir = try c.decodeIfPresent(String.self, forKey: .decompDir)
         liftedFiles = try c.decodeIfPresent(Int.self, forKey: .liftedFiles) ?? 0
-        notes = try c.decodeIfPresent([String].self, forKey: .notes) ?? []
+        // The notes in the app's language where the scan gave their codes (`notes_i18n`, as long as `notes`, null for a note without one)
+        let coded = ((try? c.decodeIfPresent([ToolMessage?].self, forKey: .notesI18N)) ?? nil) ?? []
+        notes = (try c.decodeIfPresent([String].self, forKey: .notes) ?? []).enumerated().map { i, note in ToolText.render(note, i < coded.count ? coded[i] : nil) }
         capabilities = try? c.decodeIfPresent(GameCapabilities.self, forKey: .capabilities)   // an engine folder older than it has none
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, titleId, name, folder, profile, base, container, buildInputSize, updates, dlc, compressed, archives, workDir, workReachable, workMovesTo, extractedVersions
-        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, capabilities
+        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, notesI18N, capabilities
     }
 
     /// 16 hex digits, the way a scan writes a title ID: nothing that could leave the folder it names a file or a folder in.
@@ -326,12 +350,37 @@ struct SetupReport: Decodable {
         var key: String?
         var why: String?
         var install: String?
+        /// The group as the person reads it; `group` stays the doctor's English, which the app sorts and matches by.
+        var groupTitle: String?
         var id: String { group + "/" + name }
     }
 
     var version: String
     var ok: Bool
     var checks: [Check]
+}
+
+extension SetupReport.Check {
+    /// The name, the detail and the fix in the app's language where the doctor gave their codes (`name_i18n`, `detail_i18n`, `fix_i18n`,
+    /// `group_i18n`); a product's name and a bare command have none, and show as the doctor wrote them.
+    private enum CodingKeys: String, CodingKey { case group, name, ok, required, detail, fix, key, why, install, groupI18N, nameI18N, detailI18N, fixI18N }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        group = try c.decode(String.self, forKey: .group)
+        groupTitle = try c.toolText(.group, message: .groupI18N)
+        name = try c.toolText(.name, message: .nameI18N)
+        ok = try c.decode(Bool.self, forKey: .ok)
+        required = try c.decode(Bool.self, forKey: .required)
+        detail = try c.toolText(.detail, message: .detailI18N)
+        fix = try c.toolText(.fix, message: .fixI18N)
+        key = try c.decodeIfPresent(String.self, forKey: .key)
+        why = try c.decodeIfPresent(String.self, forKey: .why)
+        install = try c.decodeIfPresent(String.self, forKey: .install)
+    }
+
+    /// The group's title as the person reads it.
+    var groupText: String { groupTitle ?? group }
 }
 
 /// `./aethernx gather --dry-run --json`: how the parts of each game the person added come together, one folder per game in a library folder.
@@ -360,10 +409,20 @@ struct GatherPlan: Decodable, Equatable {
 
     struct Unknown: Decodable, Equatable, Identifiable {
         var path: String
-        /// missing, not-a-package, nup, unreadable, no-title-id, two-games or other-game; `why` is the tool's English
+        /// missing, not-a-package, nup, unreadable, no-title-id, two-games or other-game; `why` is the tool's, in the app's language when it gave
+        /// its code (`why_i18n`)
         var reason: String?
         var why: String
         var id: String { path }
+
+        private enum CodingKeys: String, CodingKey { case path, reason, why, whyI18N }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            path = try c.decode(String.self, forKey: .path)
+            reason = try c.decodeIfPresent(String.self, forKey: .reason)
+            why = try c.toolText(.why, message: .whyI18N)
+        }
     }
 
     var library: String
