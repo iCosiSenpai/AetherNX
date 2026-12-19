@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion 现在为每台设备分配独立的密钥：%@ 必须重新配对。";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion：%1$@ 请求在 %3$@ 上安装 %2$@。";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion：%@ 已与这台 Mac 配对。";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion：%@ 仅在自身上无需询问即可安装，而该请求未将其指定为 %@：因此在此询问。";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion：%1$@ 仅在你允许的设备上无需询问即可安装，而不是 %2$@：因此在此询问。";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion：没有人及时回应 %@ 安装 %@ 的请求；未安装任何内容。";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion：无法读取连接文件。它已保留为 %@，每台设备都需要重新配对。";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion：无法写入连接文件（%@）。现在配对的设备在 AetherNX 重新启动后需要重新配对。";
@@ -144,7 +144,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloud 容器的名称以“iCloud.”开头，与 Apple Developer 网站标识符列表中的一致。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "已配对设备请求的安装会等待你在这台 Mac 上确认，除非该设备开启了“无需询问即安装”。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "它请求的安装会等待你在这台 Mac 上确认，直到你为它选择“始终允许”。";
-"An install this device asks for starts at once, without your OK on this Mac" = "此设备请求的安装会立即开始，无需你在这台 Mac 上确认";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "此设备请求的安装无需你在这台 Mac 上确认即会开始，但仅限于你允许的 iPhone 或 iPad（即你回应的提醒中的那台）。";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Intel 版 Python 通过 Rosetta 运行，在耗时较长的步骤中会慢好几倍。";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "内含游戏的未签名 IPA，可用侧载工具安装。";
 "An update is ready" = "更新已就绪";

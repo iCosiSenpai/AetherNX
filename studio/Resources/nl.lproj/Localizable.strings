@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion geeft nu elk apparaat een eigen sleutel: %@ moet opnieuw koppelen.";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion: %@ vraagt om %@ te installeren op %@.";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion: %@ is gekoppeld aan deze Mac.";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion: %@ installeert alleen op zichzelf zonder te vragen, en het verzoek noemt het niet als %@: daarom wordt het hier gevraagd.";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion: %@ installeert alleen zonder te vragen op het apparaat waarvoor je het hebt toegestaan, niet op %@: daarom wordt het hier gevraagd.";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion: niemand heeft op tijd gereageerd op het verzoek van %@ om %@ te installeren; er is niets geïnstalleerd.";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion: het bestand van de verbinding kon niet worden gelezen. Het is bewaard als %@, en elk apparaat moet opnieuw koppelen.";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion: het bestand van de verbinding kon niet worden geschreven (%@). Een apparaat dat je nu koppelt, moet opnieuw koppelen nadat AetherNX opnieuw is gestart.";
@@ -144,7 +144,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "De naam van een iCloud-container begint met ‘iCloud.’, zoals in de lijst met identifiers op de Apple Developer-site.";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Een installatie waar een gekoppeld apparaat om vraagt, wacht op jouw OK op deze Mac, tenzij ‘Installeert zonder te vragen’ voor dat apparaat aan staat.";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "Een installatie waar het om vraagt, wacht op jouw OK op deze Mac, totdat je er ‘Sta altijd toe’ voor kiest.";
-"An install this device asks for starts at once, without your OK on this Mac" = "Een installatie waar dit apparaat om vraagt, start meteen, zonder jouw OK op deze Mac";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Een installatie waar dit apparaat om vraagt, start zonder jouw OK op deze Mac, maar alleen op de iPhone of iPad die je hebt toegestaan (die uit de melding die je hebt beantwoord).";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Een Intel-Python draait onder Rosetta en is bij de lange stappen een aantal keer trager.";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "Een niet-ondertekende IPA met de game erin, om te installeren met een sideloadtool.";
 "An update is ready" = "Er is een update klaar";

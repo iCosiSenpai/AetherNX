@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companionはデバイスごとに固有のキーを使用するようになりました。%@をもう一度ペアリングする必要があります。";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion：%@が、%@を%@にインストールするよう要求しています。";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion：%@はこのMacとペアリングされています。";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion：%@が確認なしでインストールできるのは自分自身だけですが、この要求ではそれが%@として指定されていません。そのため、ここで確認します。";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion：%1$@が確認なしでインストールできるのは許可したデバイスだけで、%2$@ではありません。そのため、ここで確認します。";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion：%@による%@のインストール要求に時間内に応答がなかったため、何もインストールされませんでした。";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion：接続ファイルを読み込めませんでした。%@として保持されます。各デバイスをもう一度ペアリングする必要があります。";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion：接続ファイルを書き込めませんでした（%@）。今ペアリングしたデバイスは、AetherNXの再起動後にもう一度ペアリングする必要があります。";
@@ -144,7 +144,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloudコンテナの名前は、Apple Developerサイトの識別子リストにあるように「iCloud.」で始まります。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "ペアリング済みのデバイスから要求されたインストールは、そのデバイスで「確認なしでインストール」がオンになっていない限り、このMacで承認されるまで待機します。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "「常に許可」を選択するまでは、このデバイスから要求されたインストールはこのMacでの承認を待ちます。";
-"An install this device asks for starts at once, without your OK on this Mac" = "このデバイスから要求されたインストールは、このMacで承認しなくてもすぐに開始されます";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "このデバイスから要求されたインストールは、このMacで承認しなくても開始されますが、許可したiPhoneまたはiPad（応答した通知のデバイス）に限られます。";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Intel版のPythonはRosettaで動作するため、時間のかかるステップで数倍遅くなります。";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "ゲームを含む未署名のIPAです。サイドロードツールでインストールします。";
 "An update is ready" = "アップデートの準備ができました";

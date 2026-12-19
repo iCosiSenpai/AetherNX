@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion ora dà a ogni dispositivo una chiave propria: %@ deve abbinarsi di nuovo.";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion: %1$@ chiede di installare %2$@ su %3$@.";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion: %@ è abbinato a questo Mac.";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion: %1$@ installa senza chiedere solo su sé stesso, e la richiesta non lo indica come %2$@: viene chiesto qui.";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion: %1$@ installa senza chiedere solo sul dispositivo per cui l'hai consentito, non su %2$@: viene chiesto qui.";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion: nessuno ha risposto in tempo alla richiesta di %1$@ di installare %2$@; non è stato installato nulla.";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion: il file del collegamento non si legge. È conservato come %@ e ogni dispositivo deve abbinarsi di nuovo.";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion: non è stato possibile scrivere il file del collegamento (%@). Un dispositivo abbinato ora dovrà abbinarsi di nuovo dopo il riavvio di AetherNX.";
@@ -144,7 +144,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "Il nome di un contenitore iCloud comincia con “iCloud.”, come nell'elenco degli identificatori del sito Apple Developer.";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Un'installazione chiesta da un dispositivo abbinato aspetta il tuo OK su questo Mac, a meno che per quel dispositivo sia attivo Installa senza chiedere.";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "Le installazioni che chiede aspettano il tuo OK su questo Mac, finché non scegli Consenti sempre per questo dispositivo.";
-"An install this device asks for starts at once, without your OK on this Mac" = "Un'installazione chiesta da questo dispositivo parte subito, senza il tuo OK su questo Mac";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Un'installazione chiesta da questo dispositivo parte senza il tuo OK su questo Mac, ma solo sull'iPhone o iPad che hai consentito (quello dell'avviso a cui hai risposto).";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Un Python per Intel gira con Rosetta ed è molto più lento nei passi lunghi.";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "Un IPA non firmato con il gioco dentro, da installare con uno strumento di sideloading.";
 "An update is ready" = "C'è un aggiornamento pronto";

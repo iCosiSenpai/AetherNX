@@ -1183,12 +1183,21 @@ final class ArtworkAnswers: @unchecked Sendable {
 }
 await artworkChecks()
 
-// N5: a phone set to install without asking does so on itself only: of its kind and with its name; any other device is asked at the Mac
-let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "Jane's iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
-expect(CompanionHost.isAskingDevice(ownPhone, name: "jane’s iphone".replacingOccurrences(of: "’", with: "'"), kind: "iPhone"), "the asking device itself, its name in any case")
-expect(!CompanionHost.isAskingDevice(ownPhone, name: "iPhone", kind: "iPhone"), "a request that names only the kind (iOS gives apps \"iPhone\") is asked")
-expect(!CompanionHost.isAskingDevice(ownPhone, name: "Jane's iPhone", kind: "iPad") && !CompanionHost.isAskingDevice(ownPhone, name: nil, kind: "iPhone"),
-       "as is one of another kind, or with no name")
+// N5, then M3 of the apps audit of 2026-12-19: a phone set to install without asking does so only on the device the person allowed for it, by
+// its UDID. Its name decides nothing: iOS gives an app "iPhone", and a second device may be called "iPhone" too
+let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
+var otherPhone = ownPhone
+otherPhone.udid = "U2"
+var allowedPhone = PairedPhone(id: "P1", name: "Jane's iPhone", token: "t", paired: Date(), installsWithoutAsking: true, key: Data(repeating: 1, count: 32), keyID: "k",
+                               installDevice: "U1")
+expect(allowedPhone.autoInstalls(on: ownPhone.udid) && !allowedPhone.autoInstalls(on: otherPhone.udid),
+       "two devices both named \"iPhone\": only the one allowed installs without asking")
+expect(CompanionHost.device(named: "iPhone", kind: "iPhone", approved: "U1", chosen: otherPhone, among: [otherPhone, ownPhone])?.udid == "U1",
+       "the request of a phone with a device allowed goes to that device, not to the one chosen in Settings")
+expect(CompanionHost.device(named: "iPhone", kind: "iPad", approved: "U1", chosen: nil, among: [otherPhone, ownPhone]) == nil,
+       "an iPad's request never goes to the iPhone allowed for another request")
+allowedPhone.installDevice = nil
+expect(!allowedPhone.autoInstalls(on: ownPhone.udid), "turned on in Settings with no device allowed yet: asked at the Mac once")
 
 // N8: the updater takes a release signed with the publisher's Developer ID Application certificate and notarized; the requirement compiles, as csreq reads it too
 var compiledRequirement: SecRequirement?
