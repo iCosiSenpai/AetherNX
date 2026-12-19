@@ -33,6 +33,7 @@ nsp = importlib.util.module_from_spec(spec); spec.loader.exec_module(nsp)
 spec = importlib.util.spec_from_file_location('pack_app', REPO / 'dm/mac/pack_app.py')
 pack_app = importlib.util.module_from_spec(spec); spec.loader.exec_module(pack_app)
 TID = '01008CF01BAAC000'
+SHIPPED = ['en', 'it', 'fr', 'de', 'nl', 'es', 'pt-BR', 'pt-PT', 'ja', 'zh-Hans', 'zh-Hant', 'ko']   # dm/ios/project.yml CFBundleLocalizations: the languages the apps ship
 TEST_ROOT = Path(os.environ.get('HORIZONNATIVE_TEST_ROOT', tempfile.gettempdir()))
 MISSING_DATA = ('The game data inside this app is missing or incomplete (Contents/Resources/romfs.img, Contents/Resources/dm or Contents/MacOS/dmhost): '
                 'pack it again with build_ipa_from_nsp.py --platform mac-app.')   # launcher.c's alert, as its log has it
@@ -200,6 +201,8 @@ class PackReuse(unittest.TestCase):
             'source/Launcher.swift': b'window', 'ios/Sources/LauncherSettings.swift': b'model', 'ios/Sources/LauncherRow.swift': b'rows', 'ios/Sources/LauncherUsers.swift': b'users', 'ios/Sources/SupportLinks.swift': b'support', 'ios/Sources/SaveSyncReport.swift': b'report',
             'ios/Sources/PrewarmUpload.swift': b'upload', 'ios/Sources/GameExtras.swift': b'extras', 'ios/Sources/CloudFolders.swift': b'cloud',
             'ios/Sources/en.lproj/Localizable.strings': b'english', 'ios/Sources/it.lproj/Localizable.strings': b'italian', 'ios/Sources/it.lproj/Settings.strings': b'settings',
+            # the languages the iPhone app ships, which the launcher's tables follow (pack_app.shipped_languages): a folder of another language is a draft
+            'ios/project.yml': ('targets:\n  DmIOS:\n    info:\n      properties:\n        CFBundleLocalizations: [%s]\n' % ', '.join(SHIPPED)).encode(),
         }
         for n in pack_app.TABLES: files['profile/' + n] = n.encode()
         for n, content in files.items(): (t / n).write_bytes(content)
@@ -419,6 +422,9 @@ class PackReuse(unittest.TestCase):
         (self.tmp / 'ios/Sources/fr.lproj').mkdir(); (self.tmp / 'ios/Sources/fr.lproj/Localizable.strings').write_bytes(b'french')
         self.assert_repacked()   # another language is another input
         self.assertEqual(plistlib.loads((c / 'Info.plist').read_bytes())['CFBundleLocalizations'], ['en', 'fr', 'it'])
+        (self.tmp / 'ios/Sources/eo.lproj').mkdir(); (self.tmp / 'ios/Sources/eo.lproj/Localizable.strings').write_bytes(b'draft')
+        self.assert_reused()   # a draft language (not in project.yml's list) is no input, and stays out of the app
+        self.assertFalse((c / 'Resources/eo.lproj').exists())
 
     def test_selected_file_modes_and_file_additions_and_removals_invalidate(self):
         self.pack()
@@ -895,7 +901,9 @@ class App(unittest.TestCase):
         self.assertTrue((c / 'Resources/aoc/1/x').is_file()); self.assertTrue((c / 'Resources/dm/font/nintendo_ext.ttf').is_file())
         self.assertEqual(sorted(p.name for p in (c / 'Resources/pso').iterdir()), ['applegpu_g14s.mtl4a', 'prebuilt.tsv'])   # the pipeline archive and its stamp only
         self.assertEqual((c / 'Resources/AppIcon.icns').read_bytes()[:4], b'icns')
-        tables = sorted((REPO / 'dm/ios/Sources').glob('*.lproj/*.strings'))   # the launcher's texts in each language, the iPhone app's own tables
+        self.assertEqual(pack_app.shipped_languages(), SHIPPED)
+        tables = sorted(t for t in (REPO / 'dm/ios/Sources').glob('*.lproj/*.strings*') if t.suffix in ('.strings', '.stringsdict') and t.parent.stem in SHIPPED
+                        and not t.name.startswith('._'))   # the launcher's texts in each shipped language, the iPhone app's own tables (a draft's stay out)
         self.assertEqual(sorted(p.relative_to(c / 'Resources') for p in (c / 'Resources').glob('*.lproj/*')), [t.relative_to(REPO / 'dm/ios/Sources') for t in tables])
         for t in tables: self.assertEqual((c / 'Resources' / t.parent.name / t.name).read_bytes(), t.read_bytes())
 
@@ -928,7 +936,7 @@ class App(unittest.TestCase):
         self.assertNotIn('DMSettings', p)   # launcher.json is the single source of truth; no duplicate Info.plist rules
         self.assertRegex(p['DMCommit'], r'^[0-9a-f]{12}(\+dirty)?$')   # the packing checkout (scripts/bug_report.py, the host's start line)
         self.assertEqual(p['DMChain'], '0123456789ab')   # the chain of the libraries packed (msl/b-<chain>)
-        self.assertEqual((p['CFBundleDevelopmentRegion'], p['CFBundleLocalizations']), ('en', ['en', 'it', 'ja', 'ko', 'zh-Hans', 'zh-Hant']))   # the languages of Resources/<language>.lproj
+        self.assertEqual((p['CFBundleDevelopmentRegion'], p['CFBundleLocalizations']), ('en', sorted(SHIPPED)))   # the languages of Resources/<language>.lproj
 
     def test_library_given_as_its_image(self):
         lib = self.tmp / 'packed/b-0123456789ab'
