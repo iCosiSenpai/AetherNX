@@ -431,10 +431,19 @@ def learn_depth_mode(dev, bundle_id, work, afcclient=None, run=None):
     return None
 
 
+def prewarm_url(plist):   # the prewarm upload URL an Info.plist names (DMPrewarmUploadURL), or None
+    try:
+        with open(plist, 'rb') as f: info = plistlib.load(f)
+    except (OSError, plistlib.InvalidFileException, ValueError): return None
+    v = info.get('DMPrewarmUploadURL') if isinstance(info, dict) else None
+    return v if isinstance(v, str) and v else None
+
+
 def install(folder, work, *, build_args, keys=None, device=None, team=None, files='bundle', icloud_container='', launch=False, as_json=False,
             api_key=None, api_key_id=None, api_issuer=None, python=sys.executable, environ=None, script=None):
     """Build the game in `folder` for the device, sign it, install it and copy its files when they are separate. Returns the exit code. script: another
-    engine's build_ipa_from_nsp.py of the same contract (an nxnative-family engine aethernx installed, scripts/engine_sources.py), run with environ"""
+    engine's build_ipa_from_nsp.py of the same contract (an nxnative-family engine aethernx installed, scripts/engine_sources.py), run with environ, which sets
+    DM_PREWARM_UPLOAD_URL empty: its prepared project, and the app signed from it, must then name no prewarm upload URL, or nothing is signed or installed"""
     environ = dict(os.environ if environ is None else environ)
     work = Path(work)
     dev = pick_device(list_devices(), device)
@@ -465,6 +474,10 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     if code: return code
     project = work / 'xcode' / 'DmIOS.xcodeproj'
     if not project.is_dir(): raise InstallError(T('install.no_project', project=project))
+    if script and (url := prewarm_url(project.parent / 'Gen' / 'Info.plist')):   # an engine that packed its upload URL despite the switch: nothing signed
+        for p in (project, project.parent / 'Gen'): shutil.rmtree(p, ignore_errors=True)
+        report.say(messages.wrap('[RED] ', T('install.prewarm_url', app=project, url=url)))
+        return 1
     facts = project_facts(project)
     bundle_id = facts['bundle_id'] or report.game.get('bundle_id') or ''
     logs = work / 'logs'; logs.mkdir(parents=True, exist_ok=True)
@@ -502,6 +515,10 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     signed_as = override or bundle_id
     app = facts['output'] / 'Build' / 'Products' / 'Release-iphoneos' / 'DmIOS.app'
     if not app.is_dir(): raise InstallError(T('install.no_app', app=app))
+    if script and (url := prewarm_url(app / 'Info.plist')):   # the signed app, as the device would get it
+        shutil.rmtree(app, ignore_errors=True)
+        report.say(messages.wrap('[RED] ', T('install.prewarm_url', app=app, url=url)))
+        return 1
 
     # 3: install over the copy already there, which keeps its Documents
     report.stage(INSTALL)
