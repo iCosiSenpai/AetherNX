@@ -242,7 +242,8 @@
 "Checks and compiles the shaders of games that use Vulkan or OpenGL." = "Controlla e compila gli shader dei giochi che usano Vulkan o OpenGL.";
 "Choose a folder for builds and Mac apps, on an external drive or a network share. Each game gets a folder of its own in it." = "Scegli una cartella per le build e le app per Mac, su un disco esterno o una condivisione di rete. Ogni gioco vi avrà una sua cartella.";
 "Choose a Folder…" = "Scegli una cartella…";
-"Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files." = "Scegli la cartella di un gioco, quella della libreria o i file del gioco: i giochi Switch come pacchetti .nsp, .xci, .nsz o .xcz, quelli Switch 2 come .nup, oppure un dump dei file del gioco.";
+"Choose games to add: folders or packages." = "Scegli i giochi da aggiungere: cartelle o pacchetti.";
+"A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files." = "La cartella di un gioco, quella della libreria o i file del gioco: i giochi Switch come pacchetti .nsp, .xci, .nsz o .xcz, quelli Switch 2 come .nup, oppure un dump dei file del gioco.";
 "Choose a team" = "Scegli un team";
 "Choose an archive with a game's packages. It is extracted into a folder next to it." = "Scegli un archivio con i pacchetti di un gioco. Viene estratto in una cartella accanto.";
 "Choose Atmosphère cheat files (.txt, named by the game's build ID). They are copied into the game's Cheats folder." = "Scegli i file di trucchi Atmosphère (.txt, con il nome del build ID del gioco). Vengono copiati nella cartella Cheats del gioco.";

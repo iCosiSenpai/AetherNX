@@ -583,8 +583,12 @@ final class AppModel {
         panel.allowedContentTypes = [.folder] + Self.packageTypes
         panel.allowsMultipleSelection = true
         panel.directoryURL = libraryFolders.last.map { URL(filePath: $0).deletingLastPathComponent() }
-        panel.message = String(localized: "Choose a game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
-            + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so.")
+        // A short message: the panel sizes itself to its message, and two long lines made it as wide as the screen with its sidebar squeezed. The rest goes in an
+        // accessory of a fixed width, which wraps
+        panel.message = String(localized: "Choose games to add: folders or packages.")
+        panel.accessoryView = Self.panelNote(String(localized: "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+            + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so."))
+        panel.isAccessoryViewDisclosed = true
         panel.prompt = String(localized: "Add")
         let window = NSApp.keyWindow
         Task {
@@ -599,6 +603,24 @@ final class AppModel {
     }
 
     static let packageTypes = ["nsp", "xci", "nsz", "xcz", "nup"].compactMap { UTType(filenameExtension: $0) }
+
+    /// Text under an open panel's file list, wrapped at a fixed width so the panel keeps its own size.
+    static func panelNote(_ text: String, width: CGFloat = 560) -> NSView {
+        let label = NSTextField(wrappingLabelWithString: text)
+        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        label.textColor = .secondaryLabelColor
+        label.preferredMaxLayoutWidth = width
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let box = NSView()
+        box.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16), label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
+            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 8), label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -8),
+            label.widthAnchor.constraint(equalToConstant: width),
+        ])
+        box.frame.size = box.fittingSize
+        return box
+    }
 
     /// What the person chose to add: folders, and packages from anywhere. When the parts of a game are apart (an update or a DLC in a folder beside its game's,
     /// the packages of several games loose in one folder, a package outside the library), `./aethernx gather --dry-run` says how they come together, one
