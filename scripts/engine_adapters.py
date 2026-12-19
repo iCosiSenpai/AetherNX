@@ -358,6 +358,7 @@ PORTS = [
      'platforms': ['macos'], 'macos_min': '26.0',
      'requirements': ['Apple silicon', 'the exact game versions of each port (games/<id>/assets/expected-v*.json)', 'Mac only: on an iPhone its reports can be turned off only after install'],
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Tears of the Kingdom 1.4.3 at 84-105 fps on an M4 Mac mini (docs/test-records.md); 33 titles in its README'},
+     'allowlist_from': 'verified games: a port exists only for the titles its README lists (scripts/verified_games.tsv)',
      'telemetry': 'usage statistics, build errors and crash reports are on by default: aethernx writes usage-stats-off, build-errors-off and crash-reports-off in '
                   '~/Library/Application Support/MacNativeGames before it first opens the launcher, and again before each opening (each is read at the moment of '
                   'sending, so the first report is stopped too: shared/runtime/mng_active.h, tools/builder_jobs/build_errors.py and error_reports.py at 714f84bf)',
@@ -1487,6 +1488,10 @@ def offer(engine_id, platform, title_id, gen, kind=None, nup=False, build=None, 
     gates = rec.get('gates') or {}
     if gates.get('device_gated') and not device:
         return False, f'{rec["name"]} is for {", ".join(gates.get("ios_chips") or []) or "iOS " + " to ".join(gates.get("ios_versions") or [])} devices only', inst
+    if rec.get('allowlist_from'):   # one port per game: only the titles its own list names
+        import verified_games as vg
+        ported = {r['title_id'] for r in vg.rows() if r['engine'] == engine_id}
+        if title_id.upper() not in ported: return False, f'{rec["name"]} has ports of the {len(ported)} games it lists only, not of this one', inst
     allow = rec.get('allowlist')
     if allow:
         mine = [a for a in allow if a['title_id'].upper() == title_id.upper()]

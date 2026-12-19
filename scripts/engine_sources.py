@@ -965,8 +965,10 @@ def build(engine_id, game, place, keys, opts, ev, target='mac'):
     seen = {}
     line = recomp_line if plan['kind'] == 'recomp' else bowshot_line(seen) if plan['kind'] == 'bowshot' else ea.translate
     ev.say(f'{engine_id} {plan["version"]}: building {game["name"]} [{game["title_id"]}]' + (f' into {plan["out"]}' if plan['kind'] == 'nxnative' else ''))
+    if plan['kind'] == 'recomp': ev.n = 1; ev.stage('prepare', step=engine_id)   # its progress lines belong to this one stage
     try: code, stop, last_error, stragglers = ea.run_engine(plan, redact, ev, log=f'{engine_id}.log', what=f'{engine_id} build', line=line)
     except OSError as e: raise EngineError('run', f'{engine_id} could not start ({e.strerror or e}): check it with ./aethernx engines verify {engine_id}') from e
+    if plan['kind'] == 'recomp': ev.end(code == 0 and stop is None, f'exit {code}')
     if stop is not None:
         ev.say(ea.STOP_TEXT[stop]); return ea.STOP_CODES[stop]
     if code != 0:

@@ -260,6 +260,33 @@ class Releases(Base):
         self.assertEqual(sorted(p.name for p in off.iterdir()), sorted(es.MNG_OFF))   # the opt-out outlives the engine
 
 
+class RecompPrepare(Base):
+    def test_a_prepare_is_one_stage_and_the_game_event_says_how_it_plays(self):
+        root = es.engine_root('skywardrecomp') / '0.9.0'; root.mkdir(parents=True)
+        log = self.root / 'prepare.json'
+        prog = ('#!/usr/bin/env python3\nimport json, os, sys\nopen(%r, "w").write(json.dumps({"argv": sys.argv[1:], "env": {k: os.environ.get(k) for k in '
+                '("LARECOMP_DATA_ROOT", "LARECOMP_NO_UPDATE_CHECK")}}))\nprint("progress 0.5 Recompiling...", flush=True)\nprint("read keys", sys.argv[-1], flush=True)\n' % str(log))
+        make_app(root, 'SkywardRecomp', exe='skywardrecomp', script=prog)
+        ea.write_json(root / 'aethernx-engine.json', {'id': 'skywardrecomp', 'payload': 'SkywardRecomp.app', 'files': {}})
+        ea.write_json(es.engine_root('skywardrecomp') / 'state.json', {'schema': 1, 'active': '0.9.0', 'previous': None, 'versions': {'0.9.0': {}}})
+        keys = self.root / 'prod.keys'; keys.write_text('not a key\n')
+        folder = self.root / 'lib' / 'Sky'; folder.mkdir(parents=True)
+        g = {'title_id': '01002DA013484000', 'name': 'Sky', 'folder': str(folder), 'kind': 'packages', 'base': {'path': str(folder / 'base.nsp')}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): code = es.build('skywardrecomp', g, folder, keys, es.build_options('skywardrecomp', ['--progress', 'json'], 'mac'), ea.Events(True))
+        self.assertEqual(code, 0, out.getvalue())
+        evs = events(out.getvalue())
+        self.assertEqual([e['ev'] for e in evs if e['ev'] in ('stage', 'progress', 'stage_end', 'game')], ['stage', 'progress', 'stage_end', 'game'])
+        self.assertEqual(next(e['frac'] for e in evs if e['ev'] == 'progress'), 0.5)
+        seen = json.loads(log.read_text())
+        work = folder / '01002DA013484000_skywardrecomp'
+        self.assertEqual(seen['argv'], ['--prepare', f'--game={folder / "base.nsp"}', f'--keys={keys}'])
+        self.assertEqual(seen['env'], {'LARECOMP_DATA_ROOT': str(work), 'LARECOMP_NO_UPDATE_CHECK': '1'})
+        game = next(e for e in evs if e['ev'] == 'game')
+        self.assertEqual((game['play']['argv'][1:], game['play']['env']['LARECOMP_DATA_ROOT']), (['--play'], str(work)))
+        self.assertNotIn(str(keys), out.getvalue())   # the keys' path is in no event
+
+
 class Signatures(Base):
     def test_sparkle_signed_disk_image(self):
         s = es.SOURCES['retri']
@@ -466,6 +493,9 @@ class Recommendation(unittest.TestCase):
             self.assertTrue(ea.offer('bowshot', 'mac', '0400486024DEC000', 2, build='e0f3ccfaf50065ae4ea01eb5aeb13b1a')[0])
             self.assertFalse(ea.offer('bowshot', 'mac', '0400486024DEC000', 2, build='33fa6c2c' + '0' * 24)[0])   # another build of it
             self.assertFalse(ea.offer('nxkit', 'mac', TID, 1, kind='dump')[0])   # nxkit reads no dump folder
+            self.assertFalse(ea.offer('macnativegames', 'mac', '01002DA013484000', 1)[0])   # no port of that game
+            self.assertTrue(ea.offer('macnativegames', 'mac', '0100F2C0115B6000', 1)[0])
+            self.assertFalse(ea.offer('macnativegames', 'ios', '0100F2C0115B6000', 1)[0])   # Mac only
             self.assertFalse(ea.offer('nxnative-nobc', 'ios', '010093801237C000', 1)[0])   # device-gated, no device named
             self.assertFalse(ea.offer('s2arm', 'ios', TID, 1)[0])
             self.assertFalse(ea.offer('napple', 'mac', TID, 1)[0])
