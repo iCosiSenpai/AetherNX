@@ -143,6 +143,28 @@ int main(void) { @autoreleasepool {
         CHECK(atomic_load(&g_mp_trims) == 1 && atomic_load(&g_mp_n[2]) == 1, "the trim is counted");
         mtl_sub_commit(); mtl_drain(); mtl_sub_begin();
     }
+    {   // A memory pressure event reads the residency set's size while another thread commits a change to the set (an upload batch's completion handler, the submit thread):
+        // the read waits for the commit (g_res_commit_mu). Read beside one, Metal's debug layer stopped the process ("residency sets do not support concurrent write operations",
+        // -[MTLDebugResidencySet allocatedSize] in the pressure handler beside removeAllocation: in res_commit; t_cpu_tex --metal, 1 run in 300). The lines read the size
+        // the last commit left (res_set_bytes), so they never wait out a commit either
+        {   @autoreleasepool {
+            res_commit(); uint64_t z0 = res_set_bytes();
+            id<MTLBuffer> b = [g_dev newBufferWithLength:4 << 20 options:MTLResourceStorageModeShared]; uint64_t bz = b.allocatedSize;
+            res_add(b); res_commit(); uint64_t z1 = res_set_bytes(); res_remove(b); res_commit();
+            CHECK(z1 == z0 + bz && res_set_bytes() == z0, "the residency set's size for the log lines follows each commit");
+        } }
+        static _Atomic int churn_stop; atomic_store(&churn_stop, 0);
+        dispatch_group_t gr = dispatch_group_create();
+        dispatch_group_async(gr, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ @autoreleasepool {
+            while (!atomic_load(&churn_stop)) { @autoreleasepool {
+                id<MTLBuffer> b = [g_dev newBufferWithLength:65536 options:MTLResourceStorageModeShared];
+                res_add(b); res_commit(); res_remove(b); res_commit(); } }
+        } });
+        uint64_t n0 = atomic_load(&g_mp_n[0]);
+        for (int i = 0; i < 200; i++) mem_pressure_event(0);
+        atomic_store(&churn_stop, 1); dispatch_group_wait(gr, DISPATCH_TIME_FOREVER);
+        CHECK(atomic_load(&g_mp_n[0]) == n0 + 200, "pressure events read the residency set's size while another thread commits to it");
+    }
     {   // the heaps of the checks below again
         tex_t h[3]; unsigned hw[3] = {640, 1280, 160}, hh[3] = {360, 720, 90};
         for (int i = 0; i < 3; i++) { h[i] = target(&pool, 95020 + i, (uint64_t)i << 23, hw[i], hh[i]); mtl_tex_init(&h[i]); (void)tex_mtl(&h[i]); }
