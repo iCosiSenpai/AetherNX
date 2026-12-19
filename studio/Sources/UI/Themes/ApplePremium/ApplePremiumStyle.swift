@@ -172,16 +172,16 @@ struct ApplePremiumSidebarRowStyle: ButtonStyle {
         ApplePremiumHoverable { hovering in
             configuration.label
                 .background {
+                    // The current row's white is the sidebar's sliding highlight (under the label); here only hover and press
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(background(pressed: configuration.isPressed, hovering: hovering))
-                        .shadow(color: isCurrent ? Color(hex: 0x25354B, opacity: 0x14 / 255.0) : .clear, radius: 2.5, x: 0, y: 1)
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
 
     private func background(pressed: Bool, hovering: Bool) -> Color {
-        if isCurrent { return pressed ? Color(hex: 0xF2F5F9) : .white }
+        if isCurrent { return pressed ? Color(hex: 0xF2F5F9) : .clear }
         if pressed { return Color.white.opacity(0.75) }
         return hovering ? Color.white.opacity(0.5) : .clear
     }

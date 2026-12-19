@@ -6,6 +6,11 @@ import SwiftUI
 struct ApplePremiumSidebar: View {
     var compact: Bool
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(StudioSelection.self) private var selection
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var space
+    /// The row the white highlight is under: it follows the place with the theme's standard timing and slides between rows, as in Finder.
+    @State private var highlighted: StudioRoute?
 
     private static let places: [StudioRoute] = [.home, .library, .favorites, .recents]
     private static let manage: [StudioRoute] = [.activity, .devices, .engines]
@@ -18,13 +23,13 @@ struct ApplePremiumSidebar: View {
                 .padding(.leading, compact ? 0 : 9)
                 .padding(.bottom, 29)
             VStack(alignment: compact ? .center : .leading, spacing: 3) {
-                ForEach(Self.places) { ApplePremiumSidebarRow(route: $0, compact: compact) }
+                ForEach(Self.places) { ApplePremiumSidebarRow(route: $0, compact: compact, highlighted: (highlighted ?? selection.route) == $0, space: space) }
             }
             sectionLabel
                 .padding(.top, 34)
                 .padding(.bottom, 10)
             VStack(alignment: compact ? .center : .leading, spacing: 3) {
-                ForEach(Self.manage) { ApplePremiumSidebarRow(route: $0, compact: compact) }
+                ForEach(Self.manage) { ApplePremiumSidebarRow(route: $0, compact: compact, highlighted: (highlighted ?? selection.route) == $0, space: space) }
             }
             Spacer(minLength: 16)
             ApplePremiumProfile(compact: compact)
@@ -46,6 +51,7 @@ struct ApplePremiumSidebar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sidebar"))
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { highlighted = route } }
     }
 
     @ViewBuilder private var brand: some View {
@@ -85,6 +91,9 @@ struct ApplePremiumSidebar: View {
 private struct ApplePremiumSidebarRow: View {
     let route: StudioRoute
     var compact: Bool
+    /// The sliding highlight is under this row now (it follows the current place in a short animation).
+    var highlighted: Bool
+    let space: Namespace.ID
     @Environment(StudioSelection.self) private var selection
     @Environment(AppModel.self) private var model
 
@@ -113,8 +122,16 @@ private struct ApplePremiumSidebarRow: View {
             }
             .padding(.horizontal, compact ? 0 : 14)
             .frame(width: compact ? 52 : 212, height: 45, alignment: compact ? .center : .leading)
+            .background {
+                if highlighted {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.white)
+                        .shadow(color: Color(hex: 0x25354B, opacity: 0x14 / 255.0), radius: 2.5, x: 0, y: 1)
+                        .matchedGeometryEffect(id: "sidebarCurrent", in: space)
+                }
+            }
         }
-        .buttonStyle(ApplePremiumSidebarRowStyle(isCurrent: isCurrent))
+        .buttonStyle(ApplePremiumSidebarRowStyle(isCurrent: highlighted))
         .accessibilityLabel(Text(route.title))
         .accessibilityValue(route == .activity ? ActivityCount(model).accessibilityValue : Text(verbatim: ""))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])

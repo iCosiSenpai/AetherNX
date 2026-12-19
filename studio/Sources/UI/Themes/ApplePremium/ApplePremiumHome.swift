@@ -19,7 +19,12 @@ struct ApplePremiumHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let featured {
-                    ApplePremiumBanner(game: featured, height: ApplePremium.bannerHeight(width: width, windowHeight: windowHeight), width: width)
+                    // Another featured game: the banner cross-fades to it (0.3 s), nothing moves
+                    MotionStack(key: featured.id, move: { _ in PageMove(curve: .easeInOut, duration: 0.3, leaveDuration: 0.3) }) { id in
+                        if let game = id == featured.id ? featured : model.games.first(where: { $0.id == id }) {
+                            ApplePremiumBanner(game: game, height: ApplePremium.bannerHeight(width: width, windowHeight: windowHeight), width: width)
+                        }
+                    }
                 }
                 if !recent.isEmpty {
                     heading

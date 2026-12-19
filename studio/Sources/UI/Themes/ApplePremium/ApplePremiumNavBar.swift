@@ -18,13 +18,16 @@ struct ApplePremiumNavBar: View {
 
     private func row(compact: Bool) -> some View {
         HStack(spacing: ApplePremium.navGap) {
-            Text(route.title)
-                .font(ThemeFont.system(27, weight: 700))
-                .tracking(-0.8)
-                .foregroundStyle(ApplePremium.ink)
-                .lineLimit(1)
-                .fixedSize()
-                .accessibilityAddTraits(.isHeader)
+            // The place's title cross-fades with a small rise when the place changes
+            MotionStack(key: route, alignment: .leading) { route in
+                Text(route.title)
+                    .font(ThemeFont.system(27, weight: 700))
+                    .tracking(-0.8)
+                    .foregroundStyle(ApplePremium.ink)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityAddTraits(.isHeader)
+            }
             Spacer(minLength: 0)
             // The filters where they apply: the library and the favorites, once there are games to filter (G36)
             if route == .library || route == .favorites, !model.games.isEmpty {

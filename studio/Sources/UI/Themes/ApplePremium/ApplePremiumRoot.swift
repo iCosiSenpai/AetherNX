@@ -8,7 +8,6 @@ struct ApplePremiumRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The window's width as last laid out, for the arrows' column count (the handler reads it when a key comes).
     @State private var windowWidth: CGFloat = 1440
     /// The person's choice to keep the sidebar to its symbols (⌃⌘S), kept between launches. (Not SceneStorage: a view hosted outside the
@@ -25,12 +24,13 @@ struct ApplePremiumRoot: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ApplePremiumNavBar(route: selection.route)
                         .padding(.horizontal, ApplePremium.margin)
-                    page(contentWidth: layout.contentWidth, windowHeight: proxy.size.height)
-                        .id(selection.route)
-                        .transition(.opacity)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    // A page rises a little as it fades in (the theme's page move); the route changes at once, so nothing re-lays out under it
+                    MotionStack(key: selection.route) { route in
+                        page(route, contentWidth: layout.contentWidth, windowHeight: proxy.size.height)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: selection.route)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .onChange(of: proxy.size.width, initial: true) { _, width in
@@ -43,6 +43,7 @@ struct ApplePremiumRoot: View {
         .ignoresSafeArea()
         .themeWindow(trafficLights: ApplePremium.trafficLights)
         .themeNavigator(presentation) { input in handle(input) }
+        .themeMotion(.applePremium)
     }
 
     /// Where the columns go at a window width.
@@ -60,8 +61,7 @@ struct ApplePremiumRoot: View {
     }
 
     @ViewBuilder
-    private func page(contentWidth: CGFloat, windowHeight: CGFloat) -> some View {
-        let route = selection.route
+    private func page(_ route: StudioRoute, contentWidth: CGFloat, windowHeight: CGFloat) -> some View {
         if route == .settings {
             ApplePremiumSettingsPage()
         } else if !route.showsGames {
