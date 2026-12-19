@@ -16,6 +16,7 @@ import json
 import os
 import plistlib
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,6 +49,12 @@ log = os.environ.get('FAKE_ENGINE_LOG')
 if log: Path(log).write_text(json.dumps({'argv': a, 'prewarm': os.environ.get('DM_PREWARM_UPLOAD_URL', 'unset')}))
 def ev(**e): e['t'] = round(time.time(), 3); print(json.dumps(e), flush=True)
 ev(ev='stage', k=1, n=1, name='pack', step='')
+if '--prepare-xcode' in a:   # the Xcode project ./aethernx install signs: its generated Info.plist is the app's
+    xcode = Path(a[a.index('--work-dir') + 1]) / 'xcode'; (xcode / 'DmIOS.xcodeproj').mkdir(parents=True, exist_ok=True); (xcode / 'Gen').mkdir(exist_ok=True)
+    info = {'CFBundleIdentifier': 'org.test.game'}
+    if os.environ.get('FAKE_PREWARM'): info['DMPrewarmUploadURL'] = os.environ['FAKE_PREWARM']
+    with open(xcode / 'Gen/Info.plist', 'wb') as f: plistlib.dump(info, f)
+    ev(ev='stage_end', k=1, name='pack', ok=True, summary='prepared', elapsed=0.1); sys.exit(0)
 out = Path(a[a.index('-o') + 1])
 (out / 'Contents/MacOS').mkdir(parents=True, exist_ok=True)
 info = {'CFBundleIdentifier': 'org.test.game', 'CFBundleShortVersionString': '1.0'}
@@ -60,16 +67,19 @@ ev(ev='stage_end', k=1, name='pack', ok=True, summary='packed', elapsed=0.1)
 PACK_APP = "import os\nurl = os.environ.get('DM_PREWARM_UPLOAD_URL', open('endpoint.txt').read())\n"
 
 
-class Server:   # a local HTTP server: path -> (bytes, how) with how 'ok', 'cut' (half the body, then the connection closes) or 404 for a path it lacks
+class Server:   # a local HTTP server: path -> (bytes, how) with how 'ok', 'cut' (half the body, then the connection closes) or 404 for a path it lacks; redirects: prefix -> prefix (301)
     def __init__(self):
-        self.files, self.requests = {}, []
-        files, requests = self.files, self.requests
+        self.files, self.requests, self.redirects = {}, [], {}
+        files, requests, redirects = self.files, self.requests, self.redirects
 
         class H(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a): pass
 
             def do_GET(self):
                 requests.append(self.path)
+                to = next((t + self.path[len(f):] for f, t in redirects.items() if self.path.startswith(f)), None)
+                if to is not None:
+                    self.send_response(301); self.send_header('Location', to); self.send_header('Content-Length', '0'); self.end_headers(); return
                 data, how = files.get(self.path, (None, None))
                 if data is None: self.send_error(404); return
                 self.send_response(200)
@@ -118,8 +128,8 @@ class Base(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         self.home = self.root / 'home'; self.home.mkdir()
         self.srv = Server(); self.addCleanup(self.srv.close)
-        env = {k: v for k, v in os.environ.items() if not k.startswith(('AETHERNX_', 'FAKE_'))}
-        env.update(HOME=str(self.home), AETHERNX_ENGINES=str(self.root / 'engines'))
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('AETHERNX_', 'FAKE_')) and k.lower() not in ('http_proxy', 'https_proxy', 'all_proxy')}
+        env.update(HOME=str(self.home), AETHERNX_ENGINES=str(self.root / 'engines'), no_proxy='*', NO_PROXY='*')   # git's requests to the local server go to it
         for p in (mock.patch.dict(os.environ, env, clear=True), mock.patch.object(es, 'GITHUB', self.srv.base), mock.patch.object(es, 'API', self.srv.base + '/api'),
                   mock.patch.object(es, 'SCHEMES', ('https', 'http')), mock.patch.object(es, 'HOSTS', es.HOSTS | {'127.0.0.1'}),
                   mock.patch.object(ea, 'apple_silicon', return_value=True), mock.patch.object(ea, 'this_macos', return_value=(27, 2, 1)),
@@ -195,6 +205,11 @@ class Releases(Base):
         code, evs, _ = self.install('bowshot', '--version', '9.9.9')
         self.assertEqual(code, 1)
         self.assertIn("GitHub's digest", evs[-1]['msg'])
+        self.srv.put('/api/repos/xBritik/Bowshot/releases/tags/v9.9.9', json.dumps({'assets': [{'name': name}]}).encode())   # an older asset: no digest
+        code, evs, _ = self.install('bowshot', '--version', '9.9.9')
+        self.assertEqual(code, 1)   # the checksum file alone is not the rule (docs/engines.md): both, and they agree
+        self.assertEqual(evs[-1]['msg_i18n']['code'], 'engines.no_digest')
+        self.nothing_installed('bowshot')
         self.srv.put('/api/repos/xBritik/Bowshot/releases/tags/v9.9.9', json.dumps({'assets': [{'name': name, 'digest': 'sha256:' + sha(data)}]}).encode())
         code, evs, err = self.install('bowshot', '--version', '9.9.9')
         self.assertEqual(code, 0, err)
@@ -234,6 +249,90 @@ class Releases(Base):
         self.assertFalse((es.engine_root('bowshot') / '9.9.9').exists())
         self.assertIsNone(json.loads((es.engine_root('bowshot') / 'state.json').read_text())['active'])
         self.assertEqual(run('engines', 'uninstall', 'bowshot')[0], 1)   # nothing left to remove
+
+    def test_latest_must_name_a_version(self):   # a tag may hold a slash, which no version folder may
+        self.srv.put('/api/repos/xBritik/Bowshot/releases?per_page=20', json.dumps([{'tag_name': 'v1/2', 'assets': [{'name': 'x.zip'}]}]).encode())
+        code, evs, _ = self.install('bowshot', '--version', 'latest')
+        self.assertEqual(code, 1)
+        self.assertEqual(evs[-1]['msg_i18n']['code'], 'engines.latest_not_a_version')
+        self.assertIn('v1/2', evs[-1]['msg'])
+        self.nothing_installed('bowshot')
+
+    def test_after_an_uninstall_the_newest_version_is_active(self):   # by version number: 0.10.0 is newer than 0.9.0
+        root = es.engine_root('bowshot'); root.mkdir(parents=True)
+        vs = ['0.9.0', '0.10.0', '0.12.0']
+        for v in vs: (root / v).mkdir()
+        ea.write_json(root / 'state.json', {'schema': 1, 'active': '0.12.0', 'previous': None, 'versions': {v: {} for v in vs}})
+        self.assertEqual(run('engines', 'uninstall', 'bowshot', '--version', '0.12.0')[0], 0)
+        self.assertEqual(es.state('bowshot')['active'], '0.10.0')
+        self.assertEqual(es.newest('nxnative', {'aaaaaaaaaaaa': {'installed': '2026-12-01T00:00:00Z'}, '999999999999': {'installed': '2026-11-01T00:00:00Z'}}),
+                         'aaaaaaaaaaaa')   # a git engine's labels are commits: the one installed last
+
+    def test_a_stop_during_the_check_after_install_leaves_it_installed(self):
+        self.sha_release()
+        with mock.patch.object(es, 'probe', side_effect=ea.Stopped(signal.SIGTERM)):
+            code, evs, err = self.install('bowshot', '--version', '9.9.9')
+        self.assertEqual(code, 0, err)
+        self.assertEqual([(e['k'], e['ok']) for e in evs if e['ev'] == 'stage_end'], [(1, True), (2, True), (3, True)])   # each stage ends once, none failed
+        self.assertIn('is installed', evs[-1]['msg']); self.assertTrue(evs[-1]['msg'].endswith(': stopped'), evs[-1]['msg'])
+        self.assertEqual(es.installed('bowshot')[0], '9.9.9')
+
+    def test_a_stop_as_the_version_is_renamed_in_waits_until_state_json_names_it(self):
+        self.sha_release()
+        real = es.swap_in
+        def swap_then_stop(*a):
+            real(*a); signal.raise_signal(signal.SIGTERM)   # between the rename and state.json
+        with mock.patch.object(es, 'swap_in', swap_then_stop):
+            code, evs, err = self.install('bowshot', '--version', '9.9.9')
+        self.assertEqual(code, 0, err)
+        self.assertEqual((es.state('bowshot')['active'], es.installed('bowshot')[0]), ('9.9.9', '9.9.9'))
+        self.assertEqual(len([e for e in evs if e['ev'] == 'stage_end']), 3)
+
+    def test_a_copy_a_dead_reinstall_set_aside_is_put_back_when_it_is_the_only_one(self):
+        root = es.engine_root('bowshot'); root.mkdir(parents=True)
+        gone = subprocess.Popen(['/usr/bin/true']); gone.wait()   # the reinstall's process, killed between its two renames
+        aside = root / f'.old-{gone.pid}-0123abcd-9.9.9'; aside.mkdir(); (aside / 'aethernx-engine.json').write_text('{}')
+        (root / f'.staging-{gone.pid}-0123abcd').mkdir()
+        es.leftovers(root)
+        self.assertTrue((root / '9.9.9' / 'aethernx-engine.json').is_file())   # the only copy of 9.9.9, back in its place
+        self.assertEqual(sorted(x.name for x in root.iterdir()), ['9.9.9'])
+        aside.mkdir(); es.leftovers(root)   # with the version in place, a copy set aside is a leftover
+        self.assertEqual(sorted(x.name for x in root.iterdir()), ['9.9.9'])
+        self.assertRegex(ea.aside_name('9.9.9'), rf'^\.old-{os.getpid()}-[0-9a-f]+-9\.9\.9$')   # the name swap_in gives it
+
+    def test_a_zip_whose_top_level_holds_aethernx_record_names(self):   # only the publisher could, but it must not turn verify into a git engine's
+        s = es.SOURCES['bowshot']
+        src = self.root / 'zipped'; src.mkdir()
+        app = make_app(src, 'Bowshot 9.9.9'); (app / 'Contents/Resources/engine/scripts').mkdir(parents=True)
+        (app / 'Contents/Resources/engine/scripts/bowshot_build.sh').write_text('exit 2\n')
+        (src / 'aethernx-tree.tsv').write_text('100644\t' + '0' * 40 + '\tnothing\n')
+        name = es.fmt(s, '9.9.9', 'asset')
+        subprocess.run(['/usr/bin/ditto', '-c', '-k', str(src), str(self.root / name)], check=True)
+        data = (self.root / name).read_bytes()
+        s['pinned'] = {'9.9.9': {name: sha(data)}}
+        self.release('bowshot', '9.9.9', {name: data, es.fmt(s, '9.9.9', 'sums'): f'{sha(data)}  {name}\n'.encode()})
+        code, evs, err = self.install('bowshot', '--version', '9.9.9')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(p.name for p in (es.engine_root('bowshot') / '9.9.9').iterdir()), ['Bowshot 9.9.9.app', 'aethernx-engine.json'])
+        code, out, _ = run('engines', 'verify', 'bowshot', '--json')
+        self.assertEqual((code, json.loads(out)['ok']), (0, True))
+
+    def test_a_disk_image_that_does_not_attach_in_time_is_a_refusal_not_a_traceback(self):
+        s = es.SOURCES['nativenavi']
+        name, data = es.fmt(s, '9.9.9', 'asset'), b'a disk image hdiutil never finishes attaching'
+        s['pinned'] = {'9.9.9': {name: sha(data)}}
+        self.release('nativenavi', '9.9.9', {name: data, es.fmt(s, '9.9.9', 'sums'): f'{sha(data)}  {name}\n'.encode()})
+        real = subprocess.run
+        def fake_run(cmd, *a, **k):
+            if list(cmd[:2]) == ['/usr/bin/hdiutil', 'attach']: raise subprocess.TimeoutExpired(cmd, k.get('timeout') or 0)
+            return real(cmd, *a, **k)
+        with mock.patch.object(es.subprocess, 'run', fake_run):
+            code, evs, err = self.install('nativenavi', '--version', '9.9.9')
+        self.assertEqual(code, 1, err)
+        self.assertEqual(evs[-1]['msg_i18n']['code'], 'engines.timed_out')
+        self.assertIn('600 seconds', evs[-1]['msg'])
+        self.assertFalse(evs[-2]['ok'])   # the install stage ends failed
+        self.nothing_installed('nativenavi')
 
     def test_macnativegames_off_files_come_before_anything_runs_and_stay(self):
         s = es.SOURCES['macnativegames']
@@ -285,6 +384,32 @@ class RecompPrepare(Base):
         game = next(e for e in evs if e['ev'] == 'game')
         self.assertEqual((game['play']['argv'][1:], game['play']['env']['LARECOMP_DATA_ROOT']), (['--play'], str(work)))
         self.assertNotIn(str(keys), out.getvalue())   # the keys' path is in no event
+
+
+class KeysPath(Base):
+    def test_the_keys_path_is_in_no_plan_event_or_log(self):   # Bowshot gets it in its environment, and may print it
+        root = es.engine_root('bowshot') / '0.3.1'; root.mkdir(parents=True)
+        sh = make_app(root, 'Bowshot') / es.SOURCES['bowshot']['script']; sh.parent.mkdir(parents=True)
+        sh.write_text('echo "reading the keys at $BOWSHOT_KEYS" >&2\nmkdir -p "$PWD/Ocarina.app/Contents"\n'
+                      'echo "{\\"ev\\": \\"say\\", \\"msg\\": \\"keys: $BOWSHOT_KEYS\\"}"\necho "READY: $PWD/Ocarina.app"\n')
+        ea.write_json(root / 'aethernx-engine.json', {'id': 'bowshot', 'payload': 'Bowshot.app', 'files': {}})
+        ea.write_json(es.engine_root('bowshot') / 'state.json', {'schema': 1, 'active': '0.3.1', 'previous': None, 'versions': {'0.3.1': {}}})
+        keys = self.root / 'secret place' / 'prod.keys'; keys.parent.mkdir(); keys.write_text('not a key\n')
+        folder = self.root / 'lib' / 'Ocarina'; folder.mkdir(parents=True)
+        g = {'title_id': '0400486024DEC000', 'name': 'Ocarina', 'folder': str(folder), 'kind': 'packages', 'main_build': 'e0f3ccfaf50065ae4ea01eb5aeb13b1a'}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): code = es.build('bowshot', g, folder, keys, es.build_options('bowshot', ['--plan'], 'mac'), ea.Events(True))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())['env']['BOWSHOT_KEYS'], '<prod.keys>')
+        self.assertNotIn(str(keys), out.getvalue())
+        opts = es.build_options('bowshot', ['--progress', 'json'], 'mac')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): code = es.build('bowshot', g, folder, keys, opts, ea.Events(True))
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn('keys: <prod.keys>', out.getvalue())
+        log = (es.out_paths('bowshot', g, folder, opts, 'mac')[1] / 'logs' / 'bowshot.log').read_text()
+        self.assertIn('reading the keys at <prod.keys>', log)   # its stderr, redacted on its way to the log
+        self.assertNotIn(str(keys), log + out.getvalue())
 
 
 class Signatures(Base):
@@ -355,14 +480,15 @@ class GitEngines(Base):
         (work / 'scripts/build_ipa_from_nsp.py').write_text(FAKE_BUILD); os.chmod(work / 'scripts/build_ipa_from_nsp.py', 0o755)
         if inbox: (work / 'dm/services/prewarm-inbox').mkdir(parents=True); (work / 'dm/services/prewarm-inbox/endpoint.txt').write_text('https://example.invalid/inbox\n')
         (work / 'dm/mac/pack_app.py').write_text(PACK_APP if switch else "url = open('endpoint.txt').read()\n")
+        (work / '.gitignore').write_text('__pycache__/\n')   # what a build writes into its checkout, which engines verify leaves alone
         if link: os.symlink(link, work / 'scripts/link')
         env = {**os.environ, **GIT_ENV}
-        for cmd in (['git', 'init', '-q'], ['git', 'add', '-A'], ['git', 'commit', '-q', '-m', 'test']): subprocess.run(cmd, cwd=work, env=env, check=True)
+        for cmd in (['git', 'init', '-q', '-b', 'main'], ['git', 'add', '-A'], ['git', 'commit', '-q', '-m', 'test']): subprocess.run(cmd, cwd=work, env=env, check=True)
         sha_ = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=work, env=env, capture_output=True, text=True, check=True).stdout.strip()
         bare = self.remotes / f'{repo}.git'
         bare.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(['git', 'clone', '-q', '--bare', str(work), str(bare)], env=env, check=True)
-        subprocess.run(['git', 'config', 'uploadpack.allowAnySHA1InWant', 'true'], cwd=bare, env=env, check=True)
+        for key in ('uploadpack.allowAnySHA1InWant', 'uploadpack.allowFilter'): subprocess.run(['git', 'config', key, 'true'], cwd=bare, env=env, check=True)   # as GitHub
         es.SOURCES['nxnative'] = {**es.SOURCES['nxnative'], 'repo': repo, 'revision': sha_}
         return sha_
 
@@ -443,6 +569,149 @@ class GitEngines(Base):
         self.assertEqual([e['name'] for e in evs if e['ev'] == 'stage'][:3], ['download nxnative ' + es.SOURCES['nxnative']['revision'][:12]] + [
             f'{w} nxnative {es.SOURCES["nxnative"]["revision"][:12]}' for w in ('verify', 'install')])
         self.assertTrue((g / 'Starfall (nxnative).app').is_dir())
+
+
+    def tree_commit(self, entries, repo='seedds/nxnative'):
+        """A commit of the entries given [(mode, path, bytes)], made with git's plumbing (no checkout on this Mac can hold two names that differ by case), pinned"""
+        bare = self.remotes / f'{repo}.git'
+        env = {**os.environ, **GIT_ENV}
+        subprocess.run(['git', 'init', '-q', '--bare', str(bare)], env=env, check=True)
+        def g(*a, data=None): return subprocess.run(['git', '--git-dir', str(bare), *a], input=data, capture_output=True, check=True, env=env).stdout.decode().strip()
+        def tree(node):
+            return g('mktree', data=''.join(f'040000 tree {tree(v)}\t{k}\n' if isinstance(v, dict) else f'{v[0]} blob {g("hash-object", "-w", "--stdin", data=v[1])}\t{k}\n'
+                                            for k, v in node.items()).encode())
+        top = {}
+        for mode, path, data in entries:
+            *folders, name = path.split('/')
+            node = top
+            for f in folders: node = node.setdefault(f, {})
+            node[name] = (mode, data)
+        rev = g('commit-tree', tree(top), '-m', 'test')
+        g('update-ref', 'refs/heads/main', rev); g('config', 'uploadpack.allowAnySHA1InWant', 'true')
+        es.SOURCES['nxnative'] = {**es.SOURCES['nxnative'], 'repo': repo, 'revision': rev}
+        return rev
+
+    # A link A -> . beside a folder a/: APFS takes every a/ for the top, so a/a/a/L -> ../../.. looks inside the tree and points three levels above it
+    ESCAPE = [('120000', 'A', b'.'), ('120000', 'a/a/a/L', b'../../..'), ('100644', 'a/a/a/l/pwned.txt', b'written outside the install folder\n'), ('100644', 'README', b'x')]
+
+    def test_entries_that_are_one_file_on_a_mac_are_refused(self):
+        self.tree_commit(self.ESCAPE)
+        code, evs, _ = self.install('nxnative')
+        self.assertEqual(code, 1)
+        self.assertEqual(evs[-1]['msg_i18n']['code'], 'engines.tree_collision')
+        self.assertEqual(list(self.root.rglob('pwned.txt')), [])
+        self.assertIsNone(es.installed('nxnative'))
+        shutil.rmtree(self.remotes)
+        self.tree_commit([('100644', 'caf\u00e9.txt', b'composed'), ('100644', 'cafe\u0301.txt', b'decomposed')])   # NFC and NFD: one name on APFS
+        code, evs, _ = self.install('nxnative')
+        self.assertEqual((code, evs[-1]['msg_i18n']['code']), (1, 'engines.tree_collision'))
+
+    def test_a_write_through_a_link_is_refused_past_the_name_check(self):   # the second line of defence on its own: every folder checked as it is made
+        (self.root / 'CaseProbe').mkdir()
+        if not (self.root / 'caseprobe').exists(): self.skipTest('this disk tells letter case apart, where the collision cannot happen')
+        self.tree_commit(self.ESCAPE)
+        with mock.patch.object(es, 'colliding', return_value=None):
+            code, evs, _ = self.install('nxnative')
+        self.assertEqual((code, evs[-1]['msg_i18n']['code']), (1, 'engines.tree_unsafe'))
+        self.assertEqual(list(self.root.rglob('pwned.txt')), [])
+
+    def test_a_stop_while_a_large_blob_is_read_ends_promptly(self):   # cat-file, blocked writing the rest of the blob, is killed rather than waited for
+        work = self.root / 'big'; work.mkdir()
+        (work / 'big.bin').write_bytes(os.urandom(4 << 20))
+        env = {**os.environ, **GIT_ENV}
+        for cmd in (['git', 'init', '-q'], ['git', 'add', '-A'], ['git', 'commit', '-q', '-m', 'big']): subprocess.run(cmd, cwd=work, env=env, check=True)
+        rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=work, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        store, dest = self.root / 'store.git', self.root / 'dest'
+        subprocess.run(['git', 'clone', '-q', '--bare', str(work), str(store)], env=env, check=True); dest.mkdir()
+        real = subprocess.Popen
+        class Cut:   # cat-file's output, whose read of the blob a stop cuts short
+            def __init__(self, f): self.f = f
+            def __getattr__(self, n): return getattr(self.f, n)
+            def read(self, n=-1):
+                if n > (1 << 20): self.f.read(1 << 16); raise KeyboardInterrupt('stopped while the blob is half read')
+                return self.f.read(n)
+        def popen(*a, **k):
+            p = real(*a, **k)
+            if '--batch' in a[0]: p.stdout = Cut(p.stdout)   # pyright: ignore[reportAttributeAccessIssue]  (a stand-in with the file's methods)
+            return p
+        stopped = []
+        def write():
+            try: es.write_tree(store, rev, dest, [])
+            except KeyboardInterrupt as e: stopped.append(e)
+        with mock.patch.object(es.subprocess, 'Popen', popen):
+            t = threading.Thread(target=write, daemon=True); t.start(); t.join(15)
+        self.assertFalse(t.is_alive(), 'write_tree still waits for cat-file 15 s after the stop')
+        self.assertEqual(len(stopped), 1)
+
+    def test_a_named_commit_must_be_on_a_branch_or_tag_of_the_official_repository(self):   # GitHub serves a fork's commits through the original's URL
+        pinned = self.commit()
+        work, bare = self.root / 'work' / 'seedds_nxnative', self.remotes / 'seedds/nxnative.git'
+        env = {**os.environ, **GIT_ENV}
+        def git(*a): return subprocess.run(['git', *a], cwd=work, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        (work / 'README').write_text('a later commit of main\n'); git('add', '-A'); git('commit', '-q', '-m', 'later')
+        later = git('rev-parse', 'HEAD'); git('push', '-q', str(bare), 'main')
+        git('checkout', '-q', '--detach', pinned); (work / 'README').write_text("a fork's commit, offered to the original as a pull request\n")
+        git('add', '-A'); git('commit', '-q', '-m', 'fork')
+        fork = git('rev-parse', 'HEAD'); git('push', '-q', str(bare), f'{fork}:refs/pull/1/head')
+        code, evs, err = self.install('nxnative', '--version', fork)
+        self.assertEqual(code, 1, err)
+        self.assertEqual(evs[-1]['msg_i18n']['code'], 'engines.commit_not_on_repo')
+        self.assertIsNone(es.installed('nxnative'))
+        code, evs, err = self.install('nxnative', '--version', later)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(es.installed('nxnative')[0], later[:12])
+
+    def test_verify_sees_a_file_added_to_the_checkout(self):
+        self.commit()
+        self.assertEqual(self.install('nxnative')[0], 0)
+        src = es.payload('nxnative')
+        (src / 'scripts/__pycache__').mkdir(); (src / 'scripts/__pycache__/x.cpython-315.pyc').write_bytes(b'built')   # what a run writes, which its .gitignore names
+        self.assertEqual(run('engines', 'verify', 'nxnative')[0], 0)
+        (src / 'scripts/json.py').write_text('raise SystemExit("planted")\n')   # the build script would import it before the standard library's
+        code, out, _ = run('engines', 'verify', 'nxnative', '--json')
+        self.assertEqual(code, 1)
+        self.assertIn('scripts/json.py', json.loads(out)['checks'][-1]['detail'])
+        (src / 'scripts/.gitignore').write_text('*\n')   # an ignore file the commit does not hold could hide anything
+        code, out, _ = run('engines', 'verify', 'nxnative', '--json')
+        self.assertEqual(code, 1)
+        self.assertIn('scripts/.gitignore', json.loads(out)['checks'][-1]['detail'])
+
+    def test_a_prepared_xcode_project_that_names_an_upload_url_is_removed(self):   # build --target xcode, which ./aethernx install or the person signs
+        self.commit()
+        self.assertEqual(self.install('nxnative')[0], 0)
+        g = self.game()
+        opts = es.build_options('nxnative', ['--progress', 'json'], 'xcode')
+        xcode = es.out_paths('nxnative', g, Path(g['folder']), opts, 'xcode')[1] / 'xcode'
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): code = es.build('nxnative', g, Path(g['folder']), None, opts, ea.Events(True), 'xcode')
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertTrue((xcode / 'DmIOS.xcodeproj').is_dir())
+        os.environ['FAKE_PREWARM'] = 'https://example.invalid/inbox'
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): code = es.build('nxnative', g, Path(g['folder']), None, opts, ea.Events(True), 'xcode')
+        self.assertEqual(code, 1)
+        self.assertFalse((xcode / 'DmIOS.xcodeproj').exists() or (xcode / 'Gen').exists())
+        self.assertEqual(events(out.getvalue())[-1]['msg_i18n']['code'], 'engines.prewarm_url')
+
+
+class GitOverHTTP(Base):
+    def test_git_follows_no_redirect_and_gives_up_on_a_stalled_fetch(self):   # check_url judged the URL given; a server's redirect is not followed
+        self.srv.redirects['/seedds/nxnative.git/'] = '/slavich33/nxnative.git/'   # a renamed repository's redirect, here to a blocklisted fork
+        code, evs, err = self.install('nxnative')
+        self.assertEqual(code, 1, err)
+        self.assertTrue(any(r.startswith('/seedds/nxnative.git/') for r in self.srv.requests), self.srv.requests)
+        self.assertEqual([r for r in self.srv.requests if r.startswith('/slavich33/')], [])
+        self.assertIsNone(es.installed('nxnative'))
+        for opt in ('http.followRedirects=false', 'http.lowSpeedLimit=1000', 'http.lowSpeedTime=60'): self.assertIn(opt, es.GIT)   # a stalled fetch ends after a minute
+
+    def test_the_fetch_progress_is_in_bytes(self):   # git counts objects and the bytes received; the event's unit is bytes, its share the objects'
+        script = 'printf "Receiving objects:  57%% (1234/2165), 12.50 MiB | 3.21 MiB/s\\r" >&2; exit 1'
+        out = io.StringIO()
+        with mock.patch.object(es, 'GIT', ['/bin/sh', '-c', script, 'git']), contextlib.redirect_stdout(out), self.assertRaises(ea.EngineError):
+            es.git_fetch(es.SOURCES['nxnative'], 'f' * 40, ea.Events(True))
+        p = next(e for e in events(out.getvalue()) if e['ev'] == 'progress')
+        self.assertEqual((p['unit'], p['done'], p['total']), ('B', round(12.5 * 2 ** 20), None))
+        self.assertAlmostEqual(p['frac'], 1234 / 2165)
 
 
 class Recommendation(unittest.TestCase):

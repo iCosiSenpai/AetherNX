@@ -31,6 +31,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 import zipfile
@@ -847,7 +848,7 @@ def verify_installed(version=None, checks=None):
 class Events:
     """One JSON object per line on stdout, each with ev and t, as the packing script writes them; without json, lines for a person"""
     def __init__(self, as_json, n=0):
-        self.as_json, self.n, self.k, self.name, self.t0 = as_json, n, 0, '', time.time()
+        self.as_json, self.n, self.k, self.name, self.t0, self.open = as_json, n, 0, '', time.time(), False
 
     def line(self, obj): print(json.dumps(messages.annotate(obj), ensure_ascii=False), flush=True)   # <field>_i18n beside each Message
 
@@ -858,14 +859,16 @@ class Events:
         else: print(msg, flush=True)
 
     def stage(self, name, step=''):
-        self.k += 1; self.name, self.t0 = name, time.time()
+        self.k += 1; self.name, self.t0, self.open = name, time.time(), True
         if self.as_json: self.emit('stage', k=self.k, n=self.n, name=name, step=step)
         else: print(f'[{self.k}/{self.n}] {name}', flush=True)
 
     def step(self, step):
         if self.as_json: self.emit('step', k=self.k, name=self.name, step=step)
 
-    def end(self, ok, summary=''):
+    def end(self, ok, summary=''):   # once per stage: a failure or a stop after a stage ended does not end it again
+        if not self.open: return
+        self.open = False
         if self.as_json: self.emit('stage_end', k=self.k, name=self.name, ok=ok, summary=summary, elapsed=round(time.time() - self.t0, 1))
         elif summary: print(f'      {summary}', flush=True)
 
@@ -887,6 +890,21 @@ STOP_TEXT: dict[int, str] = {signal.SIGTERM: messages.wrap('[RED] ', E('run.stop
 
 
 @contextlib.contextmanager
+def stops_deferred():
+    """SIGTERM, SIGHUP and SIGINT held back while the block runs, then delivered to the handlers there were before (Stopped or KeyboardInterrupt raised as the
+    block ends): for steps that must happen together, such as a version folder renamed in and state.json naming it. The handlers are swapped rather than the
+    signals masked, since a mask holds for one thread and Python runs a handler in the main thread whichever thread the signal reached"""
+    held = []
+    old = {}
+    try:
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): old[s] = signal.signal(s, lambda signum, frame: held.append(signum))
+        yield
+    finally:
+        for s, h in old.items(): signal.signal(s, h)
+        if held: signal.raise_signal(held[0])
+
+
+@contextlib.contextmanager
 def stop_on_signals():   # SIGTERM and SIGHUP raise Stopped while the block runs (SIGINT is Python's KeyboardInterrupt already)
     def stop(signum, frame): raise Stopped(signum)
     old = {s: signal.signal(s, stop) for s in (signal.SIGTERM, signal.SIGHUP)}
@@ -897,12 +915,25 @@ def stop_on_signals():   # SIGTERM and SIGHUP raise Stopped while the block runs
 
 # ---- installing nxkit ----
 
-def leftovers(root):   # staging and swap folders of an install that did not finish (its process is gone)
-    for p in root.glob('.[so][tl]*-*'):
-        m = re.fullmatch(r'\.(staging|old)-(\d+)-[0-9a-f]+', p.name)
+VERSION_LABEL = r'[0-9A-Za-z][0-9A-Za-z._+-]{0,40}'   # a version folder's name: a release's version, or a commit's first 12 digits
+
+
+def aside_name(label):   # where a reinstall sets the installed copy of a version aside while the checked one is renamed in: named for its process and its version
+    return f'.old-{os.getpid()}-{secrets.token_hex(4)}-{label}'
+
+
+def leftovers(root):
+    """Staging, swap and removal folders of an install or uninstall whose process is gone. A copy a reinstall set aside goes back to its version's place when
+    nothing is there (the process died between its two renames): it is the only copy of a version state.json names. Any other is deleted"""
+    for p in root.glob('.*-*'):
+        m = re.fullmatch(r'\.(staging|old|trash)-(\d+)-[0-9a-f]+(?:-(%s))?' % VERSION_LABEL, p.name)
         if not m: continue
         try: os.kill(int(m[2]), 0)
-        except ProcessLookupError: shutil.rmtree(p, ignore_errors=True)
+        except ProcessLookupError:
+            if m[1] == 'old' and m[3] and not os.path.lexists(root / m[3]):   # the only copy of that version: back in its place, and never deleted
+                with contextlib.suppress(OSError): os.rename(p, root / m[3])
+                continue
+            shutil.rmtree(p, ignore_errors=True)
         except PermissionError: pass
 
 
@@ -922,27 +953,35 @@ def install_nxkit(source, ev):
         version = info['version']
         final = root / version
         ev.stage(T('engines.stage_install_nxkit', version=version), step=str(final))
-        if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
-            old = root / f'.old-{os.getpid()}-{secrets.token_hex(4)}'
-            try:
-                os.rename(final, old)
-                os.rename(staging, final)
-            except BaseException:   # a failure or a stop between the two renames: the installed copy goes back, whole
-                if not final.exists() and old.exists(): os.rename(old, final)
-                raise
-            shutil.rmtree(old, ignore_errors=True)
-        else:
-            os.rename(staging, final)
-        with records_lock():
-            st = nxkit_state()
-            previous = st['active'] if st['active'] != version else st['previous']
-            st['versions'][version] = {'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'release': info['release'], 'macos_min': info['macos_min'],
-                                       'sha256': info['sha256'], 'zip_sha256': info['zip_sha256'], 'key': info['key']}
-            write_json(root / 'state.json', {'schema': 1, 'active': version, 'previous': previous, 'versions': st['versions']})
-        ev.end(True, str(final))
+        committed = False
+        try:
+            with stops_deferred():   # the version folder and state.json change together: a stop waits until both are written
+                if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
+                    old = root / aside_name(version)
+                    try:
+                        os.rename(final, old)
+                        os.rename(staging, final)
+                    except BaseException:   # a failure between the two renames: the installed copy goes back, whole (a hard kill: leftovers puts it back)
+                        if not final.exists() and old.exists(): os.rename(old, final)
+                        raise
+                    shutil.rmtree(old, ignore_errors=True)
+                else:
+                    os.rename(staging, final)
+                with records_lock():
+                    st = nxkit_state()
+                    previous = st['active'] if st['active'] != version else st['previous']
+                    st['versions'][version] = {'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'release': info['release'], 'macos_min': info['macos_min'],
+                                               'sha256': info['sha256'], 'zip_sha256': info['zip_sha256'], 'key': info['key']}
+                    write_json(root / 'state.json', {'schema': 1, 'active': version, 'previous': previous, 'versions': st['versions']})
+                committed = True
+                ev.end(True, str(final))
+        except (Stopped, KeyboardInterrupt):   # it came as both were written: the release is installed, and only what is said of it is left
+            if not committed: raise
+            ev.end(True, str(final))
         # Copies written here carry no quarantine flag, which macOS gives files a browser downloads and which keeps an ad-hoc signed program from running; nxkit's own
         # instructions remove it with xattr. Said, so the person knows what stands in for Gatekeeper's check: the release key's signature
-        ev.say(T('engines.nxkit_installed', version=version, folder=final, key=info['key']))
+        with contextlib.suppress(Stopped, KeyboardInterrupt), stops_deferred():   # said whole; a stop that came meanwhile ends nothing left to do
+            ev.say(T('engines.nxkit_installed', version=version, folder=final, key=info['key']))
         return 0
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -1119,7 +1158,8 @@ def run_engine(plan, redact, ev, log='nxb.log', what='nxb build', line=None):
     """Runs an engine's program (nxb, or another engine's build: engine_sources.py) in a process group of its own (dm/tools/proc_group.py) and relays its events,
     each stdout line through line (translate by default). SIGTERM, SIGINT and SIGHUP to aethernx are forwarded to that group (SIGHUP as SIGTERM) while its closing
     events are still relayed; KILL_AFTER seconds after the last one, whatever is left of the group is killed, the program itself or a process it started. After
-    its own exit, a process of its group still running (or holding its output) NXB_DRAIN seconds later is stopped and listed. stderr goes to <work>/logs/<log>.
+    its own exit, a process of its group still running (or holding its output) NXB_DRAIN seconds later is stopped and listed. stderr goes to <work>/logs/<log>,
+    redacted on its way there (log_writer: the keys' path is never written to it).
     Returns (its exit status, the stop signal or None, its last error message, [(pid, name)] of the processes stopped after its exit)"""
     pg = _proc_group()
     translate_line = line or translate
@@ -1141,11 +1181,15 @@ def run_engine(plan, redact, ev, log='nxb.log', what='nxb build', line=None):
         ev.relay(e)
 
     old = {s: signal.signal(s, forward) for s in STOP_CODES}
+    writer = None
     try:
         with open(work / 'logs' / log, 'ab') as logf:   # the program's own output (stdout holds its events only): the log, never aethernx's stdout
             logf.write(f'\n---- {time.strftime("%Y-%m-%d %H:%M:%S")} {what}, version {plan["version"]}, title {plan["title_id"]}\n'.encode())
-            logf.flush()
-            g = pg.Group(plan['argv'], grace=KILL_AFTER, drain=NXB_DRAIN, cwd=plan.get('cwd') or work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=logf)
+        r_err, w_err = os.pipe()
+        try: g = pg.Group(plan['argv'], grace=KILL_AFTER, drain=NXB_DRAIN, cwd=plan.get('cwd') or work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=w_err)
+        except BaseException: os.close(r_err); raise
+        finally: os.close(w_err)
+        writer = log_writer(r_err, work / 'logs' / log, redact)
         with g:   # an unexpected error here stops the whole group
             if stops: g._signal(signal.SIGTERM if stops[-1] == signal.SIGHUP else stops[-1])   # a stop that came while it started
             assert g.p.stdout is not None
@@ -1176,7 +1220,25 @@ def run_engine(plan, redact, ev, log='nxb.log', what='nxb build', line=None):
             code = g.p.returncode
     finally:
         for s, h in old.items(): signal.signal(s, h)
+        if writer is not None: writer.join(NXB_DRAIN)   # its last lines in the log before a caller reads its tail
     return code, (stops[-1] if stops else None), last_error, ([] if stops else list(g.stragglers))
+
+
+def log_writer(fd, path, redact):
+    """A thread appending what fd gives (an engine's stderr) to its log a line at a time, the keys' path taken out of each: an engine that prints it (Bowshot
+    reads BOWSHOT_KEYS) never puts it on the disk. It reads until every writer has closed the pipe, apart from the build's loop, whose end it does not change"""
+    def clean(raw): return redact(raw.decode('utf-8', 'surrogateescape')).encode('utf-8', 'surrogateescape')
+    def run():
+        buf = b''
+        with os.fdopen(fd, 'rb', buffering=0) as f, open(path, 'ab') as out:
+            while chunk := f.read(1 << 16):
+                *lines, buf = (buf + chunk).split(b'\n')
+                if len(buf) > 1 << 20: lines.append(buf); buf = b''   # a progress bar redrawn with \r and no newline: written in pieces
+                if lines: out.write(b''.join(clean(x) + b'\n' for x in lines)); out.flush()
+            if buf: out.write(clean(buf))
+    t = threading.Thread(target=run, name='engine-log', daemon=True)
+    t.start()
+    return t
 
 
 def inode(path):   # (device, inode) of what is at path, links not followed; None when nothing is

@@ -27,10 +27,12 @@ import plistlib
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,6 +43,7 @@ from pathlib import Path
 import engine_adapters as ea
 from engine_adapters import T, messages   # the tool's messages by code (scripts/tool_messages.py), and the Message type
 from engine_adapters import EngineError
+from engine_adapters import E   # the engine's codes, for a stop said the same way
 
 GITHUB = 'https://github.com'
 API = 'https://api.github.com'
@@ -172,12 +175,12 @@ class Progress:   # the progress events of docs/frontends.md for a download: byt
     def __init__(self, ev, step):
         self.ev, self.step, self.t0, self.last = ev, step, time.time(), 0.0
 
-    def __call__(self, done, total, force=False):
+    def __call__(self, done, total, force=False, frac=None):   # frac: the share done when the total is not known in bytes (git counts objects)
         now = time.time()
         if not getattr(self.ev, 'as_json', False) or (not force and now - self.last < 0.5): return
         self.last, elapsed = now, now - self.t0
-        frac = min(0.99, done / total) if total else None
-        eta = round(elapsed * (total - done) / done, 1) if total and done else None
+        if frac is None: frac = min(0.99, done / total) if total and done is not None else None
+        eta = round(elapsed * (total - done) / done, 1) if total and done else round(elapsed * (1 - frac) / frac, 1) if frac else None
         self.ev.emit('progress', k=self.ev.k, name=self.ev.name, step=self.step, done=done, total=total, unit='B', est=False, note='', frac=frac, eta=eta,
                      elapsed=round(elapsed, 1))
 
@@ -237,7 +240,8 @@ def fmt(s, v, key): return s[key].replace('{v}', v)
 
 def check_sha256(s, version, tag, path, sums_path, checks):
     """path against the digest pinned here for this version, which the release's checksum file (when it has one) must repeat; for a version not pinned, against
-    the checksum file and GitHub's digest, which must agree (or GitHub's digest alone, for an engine that publishes no checksum file)"""
+    the checksum file and GitHub's digest, which must both be there and agree (or GitHub's digest alone, for an engine that publishes no checksum file:
+    verify 'digest')"""
     name = path.name
     pinned = s.get('pinned', {}).get(version, {}).get(name)
     listed, sums_name = None, sums_path.name if sums_path is not None else 'checksum file'
@@ -252,6 +256,8 @@ def check_sha256(s, version, tag, path, sums_path, checks):
     else:
         digest = release_digest(s, tag, name)
         if listed and digest and listed != digest: raise EngineError('checksums', f'{sums_name} and GitHub\'s digest of {name} disagree')
+        if listed and not digest:   # an older asset has none: the checksum file alone is not the rule (docs/engines.md)
+            raise EngineError('checksums', T('engines.no_digest', name=name, version=version, sums=sums_name, default=s['default']))
         want = listed or digest
         if not want: raise EngineError('checksums', f'{name} {version} has no checksum file and GitHub gives no digest: it cannot be checked')
         how = ' and '.join(x for x in (f'the release\'s {sums_name}' if listed else '', 'GitHub\'s asset digest' if digest else '') if x)
@@ -317,12 +323,17 @@ def check_manifest(s, version, manifest, sig_path, checks):
     return man
 
 
+def run_tool(cmd, name, timeout):   # a tool's run, its output as text; one that does not end in time is an EngineError (a [RED] say), never a traceback
+    try: return subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=timeout)
+    except subprocess.TimeoutExpired as e: raise EngineError('timeout', T('engines.timed_out', tool=Path(cmd[0]).name, seconds=str(timeout), name=name)) from e
+
+
 def codesign_team(app, team, checks):   # Apple's check of the app's Developer ID signature for this team (the team in quotes: it starts with a digit for some)
     req = f'=anchor apple generic and certificate leaf[subject.OU] = "{team}"'
-    r = subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', '-R', req, str(app)], capture_output=True, text=True, timeout=300)
+    r = run_tool(['/usr/bin/codesign', '--verify', '--deep', '--strict', '-R', req, str(app)], app.name, 300)
     if r.returncode != 0: raise EngineError('signature', f'{app.name} is not signed with the Developer ID of team {team}: {r.stderr.strip()[-300:]}')
     checks.append({'key': 'developer-id', 'ok': True, 'detail': f'{app.name}: Developer ID of team {team} (codesign --verify --deep --strict -R)'})
-    g = subprocess.run(['/usr/sbin/spctl', '-a', '-t', 'exec', '-vv', str(app)], capture_output=True, text=True, timeout=300)
+    g = run_tool(['/usr/sbin/spctl', '-a', '-t', 'exec', '-vv', str(app)], app.name, 300)
     line = next((x.strip() for x in g.stderr.splitlines() if x.strip().startswith('source=')), g.stderr.strip()[-120:])
     checks.append({'key': 'gatekeeper', 'ok': g.returncode == 0, 'required': False, 'detail': f'spctl: {"accepted" if g.returncode == 0 else "not accepted"}, {line}'})
 
@@ -349,8 +360,9 @@ def unpack_dmg(path, dest, work):
     """The disk image's apps, copied out of it: attached read-only, without browsing or opening anything, at a mount point of the staging folder, then detached"""
     mnt = work / 'mnt'
     mnt.mkdir()
-    r = subprocess.run(['/usr/bin/hdiutil', 'attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', str(mnt), str(path)], capture_output=True, text=True,
-                       stdin=subprocess.DEVNULL, timeout=600)
+    try: r = run_tool(['/usr/bin/hdiutil', 'attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', str(mnt), str(path)], path.name, 600)
+    except EngineError:   # it may have attached meanwhile: not left mounted inside a folder about to be deleted
+        detach(mnt); raise
     if r.returncode != 0: raise EngineError('layout', f'{path.name} did not attach: {r.stderr.strip()[-300:]}')
     try:
         apps = [p for p in mnt.iterdir() if p.suffix == '.app' and p.is_dir() and not p.is_symlink()]
@@ -359,9 +371,16 @@ def unpack_dmg(path, dest, work):
             c = subprocess.run(['/usr/bin/ditto', str(a), str(dest / a.name)], capture_output=True, text=True)
             if c.returncode != 0: raise EngineError('layout', f'{a.name} did not copy out of {path.name}: {c.stderr.strip()[-300:]}')
     finally:
-        for force in ([], ['-force'], ['-force']):
-            if subprocess.run(['/usr/bin/hdiutil', 'detach', *force, str(mnt)], capture_output=True, stdin=subprocess.DEVNULL, timeout=120).returncode == 0: break
+        detach(mnt)
+
+
+def detach(mnt):   # the image at mnt detached, forced after a first refusal; nothing raised here hides the error that brought it (a timeout, a stop meanwhile)
+    if not os.path.ismount(mnt): return
+    for force in ([], ['-force'], ['-force']):
+        try:
+            if subprocess.run(['/usr/bin/hdiutil', 'detach', *force, str(mnt)], capture_output=True, stdin=subprocess.DEVNULL, timeout=120).returncode == 0: return
             time.sleep(1)
+        except (OSError, subprocess.SubprocessError): continue
 
 
 def unpack_tar(path, dest):
@@ -378,7 +397,11 @@ def git_env():   # no prompt, no system or global configuration (their url rewri
     return env
 
 
-GIT = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'transfer.fsckObjects=true', '-c', 'protocol.version=2', '-c', 'core.fsmonitor=false']
+# No hooks; every object checked; no redirect followed (check_url judged the URL given, not where a server sends git: a renamed repository, a blocklisted one
+# included); a fetch slower than 1 kB/s for a minute ends; no ignore file of the person's (engines verify asks the commit's own .gitignore rules)
+GIT = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'transfer.fsckObjects=true', '-c', 'protocol.version=2', '-c', 'core.fsmonitor=false',
+       '-c', 'http.followRedirects=false', '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=60', '-c', 'core.excludesFile=/dev/null']
+GIT_UNITS = {'bytes': 1, 'KiB': 1 << 10, 'MiB': 1 << 20, 'GiB': 1 << 30}
 
 
 def git(store, *args, **kw):
@@ -414,16 +437,46 @@ def git_fetch(s, revision, ev):
                 for line in lines:
                     text = line.decode('utf-8', 'replace')
                     if text.strip(): tail = [*tail[-8:], text]
-                    m = re.search(r'Receiving objects:\s+(\d+)%', text)
-                    if m: show(int(m[1]), 100)
+                    if (got := fetch_progress(text)): show(got[0], None, frac=got[1])
             code = p.wait()
         except BaseException:
             p.kill(); p.wait()
             raise
+        finally:
+            p.stderr.close()
         if code != 0: raise EngineError('download', f'git could not fetch {revision} from {url}: {" / ".join(tail[-3:])}')
     if git(store, 'cat-file', '-e', f'{revision}^{{commit}}', capture_output=True).returncode != 0:
         raise EngineError('revision', f'{url} sent no commit {revision}')
     return store
+
+
+def fetch_progress(text):
+    """(bytes received or None, share of the objects received) of git's "Receiving objects:  57% (1234/2165), 12.34 MiB | 3.21 MiB/s", else None: git
+    counts objects and bytes, and knows no total in bytes"""
+    m = re.search(r'Receiving objects:\s+\d+% \((\d+)/(\d+)\)(?:,\s+([0-9.]+) (bytes|KiB|MiB|GiB))?', text)
+    if not m or not int(m[2]): return None
+    return (round(float(m[3]) * GIT_UNITS[m[4]]) if m[3] else None), min(0.99, int(m[1]) / int(m[2]))
+
+
+def check_on_repo(s, revision, work):
+    """A commit the person names by its SHA must be on a branch or tag of the engine's official repository: GitHub also serves, through that repository's
+    URL, a commit only a fork holds (one of the blocklist's included). So every commit of its branches and tags (no trees or files) is fetched into a
+    repository of its own in work, which must then hold this one; the remote is forgotten before the lookup, which then cannot fetch what it lacks"""
+    url = f'{repo_url(s)}.git'
+    ea.refuse_blocked(s['repo'])
+    check_url(url)
+    refs = work / 'refs.git'
+    def failed(r): return EngineError('download', T('engines.git_refs_failed', repo=s['repo'], error=' / '.join((r.stderr or '').strip().splitlines()[-3:])))
+    r = subprocess.run(['git', 'init', '--bare', '--quiet', str(refs)], env=git_env(), capture_output=True, text=True)
+    if r.returncode != 0: raise failed(r)
+    for key, value in (('core.repositoryformatversion', '1'), ('extensions.partialClone', 'origin'), ('remote.origin.url', url), ('remote.origin.promisor', 'true')):
+        if (r := git(refs, 'config', key, value, capture_output=True, text=True)).returncode != 0: raise failed(r)
+    r = git(refs, 'fetch', '--filter=tree:0', '--no-tags', '--quiet', 'origin', '+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*', capture_output=True, text=True)
+    if r.returncode != 0: raise failed(r)
+    git(refs, 'config', '--remove-section', 'remote.origin', capture_output=True); git(refs, 'config', '--unset', 'extensions.partialClone', capture_output=True)
+    found = subprocess.run([*GIT, '--git-dir', str(refs), 'cat-file', '-e', f'{revision}^{{commit}}'], env={**git_env(), 'GIT_NO_LAZY_FETCH': '1'},
+                           stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
+    if not found: raise EngineError('revision', T('engines.commit_not_on_repo', revision=revision, repo=s['repo']))
 
 
 def tree_entries(store, revision):   # [(mode, type, sha, path)] of the commit's whole tree
@@ -441,17 +494,55 @@ def tree_entries(store, revision):   # [(mode, type, sha, path)] of the commit's
 def blob_id(data): return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
 
 
+def name_key(path):   # a path as APFS compares names: letter case and Unicode composition ignored
+    return unicodedata.normalize('NFD', unicodedata.normalize('NFD', path).casefold())
+
+
+def colliding(paths):
+    """(name, other) of the first two entries of a tree, or folders on their paths, that are one file on a disk that ignores letter case and Unicode
+    composition (APFS, as macOS formats it): git keeps both, and writing them would go through the other (a link A -> . turns every folder a/ into the
+    top, so a link that looks inside lexically points out); else None"""
+    seen = {}
+    for path in paths:
+        parts = path.split('/')
+        for i in range(1, len(parts) + 1):
+            name = '/'.join(parts[:i])
+            other = seen.setdefault(name_key(name), name)
+            if other != name: return name, other
+    return None
+
+
+def tree_folder(dest, top, path, revision):
+    """The folder of a tree entry under dest, made one folder at a time: a link or a file where a folder goes, or a folder that resolves outside dest (top, its
+    real path), is refused before anything is written there"""
+    unsafe = EngineError('layout', T('engines.tree_unsafe', path=path, revision=revision))
+    folder = dest
+    for part in Path(path).parts[:-1]:
+        folder = folder / part
+        try: st = os.lstat(folder)
+        except FileNotFoundError: os.mkdir(folder); continue
+        if not stat.S_ISDIR(st.st_mode): raise unsafe
+    real = os.path.realpath(folder)
+    if real != top and not real.startswith(top + os.sep): raise unsafe
+    return folder
+
+
 def write_tree(store, revision, dest, checks):
     """Every blob of the commit's tree written under dest as git stores it (no filters, attributes or hooks), each hashed again as git names it: what is
-    installed is the pinned commit, byte for byte. A link must stay inside the tree; a submodule is listed as left out. Returns the listing"""
+    installed is the pinned commit, byte for byte. Entries that are one file on this disk (letter case, Unicode composition) are refused; every folder is made
+    and checked on the way down, every file created new without following a link (tree_folder), and a link must stay inside the tree; a submodule is listed
+    as left out. Returns the listing"""
     entries = tree_entries(store, revision)
     for mode, kind, sha, path in entries:
         parts = Path(path).parts
         if not safe_member(path) or '.git' in parts: raise EngineError('layout', f'the commit holds {path}, which aethernx does not write')
+    if (pair := colliding([e[3] for e in entries])):
+        raise EngineError('layout', T('engines.tree_collision', path=pair[0], other=pair[1], revision=revision))
+    top = os.path.realpath(dest)
     blobs = [e for e in entries if e[1] == 'blob']
     p = subprocess.Popen([*GIT, '--git-dir', str(store), 'cat-file', '--batch'], env=git_env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     assert p.stdin is not None and p.stdout is not None
-    written = 0
+    written, done = 0, False
     try:
         for mode, _, sha, path in blobs:
             p.stdin.write(f'{sha}\n'.encode()); p.stdin.flush()
@@ -459,20 +550,27 @@ def write_tree(store, revision, dest, checks):
             if len(head) != 3 or head[1] != b'blob': raise EngineError('revision', f'the store has no blob {sha} ({path})')
             data = p.stdout.read(int(head[2])); p.stdout.read(1)
             if blob_id(data) != sha: raise EngineError('hash', f'{path} does not hash to {sha}')
-            target = dest / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if mode == '120000':
-                link = data.decode('utf-8', 'surrogateescape')
-                inside = os.path.normpath(os.path.join(os.path.dirname(path), link))
-                if os.path.isabs(link) or inside == '..' or inside.startswith('..' + os.sep): raise EngineError('layout', f'{path} links to {link}, outside the commit')
-                os.symlink(link, target)
-            else:
-                target.write_bytes(data)
-                os.chmod(target, 0o755 if mode == '100755' else 0o644)
+            target = tree_folder(dest, top, path, revision) / Path(path).name
+            try:
+                if mode == '120000':
+                    link = data.decode('utf-8', 'surrogateescape')
+                    inside = os.path.normpath(os.path.join(os.path.dirname(path), link))
+                    if os.path.isabs(link) or inside == '..' or inside.startswith('..' + os.sep): raise EngineError('layout', f'{path} links to {link}, outside the commit')
+                    os.symlink(link, target)
+                else:
+                    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                    with os.fdopen(fd, 'wb') as f:
+                        os.fchmod(f.fileno(), 0o755 if mode == '100755' else 0o644)
+                        f.write(data)
+            except (FileExistsError, IsADirectoryError, NotADirectoryError) as e:   # something of that name is there already: another entry, or a link
+                raise EngineError('layout', T('engines.tree_unsafe', path=path, revision=revision)) from e
             written += len(data)
+        done = True
     finally:
         with contextlib.suppress(OSError): p.stdin.close()
+        if not done: p.kill()   # stopped or refused mid-way, cat-file may be blocked writing a blob no one reads any more: wait() alone would never return
         p.wait()
+        with contextlib.suppress(OSError): p.stdout.close()
     left = [path for mode, kind, _, path in entries if kind == 'commit']
     checks.append({'key': 'revision', 'ok': True, 'detail': f'{len(blobs):,} files ({written:,} bytes) written from commit {revision}, each matching its git hash'
                                                          + (f'; submodules left out: {", ".join(left)}' if left else '')})
@@ -526,13 +624,7 @@ def payload(engine_id):   # the installed app, checkout or folder an adapter run
     return (got[1] / got[2]['payload']) if got else None
 
 
-def leftovers(root):   # staging and swap folders of an install or removal whose process is gone
-    for p in root.glob('.*-*-*'):
-        m = re.fullmatch(r'\.(staging|old|trash)-(\d+)-[0-9a-f]+', p.name)
-        if not m: continue
-        try: os.kill(int(m[2]), 0)
-        except ProcessLookupError: shutil.rmtree(p, ignore_errors=True)
-        except PermissionError: pass
+def leftovers(root): ea.leftovers(root)   # staging and swap folders of an install or removal whose process is gone (a copy set aside is put back when it is the only one)
 
 
 def resolve_version(engine_id, version):
@@ -545,8 +637,11 @@ def resolve_version(engine_id, version):
         if re.fullmatch(r'[0-9a-f]{40}', version or ''): return version
         raise EngineError('version', f'{engine_id} is installed from a commit: give its full 40-digit SHA (a tag or branch can move), or nothing for the pinned {s["revision"][:12]}')
     if version in (None, ''): return s['default']
-    if version == 'latest': return latest_version(s)
-    if not re.fullmatch(r'[0-9A-Za-z][0-9A-Za-z._+-]{0,40}', version): raise EngineError('version', f'{version!r} is not a version')
+    if version == 'latest':   # a tag may hold what no version folder may (v1/2): checked as a version given by name is
+        got = latest_version(s)
+        if not re.fullmatch(ea.VERSION_LABEL, got): raise EngineError('version', T('engines.latest_not_a_version', repo=s['repo'], tag=fmt(s, got, 'tag')))
+        return got
+    if not re.fullmatch(ea.VERSION_LABEL, version): raise EngineError('version', f'{version!r} is not a version')
     return version
 
 
@@ -580,23 +675,34 @@ def install(engine_id, version, ev):
                    installed=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), telemetry=telemetry_setup(engine_id, s))
         shutil.rmtree(dl, ignore_errors=True)
         ea.write_json(staging / 'aethernx-engine.json', rec)
-        swap_in(root, staging, final)
-        with ea.records_lock():
-            st = state(engine_id)
-            previous = st['active'] if st['active'] != label else st['previous']
-            st['versions'][label] = {'installed': rec['installed'], 'version': version, 'verify': s['verify']}
-            ea.write_json(root / 'state.json', {'schema': 1, 'active': label, 'previous': previous, 'versions': st['versions']})
-        ev.end(True, '; '.join([*(c['detail'] for c in checks[before:]), str(final)]))
-        probe_line = probe(engine_id)
-        ev.say(T('engines.installed', engine=engine_id, version=label, folder=final, check=probe_line))
+        committed = False
+        try:
+            with ea.stops_deferred():   # the version folder and state.json change together: a stop waits until both are written
+                swap_in(root, staging, final)
+                with ea.records_lock():
+                    st = state(engine_id)
+                    previous = st['active'] if st['active'] != label else st['previous']
+                    st['versions'][label] = {'installed': rec['installed'], 'version': version, 'verify': s['verify']}
+                    ea.write_json(root / 'state.json', {'schema': 1, 'active': label, 'previous': previous, 'versions': st['versions']})
+                committed = True
+                ev.end(True, '; '.join([*(c['detail'] for c in checks[before:]), str(final)]))
+            probe_line = probe(engine_id)
+        except (ea.Stopped, KeyboardInterrupt):
+            if not committed: raise
+            ev.end(True, str(final))   # (unless it ended already) the engine is installed: a stop now ends only the check after it, which ran nothing it needs
+            probe_line = E('run.stopped_word')
+        with contextlib.suppress(ea.Stopped, KeyboardInterrupt), ea.stops_deferred():   # said whole; a stop that came meanwhile ends nothing left to do
+            ev.say(T('engines.installed', engine=engine_id, version=label, folder=final, check=probe_line))
         return 0
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def swap_in(root, staging, final):   # the checked folder takes the version's place; a reinstall sets the old copy aside meanwhile and drops it after
+def swap_in(root, staging, final):
+    """The checked folder takes the version's place; a reinstall sets the old copy aside meanwhile (named for its version, so that the next install puts it back
+    if this process dies between the two renames: ea.leftovers) and drops it after"""
     if final.exists():
-        old = root / f'.old-{os.getpid()}-{secrets.token_hex(4)}'
+        old = root / ea.aside_name(final.name)
         try:
             os.rename(final, old)
             os.rename(staging, final)
@@ -626,7 +732,10 @@ def install_nxkit(s, version, ev):   # the three files of the release into a tem
             checks.append(name)
         ev.end(True, 'downloaded' + (f'; {", ".join(checks)} match the SHA-256 pinned in AetherNX' if checks else ''))
         code = ea.install_nxkit(tmp, ev)
-        if code == 0: ev.say(f'nxkit {version}: its check after verification: {probe("nxkit")}')
+        if code == 0:
+            try: line = probe('nxkit')
+            except (ea.Stopped, KeyboardInterrupt): line = E('run.stopped_word')   # installed already: a stop ends only this check
+            ev.say(f'nxkit {version}: its check after verification: {line}')
         return code
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -634,6 +743,7 @@ def install_nxkit(s, version, ev):   # the three files of the release into a tem
 
 def fetch(engine_id, s, version, dl, staging, ev, checks):   # {role: path} of what was downloaded (git: the store)
     if s['kind'] == 'git':
+        if version != s['revision']: check_on_repo(s, version, dl)   # a SHA the person named: a commit of the official repository, not of a fork
         return {'store': git_fetch(s, version, ev)}
     tag = fmt(s, version, 'tag')
     out = {}
@@ -662,7 +772,7 @@ def verify(engine_id, s, version, files, staging, checks, ev):
         src = staging / 'src'
         src.mkdir()
         entries = write_tree(files['store'], version, src, checks)
-        (staging / 'aethernx-tree.tsv').write_text(''.join(f'{m}\t{sha}\t{p}\n' for m, k, sha, p in entries if k == 'blob'), encoding='utf-8')
+        (staging / 'aethernx-tree.tsv').write_text(''.join(f'{m}\t{sha}\t{p}\n' for m, k, sha, p in entries if k == 'blob'), encoding='utf-8', errors='surrogateescape')
         ev.step('telemetry')
         check_prewarm_switch(src, checks)
         return
@@ -695,7 +805,12 @@ def unpack(engine_id, s, version, files, staging, checks):
         (staging / 'payload').mkdir()
         unpack_tar(path, staging / 'payload')
         return {'payload': 'payload', 'sha256': {path.name: ea.sha256_of(path)}, 'files': manifest_of(staging / 'payload')}
-    if kind == 'zip': unpack_zip(path, staging)
+    if kind == 'zip':   # into a folder of its own, then the app moved up: a top-level name of the archive (aethernx-tree.tsv) never meets AetherNX's records
+        unzipped = staging / '.download' / 'unzipped'
+        unzipped.mkdir()
+        unpack_zip(path, unzipped)
+        for a in unzipped.iterdir():
+            if a.suffix == '.app' and a.is_dir() and not a.is_symlink(): os.rename(a, staging / a.name)
     else: unpack_dmg(path, staging, staging / '.download')
     apps = sorted(p.name for p in staging.iterdir() if p.suffix == '.app' and p.is_dir())
     if len(apps) != 1: raise EngineError('layout', f'{path.name} holds {len(apps)} apps, not one')
@@ -753,7 +868,8 @@ def probe(engine_id):
     if s['adapter'] == 'bowshot': return first(['/bin/bash', str(pl / s['script'])])
     if pl.suffix == '.app':
         info = ea.read_plist(pl / 'Contents' / 'Info.plist')
-        r = subprocess.run(['/usr/bin/codesign', '-dv', str(pl)], capture_output=True, text=True)
+        try: r = subprocess.run(['/usr/bin/codesign', '-dv', str(pl)], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError) as e: return f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}): codesign did not run ({e})'
         team = next((x.split('=', 1)[1] for x in r.stderr.splitlines() if x.startswith('TeamIdentifier=')), 'none')
         sig = 'ad-hoc' if 'Signature=adhoc' in r.stderr else f'team {team}'
         return f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}), signed {sig}'
@@ -761,21 +877,48 @@ def probe(engine_id):
     return f'{pl.name} holds {", ".join(names)}'
 
 
+def added_files(root, listed):
+    """The files and links under root that the commit's listing lacks, but for what the commit's own .gitignore rules ignore (what a build writes into its
+    checkout: __pycache__, dm/build, generated shader tables). A .gitignore or .gitattributes the commit does not hold counts always, since it could ignore
+    anything; no ignore file of the person's is read (GIT)"""
+    have = []
+    for d, dirs, files in os.walk(root):
+        for n in [*dirs, *files]:
+            p = os.path.join(d, n)
+            if n in dirs and not os.path.islink(p): continue   # a folder: git lists none; a link to one is an entry, and is not followed
+            have.append(os.path.relpath(p, root))
+    extra = sorted(set(have) - listed)
+    always = [p for p in extra if os.path.basename(p) in ('.gitignore', '.gitattributes')]
+    rest = [p for p in extra if p not in always]
+    ignored = set()
+    if rest:
+        r = git(git_store(), '--work-tree', str(root), 'check-ignore', '--no-index', '-z', '--stdin', stdin=None, input='\0'.join(rest).encode('utf-8', 'surrogateescape') + b'\0',
+                capture_output=True)
+        if r.returncode not in (0, 1): raise EngineError('git', f'git could not read the ignore rules of {root}: {r.stderr.decode("utf-8", "replace").strip()}')
+        ignored = {x.decode('utf-8', 'surrogateescape') for x in r.stdout.split(b'\0') if x}
+    return always + [p for p in rest if p not in ignored]
+
+
 def verify_installed(engine_id, checks):
-    """The installed version checked again in place: every file against what was recorded at install (a git engine: the blob hashes of its commit's tree)"""
+    """The installed version checked again in place: every file against what was recorded at install (a git engine: the blob hashes of its commit's tree, and no
+    file beside them that its own ignore rules do not name). A release's record cannot pass for a git engine's: its kind is the source's"""
     got = installed(engine_id)
     if not got: raise EngineError('not-installed', f'{engine_id} is not installed: ./aethernx engines install {engine_id}')
     label, folder, rec = got
     root = folder / rec['payload']
-    if (folder / 'aethernx-tree.tsv').is_file():
-        n = 0
-        for line in (folder / 'aethernx-tree.tsv').read_text(encoding='utf-8').splitlines():
+    if engine_id != 'nxkit' and source(engine_id)['kind'] == 'git':
+        revision, listing = str(rec.get('revision') or label), folder / 'aethernx-tree.tsv'
+        if not listing.is_file(): raise EngineError('hash', T('engines.no_listing', folder=folder, revision=revision, engine=engine_id))
+        n, listed = 0, set()
+        for line in listing.read_text(encoding='utf-8', errors='surrogateescape').splitlines():
             mode, sha, path = line.split('\t', 2)
             p = root / path
-            data = os.readlink(p).encode('utf-8', 'surrogateescape') if mode == '120000' and p.is_symlink() else p.read_bytes() if p.is_file() else None
-            if data is None or blob_id(data) != sha: raise EngineError('hash', f'{path} is not the file of commit {rec["revision"]}: install {engine_id} again')
-            n += 1
-        checks.append({'key': 'revision', 'ok': True, 'detail': f'{n:,} files match commit {rec["revision"]}'})
+            data = os.readlink(p).encode('utf-8', 'surrogateescape') if mode == '120000' and p.is_symlink() else p.read_bytes() if p.is_file() and not p.is_symlink() else None
+            if data is None or blob_id(data) != sha: raise EngineError('hash', f'{path} is not the file of commit {revision}: install {engine_id} again')
+            n += 1; listed.add(path)
+        if (extra := added_files(root, listed)):
+            raise EngineError('hash', T('engines.not_of_commit', path=extra[0], folder=root, revision=revision, engine=engine_id))
+        checks.append({'key': 'revision', 'ok': True, 'detail': f'{n:,} files match commit {revision}, and nothing was added beside them'})
     else:
         files = rec.get('files')
         want = files if isinstance(files, dict) else {}
@@ -807,10 +950,22 @@ def uninstall(engine_id, version=None):
                 shutil.rmtree(trash, ignore_errors=True)
             st['versions'].pop(v, None)
             removed.append(v)
-        active = st['active'] if st['active'] not in removed else (st['previous'] if st['previous'] in st['versions'] else (sorted(st['versions'])[-1] if st['versions'] else None))
+        active = st['active'] if st['active'] not in removed else (st['previous'] if st['previous'] in st['versions'] else newest(engine_id, st['versions']))
         previous = st['previous'] if st['previous'] in st['versions'] and st['previous'] != active else None
         ea.write_json(root / 'state.json', {'schema': 1, 'active': active, 'previous': previous, 'versions': st['versions']})
     return removed
+
+
+def newest(engine_id, versions):
+    """The label of the newest installed version, or None: by version number (0.10.0 after 0.9.0), then by install time; a git engine's labels are commit SHAs,
+    so the most recently installed"""
+    git_kind = engine_id != 'nxkit' and source(engine_id)['kind'] == 'git'
+    def key(v):
+        info = versions.get(v) if isinstance(versions.get(v), dict) else {}
+        m = None if git_kind else re.fullmatch(r'v?(\d+(?:\.\d+)*)(.*)', v)
+        number = tuple(int(x) for x in m[1].split('.')) if m else ()
+        return number, not (m and m[2]), str(info.get('installed') or '')   # a release before its pre-releases of the same number (1.0.0 after 1.0.0-beta)
+    return max(versions, key=key) if versions else None
 
 
 # ---- building with an installed engine ----
@@ -908,9 +1063,10 @@ def gate(engine_id, game):
         raise EngineError('gate', f'{rec.get("name", engine_id)} is made for main build {", ".join(builds)} only; this folder holds {main}')
 
 
-def prewarm_url_in(out):   # the upload URL a built app or IPA would send prewarm rows to, or None (DMPrewarmUploadURL in its Info.plist)
+def prewarm_url_in(out):   # the upload URL a built app, IPA or prepared project's Info.plist would send prewarm rows to, or None (its DMPrewarmUploadURL)
     try:
-        if out.suffix == '.app': info = ea.read_plist(out / 'Contents' / 'Info.plist')
+        if out.name == 'Info.plist': info = ea.read_plist(out)
+        elif out.suffix == '.app': info = ea.read_plist(out / 'Contents' / 'Info.plist') if (out / 'Contents').is_dir() else ea.read_plist(out / 'Info.plist')
         elif out.suffix == '.ipa' and out.is_file():
             with zipfile.ZipFile(out) as z:
                 name = next((n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist', n)), None)
@@ -919,6 +1075,10 @@ def prewarm_url_in(out):   # the upload URL a built app or IPA would send prewar
     except (OSError, zipfile.BadZipFile, plistlib.InvalidFileException, ValueError): return None
     v = info.get('DMPrewarmUploadURL') if isinstance(info, dict) else None
     return v if isinstance(v, str) and v else None
+
+
+def remove_project(xcode):   # a prepared Xcode project that must not be signed: the project and its generated files (Info.plist among them); the install record stays
+    for p in (xcode / 'DmIOS.xcodeproj', xcode / 'Gen'): shutil.rmtree(p, ignore_errors=True)
 
 
 def recomp_line(raw, redact):   # "progress <0..1> <step>" lines of a RecompLauncher prepare as progress events; other lines as says
@@ -950,14 +1110,14 @@ def build(engine_id, game, place, keys, opts, ev, target='mac'):
     redact = ea.redactor(keys)
     plan = plan_build(engine_id, game, place, keys, opts, target)
     plan.update(version=(installed(engine_id) or ('?',))[0], title_id=game['title_id'])
-    if opts.plan:
-        print(json.dumps({'schema': 1, 'engine': engine_id, 'version': plan['version'], 'title_id': game['title_id'], 'argv': [redact(a) for a in plan['argv']],
-                          'env': plan['env'], 'out': str(plan['out']) if plan['out'] else None, 'work_dir': str(plan['work']) if plan['work'] else None,
-                          **({'play': {'argv': [redact(a) for a in plan['play']['argv']], 'env': plan['play']['env']}} if plan.get('play') else {})}, ensure_ascii=False, indent=1))
+    if opts.plan:   # the keys' path in no field: Bowshot gets it in its environment (BOWSHOT_KEYS), a recompilation in its arguments
+        print(json.dumps(ea.scrub({'schema': 1, 'engine': engine_id, 'version': plan['version'], 'title_id': game['title_id'], 'argv': plan['argv'],
+                                   'env': plan['env'], 'out': str(plan['out']) if plan['out'] else None, 'work_dir': str(plan['work']) if plan['work'] else None,
+                                   **({'play': {'argv': plan['play']['argv'], 'env': plan['play']['env']}} if plan.get('play') else {})}, redact), ensure_ascii=False, indent=1))
         return 0
     run_env(engine_id)   # the off files again, before anything of the engine runs
     if plan['kind'] == 'open':
-        r = subprocess.run(plan['argv'], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+        r = run_tool(plan['argv'], plan['out'].name, 120)
         if r.returncode != 0: raise EngineError('run', f'{plan["out"].name} did not open: {r.stderr.strip()[-300:]}')
         ev.emit('handoff', engine=engine_id, app=str(plan['out']), title_id=game['title_id'])
         ev.say(T('engines.opened', app=plan['out'].name, game=game['name']))
@@ -981,17 +1141,22 @@ def build(engine_id, game, place, keys, opts, ev, target='mac'):
                              else T('engines.build_exit', engine=engine_id, status=str(status), log=log)))
         return status
     out = plan['out'] if plan['kind'] != 'bowshot' else (Path(seen['out']) if seen.get('out') else None)
+    if plan['kind'] == 'nxnative' and target == 'xcode':   # the prepared project, which ./aethernx install or the person signs: its Info.plist as the app's
+        project = plan['work'] / 'xcode'
+        if (url := prewarm_url_in(project / 'Gen' / 'Info.plist')):
+            remove_project(project)
+            ev.say(messages.wrap('[RED] ', T('engines.prewarm_url', app=project / 'DmIOS.xcodeproj', url=url))); return 1
+        return 0
     if plan['kind'] in ('nxnative', 'bowshot'):
         if out is None or not out.exists():
-            if target == 'xcode': return 0
             ev.say(messages.wrap('[RED] ', T('engines.no_app_at', engine=engine_id, app=out) if out else T('engines.no_app', engine=engine_id))); return 1
         if (url := prewarm_url_in(out)):
             shutil.rmtree(out, ignore_errors=True) if out.is_dir() else out.unlink()
-            ev.say(f'[RED] {out.name} was built with a prewarm upload URL ({url}) despite DM_PREWARM_UPLOAD_URL set empty: it was removed, since it would send data'); return 1
+            ev.say(messages.wrap('[RED] ', T('engines.prewarm_url', app=out.name, url=url))); return 1
         record_app(engine_id, out, game['title_id'], plan['version'])
     if plan['kind'] == 'recomp':
         ev.emit('game', title_id=game['title_id'], name=game['name'], version=game.get('display_version'), bundle_id=None, out=str(plan['out']), icon=None, engine=engine_id,
-                play={'argv': [redact(a) for a in plan['play']['argv']], 'env': plan['play']['env']})
+                play=ea.scrub({'argv': plan['play']['argv'], 'env': plan['play']['env']}, redact))
         ev.say(f'{game["name"]} is set up for {engine_id} in {plan["work"]}: it plays with {Path(plan["play"]["argv"][0]).name} {" ".join(plan["play"]["argv"][1:])}. No run of it is recorded on this Mac')
     elif out is not None:
         ev.say(T('engines.built_with', app=out.name, engine=engine_id, version=plan['version']))
