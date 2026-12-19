@@ -505,7 +505,8 @@ class Capabilities(Base):   # gap G6: the scan's capabilities, additive to scan 
         self.assertEqual({n: (c['generation'], c['generation_source']) for n, c in caps.items()},
                          {'Mario Kart World': (2, 'profile'), 'The Legend of Zelda: Tears of the Kingdom': (1, 'profile'), 'NewTwo': (2, 'title-id'),
                           'NewOne': (1, 'title-id'), 'Packed Game': (None, None)})
-        self.assertEqual(caps['Mario Kart World']['engines'], {'horizonnative': {'mac': True, 'ios': False, 'reason': 'AetherNX builds a Switch 2 game as a Mac app only'}})
+        self.assertEqual(caps['Mario Kart World']['engines'], {'horizonnative': {'mac': True, 'ios': False, 'reason': 'AetherNX builds a Switch 2 game as a Mac app only',
+                                                                  'reason_i18n': {'code': 'engines.switch2_mac_only', 'args': {}}}})   # the reason's code too
         self.assertEqual(caps['NewOne']['engines'], {'horizonnative': {'mac': True, 'ios': True, 'reason': None}})
         self.assertFalse(caps['Packed Game']['engines']['horizonnative']['mac'])
 
@@ -553,7 +554,8 @@ class Capabilities(Base):   # gap G6: the scan's capabilities, additive to scan 
         self.assertIn('this folder holds 9e244438c3d8ef1c703a6a85ef99c4f0 (nso)', caps['Kart 1.0.0']['no-lag-kart']['reason'])
         games = scan(self.lib)[0]
         self.assertEqual(games['The Legend of Zelda: Tears of the Kingdom']['capabilities']['engines']['no-lag-kart'],
-                         {'mac': False, 'ios': False, 'reason': 'No Lag Kart (Mario Kart World) is made for 0400C3F00006E000 only'})
+                         {'mac': False, 'ios': False, 'reason': 'No Lag Kart (Mario Kart World) is made for 0400C3F00006E000 only',
+                      'reason_i18n': {'code': 'engines.titles_only', 'args': {'engine': 'No Lag Kart (Mario Kart World)', 'titles': ['0400C3F00006E000']}}})
         self.assertIn('this folder holds 9e244438c3d8ef1c703a6a85ef99c4f0 (profile)', games['Mario Kart World']['capabilities']['engines']['no-lag-kart']['reason'])   # v0: its profile row
         nsp(self.root / 'odd/Kart/Kart [0400C3F00006E000][v0].nsp'); nsp(self.root / 'odd/Kart/Kart [0400C3F00006E800][v65536].nsp')   # a version the profile has no row of
         cap = scan(self.root / 'odd')[0]['Mario Kart World']['capabilities']['engines']['no-lag-kart']
