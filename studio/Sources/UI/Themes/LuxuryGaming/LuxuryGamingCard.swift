@@ -45,6 +45,8 @@ struct LuxuryGamingCard: View {
     let layout: LuxuryCardLayout
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
 
     var body: some View {
         let facts = presentation.facts(for: game)
@@ -53,14 +55,24 @@ struct LuxuryGamingCard: View {
             ZStack(alignment: .topLeading) {
                 LuxuryCardArtwork(game: game)
                     .frame(width: layout.width, height: layout.artHeight)
+                // The optional gold dust (Settings › Appearance): a few specks behind the card, played by the window server
+                if motion.ambient == .goldDust {
+                    ThemeAmbientLayer(kind: .goldDust, running: gate.themeAmbientRuns, color: Luxury.gold)
+                        .frame(width: layout.width, height: layout.artHeight + layout.cover)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     LuxuryCardHead(game: game, facts: facts, note: note, layout: layout)
                     LuxuryGamingStats(facts: facts, width: layout.content, grid: layout.factsInGrid)
                         .padding(.top, layout.statsGap)
+                        .entrance(2)
                     LuxuryCardActions(game: game)
                         .padding(.top, layout.actionsGap)
+                        .entrance(3)
                     LuxuryCardFooter(game: game, stacked: layout.footerStacked)
                         .padding(.top, layout.footerGap)
+                        .entrance(3)
                 }
                 .frame(width: layout.content, alignment: .leading)
                 .padding(.leading, layout.margin)
@@ -111,6 +123,7 @@ private struct LuxuryCardHead: View {
                 .frame(width: layout.cover, height: layout.cover)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .background { LuxuryBoxShadow(size: CGSize(width: layout.cover, height: layout.cover)) }   // the board's 0 14 28 #0006
+                .entrance(0, from: CGSize(width: -12, height: 0))
             VStack(alignment: .leading, spacing: 0) {
                 Luxury.micro(note.map { "\(facts.platform)\u{3000} /\u{3000} \($0)" } ?? facts.platform)
                     .frame(height: 14, alignment: .top)
@@ -129,6 +142,7 @@ private struct LuxuryCardHead: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: max(120, min(727, layout.content - layout.cover - layout.gap)), alignment: .leading)
+            .entrance(1)
         }
         .frame(height: layout.cover, alignment: .bottomLeading)
     }
@@ -291,23 +305,21 @@ private struct LuxuryCardFooter: View {
     }
 }
 
-/// A service's page beside the list (Activity, Devices, Engines): its name in Georgia, then the same content as its sheet and pane.
+/// A service's page beside the list (Activity, Devices, Engines): its name in Georgia, then the same content as its sheet and pane, in the
+/// card's margin; the content scrolls across the whole card's place, its scroller at the window's edge.
 struct LuxuryServicePage: View {
     let route: StudioRoute
     var margin: CGFloat = 50
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(route.title)
                 .font(ThemeFont.georgia(40))
                 .tracking(-1.3)
                 .foregroundStyle(Luxury.ivory)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, margin)
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
-                .frame(maxWidth: 860, maxHeight: .infinity, alignment: .topLeading)   // the page reads from the title's edge
-                .padding(.horizontal, max(margin - 20, 8))
+            ServicePage(route: route, layout: StudioFormLayout(leading: margin, trailing: margin, top: 14, bottom: 40, maxWidth: 860))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.top, 40)
@@ -315,42 +327,54 @@ struct LuxuryServicePage: View {
     }
 }
 
-/// The card's place when the list has nothing to show: no favorites yet, nothing played yet, or nothing that matches the search and
-/// the filters (with the one button that clears them).
-struct LuxuryEmptyCard: View {
-    let route: StudioRoute
+/// Settings' panes in the list's place: the list's micro header ("SETTINGS"), then a row per pane in the list's ivory, the open one in
+/// champagne on the selected row's tint.
+struct LuxurySettingsList: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Luxury.micro(String(localized: "Settings"))
+                .accessibilityAddTraits(.isHeader)
+                .frame(height: 21)
+                .padding(.horizontal, 36)
+                .padding(.top, 33)
+                .padding(.bottom, 16)
+            SettingsPaneList(rowHeight: 40)
+                .padding(.horizontal, 25)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Luxury.listGround)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Luxury.hairline(0.078, contrast)).frame(width: 1).allowsHitTesting(false)
+        }
+    }
+}
+
+/// The open pane of Settings in the card's place: its name in Georgia, its groups on the list's ground.
+struct LuxurySettingsPane: View {
     var margin: CGFloat = 50
     @Environment(StudioSelection.self) private var selection
 
     var body: some View {
-        let filtered = selection.gallery.isFiltering || !selection.query.isEmpty
-        VStack(alignment: .leading, spacing: 16) {
-            if route == .favorites, selection.favorites.isEmpty {
-                title(Text("No favorites yet."))
-                note(Text("Add a game with the heart on its card, or with ⌘D."))
-            } else if route == .recents {
-                title(Text("No game played yet."))
-                note(Text("The games you play appear here, the latest first."))
-            } else {
-                title(selection.query.isEmpty ? Text("No games match these filters.") : Text("No game matches “\(selection.query)”."))
-                if filtered {
-                    Button { selection.gallery.resetFilters(); selection.query = "" } label: { Text("Clear Filters") }
-                        .buttonStyle(LuxuryPrimaryButtonStyle(minWidth: 0))
-                        .padding(.top, 8)
-                }
-            }
+        SettingsPaneContent(pane: selection.settingsPane, layout: StudioFormLayout(leading: margin, trailing: margin, top: 40, bottom: 40, maxWidth: 760))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// The card's place when the list has nothing to show: the shared states (no games yet, all hidden, no favorites, nothing played, no
+/// match) in Georgia and champagne, with the page's one button.
+struct LuxuryEmptyCard: View {
+    let state: LibraryPageState
+    let route: StudioRoute
+    var margin: CGFloat = 50
+
+    var body: some View {
+        PageScroll(insets: EdgeInsets(top: 120, leading: margin, bottom: 40, trailing: margin)) {
+            LibraryEmptyPage(state: state, route: route,
+                             style: WelcomeStyle(titleFont: ThemeFont.georgia(34), titleTracking: -1, accent: Luxury.gold, accentLabel: Luxury.onGold,
+                                                 text: Luxury.ivory, buttonRadius: 9))
         }
-        .padding(.horizontal, margin)
-        .padding(.top, 120)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func title(_ text: Text) -> some View {
-        text.font(ThemeFont.georgia(34)).tracking(-1).foregroundStyle(Luxury.ivory).fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func note(_ text: Text) -> some View {
-        text.font(ThemeFont.system(15)).foregroundStyle(Luxury.footerText).fixedSize(horizontal: false, vertical: true)
     }
 }

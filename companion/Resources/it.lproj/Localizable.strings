@@ -1,13 +1,7 @@
 /* AetherNX Companion, Italian. Keys are the English text in the Swift sources. */
 
-"%lld cheats" = "%lld trucchi";
-"%lld files and folders · %@" = "%lld file e cartelle · %@";
-"%lld games · %lld on iPhone or iPad" = "%lld giochi · %lld su iPhone o iPad";
-"%lld mods" = "%lld mod";
-"%lld of %lld on" = "%lld attivi su %lld";
 "A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Un gioco compare quando AetherNX sul Mac ha creato qui la sua cartella: scegli iCloud Drive › AetherNX in Impostazioni → Generali → Salvataggi cloud, poi compila o installa il gioco.";
 "A scripted Mac, for the demo: nothing here is on the network." = "Un Mac simulato, per la prova: qui nulla passa dalla rete.";
-"About %lld min left in this step" = "Circa %lld min rimasti per questo passo";
 "Adapting the game code" = "Adattamento del codice del gioco";
 "Add-on content" = "Contenuti aggiuntivi";
 "AetherNX" = "AetherNX";
@@ -24,7 +18,7 @@
 "Building the engine" = "Compilazione del motore";
 "Cancel" = "Annulla";
 "Cheats" = "Trucchi";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "I trucchi valgono per una sola versione del gioco: il nome del file è il suo build ID. Il gioco li legge all'avvio; mentre è aperto, ricaricali dal suo menu dei trucchi. L'app per iPhone e iPad legge questa cartella al Gioca, quando è la sua cartella dei Salvataggi nel cloud.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "I trucchi valgono per una sola versione del gioco: il nome del file è il suo build ID. Il gioco li legge all'avvio; mentre è aperto sul Mac, li ricarichi dal suo menu dei trucchi. L'app per iPhone e iPad legge questa cartella al Gioca, quando è la sua cartella dei Salvataggi nel cloud.";
 "Checking memory use" = "Verifica dell'uso della memoria";
 "Checking the game files" = "Verifica dei file del gioco";
 "Choose Another Folder…" = "Scegli un'altra cartella…";
@@ -115,6 +109,7 @@
 "Running on the Mac" = "In corso sul Mac";
 "Saved %@ on %@ (%@)" = "Salvato il %@ su %@ (%@)";
 "Saves" = "Salvataggi";
+"Share" = "Condividi";
 "Signing for your device" = "Firma per il tuo dispositivo";
 "Starting…" = "Avvio…";
 "Step %lld of %lld: %@" = "Passo %lld di %lld: %@";

@@ -33,38 +33,43 @@ struct NeoHome: View {
 /// and over it the game's transparent figure when its metadata has one, else its picture as a tilted cover, else a monogram of its
 /// name; the Japanese title when the metadata knows it. All of it is clipped by the hero, as the board clips the figure's head and feet.
 /// On a narrow or short window the disc and what stands on it shrink towards the right and never reach the title; on a tall window
-/// they grow. A new featured game recomposes the layers in a short movement, none with Reduce Motion.
+/// they grow. A new featured game turns the page (it comes in from the right as the old one leaves to the left), the disc stamps itself
+/// in as a hanko does, and the Japanese title is revealed from the top down; a cross-fade with less motion, nothing without it.
 struct NeoHero: View {
     let game: Game
     let width: CGFloat
     let height: CGFloat
+    @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let facts = presentation.facts(for: game)
         let inner = height - NeoMetrics.rule
-        let geometry = NeoHeroGeometry(width: width, height: height, facts: facts, detailsWidth: Self.detailsWidth)
-        ZStack(alignment: .topLeading) {
-            NeoComposition(game: game, facts: facts, geometry: geometry)
-                .id(game.id)
-                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 24)), removal: .opacity))
-                .allowsHitTesting(false)
-            if let japanese = facts.japaneseTitle, !japanese.isEmpty {
-                NeoVerticalText(text: japanese, maxHeight: max(120, inner - 57 - 24))
-                    .frame(width: geometry.japaneseColumn, alignment: .topTrailing)
-                    .offset(x: width - 16 - geometry.japaneseColumn, y: 57)
-                    .id("jp-\(game.id)")
-                    .transition(.opacity)
+        MotionStack(key: game.id) { id in
+            if let shown = id == game.id ? game : model.games.first(where: { $0.id == id }) {
+                layers(shown, inner: inner)
             }
-            NeoHeroText(game: game, facts: facts, title: geometry.title, measure: geometry.measure)
-                .id("text-\(game.id)")
-                .transition(.opacity)
-                .offset(x: 15, y: geometry.articleTop)
         }
         .frame(width: width, height: inner, alignment: .topLeading)
         .clipped()
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: game.id)
+    }
+
+    private func layers(_ game: Game, inner: CGFloat) -> some View {
+        let facts = presentation.facts(for: game)
+        let geometry = NeoHeroGeometry(width: width, height: height, facts: facts, detailsWidth: Self.detailsWidth)
+        return ZStack(alignment: .topLeading) {
+            NeoComposition(game: game, facts: facts, geometry: geometry)
+                .allowsHitTesting(false)
+            if let japanese = facts.japaneseTitle, !japanese.isEmpty {
+                NeoVerticalText(text: japanese, maxHeight: max(120, inner - 57 - 24))
+                    .modifier(NeoReveal())
+                    .frame(width: geometry.japaneseColumn, alignment: .topTrailing)
+                    .offset(x: width - 16 - geometry.japaneseColumn, y: 57)
+                    .accessibilitySortPriority(-1)   // after the title, not before it (G29): it is the same name, in Japanese
+            }
+            NeoHeroText(game: game, facts: facts, title: geometry.title, measure: geometry.measure)
+                .offset(x: 15, y: geometry.articleTop)
+        }
+        .frame(width: width, height: inner, alignment: .topLeading)
     }
 
     /// Details' button as wide as its word (16 points, weight 600, 25 points each side), for the room the text block takes.
@@ -122,6 +127,7 @@ private struct NeoComposition: View {
             Circle()
                 .fill(NeoPalette.vermilion)
                 .frame(width: disc.width, height: disc.height)
+                .modifier(NeoStamp())
                 .offset(x: disc.minX, y: disc.minY)
             if let cutout = facts.cutout {
                 // CSS: height 535, the right edge 26 inside the disc's, the feet 22 below the hero; the picture's own proportions
@@ -153,6 +159,39 @@ private struct NeoComposition: View {
     }
 }
 
+/// The disc arriving as a hanko is pressed: from 92 % and transparent to its place, 0.4 s, eased out. Only with full motion.
+private struct NeoStamp: ViewModifier {
+    @Environment(\.motionEntrance) private var entrance
+    @State private var stamped: Bool?
+
+    func body(content: Content) -> some View {
+        let atRest = stamped ?? (entrance == nil)
+        content
+            .opacity(atRest ? 1 : 0)
+            .scaleEffect(atRest ? 1 : 0.92)
+            .onAppear {
+                guard stamped == nil else { return }
+                if entrance != nil { withAnimation(.easeOut(duration: 0.4)) { stamped = true } } else { stamped = true }
+            }
+    }
+}
+
+/// The vertical title shown from the top down, as a brush would write it: a mask that grows (0.35 s). Only with full motion.
+private struct NeoReveal: ViewModifier {
+    @Environment(\.motionEntrance) private var entrance
+    @State private var revealed: Bool?
+
+    func body(content: Content) -> some View {
+        let atRest = revealed ?? (entrance == nil)
+        content
+            .mask { Rectangle().scaleEffect(x: 1, y: atRest ? 1 : 0, anchor: .top) }
+            .onAppear {
+                guard revealed == nil else { return }
+                if entrance != nil { withAnimation(.easeOut(duration: 0.35).delay(0.1)) { revealed = true } } else { revealed = true }
+            }
+    }
+}
+
 /// A game with no picture at all: its initials set large on a paper card, its name in the micro line under a rule. Original type,
 /// no stand-in illustration.
 struct NeoMonogram: View {
@@ -172,7 +211,7 @@ struct NeoMonogram: View {
                 .padding(.bottom, 40 * scale)
             VStack(alignment: .leading, spacing: 10 * scale) {
                 Rectangle().fill(NeoPalette.ink).frame(height: 1.5)
-                Text(verbatim: facts.title.uppercased())
+                Text(verbatim: facts.title.uppercased(with: .current))
                     .font(NeoType.micro)
                     .tracking(NeoType.microTracking)
                     .foregroundStyle(NeoPalette.ink)
@@ -282,6 +321,10 @@ struct NeoShelf: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var ringSpace
+    /// The cover the vermilion ring is on: it follows the featured game and moves from cover to cover.
+    @State private var ringID: Game.ID?
 
     var body: some View {
         let columns = NeoMetrics.columns(width: width)
@@ -309,10 +352,12 @@ struct NeoShelf: View {
             .frame(height: 27)
             HStack(alignment: .top, spacing: NeoMetrics.coverGap) {
                 ForEach(row.prefix(columns.count)) { game in
-                    NeoCoverTile(game: game, size: columns.size, caption: captions.caption(for: game), selected: game.id == featured.id)
+                    NeoCoverTile(game: game, size: columns.size, caption: captions.caption(for: game), selected: game.id == featured.id,
+                                 ringed: game.id == (ringID ?? featured.id), ringSpace: ringSpace)
                 }
             }
         }
+        .onChange(of: featured.id) { _, id in withAnimation(motion.standard) { ringID = id } }
     }
 }
 

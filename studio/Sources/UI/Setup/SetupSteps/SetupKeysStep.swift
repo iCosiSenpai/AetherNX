@@ -7,10 +7,12 @@ struct SetupKeysStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.setupSkin) private var skin
     @Environment(MotionGate.self) private var gate
+    @Environment(\.setupFirstVisit) private var firstVisit
     @State private var targeted = false
-    /// The count shown: it rolls up to the file's once the step is there.
+    /// The count shown: it rolls up to the file's the first time the step is seen, and when the keys change.
     @State private var shownCount = 0
-    @State private var arrived = false
+    /// Raised to play the key's one bounce (keys usable) or wiggle (not).
+    @State private var nudge = 0
 
     var body: some View {
         let keys = model.keys
@@ -23,8 +25,8 @@ struct SetupKeysStep: View {
                         .font(.system(size: 28, weight: .semibold))
                         .foregroundStyle(keys.isUsable ? skin.accent : .orange)
                         .contentTransition(gate.level == .full ? .symbolEffect(.replace) : .opacity)
-                        .symbolEffect(.bounce, options: .nonRepeating, value: arrived && keys.isUsable && gate.level == .full)
-                        .symbolEffect(.wiggle, options: .nonRepeating, value: arrived && !keys.isUsable && gate.level == .full)
+                        .symbolEffect(.bounce, options: .nonRepeating, value: keys.isUsable ? nudge : 0)
+                        .symbolEffect(.wiggle, options: .nonRepeating, value: keys.isUsable ? 0 : nudge)
                         .frame(width: 40)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
@@ -67,21 +69,23 @@ struct SetupKeysStep: View {
             }
         }
         .animation(gate.animation(.smooth(duration: 0.35)), value: keys.isUsable)
-        .onAppear { roll(to: keys.state) }
-        .onChange(of: model.keys.state) { _, state in roll(to: state) }
+        .onAppear { roll(to: keys.state, moves: firstVisit) }
+        .onChange(of: model.keys.state) { _, state in roll(to: state, moves: true) }
         .task {
             // The file may have changed since the app read it (a dump copied in meanwhile)
-            model.keys = await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value
+            model.refreshKeys(await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value)
         }
     }
 
-    private func roll(to state: KeysStatus.State) {
+    private func roll(to state: KeysStatus.State, moves: Bool) {
         let count: Int
         if case .ok(let keys) = state { count = keys } else { count = 0 }
-        withAnimation(gate.animation(.smooth(duration: 0.5).delay(0.15))) {
+        guard moves, gate.level == .full else {
             shownCount = count
-            arrived = true
+            return
         }
+        withAnimation(.smooth(duration: 0.5).delay(0.15)) { shownCount = count }
+        nudge += 1
     }
 
     @ViewBuilder

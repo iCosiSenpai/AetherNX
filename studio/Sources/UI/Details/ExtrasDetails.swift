@@ -32,7 +32,7 @@ struct ExtrasDetails: View {
         } message: { mod in
             Text("The folder \(Redaction.redact(mod.path)) goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it.")
         }
-        .alert(String(localized: "Replace \(cheatConflicts?.urls.count ?? 0) cheat file(s)?"), isPresented: Binding(get: { cheatConflicts != nil }, set: { if !$0 { cheatConflicts = nil } }),
+        .alert(String(localized: "Replace \(cheatConflicts?.urls.count ?? 0) cheat files?"), isPresented: Binding(get: { cheatConflicts != nil }, set: { if !$0 { cheatConflicts = nil } }),
                presenting: cheatConflicts) { conflicts in
             Button("Replace", role: .destructive) { copyCheats(conflicts.urls, into: conflicts.folder, replacing: true) }
             Button("Keep the Existing Files", role: .cancel) {}
@@ -84,7 +84,7 @@ struct ExtrasDetails: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(problems, id: \.self) { problem in
-                    Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
                     Link("Find Mods on GameBanana", destination: GameExtras.gameBanana(game.name))
@@ -111,11 +111,11 @@ struct ExtrasDetails: View {
                 Text(verbatim: mod.name).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 if mod.romfs == nil {
                     Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.paletteWarning)
                 } else if mod.hasCode {
                     Text("Its file changes are used; its code patches (exefs) are not.").font(.caption).foregroundStyle(.secondary)
                 } else if mod.romfs?.contains(":") == true {
-                    Text("Its folder's path has a colon (:), which the game app cannot take: rename the folder.").font(.caption).foregroundStyle(.orange)
+                    Text("Its folder's path has a colon (:), which the game app cannot take: rename the folder.").font(.caption).foregroundStyle(.paletteWarning)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -180,21 +180,22 @@ struct ExtrasDetails: View {
 
     private func addMods(into folder: String) {
         guard prepareFolder(folder) else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose mod folders or .zip files of them."),
+                                     detail: String(localized: "Each mod folder has a romfs folder inside. They are copied into the game's Mods folder."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.folder, .zip]
-        panel.message = String(localized: "Choose mod folders (each with a romfs folder inside) or .zip files of them. They are copied into the game's Mods folder.")
         panel.prompt = String(localized: "Add")
         Task {
             let urls = await DetailsFolderPanel.run(panel)
             guard !urls.isEmpty else { return }
             working = true
             problems = []
-            let failures = await Task.detached(priority: .userInitiated) { ModInstaller.install(urls, into: folder) }.value
+            // Quitting and the app's update wait for the copy (AppModel.fileWork)
+            let failures = await model.fileWork { await Task.detached(priority: .userInitiated) { ModInstaller.install(urls, into: folder) }.value }
             for failure in failures { model.log(failure, kind: .error) }
-            if failures.isEmpty { model.log(String(localized: "\(urls.count) mod(s) added to \(game.name): on at its next start."), kind: .info) }
+            if failures.isEmpty { model.log(String(localized: "\(urls.count) mods added to \(game.name): on at its next start."), kind: .info) }
             problems = failures
             model.refreshExtras(game)
             working = false
@@ -211,7 +212,7 @@ struct ExtrasDetails: View {
             } else if let snapshot, let folder = snapshot.cheatsFolder {
                 DetailsItemRow(systemImage: "wand.and.stars",
                                title: snapshot.cheats.isEmpty ? Text("No cheat files yet")
-                                                              : Text("\(snapshot.cheats.reduce(0) { $0 + $1.cheats }) cheats in \(snapshot.cheats.count) file(s)"),
+                                                              : Text("\(snapshot.cheats.reduce(0) { $0 + $1.cheats }) cheats in \(snapshot.cheats.count) files"),
                                detail: Text(verbatim: CloudSaves.displayName(folder))) {
                     Button("Add…") { addCheats(into: folder) }
                         .disabled(working || Library.isReadOnly)
@@ -237,12 +238,12 @@ struct ExtrasDetails: View {
 
     private func addCheats(into folder: String) {
         guard prepareFolder(folder) else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose Atmosphère cheat files (.txt)."),
+                                     detail: String(localized: "Each one is named by the game's build ID. They are copied into the game's Cheats folder."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.plainText]
-        panel.message = String(localized: "Choose Atmosphère cheat files (.txt, named by the game's build ID). They are copied into the game's Cheats folder.")
         panel.prompt = String(localized: "Add")
         Task {
             let urls = await DetailsFolderPanel.run(panel)
@@ -258,7 +259,7 @@ struct ExtrasDetails: View {
         guard !urls.isEmpty, !Library.isReadOnly else { return }
         working = true
         Task {
-            let failures = await Task.detached(priority: .userInitiated) { () -> [String] in
+            let failures = await model.fileWork { await Task.detached(priority: .userInitiated) { () -> [String] in
                 let fm = FileManager.default
                 var failures: [String] = []
                 for url in urls {
@@ -278,7 +279,7 @@ struct ExtrasDetails: View {
                     }
                 }
                 return failures
-            }.value
+            }.value }
             for failure in failures { model.log(failure, kind: .error) }
             problems = failures
             model.refreshExtras(game)

@@ -3,7 +3,7 @@ import Foundation
 /// The orders and filters the views share, as pure functions over the scanned games: Cinema's recent row and the Gallery's
 /// grid draw these lists, and the arrow keys move along the same lists.
 enum LibraryQuery {
-    /// The games not hidden from the library (their files stay; Preferences → Library shows them again).
+    /// The games not hidden from the library (their files stay; Settings › Library shows them again).
     static func visible(_ games: [Game], hidden: Set<String>) -> [Game] {
         hidden.isEmpty ? games : games.filter { !hidden.contains($0.id) }
     }

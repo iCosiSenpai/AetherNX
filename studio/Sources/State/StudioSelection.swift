@@ -27,18 +27,12 @@ struct GalleryOptions: Codable, Equatable, Sendable {
         var id: String { rawValue }
     }
 
-    enum Density: String, Codable, CaseIterable, Identifiable, Sendable {
-        case comfortable, compact
-        var id: String { rawValue }
-    }
-
     var generation: Generation = .all
     var status: Status = .all
     /// Only games this destination can run (Switch 2 games are left out on iPhone and iPad).
     var compatibleOnly = false
     var favoritesOnly = false
     var sort: Sort = .title
-    var density: Density = .comfortable
 
     var isFiltering: Bool { generation != .all || status != .all || compatibleOnly || favoritesOnly }
 
@@ -56,17 +50,40 @@ struct GalleryOptions: Codable, Equatable, Sendable {
 @MainActor
 @Observable
 final class StudioSelection {
+    /// No dot in a key: `@AppStorage` observes a key by key-value observing, which reads a dot as a key path and redraws at every change of
+    /// anything (memory note on dotted keys). The dotted names of earlier versions move to these once (`migrate`).
     enum Keys {
-        static let selectedGame = "studio.selectedGame"
-        static let destination = "studio.destination"
-        static let gallery = "studio.gallery"
-        static let favorites = "studio.favorites"
-        static let hiddenGames = "studio.hiddenGames"
-        static let engineChoice = "studio.engineChoice"
+        static let selectedGame = "studioSelectedGame"
+        static let destination = "studioDestination"
+        static let gallery = "studioGallery"
+        static let favorites = "studioFavorites"
+        static let hiddenGames = "studioHiddenGames"
+        static let engineChoice = "studioEngineChoice"
+
+        /// The names before 2.0.0, with their place now.
+        static let renamed = [("studio.selectedGame", selectedGame), ("studio.destination", destination), ("studio.gallery", gallery),
+                              ("studio.favorites", favorites), ("studio.hiddenGames", hiddenGames), ("studio.engineChoice", engineChoice)]
+
+        /// Moves what an earlier version kept under a dotted name to its new key, once: a value already under the new key wins.
+        static func migrate(_ defaults: UserDefaults) {
+            for (old, new) in renamed {
+                guard let value = defaults.object(forKey: old) else { continue }
+                if defaults.object(forKey: new) == nil { defaults.set(value, forKey: new) }
+                defaults.removeObject(forKey: old)
+            }
+        }
     }
 
     /// Where the person is: Home at every launch, then wherever the theme's navigation leads. Not kept between launches.
-    var route: StudioRoute = .home
+    var route: StudioRoute = .home {
+        didSet { if route == .settings, oldValue != .settings { routeBeforeSettings = oldValue } }
+    }
+    /// The place Settings was opened from: Back (Esc, B) returns there.
+    private(set) var routeBeforeSettings: StudioRoute = .home
+    /// The pane Settings shows, kept between launches (Settings opens where the person left it).
+    var settingsPane: PreferencesPane {
+        didSet { if settingsPane != oldValue { defaults.set(settingsPane.rawValue, forKey: PreferencesPane.key) } }
+    }
     var selectedID: Game.ID? {
         didSet { if selectedID != oldValue { defaults.set(selectedID, forKey: Keys.selectedGame) } }
     }
@@ -80,7 +97,8 @@ final class StudioSelection {
     /// Games hidden from the library by their entry (`Game.id`, the folder): one copy of a game can be hidden and the other kept.
     /// Their files stay where they are.
     private(set) var hiddenGames: Set<String>
-    /// The engine chosen per game (by its stable key); a game not listed is Automatic (EngineResolver).
+    /// The engine chosen per game (by its stable key) for the Mac, and under `<key>#ios` for iPhone and iPad; a game not listed is Automatic
+    /// (EngineResolver: the recommended engine).
     private(set) var engineChoice: [String: String]
     /// The search field's text (⌘K); not kept between launches.
     var query = ""
@@ -89,21 +107,32 @@ final class StudioSelection {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        Keys.migrate(defaults)
         selectedID = defaults.string(forKey: Keys.selectedGame)
         destination = defaults.string(forKey: Keys.destination).flatMap(Destination.init(rawValue:)) ?? .mac
         gallery = defaults.data(forKey: Keys.gallery).flatMap { try? JSONDecoder().decode(GalleryOptions.self, from: $0) } ?? GalleryOptions()
         favorites = Set(defaults.stringArray(forKey: Keys.favorites) ?? [])
         hiddenGames = Set(defaults.stringArray(forKey: Keys.hiddenGames) ?? [])
         engineChoice = defaults.dictionary(forKey: Keys.engineChoice) as? [String: String] ?? [:]
+        settingsPane = defaults.string(forKey: PreferencesPane.key).flatMap(PreferencesPane.init(rawValue:)) ?? .general
     }
 
-    func chosenEngine(for game: Game) -> String? { engineChoice[PlayLog.key(for: game)] }
+    /// Back from Settings to the place it was opened from.
+    func leaveSettings() {
+        route = routeBeforeSettings == .settings ? .home : routeBeforeSettings
+    }
 
-    /// nil or EngineResolver.automatic: back to Automatic.
-    func setEngine(_ id: String?, for game: Game) {
-        let key = PlayLog.key(for: game)
+    func chosenEngine(for game: Game, at destination: Destination = .mac) -> String? { engineChoice[Self.engineKey(game, destination)] }
+
+    /// nil or EngineResolver.automatic: back to Automatic. iPhone and iPad share one choice (one IPA for both).
+    func setEngine(_ id: String?, for game: Game, at destination: Destination = .mac) {
+        let key = Self.engineKey(game, destination)
         if let id, id != EngineResolver.automatic { engineChoice[key] = id } else { engineChoice[key] = nil }
         defaults.set(engineChoice, forKey: Keys.engineChoice)
+    }
+
+    private static func engineKey(_ game: Game, _ destination: Destination) -> String {
+        destination == .mac ? PlayLog.key(for: game) : PlayLog.key(for: game) + "#ios"
     }
 
     func isHidden(_ game: Game) -> Bool { hiddenGames.contains(game.id) }
@@ -114,7 +143,7 @@ final class StudioSelection {
         if hidden, selectedID == game.id { selectedID = nil }
     }
 
-    /// Shows every hidden game again (Preferences → Library).
+    /// Shows every hidden game again (Settings › Library).
     func showAllHidden() {
         hiddenGames.removeAll()
         defaults.set([String](), forKey: Keys.hiddenGames)

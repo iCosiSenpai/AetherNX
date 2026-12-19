@@ -1,0 +1,188 @@
+/* Simplified Chinese translation of the English table en.lproj/Engine.strings, keyed by code (docs/frontends.md, Messages in the player's language) */
+
+"run.interrupted" = "已中断";
+/* signal: SIGTERM (the app stopped it) or SIGHUP (its terminal closed) */
+"run.stopped" = "已停止（{signal}）";
+/* The summary of a stage that was stopped */
+"run.stopped_word" = "已停止";
+"run.install_stopped" = "安装已停止（{reason}）；未做任何更改";
+"run.tool_failed" = "{reason}（完整输出：{log}）";
+/* tool: a program's file name (nx_extract, xcodebuild); status: its exit code */
+"run.tool_exit" = "{tool}：退出代码 {status}";
+"stage.decompress_nsz" = "解压缩 NSZ";
+"stage.build_id_lookup" = "查找构建 ID";
+"stage.survey_romfs" = "分析：RomFS 清单";
+"stage.survey_modules" = "分析：代码模块";
+"stage.survey_imports" = "分析：导入项与宿主钩子对照";
+/* A stage of the build; name: the version extracted (base, v65536) */
+"stage.extract" = "提取 {name}";
+/* A stage of the build; name: the version unpacked from a NUP */
+"stage.unpack" = "解包 {name}";
+"stage.check_files" = "检查 {version} 文件";
+/* A stage of the build; name: the version whose RomFS image is packed */
+"stage.pack" = "打包 {name}";
+"stage.external_dlc" = "准备外部 DLC";
+"stage.unpack_dlc" = "解包 DLC";
+"stage.pack_dlc" = "打包 DLC";
+"stage.extract_dlc" = "提取 DLC";
+/* A stage of the build: the code modules rewritten for Apple's rules */
+"stage.rewrite" = "重写";
+"stage.nro_capture" = "NRO 捕获";
+"stage.glslc_capture" = "GLSLC 捕获";
+"stage.ue_shader_decode" = "UE 着色器解码";
+"stage.jit_capture" = "JIT 捕获";
+/* A stage of the build; api: a graphics API (GL, Vulkan) */
+"stage.shader_capture" = "{api} 着色器捕获";
+"stage.heap_check" = "堆检查";
+"stage.address_regions" = "地址区域";
+"stage.shader_split" = "着色器拆分";
+"stage.mac_shaders" = "Mac 着色器";
+"stage.ios_shaders" = "iOS 着色器";
+"stage.vulkan_shaders" = "Vulkan 着色器";
+"stage.gl_shaders" = "GL 着色器";
+"stage.ipa_pack" = "IPA 打包";
+"stage.mac_host" = "Mac 宿主程序";
+"stage.pipeline_prebuild" = "管线预构建";
+"stage.pipeline_archive" = "管线归档";
+"stage.mac_app" = "Mac App";
+"stage.prepare_xcode" = "准备 Xcode";
+"stage.app_build" = "App 构建";
+"stage.acnh_60fps" = "准备 Animal Crossing 60 fps";
+"step.reading_modules" = "读取代码模块";
+"step.main_of_base" = "本体游戏的 main";
+"step.main_of_update" = "更新 v{version} 的 main";
+/* A step of a build stage */
+"step.reading" = "读取";
+"step.rewrite_sites" = "{module} 中的重写位置";
+"step.reading_file_heads" = "读取文件头";
+"step.checking_inputs" = "检查输入";
+"step.copying_images" = "拷贝图像";
+"step.unpacking" = "解包";
+"step.packing" = "打包";
+"step.extracting" = "提取";
+"step.checking_the_inputs" = "检查输入";
+/* A step of a build stage: the code modules being rewritten (main, subsdk0, …) */
+"step.modules" = "{modules}";
+"step.modules_nros" = "{modules} 和 {count} 个 NRO";
+"step.finding_nros" = "查找 {count} 个 NRR 文件注册的 NRO";
+"step.building_host" = "构建 Mac 宿主程序";
+"step.building_host_oodle" = "为游戏的 Oodle 解码器构建 Mac 宿主程序";
+"step.booting" = "启动游戏";
+"step.booting_named" = "启动游戏（{name}）";
+/* A step of a build stage: the memory image of the game is written */
+"step.image" = "映像";
+"step.ue_archives" = "{version}：从 pak 中提取着色器归档";
+"step.ue_archives_iostore" = "{version}：从 pak 和 IoStore 容器中提取着色器归档";
+"step.ue_decoding" = "{version}：在 Mac 宿主程序中解码 {count} 个着色器";
+"step.nsz_decompressing" = "正在解压缩 {name}";
+"step.splitting" = "拆分";
+"step.checking_regressions" = "检查回归";
+"step.pruning" = "清理旧库和缓存条目";
+"step.translating" = "转换";
+"step.arch_compiling" = "{arch}：编译";
+"step.generating_sources" = "生成源代码";
+"step.pipeline_archive" = "管线归档（metal-tt）";
+"step.listing_files" = "列出文件";
+"step.building" = "构建";
+"step.shared_fonts" = "共享字体";
+"step.pipeline_archive_arch" = "{arch}（metal-tt，输入有变化时需几分钟）";
+"step.starting" = "启动";
+"step.packing_derived_data" = "打包 Xcode 派生数据";
+"summary.reused" = "已复用";
+/* note: what the stage made the last time, as it wrote it then (English) */
+"summary.reused_note" = "{note}，已复用（输入未变）";
+"summary.nsz" = "已转换 {converted} 个，已复用 {reused} 个（{folder}）";
+"summary.build_id_profile" = "main {build} 是游戏配置文件 {profile} 的 {version}";
+"summary.no_profile_build" = "没有配置文件注册其 main 构建";
+"summary.size" = "{size_ibytes}";
+"summary.size_reused" = "{size_ibytes}，已复用（输入未变）";
+"summary.size_checked" = "{size_ibytes}，已复用（映像已检查）";
+/* How many game files are damaged */
+"summary.damaged" = "{count} 个已损坏";
+/* The summary of a stage that checked the game files and found nothing wrong */
+"summary.ok" = "正常";
+"summary.dlc" = "{count} 个 DLC";
+"summary.dlc_reused" = "{count} 个 DLC，已复用（输入未变）";
+"summary.modules" = "{modules}";
+"summary.modules_nros" = "{modules} 和 {count} 个 NRO";
+"summary.modules_reused" = "{modules}，已复用（输入未变）";
+"summary.modules_nros_reused" = "{modules} 和 {count} 个 NRO，已复用（输入未变）";
+"summary.archive_failed" = "失败，App 将在没有归档的情况下打包";
+"summary.no_archive" = "没有可捆绑的归档";
+"summary.arch_size" = "{arch}，{size_ibytes}";
+"summary.app_reused" = "{app}，已复用（输入未变）";
+"summary.app_size" = "{app}，{size_ibytes}";
+"build.no_readable_meta" = "{folder} 中没有 content meta 可读的游戏包";
+"build.no_such_title" = "{folder} 中没有游戏 {title_id}（--title-id / TITLE_ID），该文件夹包含 {titles}";
+"build.several_games" = "文件夹中有多个游戏：{titles}；请每个文件夹只放一个游戏，或用 --title-id / TITLE_ID 指定要打包的游戏（适用于包含两个游戏的卡带转储）";
+"build.no_base" = "在 {folder} 中未找到本体游戏 NSP（Title ID {title_id}）";
+"build.no_update_nsp" = "没有更新 {version} 的 NSP（游戏配置文件需要以下版本：{versions}）";
+"build.not_a_folder_or_nup" = "不是文件夹或 NUP 文件：{path}";
+"build.several_nups" = "{folder} 中有多个 NUP：{files}；请每个文件夹只放一个游戏，或指定要打包的 .nup 文件来代替文件夹";
+"build.not_a_folder" = "不是文件夹：{folder}";
+"build.no_such_file" = "文件不存在：{path}";
+"build.not_given_json" = "未提供 {what}：JSON 模式不会提示输入；请在命令行中提供（-h 查看用法）";
+"build.not_given" = "未提供 {what}，且没有键盘输入可用于询问：请在命令行中提供（-h 查看用法）";
+"build.no_language" = "游戏没有 {code}（{language}）；其语言：{languages}（--language / LANGUAGE）";
+"build.nsz_missing" = "NSZ / XCZ 文件需要当前 Python 中的 nsz 工具（{python}：pip install nsz），或 PATH 中 nsz 5.0 或更高版本的可执行文件（{tools}）";
+"build.nsz_missing_checked" = "NSZ / XCZ 文件需要当前 Python 中的 nsz 工具（{python}：pip install nsz），或 PATH 中 nsz 5.0 或更高版本的可执行文件（{tools}）；已检查：{checked}";
+/* report: the list of damaged files (English) */
+"build.damaged" = "{report}\n请从完好的游戏副本重新打包（--allow-damaged 会按原样打包这些文件）";
+"build.capstone" = "不支持 Capstone {version}；重写器需要 Capstone 5.x。请运行：{command}";
+"build.python_modules" = "当前 Python（{python}）缺少模块：{modules}（pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd；backports.zstd 仅在 Python 3.14 之前需要）";
+"build.python_modules_short" = "当前 Python（{python}）缺少模块：{modules}";
+"build.tools_missing" = "未找到工具：{tools}";
+"build.metal_missing" = "Metal 编译器无法运行（{error}）：请用 xcodebuild -downloadComponent MetalToolchain 安装";
+"build.command_line_tools" = "所选的开发者文件夹是 Command Line Tools（{folder}），其中没有 iOS SDK：请用 sudo xcode-select -s /Applications/Xcode.app 选择 Xcode";
+"build.no_ios_sdk" = "未安装 iOS SDK：请在 Xcode → Settings → Components 中安装 iOS 平台，或使用 xcodebuild -downloadPlatform iOS";
+"build.glslang_missing" = "未找到 glslangValidator（brew install glslang）：它用于编译 OpenGL 游戏的 GLSL 着色器";
+"build.intel_mac" = "此步骤会在 Mac 宿主程序中启动游戏，宿主程序以原生方式运行游戏自身的 arm64 代码：需要搭载 Apple 芯片的 Mac，而这台 Mac 使用 Intel 处理器";
+/* gb: a whole number of gigabytes */
+"build.disk_full" = "{folder} 所在宗卷的可用空间不足 {gb} GB";
+"build.no_game_name" = "{file} 或游戏配置文件中没有游戏名称：请指定 --app-name";
+"build.no_game_name_old" = "本体游戏的提取结果中没有游戏名称（{file}；旧版提取未保存名称：请删除 extract/ 后重新运行，或指定 --app-name）";
+"build.version_missing" = "要打包的版本（-p / PACKAGE）不在该文件夹中，该文件夹包含 {versions}";
+"build.native_defaults_failed" = "无法在 {where} 中设置原生默认值（{error}）。将使用原始游戏映像。";
+"keys.too_old" = "{file}：prod.keys 中没有 {key}（主密钥 {revision}，随固件 {firmware} 推出）：密钥比游戏旧；请从固件为 {firmware} 或更高版本的主机重新转储 prod.keys";
+"keys.too_old_more" = "{file}（及另外 {more} 个文件）：prod.keys 中没有 {key}（主密钥 {revision}，随固件 {firmware} 推出）：密钥比游戏旧；请从固件为 {firmware} 或更高版本的主机重新转储 prod.keys";
+"keys.no_title_key" = "{file}：没有 rights ID {rights_id} 的 title key：游戏包中没有对应的 common ticket";
+"keys.no_title_key_more" = "{file}（及另外 {more} 个文件）：没有 rights ID {rights_id} 的 title key：游戏包中没有对应的 common ticket";
+"build.no_such_option_folder" = "没有这个文件夹（{option}）：{path}（驱动器连接了吗？）";
+"build.scratch_same_fs" = "构建文件夹位于 {fs} 驱动器上，着色器步骤的小文件在那里很慢，而 {root} 也在 {root_fs} 上：它们留在 {folder}";
+"build.scratch_low_space" = "构建文件夹位于 {fs} 驱动器上，着色器步骤的小文件在那里很慢，但 {root} 的可用空间不足 {gb} GB：它们留在 {folder}";
+"build.dump_no_program" = "{folder} 中没有程序 {program}";
+"build.dump_version_missing" = "要打包的版本（-p / PACKAGE）不在该文件夹中，该文件夹包含 v0";
+"build.overlay_missing" = "--romfs-overlay 文件夹不存在：{path}";
+"build.arm32_exit" = "arm32_xlate 在 {item} 上以退出码 {status} 结束（完整输出：{log}）";
+"build.arm32_outputs" = "arm32_xlate 结束时没有生成预期的输出：{files}";
+"build.capture_route_columns" = "{title_id}：glslc_capture_route 需要把秒数、DM_KEYS 和可选的键盘文本放在不同的列中";
+"build.ue_archives_reused" = "正在复用已解码的着色器归档：{folders}";
+"build.ue_dlc_changed" = "DLC：解码期间 Unreal 着色器输入发生了变化；请在输入稳定后再次运行";
+"build.bad_program_index" = "--program / PROGRAM_INDEX 必须是非负整数：{value}";
+"build.aoc_dir_needs_nup" = "--aoc-dir 需要不含内嵌 DLC 的 NUP，或没有自身 DLC 的转储文件夹";
+"build.aoc_dir_needs_dump" = "--aoc-dir 需要没有自身 DLC 的转储文件夹：{folder}";
+"build.build_root" = "构建文件夹位于 {folder}（--build-root / BUILD_ROOT）";
+"build.bad_expect_title_id" = "--expect-title-id 需要 16 位十六进制的 Title ID：{value}";
+"build.title_id_mismatch" = "所选程序的 Title ID {title_id} 与预期的 {expected} 不符（--expect-title-id）";
+"build.mac_app_suffix" = "Mac App（-o / OUT_IPA）必须以 .app 结尾：{path}";
+"build.bad_graphics" = "{title_id}：图形必须是 vulkan、nvn 或 gl：{graphics}";
+"build.seen_shaders_nvn" = "--seen-shaders 用于 NVN 游戏：这个游戏是 {api}，其着色器几分钟即可全部构建";
+"build.shaderless" = "没有着色器的程序：没有游戏着色器库";
+"step.arm32_modules" = "{modules}（arm32）";
+"step.prewarm_arch" = "预热（{arch}）";
+"summary.arm32" = "{modules}（arm32）";
+"summary.arm32_reused" = "{modules}（arm32），已复用（输入未变）";
+"nup.unsupported_header" = "{path}：不支持的 NUP 文件头";
+"nup.truncated" = "{path}：{size} 字节，但其目录结束于 {end}（只复制或下载了一部分？）";
+"nup.unsupported_codec" = "{path}：文件 {name} 使用了不支持的编解码器 {codec} 或编解码器标志 {flags}";
+"nup.lz4b_truncated_header" = "{where}：LZ4B 文件头被截断";
+"nup.lz4b_invalid_header" = "{where}：LZ4B 文件头无效";
+"nup.lz4b_block_count" = "{where}：LZ4B 块数无效";
+"nup.lz4b_offset_table" = "{where}：LZ4B 偏移表被截断";
+"nup.lz4b_extent" = "{where}：LZ4B 范围边界无效";
+"nup.lz4_module" = "读取 LZ4B NUP 文件需要 lz4 模块：pip install lz4";
+"dump.packing" = "正在将 {own} 打包到 {under} 之上 → {image}";
+"dump.packing_reused" = "正在将 {own} 打包到 {under} 之上 → {image}（已复用）";
+"dump.romfs_changed" = "{own}：打包期间 RomFS 发生了变化；请在文件稳定后再次运行打包工具";
+"dump.entries" = "{entries} 个条目，{size} GB";
+"build.trinity_script" = "无法准备 Trinity 移动脚本（参见 {log}）";

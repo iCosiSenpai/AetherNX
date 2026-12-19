@@ -7,21 +7,24 @@ struct ResolveSheet: View {
     @Environment(StudioPresentation.self) private var presentation
     let game: Game
     let blocker: ActionBlocker
-    @Environment(\.openSettings) private var openSettings
+
+    @Environment(\.studioPalette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(verbatim: game.name).font(.system(size: 13)).foregroundStyle(.secondary)
-            Text(verbatim: blocker.status).font(.system(size: 22, weight: .bold))
-            Text(verbatim: blocker.explanation).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: game.name).font(.callout).foregroundStyle(palette.secondary)
+            Text(verbatim: blocker.status).font(palette.titleFont).foregroundStyle(palette.ink).accessibilityAddTraits(.isHeader)
+            Text(verbatim: blocker.explanation).foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Close") { presentation.close() }.keyboardShortcut(.cancelAction)
                 fix
             }
+            .buttonStyle(StudioControlButtonStyle())
         }
         .padding(24)
         .frame(width: 460)
+        .background(palette.window)
     }
 
     @ViewBuilder private var fix: some View {
@@ -29,23 +32,29 @@ struct ResolveSheet: View {
         case .engineMissing:
             Button("Choose Engine Folder…") { presentation.close(); model.chooseEngineFolder() }
             Button("Download Engine") { presentation.close(); model.downloadEngine() }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.isJobBusy)
         case .keysMissing:
             Button("Choose prod.keys…") { presentation.close(); model.chooseKeysFile() }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
         case .archive:
             Button("Unpack") { presentation.close(); presentation.startJob(for: game) { model.unpack(game) } }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.canStartJob)
         case .diskOffline:
-            Button("Read Again") { presentation.close(); model.rescan() }
+            Button("Read Library Again") { presentation.close(); model.rescan() }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
         case .switch2MobileUnsupported:
             Button("Use Mac") { selection.destination = .mac; presentation.close() }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
         case .noEngine:
-            Button("Engines…") { presentation.close(); PreferencesPane.show(.engines); openSettings() }
+            Button("Engines…") { presentation.openSettings(.engines) }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }
     }

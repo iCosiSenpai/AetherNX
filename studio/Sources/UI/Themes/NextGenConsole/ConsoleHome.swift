@@ -80,10 +80,10 @@ private struct ConsoleStage: View {
     /// "NINTENDO SWITCH / AVVENTURA": 12 points, weight 650, tracking 2, upper case; the genre only when a source gives it.
     private func micro(_ facts: GameFacts) -> some View {
         HStack(spacing: 0) {
-            Text(verbatim: facts.platform.uppercased())
+            Text(verbatim: facts.platform.uppercased(with: .current))
             if let genre = facts.genre {
                 Text(verbatim: "/").padding(.leading, 18.3).padding(.trailing, 18.8).accessibilityHidden(true)
-                Text(verbatim: genre.uppercased())
+                Text(verbatim: genre.uppercased(with: .current))
             }
         }
         .font(ThemeFont.system(12, weight: 650))
@@ -163,7 +163,7 @@ private struct ConsoleStrip: View {
     var select: (Game) -> Void
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
     @State private var position = ScrollPosition(x: 0)
     /// Where the row is scrolled, as the scroll view reports it: kept out of SwiftUI's state, so scrolling does not redraw the strip.
     @State private var scrolled = ConsoleScrollOffset()
@@ -210,7 +210,8 @@ private struct ConsoleStrip: View {
                 .padding(.horizontal, Self.overhang)
                 .padding(.top, Self.above)
                 .padding(.bottom, Self.below)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: selectedID)
+                // The selected cover grows and the ring moves on with the theme's spring (a slight overshoot)
+                .animation(motion.standard, value: selectedID)
             }
             .scrollIndicators(.never)
             .scrollPosition($position)
@@ -232,6 +233,8 @@ private struct ConsoleStrip: View {
         return Button { select(game) } label: {
             ConsoleCover(game: game, side: side)
                 .overlay { if selected { ConsoleSelectionRing(focused: focused) } }
+                // The focused cover glows white (the selection outside the covers' focus keeps its size and a faint outline only)
+                .shadow(color: .white.opacity(selected && focused ? 0.25 : 0), radius: 18)
                 .contentShape(RoundedRectangle(cornerRadius: ConsoleStyle.coverRadius, style: .circular))
         }
         .buttonStyle(ConsoleButtonStyle(kind: .bare))
@@ -242,7 +245,7 @@ private struct ConsoleStrip: View {
         .accessibilityLabel(Text(verbatim: homonym.map { "\(game.name), \($0)" } ?? game.name))
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
-        .contextMenu { ConsoleGameMenu(game: game) }
+        .gameItem(game, presentation: presentation)
     }
 
     /// Scrolls just enough that the selected cover, its outline and the strip's margins are in view (nothing when they already are).
@@ -260,8 +263,8 @@ private struct ConsoleStrip: View {
         if right + 2 * Self.overhang > target + width { target = right + 2 * Self.overhang - width }
         target = min(max(0, target), max(0, content - width))
         guard abs(target - offset) > 0.5 else { return }
-        if animated && !reduceMotion {
-            withAnimation(.easeOut(duration: 0.2)) { position.scrollTo(x: target) }
+        if animated, let scroll = motion.standard {
+            withAnimation(scroll) { position.scrollTo(x: target) }
         } else {
             position.scrollTo(x: target)
         }
@@ -271,22 +274,6 @@ private struct ConsoleStrip: View {
 /// The strip's scroll offset, read when the selection moves.
 final class ConsoleScrollOffset {
     var x: CGFloat = 0
-}
-
-/// The actions of a cover's context menu: the primary action for its state, Details, and the favorite.
-struct ConsoleGameMenu: View {
-    let game: Game
-    @Environment(StudioSelection.self) private var selection
-    @Environment(StudioPresentation.self) private var presentation
-
-    var body: some View {
-        let action = presentation.action(for: game)
-        Button { presentation.perform(presentation.action(for: game), for: game) } label: {
-            if case .unavailable(let blocker) = action { Text(verbatim: blocker.status) } else { Text(action.title) }
-        }
-        Button("Details") { presentation.open(.details(game.id)) }
-        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
-    }
 }
 
 /// The title's size and lines: the stage's size in two lines at most; a name that needs more gets a smaller size, then three lines at

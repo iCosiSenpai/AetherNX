@@ -4,6 +4,7 @@ import SwiftUI
 /// the version this Mac has. While the switch is off nothing here reads the Keychain or contacts the network.
 struct PreferencesOnlinePane: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.studioPalette) private var palette
 
     var body: some View {
         let account = model.nextendo
@@ -21,7 +22,6 @@ struct PreferencesOnlinePane: View {
                 gamesSection(account)
             }
         }
-        .formStyle(.grouped)
         .task(id: account.isOn) {
             await account.refresh()
             await account.loadCatalog()
@@ -97,7 +97,7 @@ struct PreferencesOnlinePane: View {
                 ForEach(rows) { row in
                     LabeledContent {
                         Label(row.availability.summary, systemImage: row.availability == .ready ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(row.availability == .ready ? .green : .orange)
+                            .foregroundStyle(row.availability == .ready ? palette.ok : palette.warning)
                     } label: {
                         Text(verbatim: row.game.name)
                     }

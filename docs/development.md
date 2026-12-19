@@ -264,10 +264,13 @@ or game file: what the Danger Zone removes, the folders it never removes whole,
 the build command made from Settings → Building, a command past its timeout, and
 the release archives the updater accepts before checking their signature. It
 also checks that every string the app shows has its Italian translation, with no
-key given twice and none left unused. The command-line tool's own tests are
+key given twice and none left unused, and that every language the app ships has
+every key of the Italian table. The command-line tool's own tests are
 `dm/tools/tests/test_aethernx_cli.py`.
 
-The game apps are in English and Italian as well: the launcher, the in-game menu
+The game apps are in the same 12 languages as Studio and Companion (English,
+Italian, French, German, Dutch, Spanish, Brazilian and European Portuguese,
+Japanese, Simplified and Traditional Chinese, Korean): the launcher, the in-game menu
 and the app's notices on the iPhone and iPad, the settings window and the alerts
 on the Mac. Their sources keep the English text, which is the key of its
 translation in `dm/ios/Sources/<language>.lproj`: `Localizable.strings` for the
@@ -278,10 +281,33 @@ texts in the sources (`String(localized:)`, SwiftUI's literals,
 (`Setting.text` in `LauncherSettings.swift`). The Xcode project takes the tables
 with the `Sources` folder, and `pack_app.py` copies them into the Mac app.
 `dm/tools/tests/test_launcher_strings.py` checks, in the tool tests, that every
-text has its Italian and that no key is left unused: the settings list's and the
+text has its Italian (and `dm/tools/tests/test_l10n.py` every other shipped
+language) and that no key is left unused: the settings list's and the
 Objective-C and C notices anywhere, the Swift sources' with the compiler's own
 list on a Mac. The Mac host's own menus and the engine's messages (`dm/host`)
 are in English.
+
+Every app has a folder per language AetherNX is translated into (English,
+Italian, Spanish, French, German, Brazilian and European Portuguese, Dutch,
+Japanese, Simplified and Traditional Chinese, Korean: `LANGUAGES` in
+`dm/tools/l10n_check.py`), with the same tables: `Localizable.strings` and
+`Localizable.stringsdict` (counted texts, with a form per plural category),
+`InfoPlist.strings`, Studio's `Tools.*` and the engine's `dm/i18n/<language>.lproj/Engine.*`
+(the tools' messages by code: [Messages in the player's language](frontends.md#messages-in-the-players-language)),
+and the game apps' `Settings.strings`. A language ships when its app lists it in
+`CFBundleLocalizations` (`studio/Info.plist`, `companion/project.yml`,
+`dm/ios/project.yml`) and leaves the `excludes` of the Xcode projects;
+`studio/build.sh` and `dm/mac/pack_app.py` copy only the languages listed. Until
+then it is a draft: `python3 dm/tools/i18n_status.py --language <code>` lists
+what it lacks, and the tests check what it holds. A shipped language has every
+text, the arguments of each key in its translation (reordered ones numbered,
+`%1$@`), and every plural category of its language in each counted text
+(`dm/tools/tests/test_l10n.py`, and the Studio and Companion tests for their own
+tables). A comment `/* review */` above an entry marks it not reviewed yet: the
+status counts it. A counted text is written without "(s)": its English key is
+the plural sentence, and its forms for each language, English included, are in
+`Localizable.stringsdict`. Give a short key, a fragment or a word whose sense
+depends on where it shows a `comment:` for the translator.
 
 `.github/workflows/lint-python.yml` lints `scripts/` and the Python tools under
 `dm/` with ruff (rules for bugs, never reformatting) and type-checks them with
@@ -686,7 +712,7 @@ The bundle holds what the IPA holds, with the Mac's shader libraries:
   Resources/control.nacp     the game's control data (handed to the host as DM_CONTROL_NACP), when present
   Resources/html/            the offline HTML pages (handed to the host as DM_HTML), when present
   Resources/AppIcon.icns
-  Resources/<language>.lproj/   the launcher's texts in each language (dm/ios/Sources/<language>.lproj: en, it), which Info.plist lists in CFBundleLocalizations
+  Resources/<language>.lproj/   the launcher's texts in each language (dm/ios/Sources/<language>.lproj: en, it, fr, de, nl, es, pt-BR, pt-PT, ja, zh-Hans, zh-Hant, ko), which Info.plist lists in CFBundleLocalizations
 ```
 
 The shader pairs are what the pipeline prebuild and the hybrid pipelines read ([Hybrid pipelines](#hybrid-pipelines)), as in the IPA; a profile without `pso_pairs.tsv` gets the shader split's copy (`--pso-pairs`). An app without them builds no base: [Shader-pair tables in a Mac app](reference/shaders.md#shader-pair-tables-in-a-mac-app).

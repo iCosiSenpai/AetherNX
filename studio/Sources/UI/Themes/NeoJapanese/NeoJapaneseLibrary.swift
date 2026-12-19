@@ -11,8 +11,14 @@ struct NeoCoverTile: View {
     let caption: String
     var homonym: String? = nil
     let selected: Bool
+    /// The vermilion ring is on this cover now (it moves from cover to cover in `ringSpace`); without a space it follows `selected`.
+    var ringed: Bool?
+    var ringSpace: Namespace.ID?
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
+    @State private var hovering = false
 
     var body: some View {
         let action = presentation.action(for: game)
@@ -21,10 +27,14 @@ struct NeoCoverTile: View {
                 ThemeArtwork(game: game, kind: .square) { NeoCoverPlaceholder(game: game) }
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                    // Under the pointer: a 2-point ink border, and the cover lifts a point
+                    .overlay { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(NeoPalette.ink, lineWidth: 2).opacity(hovering ? 1 : 0) }
+                    .offset(y: hovering && gate.level == .full ? -1 : 0)
                     .overlay {
-                        if selected {
+                        if ringed ?? selected {
                             // CSS `outline: 3px solid; outline-offset: 4px` around a radius of 3: the ring follows the corner
-                            RoundedRectangle(cornerRadius: 3, style: .continuous).inset(by: -5.5).stroke(NeoPalette.vermilion, lineWidth: 3)
+                            let ring = RoundedRectangle(cornerRadius: 3, style: .continuous).inset(by: -5.5).stroke(NeoPalette.vermilion, lineWidth: 3)
+                            if let ringSpace { ring.matchedGeometryEffect(id: "neoRing", in: ringSpace) } else { ring }
                         }
                     }
                 VStack(alignment: .leading, spacing: 3) {
@@ -36,7 +46,7 @@ struct NeoCoverTile: View {
                         .truncationMode(.tail)
                     if Self.showsStatus(action) {
                         // A build running or waiting, or something to resolve: the state, in the micro line's vermilion
-                        Text(verbatim: presentation.status(for: game).uppercased())
+                        Text(verbatim: presentation.status(for: game).uppercased(with: .current))
                             .font(NeoType.micro)
                             .tracking(1)
                             .foregroundStyle(NeoPalette.vermilionText)
@@ -55,14 +65,15 @@ struct NeoCoverTile: View {
             }
         }
         .buttonStyle(NeoTileStyle())
-        .simultaneousGesture(TapGesture(count: 2).onEnded { presentation.perform(presentation.action(for: game), for: game) })
+        .onHover { inside in withAnimation(motion.quick) { hovering = inside } }
+        .gameItem(game, presentation: presentation)
         .accessibilityLabel(Text(verbatim: homonym.map { "\(game.name), \($0)" } ?? game.name))
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(Text("Double-click: \(Text(action.title))"))
         .accessibilityAction(named: Text(action.title)) { presentation.perform(presentation.action(for: game), for: game) }
         .help(Text(verbatim: game.name))
-        .contextMenu { NeoGameMenu(game: game) }
+
     }
 }
 
@@ -74,26 +85,6 @@ extension NeoCoverTile {
         case .showProgress, .resolve: true
         default: false
         }
-    }
-}
-
-/// A cover's context menu: the game's one primary action, Details and its sections, the favorite.
-struct NeoGameMenu: View {
-    let game: Game
-    @Environment(StudioSelection.self) private var selection
-    @Environment(StudioPresentation.self) private var presentation
-
-    var body: some View {
-        let action = presentation.action(for: game)
-        Button(action.title) { presentation.perform(presentation.action(for: game), for: game) }
-            .disabled(!action.isActionable)
-        Divider()
-        Button("Details") { presentation.open(.details(game.id)) }
-        Button(DetailsSection.saves.title) { presentation.open(.detailsSection(game.id, .saves)) }
-        Button(DetailsSection.playOptions.title) { presentation.open(.detailsSection(game.id, .playOptions)) }
-        Button(DetailsSection.builds.title) { presentation.open(.detailsSection(game.id, .builds)) }
-        Divider()
-        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
     }
 }
 
@@ -149,7 +140,10 @@ struct NeoLibraryPage: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var ringSpace
+    /// The cover the vermilion ring is on: it follows the selection and moves from cover to cover.
+    @State private var ringID: Game.ID?
 
     var body: some View {
         let games = ThemeLibrary.games(for: route, model: model, selection: selection, presentation: presentation)
@@ -169,7 +163,8 @@ struct NeoLibraryPage: View {
                                   alignment: .leading, spacing: 34) {
                             ForEach(games) { game in
                                 NeoCoverTile(game: game, size: columns.size, caption: captions.caption(for: game), homonym: captions.homonyms[game.id],
-                                             selected: game.id == selection.selectedID)
+                                             selected: game.id == selection.selectedID, ringed: game.id == (ringID ?? selection.selectedID),
+                                             ringSpace: ringSpace)
                                     .id(game.id)
                             }
                         }
@@ -178,7 +173,7 @@ struct NeoLibraryPage: View {
                     // The library's disk and the folders the scan did not recognise, under the section's closing rule
                     if !model.libraryFolders.isEmpty || !model.scanErrors.isEmpty {
                         NeoRule().padding(.top, 44)
-                        LibraryStatusFooter()
+                        LibraryStatusFooter(showsProblems: !games.isEmpty || !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
                             .foregroundStyle(NeoPalette.ink)
                             .tint(NeoPalette.ink)
                             .padding(.top, 14)
@@ -189,8 +184,9 @@ struct NeoLibraryPage: View {
             }
             .scrollContentBackground(.hidden)
             .onChange(of: selection.selectedID) { _, id in
+                withAnimation(motion.standard) { ringID = id }
                 guard let id, games.contains(where: { $0.id == id }) else { return }
-                if reduceMotion { proxy.scrollTo(id) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+                withAnimation(motion.standard) { proxy.scrollTo(id) }
             }
             .onAppear {
                 // The selected game in view: left where it is when the first screen shows it; just under the first screen, the page
@@ -207,19 +203,11 @@ struct NeoLibraryPage: View {
     /// Where the grid starts under the navigation: the section's head, its rule and the space under it.
     static let gridTop: CGFloat = 200
 
-    @ViewBuilder private var emptyState: some View {
-        if selection.gallery.isFiltering || !selection.query.isEmpty {
-            LibraryNoResults(tint: NeoPalette.button)
-        } else {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(route == .favorites ? "No favorites yet." : route == .recents ? "No game played yet." : "No games yet.")
-                    .font(ThemeFont.system(20, weight: 650))
-                Text(route == .favorites ? "Add one with the heart on Home, or with ⌘D." : route == .recents ? "The games you play appear here, the latest first." : "Add your games with Add Games, or drop them on this window.")
-                    .font(NeoType.body)
-                    .foregroundStyle(NeoPalette.muted)
-            }
-            .foregroundStyle(NeoPalette.ink)
-        }
+    /// A page with nothing to show: the shared states in the page's ink, with its near-black button.
+    private var emptyState: some View {
+        LibraryEmptyPage(state: LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), route: route,
+                         style: WelcomeStyle(titleFont: ThemeFont.system(24, weight: 700), titleTracking: -0.6, accent: NeoPalette.button,
+                                             accentLabel: .white, text: NeoPalette.ink, buttonRadius: 4))
     }
 }
 
@@ -227,22 +215,23 @@ struct NeoLibraryPage: View {
 struct NeoPageHeader: View {
     let route: StudioRoute
     var count: Int?
+    @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let count {
-                NeoMicroLine(figure: String(localized: "Games: \(count)").uppercased())   // no plural form to get wrong ("1 games")
+                NeoMicroLine(figure: String(localized: "Games: \(count)").uppercased(with: .current))   // no plural form to get wrong ("1 games")
             }
             HStack(alignment: .lastTextBaseline, spacing: 24) {
-                Text(route.title)
+                Text(route == .home ? "Featured" : route.title)
                     .font(NeoType.pageTitle)
                     .tracking(-1.6)
                     .foregroundStyle(NeoPalette.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                if route.showsGames {
-                    if !selection.query.isEmpty {
+                if route.showsGames, route != .home {
+                    if !selection.query.isEmpty, route != .recents {   // Recents takes no search (G36)
                         Button { selection.query = "" } label: {
                             HStack(spacing: 8) {
                                 Text(verbatim: "“\(selection.query)”")
@@ -252,8 +241,8 @@ struct NeoPageHeader: View {
                         .buttonStyle(NeoNavButtonStyle(selected: true))
                         .accessibilityLabel(Text("Clear the search “\(selection.query)”"))
                     }
-                    if route != .recents {
-                        LibraryFilterMenu { isFiltering in
+                    if route != .recents, !model.games.isEmpty {
+                        LibraryFilterMenu(offersFavoritesOnly: route != .favorites) { isFiltering in
                             HStack(spacing: 8) {
                                 NeoGlyph(kind: .filter, size: 19)
                                 Text("Filters")
@@ -278,19 +267,46 @@ struct NeoPageHeader: View {
     }
 }
 
-/// Activity, Devices and Engines in the page's frame: the section's head and rule, then the service's own content.
+/// Activity, Devices and Engines in the page's frame: the section's head and rule, then the service's own content, which scrolls across
+/// the whole page under the rule (its scroller at the window's edge), its rows in line with the heading.
 struct NeoServicePage: View {
     let route: StudioRoute
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            NeoPageHeader(route: route)
-            NeoRule().padding(.top, 22)
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
+            VStack(alignment: .leading, spacing: 0) {
+                NeoPageHeader(route: route)
+                NeoRule().padding(.top, 22)
+            }
+            .padding(.horizontal, NeoMetrics.margin)
+            ServicePage(route: route, layout: StudioFormLayout(leading: NeoMetrics.margin, trailing: NeoMetrics.margin, top: 22, bottom: 48, maxWidth: 860))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.top, 8)
         }
-        .padding(.horizontal, NeoMetrics.margin)
+    }
+}
+
+/// Settings as a section of the page: its head and rule, then an index of the panes (numbered in the micro line's vermilion) beside the
+/// open pane, whose groups sit on paper ruled in the page's warm grey.
+struct NeoSettingsPage: View {
+    let size: CGSize
+    @Environment(StudioSelection.self) private var selection
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                NeoPageHeader(route: .settings)
+                NeoRule().padding(.top, 22)
+            }
+            .padding(.horizontal, NeoMetrics.margin)
+            HStack(alignment: .top, spacing: 0) {
+                SettingsPaneList(numbered: true, rowHeight: 36)
+                    .frame(width: size.width < 1100 ? 220 : 250)
+                    .padding(.leading, NeoMetrics.margin - 10)
+                    .padding(.top, 16)
+                SettingsPaneContent(pane: selection.settingsPane,
+                                    layout: StudioFormLayout(leading: 30, trailing: NeoMetrics.margin, top: 22, bottom: 48, maxWidth: 760))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
     }
 }

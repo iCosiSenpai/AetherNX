@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Step 7, the peak of the walk: the four themes. Choosing one writes it at once (the window behind changes, as in Preferences); its
+/// Step 7, the peak of the walk: the four themes. Choosing one writes it at once (the window behind changes, as in Settings); its
 /// preview grows into the stage and fades into the window it became, the selection ring travels to it, and the stage takes its colours.
 /// The arrow keys and a controller's directions choose too.
 struct SetupThemeStep: View {
@@ -12,7 +12,7 @@ struct SetupThemeStep: View {
         let current = StudioTheme.effective(storedTheme)
         VStack(alignment: .leading, spacing: 22) {
             SetupHeading(title: Text("Choose a look"),
-                         text: Text("Four ways to move through the same library. You can change it any time in Preferences → Appearance or View → Theme."))
+                         text: Text("Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme."))
             Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 ForEach([0, 2], id: \.self) { row in
                     GridRow {

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>note.entries</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} entrées</string>
+			<key>one</key>
+			<string>{count} entrée</string>
+			<key>other</key>
+			<string>{count} entrées</string>
+		</dict>
+	</dict>
+	<key>note.files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} fichiers</string>
+			<key>one</key>
+			<string>{count} fichier</string>
+			<key>other</key>
+			<string>{count} fichiers</string>
+		</dict>
+	</dict>
+	<key>summary.files_compiled</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} fichiers compilés</string>
+			<key>one</key>
+			<string>{count} fichier compilé</string>
+			<key>other</key>
+			<string>{count} fichiers compilés</string>
+		</dict>
+	</dict>
+	<key>summary.files_size</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} fichiers, {size_ibytes}</string>
+			<key>one</key>
+			<string>{count} fichier, {size_ibytes}</string>
+			<key>other</key>
+			<string>{count} fichiers, {size_ibytes}</string>
+		</dict>
+	</dict>
+	<key>summary.shaders_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} shaders en {time}</string>
+			<key>one</key>
+			<string>{count} shader en {time}</string>
+			<key>other</key>
+			<string>{count} shaders en {time}</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

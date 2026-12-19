@@ -25,7 +25,7 @@
 
 ## Get started
 
-Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Preferences → Requirements** keeps the full check.
+Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Settings → Requirements** keeps the full check.
 
 1. **Add your games.** Choose **Add Games…** (<kbd>⌘</kbd> <kbd>O</kbd>) or drop a folder on the window. AetherNX shows where each file goes, one folder per game, before anything moves.
 2. **Pick a game and a destination.** Home shows a featured game with your recent games, and the library holds the whole collection. The destination (Mac, iPhone, iPad) decides what the game's one button does: **Prepare**, **Play**, **Export IPA**, **Show Progress** or **Resolve**, from the game's real state.
@@ -33,12 +33,12 @@ Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](ht
 
 | Your game files | What to add |
 |---|---|
-| NSP, XCI, NSZ or XCZ | A folder with the base game, update and DLC. Set your own `prod.keys` in **Preferences → Library**. |
+| NSP, XCI, NSZ or XCZ | A folder with the base game, update and DLC. Set your own `prod.keys` in **Settings → Library**. |
 | NUP | A folder containing one `.nup`. It can contain the base game, updates and DLC. Builds use the decrypted files in the container. |
 | Extracted dump | The folder containing `exefs/` and `romfs/`, or the documented [versioned dump layout](docs/development.md#the-packing-script-in-detail). |
 | ZIP, RAR or 7-Zip | Choose **File → Unpack Archive…** to extract it, or add the parent folder to see it in the library. |
 
-Build time and disk use depend on the game and target. **Preferences → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
+Build time and disk use depend on the game and target. **Settings → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
 
 <img src="docs/images/studio/apple-premium.png" width="49%" alt="Apple Premium: a sidebar with Home, Library, Favorites, Recents, Activity, Devices and Engines, a banner of the game to continue with Play, Details and the favorite, and a row of recently played games with their play time (fictional games and artwork from a test library)">
 <img src="docs/images/studio/next-gen-console.png" width="49%" alt="Next-Gen Console: the featured game's picture across the window, tabs above, Play, Details and the favorite, a row of recent games with a counter, and a legend of the controller's buttons at the bottom (fictional games and artwork from a test library)">
@@ -68,7 +68,7 @@ Use your own game files and, for encrypted packages, the `prod.keys` from your o
 <details>
 <summary><b>From a terminal, or installing the tools by hand</b></summary>
 
-The tools Preferences → Requirements installs, if you prefer to do it yourself ([Xcode](https://developer.apple.com/download/all/?q=Xcode%2027.3) 27.3 first, selected with `sudo xcode-select -s /Applications/Xcode.app`; building for iPhone also needs its iOS platform, in Xcode → Settings → Components; with several Xcode versions installed, select Xcode 27.3, whose Metal compiler builds the shaders):
+The tools Settings → Requirements installs, if you prefer to do it yourself ([Xcode](https://developer.apple.com/download/all/?q=Xcode%2027.3) 27.3 first, selected with `sudo xcode-select -s /Applications/Xcode.app`; building for iPhone also needs its iOS platform, in Xcode → Settings → Components; with several Xcode versions installed, select Xcode 27.3, whose Metal compiler builds the shaders):
 
 ```bash
 xcodebuild -downloadComponent MetalToolchain
@@ -86,29 +86,29 @@ cd ~/AetherNX
 ./aethernx studio     # builds and opens the app
 ```
 
-`prod.keys` goes in Preferences → Library, or in `~/.switch/prod.keys`.
+`prod.keys` goes in Settings → Library, or in `~/.switch/prod.keys`.
 </details>
 
 ## The app
 
-One window in four themes, each a whole way of moving through the same library, chosen in **Preferences → Appearance** or **View → Theme** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>1</kbd>–<kbd>4</kbd>), without a restart and without losing a running build, the selection or the search:
+One window in four themes, each a whole way of moving through the same library, chosen in **Settings → Appearance** or **View → Theme** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>1</kbd>–<kbd>4</kbd>), without a restart and without losing a running build, the selection or the search:
 
 - **Apple Premium**: a sidebar (Home, Library, Favorites, Recents; Activity, Devices, Engines), a banner of the featured game and a row of recent games. The sidebar shrinks to its symbols (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd>).
 - **Next-Gen Console**: the featured game's picture across the window, tabs, a row of recent games and a legend of the controller's (or the keyboard's) buttons; made to be driven with a controller.
 - **Luxury Gaming**: the library as a list beside the game's card, with its play time, when it was last played, its engine and version, and Saves, Play Options and Builds at hand.
 - **Neo Japanese**: an editorial page with the featured game over a vermilion disc and a row of recent games below.
 
-Every theme reaches the same things: Home, the whole library with **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), filters (system, state, what runs at the destination, favorites) and order (title, last played, size), Favorites, Recents, the **destination** (Mac, iPhone, iPad), **Activity**, Devices, Engines and Preferences. The selection, the destination, the filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title. Two games with one name are told apart by their folders.
+Every theme reaches the same things: Home, the whole library with **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), filters (system, state, what runs at the destination, favorites) and order (title, last played, size), Favorites, Recents, the **destination** (Mac, iPhone, iPad), **Activity**, Devices, Engines and Settings. The selection, the destination, the filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title. Two games with one name are told apart by their folders.
 - **The primary action** comes from the game's real state at the destination: **Play**, **Prepare**, **Export IPA**, **Show Progress**, **Resolve** (keys, engine, an archive, a disconnected disk) or why it is not available (a Switch 2 game on iPhone). A build already there keeps its engine; nothing switches engine behind your back.
 - **Activity** shows the running job's real stage, the progress the tool counts (indeterminate when it cannot, "about" when the total is an estimate), Stop, Try Again, the queue, and a diagnostic log with your home folder hidden.
 - **Details** (<kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd>): an overview at each destination, the builds and what they made, the game's own **play options** (its launcher settings, kept as the game app keeps them), saves with backups, restore and **Export a Copy…**, mods and cheats, online availability, **Storage and Removal** with three separate actions (remove the build; remove the game from the library, by hiding it or by moving its files to the Trash; delete saved data, with a copy of the save made first), and **Advanced** for logs, bug reports and developer tools.
-- **Preferences** (<kbd>⌘</kbd> <kbd>,</kbd>): General, Appearance (the theme, and the name on the profile), Library (folders, hidden games, builds folder, keys, engine folder), Building, **Engines**, iPhone & iPad, Saves, Mods & Cheats, Online, Companion, Updates and Requirements.
+- **Settings** (<kbd>⌘</kbd> <kbd>,</kbd>), a page of the window drawn by the theme: General, Appearance (the theme, and the name on the profile), Library (folders, hidden games, builds folder, keys, engine folder), Building, **Engines**, iPhone & iPad, Saves, Mods & Cheats, Online, Companion, Updates and Requirements.
 - **Engines.** The built-in engine, HorizonNative, makes Mac apps of Switch and Switch 2 games and iPhone and iPad apps of Switch games. For each game version AetherNX recommends the native-port engine with the best recorded verification of it, HorizonNative on a tie, and downloads that engine from its own repository when needed: nxkit, nxnative and its forks, and per-game ports, each checked (signature, pinned checksum or pinned commit) before anything of it runs, with its telemetry switched off. Other projects are listed with what they are and why AetherNX does not drive them ([Engines](docs/engines.md)).
 - **Couch mode** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd>, or ≡ on a controller): the window full screen, in the theme you chose. The stick and d-pad move, **A** runs the primary action (or what the focus is on), **B** goes back, **X** opens Details, **Y** adds or removes the favorite, ≡ goes in and out of full screen.
 - **Privacy.** At the first start AetherNX says what it sends over the network and asks before looking up artwork (only the title ID goes to nlib.cc and the name to Wikipedia). Cloud saves stay off until you choose a folder.
 - **Accessibility.** Every control has a label for VoiceOver, the tiles say their state in words, and Reduce Motion, Increase Contrast and Reduce Transparency are respected.
 
-The app is in English and Italian.
+The apps (AetherNX Studio, AetherNX Companion and the game apps) are in 12 languages: English, Italian, French, German, Dutch, Spanish, Brazilian and European Portuguese, Japanese, Simplified and Traditional Chinese, and Korean.
 
 | Shortcut | Action |
 |---|---|
@@ -128,7 +128,7 @@ The app is in English and Italian.
 | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Read the library again |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Show the game in Finder |
 | <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Couch mode |
-| <kbd>⌘</kbd> <kbd>,</kbd> | Preferences |
+| <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
 
 ## Mods and cheats
 
@@ -164,7 +164,7 @@ The iPhone and iPad apps read them too, at Play, from the game folder they use f
 
 There are two ways to get a game onto the device.
 
-**Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). In AetherNX, pick the device and your Apple team in Preferences → iPhone & iPad, then choose **Install on iPhone or iPad** in the game's Details → Builds (or Game → Build → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
+**Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). In AetherNX, pick the device and your Apple team in Settings → iPhone & iPad, then choose **Install on iPhone or iPad** in the game's Details → Builds (or Game → Build → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
 
 **The game files stay on the device.** With **Game files: Automatic** (the Devices page; `--files auto`) and `afcclient` installed (`brew install libimobiledevice`), a game's files are copied once, next to the app instead of inside it, and the next install copies only the app: Fire Emblem Fortune's Weave copies its 27 GB of data once, then only the app, after an engine update say. The copy runs at about 30 MB/s over the cable and 8 MB/s over Wi-Fi, so over Wi-Fi Automatic copies them only once the device already has them; choose **On the device, copied once** to make the first copy there anyway.
 
@@ -441,7 +441,7 @@ Switch 2 games build from one `.nup` container or a folder of their files instea
 
 ## Developer tools
 
-For reverse engineering and decompilation work on your own copy. Both read the files a build extracted (keep them: Preferences → Building → Keep extracted game files), and write into the game's build folder. Keep what they produce private: it describes the game's code.
+For reverse engineering and decompilation work on your own copy. Both read the files a build extracted (keep them: Settings → Building → Keep extracted game files), and write into the game's build folder. Keep what they produce private: it describes the game's code.
 
 - `./aethernx decomp-init <game folder>`: every module's functions (from its unwind tables and exports) and dynamic symbols, demangled, as TSV files, plus a C++ project with the Nintendo SDK and sead headers on its include path.
 - `./aethernx lift <game folder>`: the `main` module translated to C by nxrt's static recompiler. Needs `./aethernx setup --tools`.

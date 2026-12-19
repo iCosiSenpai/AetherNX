@@ -6,7 +6,7 @@ import SwiftUI
 /// (`savesRevision`), the game starting or quitting, a job ending, the library's cloud folder changing, AetherNX coming to the front.
 struct SavesDetails: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
+    @Environment(StudioPresentation.self) private var presentation
     @AppStorage(Pref.cloudSavesFolder) private var libraryFolder = ""
     @AppStorage(Pref.cloudSavesGoogleDrive) private var googleDrive = ""
     let game: Game
@@ -60,7 +60,7 @@ struct SavesDetails: View {
                     }
                 }
                 if snapshot.otherUsers > 0 {
-                    Text("This save has \(snapshot.otherUsers) more local user(s) on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.")
+                    Text("This save has \(snapshot.otherUsers) more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -101,7 +101,7 @@ struct SavesDetails: View {
         }
         if let override = snapshot.envOverride {
             Label("This game's env.txt sets DM_SAVE_SYNC=\(override), which wins over this choice.", systemImage: "exclamationmark.triangle")
-                .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
         } else if snapshot.setting.folder != nil {
             Group {
                 if let date = snapshot.cloudDate {
@@ -113,18 +113,15 @@ struct SavesDetails: View {
             .font(.caption).foregroundStyle(.secondary)
         }
         if isRunning {
-            Text("Quit the game first: it reads the folder when it starts.").font(.caption).foregroundStyle(.orange)
+            Text("Quit the game first: it reads the folder when it starts.").font(.caption).foregroundStyle(.paletteWarning)
         }
         if let cloudProblem {
-            Text(verbatim: cloudProblem).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: cloudProblem).font(.caption).foregroundStyle(.paletteProblem).fixedSize(horizontal: false, vertical: true)
         }
         HStack {
-            Text("The library's folder is set in Preferences → Saves, Mods & Cheats.").font(.caption).foregroundStyle(.secondary)
+            Text("The library's folder is set in Settings › Saves, Mods & Cheats.").font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("Open Saves Preferences…") {
-                PreferencesPane.show(.saves)
-                openSettings()
-            }
+            Button("Saves Settings…") { presentation.openSettings(.saves) }
         }
     }
 
@@ -172,7 +169,8 @@ struct SavesDetails: View {
             let start = current.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
                 ?? (FileManager.default.fileExists(atPath: CloudSaves.aetherFolder()) ? CloudSaves.aetherFolder() : nil)
             guard let url = await DetailsFolderPanel.chooseFolder(
-                message: String(localized: "Choose the iCloud Drive folder the saves sync through: the same one the iPhone or iPad app uses in its Cloud saves."),
+                message: String(localized: "Choose the folder the saves sync through."),
+                detail: String(localized: "The same one the iPhone or iPad app uses in its Cloud saves."),
                 prompt: String(localized: "Use Folder"), startingAt: start) else { return }
             change(.folder(url.path), domain: domain)
         }
@@ -203,7 +201,7 @@ struct SavesDetails: View {
             if let snapshot, let dir = game.saveDir {
                 HStack(alignment: .firstTextBaseline) {
                     Text(snapshot.backups.isEmpty ? String(localized: "None yet. Cloud saves keep one before they replace a save.")
-                                                  : String(localized: "\(snapshot.backups.count) backup(s), newest first."))
+                                                  : String(localized: "\(snapshot.backups.count) backups, newest first."))
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                     Spacer()
                     Button("Back Up Now") { model.backUpSave(game) }
@@ -213,10 +211,10 @@ struct SavesDetails: View {
                         .disabled(snapshot.backups.isEmpty)
                 }
                 if isRunning {
-                    Text("Quit the game to back up or restore its save.").font(.caption).foregroundStyle(.orange)
+                    Text("Quit the game to back up or restore its save.").font(.caption).foregroundStyle(.paletteWarning)
                 } else if snapshot.pullPending {
                     Text("A cloud sync of this save was cut off: start the game once, so it puts the save back, before restoring a backup.")
-                        .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
                 }
                 let shown = showsAllBackups ? snapshot.backups : Array(snapshot.backups.prefix(6))
                 ForEach(shown) { backup in
@@ -281,7 +279,7 @@ struct SavesDetails: View {
                     .disabled(exporting || isRunning || snapshot?.hasSave != true || game.saveDir == nil)
             }
             if isRunning {
-                Text("Quit the game first: it may be writing its save.").font(.caption).foregroundStyle(.orange)
+                Text("Quit the game first: it may be writing its save.").font(.caption).foregroundStyle(.paletteWarning)
             } else if snapshot?.hasSave == false {
                 Text("There is no save to export yet.").font(.caption).foregroundStyle(.secondary)
             }
@@ -290,16 +288,16 @@ struct SavesDetails: View {
                 case .done(let folder, let files):
                     HStack(alignment: .firstTextBaseline) {
                         Label {
-                            Text("Exported \(files) file(s) to \(Redaction.redact(folder)), checked against the save.")
+                            Text("Exported \(files) files to \(Redaction.redact(folder)), checked against the save.")
                         } icon: {
-                            Image(systemName: "checkmark.circle").foregroundStyle(.green)
+                            Image(systemName: "checkmark.circle").foregroundStyle(.paletteOK)
                         }
                         .font(.caption).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Show in Finder") { Finder.reveal(folder) }
                     }
                 case .failed(let message):
-                    Label(message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                    Label(message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.paletteProblem).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -310,12 +308,13 @@ struct SavesDetails: View {
         let name = game.name
         Task {
             guard let parent = await DetailsFolderPanel.chooseFolder(
-                message: String(localized: "Choose where the copy of the save goes. AetherNX makes a folder there named after the game and today's date."),
+                message: String(localized: "Choose where the copy of the save goes."),
+                detail: String(localized: "AetherNX makes a folder there named after the game and today's date."),
                 prompt: String(localized: "Export Here")) else { return }
             exporting = true
             exportNote = nil
             do {
-                let result = try await SaveExport.run(saveDir: dir, gameName: name, into: parent)
+                let result = try await model.fileWork { try await SaveExport.run(saveDir: dir, gameName: name, into: parent) }   // quitting waits for it
                 exportNote = .done(folder: result.folder.path, files: result.files)
                 model.log(String(localized: "The save of \(name) is exported to \(Redaction.redact(result.folder.path))."), kind: .info)
             } catch {
@@ -523,6 +522,9 @@ enum SaveExport {
         let fm = FileManager.default
         let parts = parts(saveDir: saveDir)
         guard !parts.isEmpty, SaveBackups.hasSave(saveDir: saveDir) else { throw Failure.noSave }
+        // A save half-way through a cut-off sync: a copy of it would be neither the old save nor the new, and an export before Delete Saved Data
+        // would let that delete the folder holding the engine's way back
+        guard !SaveBackups.syncInterrupted(saveDir: saveDir) else { throw SaveBackups.Failure.interruptedSync }
         let base = "\(CloudFolders.folderName(gameName)) \(SaveBackups.stamp.string(from: now))"
         var target = parent.appending(path: base, directoryHint: .isDirectory)
         var k = 2
@@ -603,23 +605,19 @@ struct DetailsItemRow<Trailing: View>: View {
 /// Open panels for the Details sections: a sheet of the front window (the Details sheet, or a sheet over it), else app-modal.
 @MainActor
 enum DetailsFolderPanel {
-    static func chooseFolder(message: String, prompt: String, startingAt start: String? = nil) async -> URL? {
-        let panel = NSOpenPanel()
+    static func chooseFolder(message: String, detail: String? = nil, prompt: String, startingAt start: String? = nil) async -> URL? {
+        let panel = StudioPanel.open(message: message, detail: detail)
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.message = message
         panel.prompt = prompt
         if let start { panel.directoryURL = URL(filePath: start, directoryHint: .isDirectory) }
         return await run(panel).first
     }
 
     static func run(_ panel: NSOpenPanel) async -> [URL] {
-        guard let window = NSApp.keyWindow else { return panel.runModal() == .OK ? panel.urls : [] }
-        return await withCheckedContinuation { continuation in
-            panel.beginSheetModal(for: window) { response in continuation.resume(returning: response == .OK ? panel.urls : []) }
-        }
+        await StudioPanel.run(panel)
     }
 }
 

@@ -205,6 +205,8 @@ team = args[args.index('--team-id') + 1]
 gen = work / 'xcode' / 'Gen'; gen.mkdir(exist_ok=True)
 (gen / 'dm.xcconfig').write_text('OTHER_LDFLAGS = -x\nDM_XCODE_OUTPUT_ROOT = %%s\n' %% (work / 'xcode-derived-data'))
 (gen / 'resources.env').write_text('DM_RESOURCE_ROMFS=/x\n')
+if os.environ.get('FAKE_PREWARM'):   # an engine whose packer writes its prewarm upload URL despite DM_PREWARM_UPLOAD_URL set empty
+    import plistlib; (gen / 'Info.plist').write_bytes(plistlib.dumps({'DMPrewarmUploadURL': os.environ['FAKE_PREWARM']}))
 for k in (1, 2):
     print(json.dumps({'ev': 'stage', 't': 0, 'k': k, 'n': 2, 'name': ['extract', 'prepare Xcode'][k - 1], 'step': ''}))
     if k == 1: print(json.dumps({'ev': 'game', 't': 0, 'title_id': '%(title)s', 'name': 'Fixture Game', 'version': '1.0.0', 'bundle_id': bundle, 'out': None, 'icon': None}))
@@ -223,6 +225,8 @@ if word != 'ok':
     print('error: ' + word); print('** BUILD FAILED **'); sys.exit(65)
 out = Path(args[args.index('-derivedDataPath') + 1]) / 'Build' / 'Products' / 'Release-iphoneos' / 'DmIOS.app'
 out.mkdir(parents=True, exist_ok=True); print('** BUILD SUCCEEDED **')
+if os.environ.get('FAKE_PREWARM_APP'):
+    import plistlib; (out / 'Info.plist').write_bytes(plistlib.dumps({'DMPrewarmUploadURL': os.environ['FAKE_PREWARM_APP']}))
 '''
 
 FAKE_XCRUN = r'''#!/usr/bin/env python3
@@ -417,6 +421,21 @@ class Install(unittest.TestCase):
         code, _ = self.install(launch=True)
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(self.called('xcrun')[1]), ['devicectl', 'device', 'process', 'launch', '--device', UDID, BUNDLE])
+
+    def test_an_engines_project_or_app_that_names_an_upload_url_is_not_installed(self):   # install --engine: the engine's own script, DM_PREWARM_UPLOAD_URL set empty
+        script = Path(di.BUILD_SCRIPT)   # the stand-in, passed as another engine's build_ipa_from_nsp.py
+        self.environ['FAKE_PREWARM'] = 'https://example.invalid/inbox'
+        with mock.patch.dict(os.environ, self.environ): code, events = self.install(script=script)
+        self.assertEqual(code, 1)
+        self.assertEqual(events[-1]['msg_i18n']['code'], 'install.prewarm_url')
+        self.assertEqual(self.called('xcodebuild'), [])   # nothing signed
+        self.assertFalse((self.work / 'xcode/DmIOS.xcodeproj').exists() or (self.work / 'xcode/Gen').exists())
+        del self.environ['FAKE_PREWARM']; self.environ['FAKE_PREWARM_APP'] = 'https://example.invalid/inbox'
+        with mock.patch.dict(os.environ, self.environ, clear=True): code, events = self.install(script=script)
+        self.assertEqual(code, 1)
+        self.assertEqual(events[-1]['msg_i18n']['code'], 'install.prewarm_url')
+        self.assertEqual(self.called('xcrun'), [])   # signed, never installed
+        self.assertFalse((self.work / 'xcode-derived-data/Build/Products/Release-iphoneos/DmIOS.app').exists())
 
     def test_an_api_key_goes_to_xcodebuild(self):
         key = self.root / 'AuthKey_ABC123DEF4.p8'; key.write_text('fixture')

@@ -30,6 +30,11 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
     private(set) var stageCount = 0
     private(set) var stageName = ""
     private(set) var stepName = ""
+    /// The codes the scripts give the stage, the step and the failure (`name_i18n`, `step_i18n`, `msg_i18n`, the job line's `messageI18n`), so the
+    /// phone shows them in its own language (ToolText.swift).
+    private(set) var stageMessage: ToolMessage?
+    private(set) var stepMessage: ToolMessage?
+    private(set) var failureMessage: ToolMessage?
     private(set) var stageFraction: Double?
     private(set) var eta: Double?
     private(set) var lastMessage = ""
@@ -48,7 +53,13 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
         game = line.game
         title = line.title ?? ""
         failure = line.message
+        failureMessage = line.messageI18n
     }
+
+    var stage: ToolLine { ToolLine(stageName, stageMessage) }
+    var step: ToolLine { ToolLine(stepName, stepMessage) }
+    /// Why it stopped, in the phone's language when the code renders, else the Mac's words.
+    var failureText: String? { failure.map { ToolText.render($0, failureMessage) } }
 
     var isRunning: Bool { state == .running }
     var isInstall: Bool { kind == "install" }
@@ -65,9 +76,13 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
         guard line.link == "job", line.id == id, let state = line.state.flatMap(State.init(rawValue:)) else { return }
         self.state = state
         if let title = line.title, !title.isEmpty { self.title = title }
-        if let message = line.message, !message.isEmpty { failure = message }
+        if let message = line.message, !message.isEmpty {
+            failure = message
+            failureMessage = line.messageI18n
+        }
         if state == .succeeded {
             failure = nil
+            failureMessage = nil
             stageFraction = 1
         }
     }
@@ -80,16 +95,22 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
             stageIndex = event["k"] as? Int ?? stageIndex
             stageCount = event["n"] as? Int ?? stageCount
             stageName = event["name"] as? String ?? ""
+            stageMessage = ToolMessage(json: event["name_i18n"])
             stepName = event["step"] as? String ?? ""
+            stepMessage = ToolMessage(json: event["step_i18n"])
             stageFraction = 0
             eta = nil
         case "step":
             stepName = event["step"] as? String ?? ""
+            stepMessage = ToolMessage(json: event["step_i18n"])
             stageFraction = 0
         case "progress":
             stageFraction = number("frac")
             eta = number("eta")
-            if let step = event["step"] as? String { stepName = step }
+            if let step = event["step"] as? String {
+                stepName = step
+                stepMessage = ToolMessage(json: event["step_i18n"])
+            }
         case "stage_end":
             stageFraction = 1
             eta = nil
@@ -99,7 +120,10 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
                                   summary: event["summary"] as? String ?? "", seconds: number("elapsed") ?? 0))
         case "say":
             let message = (event["msg"] as? String ?? "").replacingOccurrences(of: #"^\[[0-9:]+\] "#, with: "", options: .regularExpression)
-            if message.hasPrefix("[RED] ") { failure = String(message.dropFirst(6)) }
+            if message.hasPrefix("[RED] ") {
+                failure = String(message.dropFirst(6))
+                failureMessage = ToolMessage(json: event["msg_i18n"])
+            }
             lastMessage = message
         default:
             break

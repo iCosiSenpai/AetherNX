@@ -28,8 +28,11 @@ BUILD_SCRIPT = ROOT / 'scripts' / 'build_ipa_from_nsp.py'
 PUSH_SCRIPT = ROOT / 'scripts' / 'push_romfs.sh'
 MEMORY_ENTITLEMENT = 'com.apple.developer.kernel.increased-memory-limit'
 DEFAULT_BUNDLE_PREFIX = 'io.github.icosisenpai.horizonnative.'
+if str(Path(__file__).resolve().parent) not in sys.path: sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tool_messages import T   # noqa: E402 (the tool's messages by code: docs/frontends.md, Messages in the player's language)
+import messages   # noqa: E402 (dm/tools, put on the path by tool_messages)
 # The stages after the build's own: sign, install, and the copy of the game files when they are separate
-SIGN, INSTALL, COPY = 'sign for the device', 'install on the device', 'copy the game files'
+SIGN, INSTALL, COPY = T('install.stage_sign'), T('install.stage_install'), T('install.stage_copy')
 
 
 class InstallError(Exception):
@@ -73,9 +76,9 @@ def list_devices():
         out = Path(tmp) / 'devices.json'
         code, _, err = run_text(['xcrun', 'devicectl', 'list', 'devices', '--json-output', str(out)], timeout=40)
         if code or not out.is_file():
-            raise InstallError('devicectl could not list the devices' + (f': {err.strip().splitlines()[-1]}' if err.strip() else '') + ' (it comes with Xcode 15 or later)')
+            raise InstallError(T('install.no_devicectl_said', error=err.strip().splitlines()[-1]) if err.strip() else T('install.no_devicectl'))
         try: data = json.loads(out.read_text())
-        except ValueError as e: raise InstallError(f"devicectl's device list cannot be read: {e}") from e
+        except ValueError as e: raise InstallError(T('install.device_list_unreadable', error=e)) from e
     return parse_devices(data)
 
 
@@ -108,48 +111,47 @@ def pick_device(devices, wanted):
     if wanted:
         low = wanted.lower()
         hits = [d for d in devices if low in (d['udid'].lower(), d['identifier'].lower())] or [d for d in devices if d['name'].lower() == low]
-        if not hits: raise InstallError(f'no paired iPhone or iPad is named {wanted}: ./aethernx devices lists them')
+        if not hits: raise InstallError(T('install.no_device_named', name=wanted))
         if len(hits) > 1:
             reachable = [d for d in hits if d['connection'] != 'none']
-            if len(reachable) != 1: raise InstallError(f'{len(hits)} devices are named {wanted}: give the UDID (./aethernx devices)')
+            if len(reachable) != 1: raise InstallError(T('install.devices_named', count=len(hits), name=wanted))
             hits = reachable
         dev = hits[0]
     else:
         reachable = [d for d in devices if d['connection'] != 'none']
-        if not reachable: raise InstallError('no iPhone or iPad is connected: connect it with a cable (or have it on the same network, unlocked), then ./aethernx devices')
-        if len(reachable) > 1: raise InstallError('several devices are connected: choose one with --device <UDID or name> (' + ', '.join(f"{d['name']} {d['udid']}" for d in reachable) + ')')
+        if not reachable: raise InstallError(T('install.no_device'))
+        if len(reachable) > 1: raise InstallError(T('install.several_devices', devices=[f"{d['name']} {d['udid']}" for d in reachable]))
         dev = reachable[0]
     if dev['connection'] == 'none':
-        raise InstallError(f"{dev['name']} is paired with this Mac but not reachable now: connect it with a cable, or unlock it on the same network")
+        raise InstallError(T('install.not_reachable', device=dev['name']))
     if dev['developer_mode'] is False:
-        raise InstallError(f"Developer Mode is off on {dev['name']}: turn it on in Settings › Privacy & Security › Developer Mode (the phone restarts), then run this again")
+        raise InstallError(T('install.developer_mode_off', device=dev['name']))
     return dev
 
 
 def pick_team(wanted, saved=None, teams=signing_teams):
     """The team named, else the one this game was last signed with, else the only one with a certificate here (the keychain is read only then)"""
     if wanted:
-        if not re.fullmatch(r'[A-Z0-9]{10}', wanted): raise InstallError(f'a team ID is ten letters and digits, such as A1B2C3D4E5: {wanted}')
+        if not re.fullmatch(r'[A-Z0-9]{10}', wanted): raise InstallError(T('install.bad_team_id', team=wanted))
         return wanted
     teams = teams()
     if saved and (not teams or any(t['id'] == saved for t in teams)): return saved
     if len(teams) == 1: return teams[0]['id']
     if not teams:
-        raise InstallError('no Apple development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts and press Manage Certificates › + › '
-                           'Apple Development, or give your team with --team <team ID>')
-    raise InstallError('several signing teams on this Mac: choose one with --team (' + ', '.join(f"{t['id']} {t['name']}" for t in teams) + ')')
+        raise InstallError(T('install.no_certificate'))
+    raise InstallError(T('install.several_teams', teams=[f"{t['id']} {t['name']}" for t in teams]))
 
 
 def api_key_args(key, key_id, issuer):
     """xcodebuild's App Store Connect API key options, for a Mac whose Xcode has no Apple ID signed in. The key ID comes from the file's name (AuthKey_<ID>.p8) when
     it is not given; the issuer ID is the account's and has no default"""
     if not key and not key_id and not issuer: return []
-    if not key: raise InstallError('--api-key-id and --api-issuer go with --api-key <AuthKey_….p8>')
+    if not key: raise InstallError(T('install.api_key_alone'))
     path = Path(key).expanduser()
-    if not path.is_file(): raise InstallError(f'no such API key file: {path}')
+    if not path.is_file(): raise InstallError(T('install.no_api_key_file', path=path))
     key_id = key_id or (m[1] if (m := re.fullmatch(r'AuthKey_([A-Z0-9]+)\.p8', path.name)) else '')
-    if not key_id: raise InstallError(f'give the key ID with --api-key-id: {path.name} does not carry it in its name (AuthKey_<ID>.p8)')
-    if not issuer: raise InstallError('give the issuer ID of the API key with --api-issuer (App Store Connect › Users and Access › Integrations), or set AETHERNX_ASC_ISSUER')
+    if not key_id: raise InstallError(T('install.api_key_id', name=path.name))
+    if not issuer: raise InstallError(T('install.api_issuer'))
     return ['-authenticationKeyPath', str(path.resolve()), '-authenticationKeyID', key_id, '-authenticationKeyIssuerID', issuer]
 
 
@@ -159,7 +161,7 @@ def project_facts(project):
     """What the prepared project says about itself: its scheme, the folder its build goes to and its signing settings"""
     project = Path(project)
     schemes = sorted((project / 'xcshareddata' / 'xcschemes').glob('*.xcscheme'))
-    if len(schemes) != 1: raise InstallError(f'the Xcode project has {len(schemes)} schemes, not one: {project} (prepare the game again)')
+    if len(schemes) != 1: raise InstallError(T('install.schemes', count=len(schemes), project=project))
     root = None
     try:
         for line in (project.parent / 'Gen' / 'dm.xcconfig').read_text().splitlines():
@@ -231,8 +233,9 @@ def classify(output, bundle_id=''):
     return '', (re.sub(r'^.*?error:\s*', '', errors[-1]) if errors else '')
 
 
-XCODE_STEPS = (('CompileC ', 'compiling'), ('SwiftCompile ', 'compiling'), ('CompileSwift ', 'compiling'), ('Ld ', 'linking'),
-               ('PhaseScriptExecution Copy', 'copying the game files into the app'), ('ProcessProductPackaging ', 'provisioning'), ('CodeSign ', 'signing'))
+XCODE_STEPS = (('CompileC ', T('install.step_compiling')), ('SwiftCompile ', T('install.step_compiling')), ('CompileSwift ', T('install.step_compiling')),
+               ('Ld ', T('install.step_linking')), ('PhaseScriptExecution Copy', T('install.step_copying_files')), ('ProcessProductPackaging ', T('install.step_provisioning')),
+               ('CodeSign ', T('install.step_signing')))
 
 
 def xcode_step(line):
@@ -255,7 +258,7 @@ class Report:
         self.game = {}
 
     def emit(self, ev, **fields):
-        print(json.dumps({'ev': ev, 't': round(time.time(), 3), **fields}, ensure_ascii=False), flush=True)
+        print(json.dumps(messages.annotate({'ev': ev, 't': round(time.time(), 3), **fields}), ensure_ascii=False), flush=True)   # <field>_i18n beside each Message
 
     def say(self, msg):
         if self.as_json: self.emit('say', msg=msg)
@@ -428,10 +431,19 @@ def learn_depth_mode(dev, bundle_id, work, afcclient=None, run=None):
     return None
 
 
+def prewarm_url(plist):   # the prewarm upload URL an Info.plist names (DMPrewarmUploadURL), or None
+    try:
+        with open(plist, 'rb') as f: info = plistlib.load(f)
+    except (OSError, plistlib.InvalidFileException, ValueError): return None
+    v = info.get('DMPrewarmUploadURL') if isinstance(info, dict) else None
+    return v if isinstance(v, str) and v else None
+
+
 def install(folder, work, *, build_args, keys=None, device=None, team=None, files='bundle', icloud_container='', launch=False, as_json=False,
             api_key=None, api_key_id=None, api_issuer=None, python=sys.executable, environ=None, script=None):
     """Build the game in `folder` for the device, sign it, install it and copy its files when they are separate. Returns the exit code. script: another
-    engine's build_ipa_from_nsp.py of the same contract (an nxnative-family engine aethernx installed, scripts/engine_sources.py), run with environ"""
+    engine's build_ipa_from_nsp.py of the same contract (an nxnative-family engine aethernx installed, scripts/engine_sources.py), run with environ, which sets
+    DM_PREWARM_UPLOAD_URL empty: its prepared project, and the app signed from it, must then name no prewarm upload URL, or nothing is signed or installed"""
     environ = dict(os.environ if environ is None else environ)
     work = Path(work)
     dev = pick_device(list_devices(), device)
@@ -442,16 +454,15 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     report = Report(as_json, 3 if files == 'separate' else 2)
     if asked == 'auto':
         if files == 'separate':
-            report.say('the device already has this game\'s files: only the app is copied' if has_image
-                       else 'the game files stay on the device (copied once over the cable): later installs copy only the app')
+            report.say(T('install.files_on_device') if has_image else T('install.files_stay'))
         elif not shutil.which('afcclient'):
-            report.say('the game files go inside the app (brew install libimobiledevice keeps them on the device, so later installs copy only the app)')
+            report.say(T('install.files_inside_no_afc'))
         else:
-            report.say('the game files go inside the app: the device is on the network, where a first copy of them is slow; connect it by cable once (or install with '
-                       '--files separate) to keep them on the device')
+            report.say(T('install.files_inside_network'))
     team = pick_team(team or environ.get('AETHERNX_TEAM') or environ.get('DM_TEAM_ID'), saved=last.get('team'))
     auth = api_key_args(api_key or environ.get('AETHERNX_ASC_KEY'), api_key_id or environ.get('AETHERNX_ASC_KEY_ID'), api_issuer or environ.get('AETHERNX_ASC_ISSUER'))
-    report.say(f"installing on {dev['name']} ({dev['model'] or dev['kind']}, {dev['os']}; over the {'cable' if dev['connection'] == 'cable' else 'network'}), signed by team {team}")
+    report.say(T('install.installing_cable' if dev['connection'] == 'cable' else 'install.installing_network', device=dev['name'], model=dev['model'] or dev['kind'],
+                 os=dev['os'], team=team))
 
     # 1: the game's Xcode project, with the identifier this team signed it with last time (another one would be a second app with its own saves)
     cmd = [python, str(script or BUILD_SCRIPT), str(folder), *(['-k', str(keys)] if keys else []), '--prepare-xcode', '--keep-extracted',
@@ -462,7 +473,11 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     code, _ = stream(cmd, report.build_line, env=env)
     if code: return code
     project = work / 'xcode' / 'DmIOS.xcodeproj'
-    if not project.is_dir(): raise InstallError(f'the build left no Xcode project at {project}')
+    if not project.is_dir(): raise InstallError(T('install.no_project', project=project))
+    if script and (url := prewarm_url(project.parent / 'Gen' / 'Info.plist')):   # an engine that packed its upload URL despite the switch: nothing signed
+        for p in (project, project.parent / 'Gen'): shutil.rmtree(p, ignore_errors=True)
+        report.say(messages.wrap('[RED] ', T('install.prewarm_url', app=project, url=url)))
+        return 1
     facts = project_facts(project)
     bundle_id = facts['bundle_id'] or report.game.get('bundle_id') or ''
     logs = work / 'logs'; logs.mkdir(parents=True, exist_ok=True)
@@ -471,43 +486,48 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     report.stage(SIGN)
     override, entitlements, notes, tried = None, None, [], set()
     while True:
-        report.step('starting xcodebuild')
+        report.step(T('install.step_starting'))
         code, output = stream(sign_command(project, facts, dev['udid'], team, override, entitlements, auth), lambda ln: (s := xcode_step(ln)) and report.step(s),
                               log=logs / 'device_build.log')
         if code == 0: break
         kind, message = classify(output, override or bundle_id)
         if kind == 'bundle' and 'bundle' not in tried and team_variant(bundle_id, team) != (override or bundle_id):
             tried.add('bundle'); override = team_variant(bundle_id, team)
-            report.say(f'{bundle_id} is registered to another team: signing as {override}')
+            report.say(T('install.other_team_bundle', bundle_id=bundle_id, other=override))
             continue
         if kind == 'icloud' and 'icloud' not in tried and icloud_container:
             tried.add('icloud'); entitlements = str(memory_only_entitlements(logs))
-            notes.append('signed without the iCloud container, which this team cannot use: choose a cloud saves folder in the app instead (Cloud saves)')
-            report.say('this team cannot sign with the iCloud container: signing without it')
+            notes.append(T('install.note_no_icloud'))
+            report.say(T('install.no_icloud'))
             continue
         if kind in ('memory', 'icloud') and 'memory' not in tried:
             tried.add('memory'); entitlements = ''
-            notes.append("signed without the Increased Memory Limit, which this team's profile cannot carry: a large game may be closed by iOS for memory")
-            report.say("the team's provisioning profile cannot carry the Increased Memory Limit: signing without it (a large game may run out of memory)")
+            notes.append(T('install.note_no_memory'))
+            report.say(T('install.no_memory'))
             continue
         if kind == 'account' and screen_locked():
-            message = "Xcode cannot read its Apple ID while this Mac's screen is locked: unlock the Mac, then install again"
-        report.end(False, message or f'xcodebuild stopped with exit code {code}')
-        report.say(f"[RED] signing for {dev['name']} failed: {message or f'xcodebuild stopped with exit code {code}'} (the whole output: {logs / 'device_build.log'})")
+            message = T('install.screen_locked')
+        reason = message or T('install.xcodebuild_exit', status=str(code))
+        report.end(False, reason)
+        report.say(messages.wrap('[RED] ', T('install.sign_failed', device=dev['name'], reason=reason, log=logs / 'device_build.log')))
         return 1
     report.end(True)
     signed_as = override or bundle_id
     app = facts['output'] / 'Build' / 'Products' / 'Release-iphoneos' / 'DmIOS.app'
-    if not app.is_dir(): raise InstallError(f'xcodebuild left no app at {app}')
+    if not app.is_dir(): raise InstallError(T('install.no_app', app=app))
+    if script and (url := prewarm_url(app / 'Info.plist')):   # the signed app, as the device would get it
+        shutil.rmtree(app, ignore_errors=True)
+        report.say(messages.wrap('[RED] ', T('install.prewarm_url', app=app, url=url)))
+        return 1
 
     # 3: install over the copy already there, which keeps its Documents
     report.stage(INSTALL)
     code, output = stream(['xcrun', 'devicectl', 'device', 'install', 'app', '--device', dev['udid'], str(app)],
                           lambda ln: (f := percent_in(ln)) is not None and report.progress(f), log=logs / 'device_install.log')
     if code:
-        why = next((ln.strip() for ln in reversed(output.splitlines()) if 'error' in ln.lower()), '') or f'devicectl stopped with exit code {code}'
+        why = next((ln.strip() for ln in reversed(output.splitlines()) if 'error' in ln.lower()), '') or T('install.devicectl_exit', status=str(code))
         report.end(False, why)
-        report.say(f"[RED] the install on {dev['name']} failed: {why} (keep the device unlocked; the whole output: {logs / 'device_install.log'})")
+        report.say(messages.wrap('[RED] ', T('install.install_failed', device=dev['name'], reason=why, log=logs / 'device_install.log')))
         return 1
     report.end(True)
     remember(work, team=team, bundle_id=signed_as, device=dev['udid'], device_name=dev['name'], installed=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
@@ -525,16 +545,16 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
         code, output = stream(['bash', str(PUSH_SCRIPT), dev['udid'], signed_as, str(project.parent / 'Gen' / 'resources.env')], copy_line,
                               log=logs / 'device_copy.log', env=env)
         if code:
-            why = next((ln.strip() for ln in reversed(output.splitlines()) if '[RED]' in ln), '') or f'push_romfs.sh stopped with exit code {code}'
+            why = next((ln.strip() for ln in reversed(output.splitlines()) if '[RED]' in ln), '') or T('install.push_exit', status=str(code))
             report.end(False, why)
-            report.say(f"[RED] the app is on {dev['name']}, its game files are not: {why.replace('[RED] ', '')}")
+            report.say(messages.wrap('[RED] ', T('install.files_failed', device=dev['name'], reason=why.replace('[RED] ', '') if not isinstance(why, messages.Message) else why)))
             return 1
         report.end(True)
 
     if launch:
         code, _, err = run_text(['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', dev['udid'], signed_as], timeout=90)
-        if code: notes.append(f"the app did not open by itself ({(err.strip().splitlines() or ['no reason given'])[-1]}): open it on the device")
+        if code: notes.append(T('install.not_opened', reason=err.strip().splitlines()[-1] if err.strip() else T('install.no_reason')))
     for note in notes: report.say(note)
     name = report.game.get('name') or Path(folder).name
-    report.say(f"done: {name} is on {dev['name']} as {signed_as}. The first time, trust the developer on the device in Settings › General › VPN & Device Management")
+    report.say(T('install.done', game=name, device=dev['name'], bundle_id=signed_as))
     return 0

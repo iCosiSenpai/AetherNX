@@ -3,22 +3,26 @@ import SwiftUI
 // The pieces every step is made of, in the stage's skin: a heading, cards, a state icon that changes with a symbol effect, and the rule
 // Luxury Gaming and Neo Japanese draw when a step arrives.
 
-/// A step's title and paragraph. The title rises line by line the first time a step shows it (VoiceOver reads the text as it is).
+/// A step's title and paragraph, arriving with the step's entrance. `rises`: the title's lines rise one after another (VoiceOver reads
+/// the text as it is). Only the Welcome step's does: a text renderer draws the title again on the CPU at every frame of it.
 struct SetupHeading: View {
     let title: Text
     let text: Text
+    var rises = false
     @Environment(\.setupSkin) private var skin
     @Environment(\.motionEntrance) private var entrance
+    @Environment(\.setupFirstVisit) private var firstVisit
     @State private var risen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SetupRule()
-            title
+            Group {
+                if rises && firstVisit { title.textRenderer(RisingLines(progress: risen ? 1 : 0)) } else { title }
+            }
                 .font(titleFont)
                 .tracking(skin.kind == .aether || skin.kind == .theme(.applePremium) ? -0.6 : 0)
                 .fixedSize(horizontal: false, vertical: true)
-                .textRenderer(RisingLines(progress: risen ? 1 : 0))
                 .accessibilityAddTraits(.isHeader)
                 .entrance(0)
             text
@@ -28,7 +32,7 @@ struct SetupHeading: View {
                 .entrance(1)
         }
         .onAppear {
-            if let entrance { withAnimation(.smooth(duration: entrance.duration)) { risen = true } } else { risen = true }
+            if rises, firstVisit, let entrance { withAnimation(.settling(entrance.duration)) { risen = true } } else { risen = true }
         }
     }
 
@@ -56,7 +60,7 @@ private struct SetupRule: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .scaleEffect(x: drawn ? 1 : 0, anchor: .leading)
                 .onAppear {
-                    if entrance != nil { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { drawn = true } } else { drawn = true }
+                    if entrance != nil { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: SetupStage.changeWindow)) { drawn = true } } else { drawn = true }
                 }
                 .accessibilityHidden(true)
         }
@@ -79,14 +83,16 @@ struct SetupCard<Content: View>: View {
     }
 }
 
-/// Whether something is in place: a check that draws itself in, a mark that wiggles once, or a spinner while it is being found out.
+/// Whether something is in place: a check that draws itself in, a mark that wiggles once, or a spinner while it is being found out. The
+/// check draws and the mark wiggles when the state changes while it is on screen; a row that appears is drawn at rest (a step seen again
+/// does not play every check again).
 struct SetupStateIcon: View {
     enum State: Equatable { case ok, attention, working, off }
 
     let state: State
     @Environment(\.setupSkin) private var skin
     @Environment(MotionGate.self) private var gate
-    @SwiftUI.State private var shown = false
+    @SwiftUI.State private var nudge = 0
 
     var body: some View {
         ZStack {
@@ -94,15 +100,13 @@ struct SetupStateIcon: View {
             case .working:
                 ProgressView().controlSize(.small)
             case .ok:
-                if shown {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .transition(.drawOn(gate.level == .full))
-                }
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .transition(.drawOn(gate.level == .full))
             case .attention:
                 Image(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(.orange)
-                    .symbolEffect(.wiggle, options: .nonRepeating, value: shown && gate.level == .full)
+                    .symbolEffect(.wiggle, options: .nonRepeating, value: nudge)
             case .off:
                 Image(systemName: "circle.dashed")
                     .foregroundStyle(skin.secondaryText)
@@ -110,7 +114,8 @@ struct SetupStateIcon: View {
         }
         .font(.system(size: 17, weight: .semibold))
         .frame(width: 22, height: 22)
-        .onAppear { withAnimation(gate.animation(.default)) { shown = true } }
+        .animation(gate.animation(.default), value: state)
+        .onChange(of: state) { _, state in if state == .attention, gate.level == .full { nudge += 1 } }
         .accessibilityHidden(true)
     }
 }
@@ -174,6 +179,7 @@ struct SetupSwitchStyle: ToggleStyle {
 struct SetupSmallButtonStyle: ButtonStyle {
     @Environment(\.setupSkin) private var skin
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(MotionGate.self) private var gate
     var prominent = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -188,7 +194,7 @@ struct SetupSmallButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(gate.animation(.easeOut(duration: 0.12), reduced: .easeOut(duration: 0.12)), value: configuration.isPressed)
     }
 }
 

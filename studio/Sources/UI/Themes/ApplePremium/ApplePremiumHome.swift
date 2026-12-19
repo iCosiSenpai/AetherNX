@@ -19,7 +19,12 @@ struct ApplePremiumHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let featured {
-                    ApplePremiumBanner(game: featured, height: ApplePremium.bannerHeight(width: width, windowHeight: windowHeight), width: width)
+                    // Another featured game: the banner cross-fades to it (0.3 s), nothing moves
+                    MotionStack(key: featured.id, move: { _ in PageMove(curve: .easeInOut, duration: 0.3, leaveDuration: 0.3) }) { id in
+                        if let game = id == featured.id ? featured : model.games.first(where: { $0.id == id }) {
+                            ApplePremiumBanner(game: game, height: ApplePremium.bannerHeight(width: width, windowHeight: windowHeight), width: width)
+                        }
+                    }
                 }
                 if !recent.isEmpty {
                     heading
@@ -73,6 +78,8 @@ struct ApplePremiumBanner: View {
     var width: CGFloat = 1115
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
 
     var body: some View {
         let facts = presentation.facts(for: game)
@@ -93,6 +100,7 @@ struct ApplePremiumBanner: View {
                 .font(ThemeFont.system(15))
                 .accessibilityLabel(Text(verbatim: tagline.joined(separator: ", ")))
                 .lineLimit(1)
+                .help(Text(verbatim: tagline.joined(separator: " · ")))
                 .opacity(0.9)
                 .frame(height: 17.5)      // the board's line box; SF's own is 17.9
                 .offset(y: -0.4)
@@ -107,6 +115,12 @@ struct ApplePremiumBanner: View {
             GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
                     picture
+                    // The optional banner light (Settings › Appearance): a slow band across the picture, played by the window server
+                    if motion.ambient == .bannerLight {
+                        ThemeAmbientLayer(kind: .bannerLight, running: gate.themeAmbientRuns)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                     // The board's backdrop-filter: what is behind a translucent button, blurred, inside the button's capsule
                     if !reduceTransparency, !glass.isEmpty {
                         picture

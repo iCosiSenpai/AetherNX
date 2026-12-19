@@ -81,8 +81,10 @@ struct LinkLine: Codable, Equatable, Sendable {
     /// `job`: the game's name, and the job's title in the Mac's own words and language ("Installing on Alessio's iPhone").
     var game: String?
     var title: String?
-    /// `job`, once it failed: why, as Studio shows it.
+    /// `job`, once it failed: why, as Studio shows it, and the tools' message by code when they gave one (ToolText.swift), for the phone to show in
+    /// its own language.
     var message: String?
+    var messageI18n: ToolMessage?
     /// `install`: the asking device's name and kind (iPhone or iPad), for the Mac to find it among the devices it installs on.
     var device: String?
     var deviceKind: String?

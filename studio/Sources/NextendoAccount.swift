@@ -3,7 +3,7 @@ import AuthenticationServices
 import Foundation
 import Observation
 
-/// The person's Nextendo Network account in Studio (Settings → Online, docs/online.md), over the routes of dm/ios/Sources/Nextendo.swift (the engine's, which the game apps on iPhone and iPad sign in with too).
+/// The person's Nextendo Network account in Studio (Settings › Online, docs/online.md), over the routes of dm/ios/Sources/Nextendo.swift (the engine's, which the game apps on iPhone and iPad sign in with too).
 /// Off until the person turns online play on: until then nothing here reads the Keychain or contacts Nextendo. The sign-in happens on Nextendo's
 /// own page, in the system's sign-in window; Studio keeps the tokens it gets back in this Mac's Keychain, and the game token in memory only.
 /// A game Nextendo takes at its version starts with what it needs to play online in its environment (`onlineStart`, docs/online.md).
@@ -291,7 +291,7 @@ final class NextendoAccount {
         default: return OnlineStart(notice: String(localized: "\(game.name) starts offline: \(availability.summary)."))
         }
         guard session != nil, let client else {
-            return OnlineStart(notice: String(localized: "\(game.name) starts offline: sign in with Nextendo in Settings → Online to play it online."))
+            return OnlineStart(notice: String(localized: "\(game.name) starts offline: sign in with Nextendo in Settings › Online to play it online."))
         }
         do {
             let (token, status) = try await gameStatus(client, lasting: 4 * 3600)
@@ -419,15 +419,16 @@ final class NextendoAccount {
 
     // MARK: The game catalog
 
-    /// Reads Nextendo's signed game catalog while online play is on: once, again when it expires, and at most every five minutes after a failure.
-    func loadCatalog() async {
+    /// Reads Nextendo's signed game catalog while online play is on: once, again when it expires, and at most every five minutes after a failure
+    /// unless the person asks (`force`, Try Again).
+    func loadCatalog(force: Bool = false) async {
         guard isOn, !readOnly else { return }
         if let catalog, catalog.expires > Date() { return }
         if let catalogLoad {
             await catalogLoad.value
             return
         }
-        if catalogProblem != nil, let catalogTried, Date().timeIntervalSince(catalogTried) < 300 { return }
+        if !force, catalogProblem != nil, let catalogTried, Date().timeIntervalSince(catalogTried) < 300 { return }
         let client = NextendoClient(clientID: clientID ?? "", send: send)
         let task = Task {
             do {

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Step 2, the first-run disclosure (D-6): what AetherNX sends over the network, each with its own place in Preferences, and the one
-/// choice to make now, artwork. A diagram draws a line from this Mac to each service only while it is on, so turning artwork on or off
-/// shows what it changes. At a first run the choice is written at Done; at a walk again it is written at once, as Preferences does.
+/// Step 2, the first-run disclosure (D-6): what AetherNX sends over the network, each with its own place in Settings, and the two
+/// choices to make now, artwork and the update check. A diagram draws a line from this Mac to each service only while it is on, so turning artwork on or off
+/// shows what it changes. At a first run the choice is written at Done; at a walk again it is written at once, as Settings does.
 struct SetupNetworkStep: View {
     @Bindable var flow: SetupFlow
     @Environment(\.setupSkin) private var skin
@@ -35,10 +35,24 @@ struct SetupNetworkStep: View {
                         .foregroundStyle(skin.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     if flow.mode == .firstRun {
-                        Text("Off unless you turn it on. You can change it later in Preferences → General.")
+                        Text("Off unless you turn it on. You can change it later in Settings › General.")
                             .font(.system(size: 11))
                             .foregroundStyle(skin.secondaryText)
                     }
+                }
+            }
+            .entrance(3)
+            // The update check can be turned off here, before its first contact: it runs at the end of the setup (D-6), not before
+            SetupCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(isOn: $checksUpdates) {
+                        Text("Check for updates at launch").font(.system(size: 14, weight: .semibold))
+                    }
+                    .toggleStyle(SetupSwitchStyle())
+                    Text("At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(skin.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .entrance(3)
@@ -46,12 +60,10 @@ struct SetupNetworkStep: View {
                 Text("Also on the network")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(skin.secondaryText)
-                serviceRow(Text("Update check"), on: checksUpdates,
-                           Text("At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Preferences → Updates."))
                 serviceRow(Text("Online play"), on: onlinePlay,
-                           Text("Off until you turn it on in Preferences → Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it."))
+                           Text("Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it."))
                 serviceRow(Text("AetherNX Companion"), on: companion,
-                           Text("Off until you turn it on in Preferences → Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair."))
+                           Text("Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair."))
             }
             .entrance(4)
         }

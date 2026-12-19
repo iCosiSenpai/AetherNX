@@ -31,12 +31,17 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(Path(__file__).resolve().parent) not in sys.path: sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tool_messages import T   # noqa: E402 (this tool's messages by code; it puts dm/tools, with messages.py, on the path)
+import messages   # noqa: E402
+E = messages.ENGINE   # the engine's codes, for what the build script says the same way (a stop)
 GAMES_TABLE = ROOT / 'dm' / 'games' / 'README.md'
 
 
@@ -370,7 +375,7 @@ PORTS = [
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'beta, no fps published'},
      'allowlist': [{'title_id': '01006BB00C6F0000', 'main_build_id': None, 'version': '1.0.0, 1.0.1, 1.1.0', 'from': 'its runtime/game_addresses/versions.h'}],
      'telemetry': 'an update check, off with LARECOMP_NO_UPDATE_CHECK=1 when aethernx opens it', 'adapter': 'open',
-     'reason': "its release has no checksum file or signature: GitHub's digest, pinned here for 0.6.4, is the only check; its setup is its window"},
+     'reason': T('engines.reason_lasrecomp')},
     {'id': 'skywardrecomp', 'name': 'SkywardRecomp (Skyward Sword HD 1.0.0)', 'role': 'port', 'verdict': 'a-deferred',
      'source': {'url': 'https://github.com/Ramasanjaya22/SkywardRecomp', 'revision': 'eaccd1b16805967e528179aa883203047f566793', 'tag': 'v0.9.0'},
      'license': 'MIT with a scope note', 'generations': [1], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app']}, 'platforms': ['macos'], 'macos_min': None,
@@ -378,14 +383,14 @@ PORTS = [
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'an experimental, unsigned Mac build; its own claims are of Windows'},
      'allowlist': [{'title_id': '01002DA013484000', 'main_build_id': None, 'version': 'v0 (1.0.0)', 'from': 'its recomplauncher.json'}],
      'telemetry': 'an update check, off with LARECOMP_NO_UPDATE_CHECK=1 in every run', 'adapter': 'recomp',
-     'reason': 'experimental on the Mac; offered only for the 1.0.0 base game, which no other engine records'},
+     'reason': T('engines.reason_skywardrecomp')},
     {'id': 'sf2recomp', 'name': 'sf2recomp (Shadow Fight 2)', 'role': 'port', 'verdict': 'a-deferred',
      'source': {'url': 'https://github.com/bipinkrish/sf2recomp', 'revision': '0924cf02663e04c80b7a2df77ba394ca7ced4474', 'tag': 'v0.2.0'},
      'license': 'MIT (with licences/)', 'generations': [1], 'inputs': ['packages'], 'outputs': {'1': ['mac-app']}, 'platforms': ['macos'], 'macos_min': None,
      'requirements': ['a combined base and update NSP with prod.keys'],
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'a macOS build in v0.2.0; v0.3.0 has no assets'},
      'telemetry': 'none seen', 'adapter': 'none',
-     'reason': 'its title ID is not stated, so no game folder can be matched to it; installed on request only, and run with its own instructions'},
+     'reason': T('engines.reason_sf2recomp')},
 ]
 for _p in PORTS:
     _p.setdefault('build', ['build', '--engine', _p['id']] if _p['adapter'] != 'none' else None)
@@ -396,7 +401,7 @@ DEFERRED = [   # a-deferred with no adapter: what it waits on
      'source': {'url': 'https://github.com/erostalevi/Napple', 'revision': 'f02c55613f3bcde4215ed070d1a7cef2129214b2', 'tag': 'v0.1.41'},
      'license': 'MIT text (GitHub: NOASSERTION)', 'generations': [1], 'build': None,
      'evidence': {'level': 'first frame', 'by': 'source project', 'note': 'Super Mario Odyssey 1.0.0: in game, 3D picture black (compat/matrix.json)'},
-     'reason': 'its build needs the console firmware, which AetherNX never asks for or handles; idle since 2026-11-14 and partial results only'},
+     'reason': T('engines.reason_napple')},
 ]
 for _d in DEFERRED: _d['status'] = 'deferred'
 
@@ -405,66 +410,66 @@ DETECTED = [   # (b): found by the existence of these paths in /Applications, ~/
     {'id': 'nxnative-app', 'name': 'NxNative.app (seedds/nxnative gui/)', 'role': 'front end', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/seedds/nxnative', 'revision': '62fa934c328f0552e19dff110b3821f7709513a5'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'DMG releases'}, 'apps': ['NxNative.app'], 'folders': [AS + 'nxnative'],
-     'reason': 'a complete front end with its own bundled engine and self-update (gui/README.md). Its Application Support folder is also used by every nxnative-family app'},
+     'reason': T('engines.reason_nxnative_app')},
     {'id': 's2arm', 'name': 'S2Arm', 'role': 'front end', 'license': 'Apache-2.0 (with MIT, zlib and a GPL bash)', 'generations': [1, 2],
      'source': {'url': 'https://github.com/jhaizhou-ops/S2Arm', 'revision': '154b168b8b0f539c3b6b73920bd64e2dda4042ef'},
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'iPhone runs with a gameplay screenshot each, in docs/名单_真机验证.tsv and docs/兼容实测.tsv; its 95% is a count of builds, not of play'},
      'apps': ['S2Arm.app'], 'folders': [AS + 'S2Arm'],
-     'reason': 'its control surface drives its own GUI (launchers/macos/s2armctl.py:104-124), its iPhone output is a container app re-signed on the phone'},
+     'reason': T('engines.reason_s2arm')},
     {'id': 'hermit', 'name': 'Hermit (azmasm/switch2mac)', 'role': 'front end', 'license': 'MIT (with GPL Recompia and nx2_lower)', 'generations': [1, 2],
      'source': {'url': 'https://github.com/azmasm/hermit', 'revision': 'c3f18b5ce7c3c26fdf7d239c41c87161f7b78dc9'},
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Mario Kart World start to finish; most other rows relay nxnative'},
      'apps': ['Hermit.app'], 'folders': [AS + 'Hermit'],
-     'reason': 'its pins are moved by CI every 5 minutes and the app pulls main at each open (AGENTS.md:16, app/ARCHITECTURE.md:31): driving it would run unpinned remote code'},
+     'reason': T('engines.reason_hermit')},
     {'id': 'd2r-mobile', 'name': 'D2R Mobile (jhaizhou-ops/d2r-mobile)', 'role': 'port', 'license': 'MIT (with game-derived tables)', 'generations': [1],
      'source': {'url': 'https://github.com/jhaizhou-ops/d2r-mobile', 'revision': '13fe1eddf8377c59b90ee943922cf340d875abcb'},
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'a closed iOS beta; its Mac app not hand-run (docs/MAC.md:7)'},
      'apps': ['D2R Mobile.app'], 'folders': [AS + 'D2R Mobile'],
-     'reason': 'progress as log text; game-derived tables and patches of unknown provenance in the repository (docs/DERIVED.md:23-39)'},
+     'reason': T('engines.reason_d2r_mobile')},
     {'id': 'nx2apple', 'name': 'NX2Apple', 'role': 'front end', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/LNPANDY/NX2Apple', 'revision': 'c2a619b3b56dee88531f14936442a29f1d8e1acd'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'relays its engines\' reports'},
-     'apps': ['NX2Apple.app'], 'folders': [AS + 'NX2Apple'], 'reason': 'a front end of its own over several engines, read here for its behaviour'},
+     'apps': ['NX2Apple.app'], 'folders': [AS + 'NX2Apple'], 'reason': T('engines.reason_nx2apple')},
     {'id': 'nx-port-studio', 'name': 'NX Port Studio', 'role': 'front end', 'license': 'MIT', 'generations': [1],
      'source': {'url': 'https://github.com/RobiiAragon/NX-Port-Studio', 'revision': '91565ac207f5604fce1336efda3b84425287c579'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'first-person reports'},
-     'apps': ['NX Port Studio.app'], 'folders': [AS + 'NX Port Studio'], 'reason': 'a studio with its own engine snapshot'},
+     'apps': ['NX Port Studio.app'], 'folders': [AS + 'NX Port Studio'], 'reason': T('engines.reason_nx_port_studio')},
     {'id': 'lumanx', 'name': 'LumaNX', 'role': 'front end', 'license': 'MIT (with GPL-2.0 zbic)', 'generations': [1, 2],
      'source': {'url': 'https://github.com/Xc1Ym/LumaNX', 'revision': '80790af0f145515a5abb66901f12f7a2b9241bc5'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'synthetic tests'},
-     'apps': ['LumaNX.app'], 'folders': [], 'reason': 'its worker imports nxnative\'s internals instead of its command line (Worker/build.py:241-270)'},
+     'apps': ['LumaNX.app'], 'folders': [], 'reason': T('engines.reason_lumanx')},
     {'id': 'nx-play', 'name': 'NX Play (varyform/nx-native-wrapper)', 'role': 'front end', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/varyform/nx-native-wrapper', 'revision': 'a0876c650d06e96974e88e9976486717daf2e28b'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'notarized DMG'},
-     'apps': ['NX Play.app'], 'folders': [AS + 'NX Play'], 'reason': "a front end over the player's own nxnative clone; its per-game nxnative links are left alone"},
+     'apps': ['NX Play.app'], 'folders': [AS + 'NX Play'], 'reason': T('engines.reason_nx_play')},
     {'id': 'cartouche', 'name': 'Cartouche (cartouche-app/Cartouche)', 'role': 'front end', 'license': 'AGPL-3.0', 'generations': [1, 2],
      'source': {'url': 'https://github.com/cartouche-app/Cartouche', 'revision': 'df01320705a42a8beabce81ff7c61874e66ada59'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'signed IPAs and a Builder disk image'},
-     'apps': ['Cartouche Builder.app'], 'folders': [], 'reason': 'bundles nxnative with its prewarm inbox and its own usage reports on by default (one switch turns both off); AGPL'},
+     'apps': ['Cartouche Builder.app'], 'folders': [], 'reason': T('engines.reason_cartouche')},
     {'id': 'docked', 'name': 'Docked (Tyrus707/Docked)', 'role': 'front end', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/Tyrus707/Docked', 'revision': 'fc1f4a01f4f2ce63695160a26051371a86350170'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'signed releases'},
-     'apps': ['Docked.app'], 'folders': [], 'reason': 'a front end of its own over an nxnative pin from before the prewarm inbox, and RetroArch for other consoles'},
+     'apps': ['Docked.app'], 'folders': [], 'reason': T('engines.reason_docked')},
     {'id': 'nxnative-easy', 'name': 'nxnative Easy (nalancer08/nxnative-easy)', 'role': 'front end', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/nalancer08/nxnative-easy', 'revision': '7d0cb10f7e670389d0bb45d3abc5490c4f7510b2'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'releases with SHA256SUMS'},
-     'apps': [], 'folders': [], 'reason': 'a bundled nxnative copy that keeps the prewarm inbox on'},
+     'apps': [], 'folders': [], 'reason': T('engines.reason_nxnative_easy')},
     {'id': 'cartridge', 'name': 'Cartridge (Eriksrevenge1/Cartridge)', 'role': 'front end', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/Eriksrevenge1/Cartridge', 'revision': '8bdad66f4d11deec2c74927d775098d2f29afe6e'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'releases with GitHub digests only'},
-     'apps': [], 'folders': [], 'reason': 'a bundled engine merged every 3 hours by an automated agent, with the prewarm inbox kept on'},
+     'apps': [], 'folders': [], 'reason': T('engines.reason_cartridge')},
     {'id': 'nxlaunch', 'name': 'nxLaunch and nxCompile (LowRezBandit)', 'role': 'front end', 'license': 'GPL-3.0', 'generations': [1, 2],
      'source': {'url': 'https://github.com/LowRezBandit/nxlaunch', 'revision': 'ef608cc969856975ecb501ff5c8a8a1e07dae21c', 'note': 'nxCompile: LowRezBandit/nxcompile at 1a9511bb'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'ZIP releases, no checksums'},
-     'apps': [], 'folders': [], 'reason': 'they pull nxnative main into a local clone at each use: unpinned remote code'},
+     'apps': [], 'folders': [], 'reason': T('engines.reason_nxlaunch')},
     {'id': 'ateliernx', 'name': 'AtelierNX (TmzVQS/AtelierNX)', 'role': 'front end', 'license': 'GPL-3.0', 'generations': [1, 2],
      'source': {'url': 'https://github.com/TmzVQS/AtelierNX', 'revision': '3679911f57084e4aa5d6d3e7eb718e936a907bad'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'ZIP releases, no checksums'},
-     'apps': [], 'folders': [], 'reason': 'a front end that pulls nxnative main'},
+     'apps': [], 'folders': [], 'reason': T('engines.reason_ateliernx')},
     {'id': 'ibuilder', 'name': 'iBuilder (Absenti/iBuilder, builds on the iPhone)', 'role': 'front end', 'license': 'MIT', 'generations': [1],
      'source': {'url': 'https://github.com/Absenti/iBuilder', 'revision': 'aaf8104223eb96726d8009ca4c389209de4fdfad', 'tag': 'v0.2.6'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'an IPA with its .sha256 and a SideStore source'},
-     'apps': [], 'folders': [], 'reason': 'an iPhone app that builds games on the phone itself (iOS 26, A14 or later) with NX2Apple\'s patches: it can be recommended and linked, not driven from a Mac'},
+     'apps': [], 'folders': [], 'reason': T('engines.reason_ibuilder')},
 ]
 for _d in DETECTED:
     _d.update(verdict='b', build=None)
@@ -473,65 +478,63 @@ EXCLUDED = [   # (c): not offered; the reason cites what anyone can read at that
     {'id': 'kartnative', 'name': 'kartnative (pahorema)', 'role': 'variant', 'license': 'MIT', 'generations': [2],
      'source': {'url': 'https://github.com/pahorema/kartnative', 'revision': '47f2d1d5c8298a562190dd0493da8a4eb18e4626'},
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'screenshots on an M5 Pro; scenery objects vanish'},
-     'reason': 'a diverged NVN2 layer (dm/gfx/nvn/nvn2_*.c), Mario Kart World 1.0.0 only, a Mac run folder with a printed run command; last push 2026-11-02'},
+     'reason': T('engines.reason_kartnative')},
     {'id': 'hermit-builds', 'name': 'hermit-builds (azmasm)', 'role': 'variant', 'license': 'MIT (with GPL nx2_lower)', 'generations': [2],
      'source': {'url': 'https://github.com/azmasm/hermit-builds', 'revision': '9f199ebb2023522ac13ce46aecc1ce529a69881f'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': ''},
-     'reason': 'whole copies of nxnative forked at 6a787668 with GPL dm/gfx/tools/nx2_lower, and no contract of their own'},
+     'reason': T('engines.reason_hermit_builds')},
     {'id': 'pokopia-native', 'name': 'pokopia-native (azmasm mirror)', 'role': 'port', 'license': 'MIT (with GPL ampere-lower)', 'generations': [2],
      'source': {'url': 'https://github.com/azmasm/pokopia-native', 'revision': '8cd7095f5d90d1a770d0461c78f0315921a96a91'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': 'a mirror'},
-     'reason': "a mirror of another author's port, synced every 6 hours, with GPL ampere-lower and its own @@{json} event lines"},
+     'reason': "a mirror of another author's port, synced every 6 hours, with GPL ampere-lower and its own @@{json} event lines"},   # not a message: {json} is its own text
     {'id': 'nxrt', 'name': 'nxrt (fedebuonco)', 'role': 'port', 'license': 'Unlicense', 'generations': [1],
      'source': {'url': 'https://github.com/fedebuonco/nxrt', 'revision': 'c41d913a27c5400984dcfc8ac2c384b32e477849'},
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'Fire Emblem: Three Houses plays, by its CHANGELOG.md:39-41'},
-     'reason': 'a library for already recompiled games: no game app ships yet, and no change since 2026-10-29. Its --describe/--status/--setup protocol may become an adapter '
-               'once game apps ship'},
+     'reason': T('engines.reason_nxrt')},
     {'id': 'nathsou-nx', 'name': 'nx (nathsou)', 'role': 'port', 'license': 'none for its own code (its LASRecomp parts are MIT)', 'generations': [1],
      'source': {'url': 'https://github.com/nathsou/nx', 'revision': '46b6729f3535e6fedca09fe024971e26b81d8fe5'},
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'scripted runs'},
-     'reason': 'only LICENSE-LASRecomp exists, so the author\'s own changes carry no licence; no machine-readable contract'},
+     'reason': T('engines.reason_nathsou_nx')},
     {'id': 'metalnx', 'name': 'MetalNX', 'role': 'front end', 'license': 'MIT text with extra headers', 'generations': [1],
      'source': {'url': 'https://github.com/krushant1122/MetalNX', 'revision': 'b7775620290621196c28ca28e9f6d7ad089d1ec3'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': ''},
-     'reason': 'any checkout stamps itself pinned (install_nsp.py:15-17, 376-379), a tool is fetched with curl | tar (:225-230), and it writes settings keys the engine '
-               'does not read (LauncherApp.swift:413-436)'},
+     'reason': T('engines.reason_metalnx')},
     {'id': 'nxnative-easy-builder', 'name': 'NXNative Easy Builder', 'role': 'front end', 'license': 'GPL-3.0 (MIT sub-folders)', 'generations': [1, 2],
      'source': {'url': 'https://github.com/royilkom-alt/NXNative-Easy-Builder', 'revision': 'a5dec776fac936ebaaa7f4e01b45d0c561501249'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': ''},
-     'reason': 'a GPL-3.0 root licence, prerequisites installed without asking (MacSetup.cs:49-100), download badges on a host outside GitHub'},
+     'reason': T('engines.reason_nxnative_easy_builder')},
     {'id': 'tvport', 'name': 'TVPort', 'role': 'variant', 'license': 'MIT', 'generations': [1],
      'source': {'url': 'https://github.com/68hctmzzjf-svg/TVPort', 'revision': '0b0c2d657d73119afe402592401d7d8861a8e691'},
      'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'three games on an Apple TV 4K'},
-     'reason': "tvOS is a new output, installed with the player's own Xcode team, which AetherNX does only on the player's request: for study, not as an engine now"},
+     'reason': T('engines.reason_tvport')},
     {'id': 'ac-recomp', 'name': 'AC-Recomp', 'role': 'port', 'license': 'MIT with a scope note', 'generations': [1],
      'source': {'url': 'https://github.com/swaymun/AC-Recomp', 'revision': '80c50158e51a9fe1d0ba9d4827bfd9e54c795a2d'},
      'evidence': {'level': 'first frame', 'by': 'source project', 'note': 'Astral Chain 1.0.0 reaches its opening and the File 01 chase at 30 fps'},
-     'reason': 'idle since 2026-10-22, one pre-release without checksums, MoltenVK'},
+     'reason': T('engines.reason_ac_recomp')},
     {'id': 'recompia', 'name': 'Recompia (Dittobyte/Recompia, Pokopia)', 'role': 'port', 'license': 'GPL-3.0', 'generations': [2],
      'source': {'url': 'https://github.com/Dittobyte/Recompia', 'revision': 'af770d16689b3d494a9875d3bcd79b787bd37060'},
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'Pokopia 3.0.0 and 2.0.1a'},
-     'reason': 'Community Achievements sharing is on by default to a third-party server, and its launcher\'s update check cannot be turned off (PRIVACY.md:12,24,33)'},
+     'reason': T('engines.reason_recompia')},
     {'id': 'visionos-nxnative', 'name': 'nxnative for visionOS (KateWilkins/nxnative)', 'role': 'variant', 'license': 'MIT', 'generations': [1],
      'source': {'url': 'https://github.com/KateWilkins/nxnative', 'revision': '636665a58a6c897f8e7cbbb0c88ddb46a4c1505f'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'tested in the simulator only'},
-     'reason': 'visionOS is not a platform AetherNX builds for, and it was never run on a headset'},
+     'reason': T('engines.reason_visionos_nxnative')},
     {'id': 'lumysia-nxnative', 'name': 'Lumysia/nxnative', 'role': 'variant', 'license': 'MIT', 'generations': [1, 2],
      'source': {'url': 'https://github.com/Lumysia/nxnative', 'revision': '9e2621ea2f8e6ce62f50f68c6b767be89c65d82a'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': 'upstream\'s games'},
-     'reason': 'upstream with separate RomFS, shader and pipeline outputs and an event switch: a reference for front ends, not an engine of its own'},
+     'reason': T('engines.reason_lumysia_nxnative')},
     {'id': 'greenkid-mv', 'name': 'GreenKid-MV (adi0900/GreenKid-MV)', 'role': 'port', 'license': 'MIT', 'generations': [2],
      'source': {'url': 'https://github.com/adi0900/GreenKid-MV', 'revision': 'a4b8384b4f77ca4629308e148b8eab2057b9f636'},
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'Ocarina of Time v131072, a preview'},
-     'reason': 'one preview release, idle since 2026-11-14'},
+     'reason': T('engines.reason_greenkid_mv')},
     {'id': 'totk-mobile', 'name': 'totk-mobile (OJZen/totk-mobile)', 'role': 'port', 'license': 'MIT', 'generations': [1],
      'source': {'url': 'https://github.com/OJZen/totk-mobile', 'revision': '6d4c1d36c67c71fa303404c475c4c7ba4a7f2823'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': ''},
-     'reason': 'archived; no releases; idle since 2026-10-21'},
+     'reason': T('engines.reason_totk_mobile')},
     {'id': 'nx-pocket', 'name': 'nx-pocket (zkkzkk/nx-pocket)', 'role': 'front end', 'license': 'MIT', 'generations': [1],
      'source': {'url': 'https://github.com/zkkzkk/nx-pocket', 'revision': '9c80cb793df2c2032e3f01153585a13150c7925d'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'an IPA and a Mac ZIP with SHA256SUMS'},
-     'reason': 'a stale engine copy in its own game-pack format, idle since 2026-11-13'},
+     'reason': T('engines.reason_nx_pocket')},
 ]
 for _x in EXCLUDED:
     _x.update(verdict='c', build=None, status='excluded')
@@ -540,27 +543,27 @@ for _x in EXCLUDED:
 # Repositories never suggested, linked or downloaded (plan-context research 2026-12-19, §6: each checked from its metadata, no payload downloaded). A download
 # whose URL names one of them is refused (engine_sources.check_url), and no record or verified game links one. Owner/name, compared without letter case.
 BLOCKLIST = [
-    {'repo': 'wekwaka/tomodachi-life-ios', 'reason': 'suspected lure: created before the game existed, the README sends users to an off-GitHub site and asks for a Windows PC to make an iPhone port, issues disabled'},
-    {'repo': 'slavich33/nxnative', 'reason': 'its release drs-mac-1.0.3 publishes a built commercial game (DeepRockGalacticSurvivor-mac-1.0.3.zip, 797 MB)'},
-    {'repo': 'Ryriem/acnh-ios-nxnative', 'reason': "commits the game's ExeFS (main, sdk, subsdk0, rtld, main.npdm, control.nacp); its CI reads a PROD_KEYS secret"},
-    {'repo': 'Vastrilliant/LoR-NX', 'reason': 'its CI downloads game packages and reads PROD_KEYS secrets, and publishes game-derived IPAs and shader archives'},
-    {'repo': 'DevZer0D4Y/P4G-iOS', 'reason': 'publishes an IPA its own README says holds recompiled game code'},
-    {'repo': 'littckerQiu/witchspringr-ios', 'reason': 'a public data release of archives made from game files'},
-    {'repo': 'eyasbzour/nxnative-online', 'reason': 'its CI takes keys and game files'},
-    {'repo': 'user99672223/rl-nxnative-a16', 'reason': 'its CI takes keys and game files'},
-    {'repo': 'rennan101us/nxnative_Launcher', 'reason': "the name of a front end nxnative's README links (rennan101/nxnative_Launcher, now gone), from an account made 2026-11-18, pointing to an off-GitHub download"},
-    {'repo': 'optimalabsistem/NusaNX', 'reason': 'no source; takes prod.keys'},
-    {'repo': 'nxnative/nxnative', 'reason': 'a name-squat of seedds/nxnative'},
-    {'repo': 'ao3zhan/s2arm', 'reason': 'impersonates jhaizhou-ops/S2Arm'},
-    {'repo': '26ashik/nsp-box-switch-recompiler-pc', 'reason': 'a download lure'},
-    {'repo': 'YillBrealone/nxnative-pocket-builder', 'reason': 'a CI IPA builder that takes a game or keys: uploads them to a third party\'s CI'},
-    {'repo': 'YillBrealone/nxnative-pocket-builder-v2', 'reason': 'a CI IPA builder that takes a game or keys'},
-    {'repo': 'mizukico/nxnative-runner', 'reason': 'a CI IPA builder that takes a game or keys'},
-    {'repo': 'akiltermizi-glitch/nxnative-ipa-builder', 'reason': 'a CI IPA builder that takes a game or keys'},
-    {'repo': '2206871401/nxnative-ios-build', 'reason': 'a CI IPA builder that takes a game or keys'},
-    {'repo': 'Cyclops3420/nxnative-cloud-studio', 'reason': 'a CI IPA builder that takes a game or keys'},
-    {'repo': 'debeanz/nxkit', 'reason': 'a CI IPA builder that takes a game or keys (not v0lumehi/nxkit)'},
-    {'repo': 'inacio110/nxnativeintel-intel', 'reason': 'an empty repository describing Dynarmic translation: an emulator, not a native port'},
+    {'repo': 'wekwaka/tomodachi-life-ios', 'reason': T('engines.blocked_wekwaka_tomodachi_life_ios')},
+    {'repo': 'slavich33/nxnative', 'reason': T('engines.blocked_slavich33_nxnative')},
+    {'repo': 'Ryriem/acnh-ios-nxnative', 'reason': T('engines.blocked_ryriem_acnh_ios_nxnative')},
+    {'repo': 'Vastrilliant/LoR-NX', 'reason': T('engines.blocked_vastrilliant_lor_nx')},
+    {'repo': 'DevZer0D4Y/P4G-iOS', 'reason': T('engines.blocked_devzer0d4y_p4g_ios')},
+    {'repo': 'littckerQiu/witchspringr-ios', 'reason': T('engines.blocked_littckerqiu_witchspringr_ios')},
+    {'repo': 'eyasbzour/nxnative-online', 'reason': T('engines.blocked_eyasbzour_nxnative_online')},
+    {'repo': 'user99672223/rl-nxnative-a16', 'reason': T('engines.blocked_user99672223_rl_nxnative_a16')},
+    {'repo': 'rennan101us/nxnative_Launcher', 'reason': T('engines.blocked_rennan101us_nxnative_launcher')},
+    {'repo': 'optimalabsistem/NusaNX', 'reason': T('engines.blocked_optimalabsistem_nusanx')},
+    {'repo': 'nxnative/nxnative', 'reason': T('engines.blocked_nxnative_nxnative')},
+    {'repo': 'ao3zhan/s2arm', 'reason': T('engines.blocked_ao3zhan_s2arm')},
+    {'repo': '26ashik/nsp-box-switch-recompiler-pc', 'reason': T('engines.blocked_26ashik_nsp_box_switch_recompiler_pc')},
+    {'repo': 'YillBrealone/nxnative-pocket-builder', 'reason': T('engines.blocked_yillbrealone_nxnative_pocket_builder')},
+    {'repo': 'YillBrealone/nxnative-pocket-builder-v2', 'reason': T('engines.blocked_yillbrealone_nxnative_pocket_builder_v2')},
+    {'repo': 'mizukico/nxnative-runner', 'reason': T('engines.blocked_mizukico_nxnative_runner')},
+    {'repo': 'akiltermizi-glitch/nxnative-ipa-builder', 'reason': T('engines.blocked_akiltermizi_glitch_nxnative_ipa_builder')},
+    {'repo': '2206871401/nxnative-ios-build', 'reason': T('engines.blocked_2206871401_nxnative_ios_build')},
+    {'repo': 'Cyclops3420/nxnative-cloud-studio', 'reason': T('engines.blocked_cyclops3420_nxnative_cloud_studio')},
+    {'repo': 'debeanz/nxkit', 'reason': T('engines.blocked_debeanz_nxkit')},
+    {'repo': 'inacio110/nxnativeintel-intel', 'reason': T('engines.blocked_inacio110_nxnativeintel_intel')},
 ]
 _BLOCKED = {b['repo'].casefold(): b for b in BLOCKLIST}
 
@@ -628,11 +631,11 @@ def nxkit_active():   # (version, folder, record) of the active version when its
 
 
 def nxkit_runs_here(macos_min):   # None when this Mac can run a release asking for macos_min, else why not
-    if not apple_silicon(): return 'nxkit runs on Apple silicon only'
+    if not apple_silicon(): return T('engines.nxkit_apple_silicon')
     here, need = this_macos(), version_tuple(macos_min or '')
-    if need is None: return f'its manifest names no readable macos_min ({macos_min!r})'
-    if here is None: return 'nxkit runs on macOS only'
-    if here < need: return f'this release needs macOS {shown(need)} or later; this Mac has {shown(here)}'
+    if need is None: return T('engines.no_macos_min', value=repr(macos_min))
+    if here is None: return T('engines.nxkit_macos_only')
+    if here < need: return T('engines.release_needs_macos', need=shown(need), here=shown(here))
     return None
 
 
@@ -826,7 +829,7 @@ def verify_installed(version=None, checks=None):
     st = nxkit_state()
     version = version or st['active']
     if not isinstance(version, str) or not VERSION.fullmatch(version):
-        raise EngineError('not-installed', f'nxkit is not installed: download a release from {NXKIT_RELEASES}, then ./aethernx engines install nxkit <folder>')
+        raise EngineError('not-installed', T('engines.nxkit_not_installed', url=NXKIT_RELEASES))
     folder = nxkit_root() / version
     if not folder.is_dir(): raise EngineError('not-installed', f'nxkit {version} is recorded but {folder} is gone: install it again')
     sums_path = folder / 'SHA256SUMS'
@@ -845,9 +848,9 @@ def verify_installed(version=None, checks=None):
 class Events:
     """One JSON object per line on stdout, each with ev and t, as the packing script writes them; without json, lines for a person"""
     def __init__(self, as_json, n=0):
-        self.as_json, self.n, self.k, self.name, self.t0 = as_json, n, 0, '', time.time()
+        self.as_json, self.n, self.k, self.name, self.t0, self.open = as_json, n, 0, '', time.time(), False
 
-    def line(self, obj): print(json.dumps(obj, ensure_ascii=False), flush=True)
+    def line(self, obj): print(json.dumps(messages.annotate(obj), ensure_ascii=False), flush=True)   # <field>_i18n beside each Message
 
     def emit(self, ev, **fields): self.line({'ev': ev, **fields, 't': round(time.time(), 3)})
 
@@ -856,14 +859,16 @@ class Events:
         else: print(msg, flush=True)
 
     def stage(self, name, step=''):
-        self.k += 1; self.name, self.t0 = name, time.time()
+        self.k += 1; self.name, self.t0, self.open = name, time.time(), True
         if self.as_json: self.emit('stage', k=self.k, n=self.n, name=name, step=step)
         else: print(f'[{self.k}/{self.n}] {name}', flush=True)
 
     def step(self, step):
         if self.as_json: self.emit('step', k=self.k, name=self.name, step=step)
 
-    def end(self, ok, summary=''):
+    def end(self, ok, summary=''):   # once per stage: a failure or a stop after a stage ended does not end it again
+        if not self.open: return
+        self.open = False
         if self.as_json: self.emit('stage_end', k=self.k, name=self.name, ok=ok, summary=summary, elapsed=round(time.time() - self.t0, 1))
         elif summary: print(f'      {summary}', flush=True)
 
@@ -880,7 +885,23 @@ class Stopped(Exception):
 
 
 STOP_CODES: dict[int, int] = {signal.SIGTERM: 143, signal.SIGINT: 130, signal.SIGHUP: 129}   # the build script's: 128 + the signal
-STOP_TEXT: dict[int, str] = {signal.SIGTERM: '[RED] stopped (SIGTERM)', signal.SIGINT: '[RED] interrupted', signal.SIGHUP: '[RED] stopped (SIGHUP)'}
+STOP_TEXT: dict[int, str] = {signal.SIGTERM: messages.wrap('[RED] ', E('run.stopped', signal='SIGTERM')), signal.SIGINT: messages.wrap('[RED] ', E('run.interrupted')),
+                             signal.SIGHUP: messages.wrap('[RED] ', E('run.stopped', signal='SIGHUP'))}
+
+
+@contextlib.contextmanager
+def stops_deferred():
+    """SIGTERM, SIGHUP and SIGINT held back while the block runs, then delivered to the handlers there were before (Stopped or KeyboardInterrupt raised as the
+    block ends): for steps that must happen together, such as a version folder renamed in and state.json naming it. The handlers are swapped rather than the
+    signals masked, since a mask holds for one thread and Python runs a handler in the main thread whichever thread the signal reached"""
+    held = []
+    old = {}
+    try:
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): old[s] = signal.signal(s, lambda signum, frame: held.append(signum))
+        yield
+    finally:
+        for s, h in old.items(): signal.signal(s, h)
+        if held: signal.raise_signal(held[0])
 
 
 @contextlib.contextmanager
@@ -894,12 +915,25 @@ def stop_on_signals():   # SIGTERM and SIGHUP raise Stopped while the block runs
 
 # ---- installing nxkit ----
 
-def leftovers(root):   # staging and swap folders of an install that did not finish (its process is gone)
-    for p in root.glob('.[so][tl]*-*'):
-        m = re.fullmatch(r'\.(staging|old)-(\d+)-[0-9a-f]+', p.name)
+VERSION_LABEL = r'[0-9A-Za-z][0-9A-Za-z._+-]{0,40}'   # a version folder's name: a release's version, or a commit's first 12 digits
+
+
+def aside_name(label):   # where a reinstall sets the installed copy of a version aside while the checked one is renamed in: named for its process and its version
+    return f'.old-{os.getpid()}-{secrets.token_hex(4)}-{label}'
+
+
+def leftovers(root):
+    """Staging, swap and removal folders of an install or uninstall whose process is gone. A copy a reinstall set aside goes back to its version's place when
+    nothing is there (the process died between its two renames): it is the only copy of a version state.json names. Any other is deleted"""
+    for p in root.glob('.*-*'):
+        m = re.fullmatch(r'\.(staging|old|trash)-(\d+)-[0-9a-f]+(?:-(%s))?' % VERSION_LABEL, p.name)
         if not m: continue
         try: os.kill(int(m[2]), 0)
-        except ProcessLookupError: shutil.rmtree(p, ignore_errors=True)
+        except ProcessLookupError:
+            if m[1] == 'old' and m[3] and not os.path.lexists(root / m[3]):   # the only copy of that version: back in its place, and never deleted
+                with contextlib.suppress(OSError): os.rename(p, root / m[3])
+                continue
+            shutil.rmtree(p, ignore_errors=True)
         except PermissionError: pass
 
 
@@ -912,35 +946,42 @@ def install_nxkit(source, ev):
     staging = root / f'.staging-{os.getpid()}-{secrets.token_hex(4)}'
     staging.mkdir()
     try:
-        ev.stage('verify the nxkit release', step='signature')
+        ev.stage(T('engines.stage_verify_nxkit'), step=T('engines.step_signature'))
         checks = []
         info = verify_release(source, staging, checks, step=ev.step)
         ev.end(True, f'nxkit {info["version"]}: ' + '; '.join(c['detail'] for c in checks))
         version = info['version']
         final = root / version
-        ev.stage(f'install nxkit {version}', step=str(final))
-        if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
-            old = root / f'.old-{os.getpid()}-{secrets.token_hex(4)}'
-            try:
-                os.rename(final, old)
-                os.rename(staging, final)
-            except BaseException:   # a failure or a stop between the two renames: the installed copy goes back, whole
-                if not final.exists() and old.exists(): os.rename(old, final)
-                raise
-            shutil.rmtree(old, ignore_errors=True)
-        else:
-            os.rename(staging, final)
-        with records_lock():
-            st = nxkit_state()
-            previous = st['active'] if st['active'] != version else st['previous']
-            st['versions'][version] = {'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'release': info['release'], 'macos_min': info['macos_min'],
-                                       'sha256': info['sha256'], 'zip_sha256': info['zip_sha256'], 'key': info['key']}
-            write_json(root / 'state.json', {'schema': 1, 'active': version, 'previous': previous, 'versions': st['versions']})
-        ev.end(True, str(final))
+        ev.stage(T('engines.stage_install_nxkit', version=version), step=str(final))
+        committed = False
+        try:
+            with stops_deferred():   # the version folder and state.json change together: a stop waits until both are written
+                if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
+                    old = root / aside_name(version)
+                    try:
+                        os.rename(final, old)
+                        os.rename(staging, final)
+                    except BaseException:   # a failure between the two renames: the installed copy goes back, whole (a hard kill: leftovers puts it back)
+                        if not final.exists() and old.exists(): os.rename(old, final)
+                        raise
+                    shutil.rmtree(old, ignore_errors=True)
+                else:
+                    os.rename(staging, final)
+                with records_lock():
+                    st = nxkit_state()
+                    previous = st['active'] if st['active'] != version else st['previous']
+                    st['versions'][version] = {'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'release': info['release'], 'macos_min': info['macos_min'],
+                                               'sha256': info['sha256'], 'zip_sha256': info['zip_sha256'], 'key': info['key']}
+                    write_json(root / 'state.json', {'schema': 1, 'active': version, 'previous': previous, 'versions': st['versions']})
+                committed = True
+                ev.end(True, str(final))
+        except (Stopped, KeyboardInterrupt):   # it came as both were written: the release is installed, and only what is said of it is left
+            if not committed: raise
+            ev.end(True, str(final))
         # Copies written here carry no quarantine flag, which macOS gives files a browser downloads and which keeps an ad-hoc signed program from running; nxkit's own
         # instructions remove it with xattr. Said, so the person knows what stands in for Gatekeeper's check: the release key's signature
-        ev.say(f'nxkit {version} is installed in {final}. Its programs were checked against the release signature of nxkit\'s key {info["key"]}, '
-               'so the copies there carry no quarantine flag; the downloaded files are left as they were')
+        with contextlib.suppress(Stopped, KeyboardInterrupt), stops_deferred():   # said whole; a stop that came meanwhile ends nothing left to do
+            ev.say(T('engines.nxkit_installed', version=version, folder=final, key=info['key']))
         return 0
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -948,8 +989,7 @@ def install_nxkit(source, ev):
 
 # ---- building with nxkit ----
 
-NXB_EXIT = {1: 'the build stopped on an error', 2: 'nxb did not accept its arguments', 3: 'the game data is damaged', 4: 'nxkit does not support this game or input',
-            6: 'prod.keys lacks a key this game needs', 130: 'interrupted'}
+NXB_EXIT = {n: T(f'engines.nxb_exit_{n}') for n in (1, 2, 3, 4, 6, 130)}
 KILL_AFTER = 5.0   # seconds from a stop signal forwarded to nxb's process group to SIGKILL for what is left of it, as the build script does
 NXB_DRAIN = 2.0   # seconds a process nxb started may still run, or hold its output, after nxb's own exit; then it is stopped and the build fails
 PASSTHROUGH = {   # nxb build options a front end may add (nxkit's crates/nxb-cli/src/help.rs at the pin): name → takes a value; paths are made absolute
@@ -1042,12 +1082,12 @@ def nxkit_plan(game, place, keys, opts, folder):
         nup = Path(container['path'])
         argv = [str(nxb), 'build', str(nup.parent), '--nup', str(nup)]
     elif game.get('kind') == 'packages':
-        if not keys: raise EngineError('keys', 'nxkit reads game packages with prod.keys: give -k <prod.keys>, or put them in ~/.switch/prod.keys')
+        if not keys: raise EngineError('keys', T('engines.keys'))
         argv = [str(nxb), 'build', str(game['folder']), '-k', str(keys)]
     elif game.get('kind') == 'dump':
-        raise EngineError('input', 'nxkit does not read dump folders: it builds from game packages with prod.keys, or from a Switch 2 NUP')
+        raise EngineError('input', T('engines.nxkit_no_dumps'))
     else:
-        raise EngineError('input', f'no game to build in {game.get("folder")}')
+        raise EngineError('input', T('engines.no_game', folder=game.get('folder')))
     argv += ['--platform', 'mac', '-o', str(out), '--work-dir', str(work), '--progress', 'json', '--title-id', tid]
     for opt, kind in PASSTHROUGH.items():
         v = getattr(opts, opt[2:].replace('-', '_'))
@@ -1118,7 +1158,8 @@ def run_engine(plan, redact, ev, log='nxb.log', what='nxb build', line=None):
     """Runs an engine's program (nxb, or another engine's build: engine_sources.py) in a process group of its own (dm/tools/proc_group.py) and relays its events,
     each stdout line through line (translate by default). SIGTERM, SIGINT and SIGHUP to aethernx are forwarded to that group (SIGHUP as SIGTERM) while its closing
     events are still relayed; KILL_AFTER seconds after the last one, whatever is left of the group is killed, the program itself or a process it started. After
-    its own exit, a process of its group still running (or holding its output) NXB_DRAIN seconds later is stopped and listed. stderr goes to <work>/logs/<log>.
+    its own exit, a process of its group still running (or holding its output) NXB_DRAIN seconds later is stopped and listed. stderr goes to <work>/logs/<log>,
+    redacted on its way there (log_writer: the keys' path is never written to it).
     Returns (its exit status, the stop signal or None, its last error message, [(pid, name)] of the processes stopped after its exit)"""
     pg = _proc_group()
     translate_line = line or translate
@@ -1140,11 +1181,15 @@ def run_engine(plan, redact, ev, log='nxb.log', what='nxb build', line=None):
         ev.relay(e)
 
     old = {s: signal.signal(s, forward) for s in STOP_CODES}
+    writer = None
     try:
         with open(work / 'logs' / log, 'ab') as logf:   # the program's own output (stdout holds its events only): the log, never aethernx's stdout
             logf.write(f'\n---- {time.strftime("%Y-%m-%d %H:%M:%S")} {what}, version {plan["version"]}, title {plan["title_id"]}\n'.encode())
-            logf.flush()
-            g = pg.Group(plan['argv'], grace=KILL_AFTER, drain=NXB_DRAIN, cwd=plan.get('cwd') or work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=logf)
+        r_err, w_err = os.pipe()
+        try: g = pg.Group(plan['argv'], grace=KILL_AFTER, drain=NXB_DRAIN, cwd=plan.get('cwd') or work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=w_err)
+        except BaseException: os.close(r_err); raise
+        finally: os.close(w_err)
+        writer = log_writer(r_err, work / 'logs' / log, redact)
         with g:   # an unexpected error here stops the whole group
             if stops: g._signal(signal.SIGTERM if stops[-1] == signal.SIGHUP else stops[-1])   # a stop that came while it started
             assert g.p.stdout is not None
@@ -1175,7 +1220,25 @@ def run_engine(plan, redact, ev, log='nxb.log', what='nxb build', line=None):
             code = g.p.returncode
     finally:
         for s, h in old.items(): signal.signal(s, h)
+        if writer is not None: writer.join(NXB_DRAIN)   # its last lines in the log before a caller reads its tail
     return code, (stops[-1] if stops else None), last_error, ([] if stops else list(g.stragglers))
+
+
+def log_writer(fd, path, redact):
+    """A thread appending what fd gives (an engine's stderr) to its log a line at a time, the keys' path taken out of each: an engine that prints it (Bowshot
+    reads BOWSHOT_KEYS) never puts it on the disk. It reads until every writer has closed the pipe, apart from the build's loop, whose end it does not change"""
+    def clean(raw): return redact(raw.decode('utf-8', 'surrogateescape')).encode('utf-8', 'surrogateescape')
+    def run():
+        buf = b''
+        with os.fdopen(fd, 'rb', buffering=0) as f, open(path, 'ab') as out:
+            while chunk := f.read(1 << 16):
+                *lines, buf = (buf + chunk).split(b'\n')
+                if len(buf) > 1 << 20: lines.append(buf); buf = b''   # a progress bar redrawn with \r and no newline: written in pieces
+                if lines: out.write(b''.join(clean(x) + b'\n' for x in lines)); out.flush()
+            if buf: out.write(clean(buf))
+    t = threading.Thread(target=run, name='engine-log', daemon=True)
+    t.start()
+    return t
 
 
 def inode(path):   # (device, inode) of what is at path, links not followed; None when nothing is
@@ -1208,19 +1271,19 @@ def build_nxkit(game, place, keys, opts, ev):
     out.parent.mkdir(parents=True, exist_ok=True)
     held = contextlib.ExitStack()
     try: held.enter_context(build_lock(out))
-    except BlockingIOError: raise EngineError('busy', f'another nxkit build of {out} is running: wait for it to end, or stop it') from None
+    except BlockingIOError: raise EngineError('busy', T('engines.busy', app=out)) from None
     with held: return _build_locked(game, opts, ev, redact, version, plan)
 
 
 def _build_locked(game, opts, ev, redact, version, plan):
     out, work = plan['out'], plan['work']
     guard_output(out, game['title_id'])
-    if not metal_toolchain(): raise EngineError('metal-toolchain', "Xcode's Metal toolchain is missing, which nxb compiles the shaders with: xcodebuild -downloadComponent MetalToolchain")
+    if not metal_toolchain(): raise EngineError('metal-toolchain', T('engines.metal_toolchain'))
     partial = out.with_name(out.name + '.partial')   # nxb stages the app there and renames it over out at the end
     before = inode(partial)   # one this nxb did not make (a stopped run's, or anything else of that name) is left as it is
     ev.say(f'nxkit {version}: building {game["name"]} [{game["title_id"]}] into {out}')
     try: code, stop, last_error, stragglers = run_nxb(plan, redact, ev)
-    except OSError as e: raise EngineError('run', f'nxb could not start ({e.strerror or e}): check it with ./aethernx engines verify nxkit') from e
+    except OSError as e: raise EngineError('run', T('engines.nxb_did_not_start', reason=e.strerror or e)) from e
     if (now := inode(partial)) is not None and now != before:   # what a stopped or failed nxb left of the app it was writing
         if partial.is_dir() and not partial.is_symlink(): shutil.rmtree(partial, ignore_errors=True)
         else:
@@ -1232,10 +1295,12 @@ def _build_locked(game, opts, ev, redact, version, plan):
         status = code if code > 0 else 128 - code   # ended by signal n: 128 + n
         if (tail := log_tail(work / 'logs' / 'nxb.log', redact)): ev.say(f'---- last lines of {work / "logs" / "nxb.log"} ----\n{tail}')
         if stragglers: ev.say(f'[RED] nxkit: {pg.describe(stragglers)} still ran {NXB_DRAIN:g} s after nxb ended and was stopped')
-        ev.say(f'[RED] nxkit: {NXB_EXIT.get(status, f"nxb stopped with exit code {status}")} (exit {status})' + (f': {last_error}' if last_error else ''))
+        reason = NXB_EXIT.get(status) or T('engines.nxb_exit_other', status=str(status))
+        ev.say(messages.wrap('[RED] ', T('engines.nxb_failed_with', reason=reason, status=str(status), error=last_error) if last_error
+                             else T('engines.nxb_failed', reason=reason, status=str(status))))
         return status
     if (why := nxkit_app_problem(out)):
-        ev.say(f'[RED] nxb ended without an error, but {out} is not an app as nxkit makes it: {why}'); return 1
+        ev.say(messages.wrap('[RED] ', T('engines.not_an_app', app=out, reason=why))); return 1
     info = read_plist(out / 'Contents' / 'Info.plist')
     bundle_id = info.get('CFBundleIdentifier') if isinstance(info.get('CFBundleIdentifier'), str) else None
     record_app(out, game['title_id'], version, bundle_id)   # its own app, whole or not: the next build may replace it
@@ -1250,7 +1315,7 @@ def _build_locked(game, opts, ev, redact, version, plan):
         icon = str(p) if p.is_file() else None
     ev.emit('game', title_id=game['title_id'], name=game['name'], version=info.get('CFBundleShortVersionString') or game.get('display_version'), bundle_id=bundle_id,
             out=str(out), icon=icon, engine='nxkit', nxkit_version=version, nxkit_build=launcher.get('build') if isinstance(launcher, dict) else None)
-    ev.say(f'{out.name} is built with nxkit {version}. No run of it is recorded on this Mac: treat it as untested until it plays')
+    ev.say(T('engines.built', app=out.name, version=version))
     return 0
 
 
@@ -1307,12 +1372,12 @@ def variant_status(rec):
     linked = variants_config().get(rec['id'])
     pin = rec['source']['revision']
     if not linked:
-        return 'not installed', (f'./aethernx engines install {rec["id"]} gets {rec["source"]["url"]} at {rec["source"].get("tag") or pin[:12]} ({pin}); or link a checkout '
-                                 f'at that commit: ./aethernx engines link {rec["id"]} <checkout>'), None
+        return 'not installed', T('engines.install_variant', engine=rec['id'], url=rec['source']['url'], tag=rec['source'].get('tag') or pin[:12], revision=pin), None
     co = Path(linked['checkout'])
-    if not co.is_dir(): return 'not installed', f'the linked checkout {co} is not there', None
+    if not co.is_dir(): return 'not installed', T('engines.linked_missing', folder=co), None
     head = checkout_head(co)
-    if head != pin: return 'wrong revision', f'{co} is at {head or "an unreadable revision"}, not the pinned {pin}: check out {rec["source"].get("tag") or pin} there', None
+    if head != pin: return 'wrong revision', T('engines.wrong_revision', folder=co, head=head or T('engines.unreadable_revision'), revision=pin,
+                                               tag=rec['source'].get('tag') or pin), None
     return 'installed', None, co
 
 
@@ -1368,9 +1433,9 @@ def detected_paths(rec):
 
 
 def runs_here(rec):   # None when this Mac meets the record's macos_min (and is Apple silicon), else why not
-    if not apple_silicon(): return 'it runs on Apple silicon only'
+    if not apple_silicon(): return T('engines.apple_silicon')
     need, here = version_tuple(rec.get('macos_min') or ''), this_macos()
-    if need and here and here < need: return f'it needs macOS {shown(need)} or later; this Mac has {shown(here)}'
+    if need and here and here < need: return T('engines.needs_macos', need=shown(need), here=shown(here))
     return None
 
 
@@ -1380,13 +1445,14 @@ def engine_records():
     it is checked) and installed (active, previous, versions, folder)"""
     import engine_sources as es
     out = []
-    for r in records():
-        r = json.loads(json.dumps(r))   # a copy: the records stay as written
+    for rec in records():
+        r = json.loads(json.dumps(rec))   # a copy: the records stay as written
+        if isinstance(rec.get('reason'), messages.Message): r['reason'] = rec['reason']   # with its code (JSON keeps only the English)
         s = es.SOURCES.get(r['id'])
         if s:
             r['get'] = f'{es.repo_url(s)}/releases' if s['kind'] == 'release' else f'{es.repo_url(s)}/tree/{s["revision"]}'
             r['download'] = {'repo': s['repo'], 'kind': s['kind'], 'verify': s['verify'], 'version': s.get('default') or s['revision'],
-                             'command': ['engines', 'install', r['id']], 'telemetry': s.get('telemetry', {})}
+                             'command': ['engines', 'install', r['id']], 'telemetry': s.get('telemetry', {}), 'size': s.get('size')}
             r.setdefault('adapter', s['adapter'])
         if r['id'] == 'horizonnative':
             r['source']['revision'] = checkout_head(ROOT)   # this checkout's commit, when it is one
@@ -1399,8 +1465,7 @@ def engine_records():
                 why = nxkit_runs_here(r['macos_min'])
                 r.update(status='unsupported here' if why else 'installed', reason=why)
             else:
-                r.update(status='not installed', reason=f'./aethernx engines install nxkit downloads release {es.SOURCES["nxkit"]["default"]} from {NXKIT_RELEASES} and checks its '
-                                                        'signature; a release you downloaded: ./aethernx engines install nxkit <folder>')
+                r.update(status='not installed', reason=T('engines.install_nxkit', version=es.SOURCES['nxkit']['default'], url=NXKIT_RELEASES))
         elif r['role'] == 'variant' and r['verdict'] in ('a-gated', 'a-pinned'):
             status, why, co = variant_status(r)
             st = es.state(r['id'])
@@ -1413,8 +1478,8 @@ def engine_records():
             r['installed'] = {'active': st['active'] if got else None, 'previous': st['previous'], 'versions': sorted(st['versions']), 'folder': str(es.engine_root(r['id']))}
             why = runs_here(r) if got else None
             r.update(status='unsupported here' if why else 'installed' if got else 'not installed',
-                     reason=why or (None if got else f'./aethernx engines install {r["id"]} downloads it from {es.repo_url(s)} and checks it ({VERIFY_TEXT[s["verify"]]})') or r.get('reason'))
-            if r['verdict'] == 'a-deferred' and r.get('reason') is None: r['reason'] = 'deferred'
+                     reason=why or (None if got else T('engines.install_download', engine=r['id'], url=es.repo_url(s), how=VERIFY_TEXT[s['verify']])) or r.get('reason'))
+            if r['verdict'] == 'a-deferred' and r.get('reason') is None: r['reason'] = T('engines.deferred')
         elif r['verdict'] == 'b':
             found = detected_paths(r)
             r.update(status='detected' if found else 'not detected', found=found)
@@ -1422,9 +1487,7 @@ def engine_records():
     return out
 
 
-VERIFY_TEXT = {'nxkit': "the Ed25519 signature of its SHA256SUMS by nxkit's release key", 'ed25519-manifest': 'the Ed25519 signature of its manifest by its release key, then '
-               "Apple's Developer ID of its team", 'sparkle': "the EdDSA signature of its disk image by its update key", 'sha256': 'the SHA-256 pinned in AetherNX and its '
-               'checksum file', 'digest': "the SHA-256 pinned in AetherNX (GitHub's digest: integrity only)", 'git': 'its commit, pinned by its full SHA: git checks every object'}
+VERIFY_TEXT = {k: T(f'engines.verify_{k.replace("-", "_")}') for k in ('nxkit', 'ed25519-manifest', 'sparkle', 'sha256', 'digest', 'git')}
 
 
 # ---- per-game capabilities (scan) ----
@@ -1470,36 +1533,37 @@ def offer(engine_id, platform, title_id, gen, kind=None, nup=False, build=None, 
     with an adapter, that makes this output of a game of this generation, reads this kind of input, is made for this title and main build (gated engines), and
     whose macOS this Mac meets. Shown and excluded projects, and projects with no record, are never offered"""
     rec = record(engine_id)
-    if rec is None: return False, 'recorded by a project AetherNX does not drive (scripts/verified_games.tsv names its source)', False
+    if rec is None: return False, T('engines.not_driven'), False
     v = rec['verdict']
-    if v == 'b': return False, f'{rec["name"]} is shown, never driven: {rec.get("reason")}', False
-    if v == 'c': return False, f'{rec["name"]} is excluded: {rec.get("reason")}', False
+    if v == 'b': return False, T('engines.shown', engine=rec['name'], reason=rec.get('reason') or ''), False
+    if v == 'c': return False, T('engines.excluded', engine=rec['name'], reason=rec.get('reason') or ''), False
     if engine_id == 'horizonnative':
-        if platform == 'ios' and gen == 2: return False, 'AetherNX builds a Switch 2 game as a Mac app only', True
+        if platform == 'ios' and gen == 2: return False, T('engines.switch2_mac_only'), True
         return True, None, True
     inst = is_installed(engine_id)
-    if not rec.get('build'): return False, f'{rec["name"]}: {rec.get("reason") or "aethernx has no adapter for it"}', inst
+    if not rec.get('build'): return False, T('engines.named', engine=rec['name'], reason=rec.get('reason') or T('engines.no_adapter')), inst
     out = 'mac-app' if platform == 'mac' else 'ipa'
-    if out not in rec.get('outputs', {}).get(str(gen), []): return False, f'{rec["name"]} makes no {"Mac app" if platform == "mac" else "iPhone or iPad app"} of a Switch {gen} game', inst
+    if out not in rec.get('outputs', {}).get(str(gen), []):
+        return False, T('engines.no_mac_app' if platform == 'mac' else 'engines.no_ios_app', engine=rec['name'], generation=str(gen)), inst
     if kind:
         k = 'nup' if kind == 'dump' and nup else kind
         if k in ('packages', 'nup', 'dump') and k not in rec.get('inputs', []):
-            return False, f'{rec["name"]} does not read {"a NUP" if k == "nup" else "a dump folder" if k == "dump" else "game packages"}', inst
+            return False, T({'nup': 'engines.no_nup', 'dump': 'engines.no_dump'}.get(k, 'engines.no_packages'), engine=rec['name']), inst
     gates = rec.get('gates') or {}
     if gates.get('device_gated') and not device:
-        return False, f'{rec["name"]} is for {", ".join(gates.get("ios_chips") or []) or "iOS " + " to ".join(gates.get("ios_versions") or [])} devices only', inst
+        return False, T('engines.devices_only', engine=rec['name'], devices=', '.join(gates.get('ios_chips') or []) or 'iOS ' + ' to '.join(gates.get('ios_versions') or [])), inst
     if rec.get('allowlist_from'):   # one port per game: only the titles its own list names
         import verified_games as vg
         ported = {r['title_id'] for r in vg.rows() if r['engine'] == engine_id}
-        if title_id.upper() not in ported: return False, f'{rec["name"]} has ports of the {len(ported)} games it lists only, not of this one', inst
+        if title_id.upper() not in ported: return False, T('engines.ports_only', engine=rec['name'], count=len(ported)), inst
     allow = rec.get('allowlist')
     if allow:
         mine = [a for a in allow if a['title_id'].upper() == title_id.upper()]
-        if not mine: return False, f'{rec["name"]} is made for {", ".join(sorted({a["title_id"] for a in allow}))} only', inst
+        if not mine: return False, T('engines.titles_only', engine=rec['name'], titles=sorted({a['title_id'] for a in allow})), inst
         builds = [a['main_build_id'] for a in mine if a.get('main_build_id')]
         if build and builds and len(builds) == len(mine) and build.lower() not in builds:
-            return False, f'{rec["name"]} is made for main build {", ".join(builds)} only; this game is {build.lower()}', inst
-    if (why := runs_here(rec)): return False, f'{rec["name"]}: {why}', inst
+            return False, T('engines.builds_only', engine=rec['name'], builds=builds, build=build.lower()), inst
+    if (why := runs_here(rec)): return False, T('engines.named', engine=rec['name'], reason=why), inst
     return True, None, inst
 
 
@@ -1519,23 +1583,34 @@ def recommend_for(title_id, platform='mac', gen=None, number='', display='', bui
     return r
 
 
+def candidates_of(cands):
+    """The candidates of a recommendation for the scan: each engine's best record (the list is ranked best first), with what a front end shows of it"""
+    out, seen = [], set()
+    for c in cands:
+        if c['engine'] in seen: continue
+        seen.add(c['engine'])
+        out.append({k: c.get(k) or (False if k in ('offered', 'installed') else None)
+                    for k in ('engine', 'name', 'offered', 'reason', 'installed', 'match', 'version', 'level', 'fps', 'date', 'by', 'inherited_from')})
+    return out
+
+
 def capabilities(title_id, kind, has_profile, nup=False, main_build=None, version=None, display_version=None):
     """{generation, generation_source, engines: {id: {mac, ios, reason}}, recommended: {mac, ios}} for one game of the scan: every installed engine, and the
     engine recommended for each platform (recommend_for) with why. main_build: a callable giving (main build ID, where it was read), called only when an
     installed variant names this title or the verified games name its builds"""
     if not title_id:
-        why = 'the game is still in an archive: unpack it first'
+        why = T('engines.archived')
         return {'generation': None, 'generation_source': None, 'engines': {'horizonnative': {'mac': False, 'ios': False, 'reason': why}}, 'recommended': {'mac': None, 'ios': None}}
     gen, source = generation_of(title_id, has_profile)
     engines = {}
-    if gen == 2: engines['horizonnative'] = {'mac': True, 'ios': False, 'reason': 'AetherNX builds a Switch 2 game as a Mac app only'}
+    if gen == 2: engines['horizonnative'] = {'mac': True, 'ios': False, 'reason': T('engines.switch2_mac_only')}
     else: engines['horizonnative'] = {'mac': True, 'ios': True, 'reason': None}
     if (act := nxkit_active()):
         why = nxkit_runs_here(act[2].get('macos_min') or NXKIT['macos_min'])
         if why: mac = False
         elif kind == 'dump' and nup: mac = True
-        elif kind == 'dump': mac, why = False, 'nxkit does not read dump folders: it builds from game packages with prod.keys, or from a Switch 2 NUP'
-        elif gen == 2: mac, why = False, 'nxkit takes a Switch 2 game as a NUP'
+        elif kind == 'dump': mac, why = False, T('engines.nxkit_no_dumps')
+        elif gen == 2: mac, why = False, T('engines.nxkit_switch2_nup')
         else: mac = True
         apps = [a['path'] for a in nxkit_apps() if a.get('title_id') == title_id and Path(a['path']).is_dir()]
         engines['nxkit'] = {'mac': mac, 'ios': False, 'reason': why if not mac else None, 'apps': apps}
@@ -1553,17 +1628,16 @@ def capabilities(title_id, kind, has_profile, nup=False, main_build=None, versio
             engines[rec['id']] = {'mac': False, 'ios': False, 'reason': offer(rec['id'], 'ios', title_id, gen, kind, nup)[1]}
             continue
         if not any(a['title_id'] == title_id for a in allow):
-            engines[rec['id']] = {'mac': False, 'ios': False, 'reason': f'{rec["name"]} is made for {", ".join(sorted({a["title_id"] for a in allow}))} only'}
+            engines[rec['id']] = {'mac': False, 'ios': False, 'reason': T('engines.titles_only', engine=rec['name'], titles=sorted({a['title_id'] for a in allow}))}
             continue
         build, where = build_of()
         pairs = [b for t, b in variant_allowlist(rec, co) if t == title_id]
         gate = rec['gates'].get('macos_min')
-        if not pairs: cap = (False, False, f'{rec["name"]} names no build of this game in its checkout')
-        elif not build: cap = (False, False, f'{rec["name"]} is made for main build {", ".join(pairs)} only, and the main build of this folder cannot be told before a build '
-                                             f'(read from a dump folder or an extraction)')
-        elif build not in pairs: cap = (False, False, f'{rec["name"]} is made for main build {", ".join(pairs)} only; this folder holds {build} ({where})')
-        elif gate and (this_macos() or (0, 0, 0)) < (version_tuple(gate) or (0, 0, 0)): cap = (False, False, f'{rec["name"]} needs macOS {gate} or later')
-        else: cap = ('mac-app' in outs, 'ipa' in outs and not (rec.get('gates') or {}).get('device_gated'), f'made for this build ({where})')
+        if not pairs: cap = (False, False, T('engines.no_build_named', engine=rec['name']))
+        elif not build: cap = (False, False, T('engines.build_unknown', engine=rec['name'], builds=pairs))
+        elif build not in pairs: cap = (False, False, T('engines.folder_build', engine=rec['name'], builds=pairs, build=build, where=where))
+        elif gate and (this_macos() or (0, 0, 0)) < (version_tuple(gate) or (0, 0, 0)): cap = (False, False, T('engines.variant_needs_macos', engine=rec['name'], version=gate))
+        else: cap = ('mac-app' in outs, 'ipa' in outs and not (rec.get('gates') or {}).get('device_gated'), T('engines.made_for_build', where=where))
         engines[rec['id']] = {'mac': cap[0], 'ios': cap[1], 'reason': cap[2]}
     import engine_sources as es
     for rec in [NXNATIVE, *PORTS]:
@@ -1578,10 +1652,14 @@ def capabilities(title_id, kind, has_profile, nup=False, main_build=None, versio
     build = build_of()[0] if named else None
     for where in ('mac', 'ios'):
         r = recommend_for(title_id, where, gen, str(version) if version is not None else '', display_version or '', build or '', kind, nup)
+        rec = r['record'] or {}
         recommended[where] = None if r['engine'] is None else {'engine': r['engine'], 'name': r['name'], 'installed': r['installed'], 'why': r['why'],
-                                                                   'level': (r['record'] or {}).get('level'), 'date': (r['record'] or {}).get('date'),
-                                                                   'source': (r['record'] or {}).get('source'), 'install': r['install'],
-                                                                   'inherited_from': (r['record'] or {}).get('inherited_from') or None}
+                                                                   'level': rec.get('level'), 'date': rec.get('date'), 'source': rec.get('source'), 'install': r['install'],
+                                                                   'inherited_from': rec.get('inherited_from') or None,
+                                                                   # what a front end shows beside why: the record's version, measured rate and author, how it
+                                                                   # matched this folder, and the other engines' best records (one per engine, best first)
+                                                                   'version': rec.get('version') or None, 'fps': rec.get('fps') or None, 'by': rec.get('by') or None,
+                                                                   'match': r.get('match'), 'candidates': candidates_of(r['candidates'])}
     return {'generation': gen, 'generation_source': source, 'engines': engines, 'recommended': recommended}
 
 
@@ -1650,7 +1728,7 @@ def cmd_engines(args):
     cmd = args.engines_cmd
     if cmd is None:
         recs = engine_records()
-        if args.json: print(json.dumps({'schema': 1, 'engines': recs, 'blocklist': BLOCKLIST}, ensure_ascii=False, indent=1)); return 0
+        if args.json: print(json.dumps(messages.annotate({'schema': 1, 'engines': recs, 'blocklist': BLOCKLIST}), ensure_ascii=False, indent=1)); return 0
         for r in recs:
             print(f'{r["name"]} [{r["id"]}]: {r["status"]}' + (f': {r["reason"]}' if r.get('reason') and r['status'] not in ('built-in', 'installed') else ''))
         return 0
@@ -1683,14 +1761,14 @@ def install_with_events(engine_id, ev, source=None, version=None):
             if source: return install_nxkit(source, ev)
             return es.install(engine_id, version, ev)
     except (EngineError, OSError) as e:
-        why = str(e) if isinstance(e, EngineError) else f'the install stopped ({e.strerror or e}); nothing was changed'
+        why = (e.args[0] if isinstance(e.args[0], str) else str(e)) if isinstance(e, EngineError) else E('run.install_stopped', reason=e.strerror or e)
         if ev.k: ev.end(False, why)
-        if ev.as_json: ev.say(f'[RED] {why}')
+        if ev.as_json: ev.say(messages.wrap('[RED] ', why))
         print(f'aethernx: {why}', file=sys.stderr)
         return 1
     except (Stopped, KeyboardInterrupt) as e:   # the staging folder is gone already (the installs' finally)
         signum = e.signum if isinstance(e, Stopped) else signal.SIGINT
-        if ev.k: ev.end(False, 'stopped')
+        if ev.k: ev.end(False, E('run.stopped_word'))
         if ev.as_json: ev.say(STOP_TEXT[signum])
         return STOP_CODES[signum]
 
@@ -1714,7 +1792,7 @@ def cmd_recommend(args):
     build = (args.build or '').lower()
     if build and not re.fullmatch(r'[0-9a-f]{8,32}', build): print('aethernx: a main build ID is 8 to 32 hex digits', file=sys.stderr); return 2
     r = recommend_for(tid, args.platform, None, number, display, build, args.input, False, args.device)
-    if args.json: print(json.dumps(r, ensure_ascii=False, indent=1)); return 0
+    if args.json: print(json.dumps(messages.annotate(r), ensure_ascii=False, indent=1)); return 0   # why_i18n and each candidate's reason_i18n
     print(r['why'] if r['engine'] else f'no engine: {r["why"]}')
     if r['install']: print(f'not installed: ./aethernx {" ".join(r["install"])}')
     for c in r['candidates']:

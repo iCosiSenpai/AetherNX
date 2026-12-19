@@ -38,10 +38,12 @@ struct NextGenConsoleRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.openSettings) private var openSettings
     @State private var focus = ConsoleFocus()
     /// The window's width as last laid out: the grid's columns, for a direction read outside a draw.
     @State private var width: CGFloat = 1440
+    @Environment(MotionGate.self) private var gate
+    /// Where the one focus ring travels: between covers, tabs and the stage's buttons.
+    @Namespace private var focusSpace
 
     var body: some View {
         GeometryReader { proxy in
@@ -49,12 +51,17 @@ struct NextGenConsoleRoot: View {
             let route = selection.route
             let featured = ThemeLibrary.featured(model: model, selection: selection)
             ZStack(alignment: .topLeading) {
-                ConsoleBackdrop(game: featured, veil: route == .home || featured == nil ? 0 : 0.45)
-                page(route: route, featured: featured, metrics: metrics)
+                ConsoleBackdrop(game: featured, veil: route == .home || featured == nil ? 0 : route.showsGames ? 0.45 : 0.7)
+                // A grid or a page comes in from 96 % as the one it replaces grows away (the theme's page move)
+                MotionStack(key: route) { route in
+                    page(route: route, featured: ThemeLibrary.featured(model: model, selection: selection), metrics: metrics)
+                }
                 ConsoleNav(width: proxy.size.width, focused: focus.zone == .nav ? focus.navItem : nil) { activateNav($0) }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             .clipped()
+            // The focus ring flies to where the focus goes, with the theme's slight overshoot
+            .animation(motion.standard, value: focus)
         }
         .ignoresSafeArea()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -62,25 +69,32 @@ struct NextGenConsoleRoot: View {
         .themeWindow(trafficLights: ConsoleStyle.trafficLights)
         .themeNavigator(presentation) { input in handle(input) }
         .onChange(of: selection.route) { _, _ in focus.zone = .content }
+        .environment(\.consoleFocusSpace, focusSpace)
+        .themeMotion(.nextGenConsole)
     }
+
+    /// The theme's tokens as the gate allows them (the root reads its own: the environment it sets is for the views inside).
+    private var motion: ThemeMotion { ThemeMotion.tokens(for: .nextGenConsole).resolved(for: gate.level) }
 
     @ViewBuilder
     private func page(route: StudioRoute, featured: Game?, metrics: ConsoleMetrics) -> some View {
         switch route {
+        case .settings:
+            ConsoleSettingsPage(metrics: metrics, focused: focus.zone == .content) { run($0) }
         case .activity, .devices, .engines:
             ConsoleServicePage(route: route, metrics: metrics, focused: focus.zone == .content) { run($0) }
         case .library, .favorites, .recents:
-            if model.games.isEmpty {
-                ConsoleWelcome(metrics: metrics)
-            } else {
-                ConsoleGridPage(route: route, metrics: metrics, zone: focus.zone, select: { choose($0) }, perform: { run($0) })
-            }
+            // Each page of games keeps its own title and says what it is missing (no games, no favorites, nothing played…); the
+            // Welcome page is Home's only (G06)
+            ConsoleGridPage(route: route, metrics: metrics, zone: focus.zone, select: { choose($0) }, perform: { run($0) })
         case .home:
             if let featured {
                 ConsoleHome(game: featured, metrics: metrics, zone: focus.zone, focusedAction: focus.zone == .actions ? focus.action : nil,
                             select: { choose($0) }, perform: { run($0) })
-            } else {
+            } else if model.games.isEmpty {
                 ConsoleWelcome(metrics: metrics)
+            } else {
+                ConsoleEmptyHome(metrics: metrics)   // every game hidden
             }
         }
     }
@@ -109,7 +123,8 @@ struct NextGenConsoleRoot: View {
             if let folder = model.scanErrors.first?.folder { Finder.reveal(folder) }
         case .back:
             if !handle(.back) {
-                if !selection.query.isEmpty { selection.query = "" } else { selection.route = .home }
+                if selection.route == .settings { selection.leaveSettings() }
+                else if !selection.query.isEmpty { selection.query = "" } else { selection.route = .home }
             }
         }
     }
@@ -181,6 +196,10 @@ struct NextGenConsoleRoot: View {
                 }
                 step(in: games, columns: columns, direction)
                 return true
+            case .settings:
+                // Up and down change the pane; up from the first one reaches the nav
+                if !SettingsNavigation.move(direction, selection: selection) { enterNav() }
+                return true
             case .activity, .devices, .engines:
                 if direction == .up { enterNav() }
                 return true
@@ -218,8 +237,16 @@ struct NextGenConsoleRoot: View {
             return true
         case .content:
             if selection.route.showsGames {
-                if model.games.isEmpty {
-                    if model.engine != nil { model.chooseLibraryFolder(selectsGames: true) }
+                // A page with nothing to show: A does its one button (Add Games, Show All Again, Show Library, Clear Filters)
+                let state = LibraryPageState.of(selection.route, model: model, selection: selection, presentation: presentation)
+                if state != .games {
+                    switch state {
+                    case .noGames: if model.engine != nil { model.chooseLibraryFolder(selectsGames: true) }
+                    case .allHidden: selection.showAllHidden()
+                    case .noFavorites, .nothingPlayed: selection.route = .library
+                    case .noMatches: selection.gallery.resetFilters(); selection.query = ""
+                    case .reading, .games: break
+                    }
                     return true
                 }
                 if selection.route != .home {
@@ -241,7 +268,7 @@ struct NextGenConsoleRoot: View {
     }
 
     /// A nav item chosen (a click, A or Return): a tab goes to its page; the destination steps to the next one (a controller cannot
-    /// open a menu; a click opens it); search, Activity and Preferences open.
+    /// open a menu; a click opens it); search, Activity and Settings open.
     private func activateNav(_ item: ConsoleNavItem) {
         switch item {
         case .route(let route):
@@ -257,12 +284,17 @@ struct NextGenConsoleRoot: View {
             let index = all.firstIndex(of: selection.destination) ?? 0
             selection.destination = all[(index + 1) % all.count]
         case .preferences:
-            openSettings()
+            presentation.openSettings()
+            focus.zone = .content
         }
     }
 
     private func enterNav() {
-        focus.navItem = .route(ConsoleNav.tabs(for: selection.route).contains(selection.route) ? selection.route : .home)
+        if selection.route == .settings {
+            focus.navItem = .preferences
+        } else {
+            focus.navItem = .route(ConsoleNav.tabs(for: selection.route).contains(selection.route) ? selection.route : .home)
+        }
         focus.zone = .nav
     }
 

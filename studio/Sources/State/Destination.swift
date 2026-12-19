@@ -16,15 +16,6 @@ enum Destination: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    /// The same name as plain text, for tags and spoken labels.
-    var name: String {
-        switch self {
-        case .mac: "Mac"
-        case .iPhone: "iPhone"
-        case .iPad: "iPad"
-        }
-    }
-
     var systemImage: String {
         switch self {
         case .mac: "macbook"
@@ -34,15 +25,6 @@ enum Destination: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 
     var isMobile: Bool { self != .mac }
-
-    /// The kind of Apple device an install goes to (`aethernx devices --json` reports `iPhone` or `iPad`).
-    var deviceKind: String? {
-        switch self {
-        case .mac: nil
-        case .iPhone: "iPhone"
-        case .iPad: "iPad"
-        }
-    }
 
     /// The build that makes something playable here: a Mac app, or an IPA (iPhone and iPad share one).
     var buildTarget: BuildTarget { self == .mac ? .mac : .ios }

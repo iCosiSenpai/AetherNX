@@ -38,7 +38,7 @@ final class MotionGate {
     /// The defaults key of the Motion setting. No dot in it: `@AppStorage` observes a key by key-value observing, which reads a dot as a key path.
     static let preferenceKey = "studioMotion"
     /// How long themes keep their ambient motion after the last key, click or controller press.
-    static let settleAfter: Duration = .seconds(60)
+    nonisolated static let settleAfter: Duration = .seconds(60)
 
     // What the gate reads. Set only when a value changes, so a view that reads the gate is not invalidated by a notification that changed nothing.
     private(set) var preference: Level
@@ -50,6 +50,8 @@ final class MotionGate {
     private(set) var appActive: Bool
     /// Input seen in the last `settleAfter` (themes' ambient motion only).
     private(set) var inputRecent = true
+    /// The setup's opaque stage covers the theme (StudioRootView): the theme's ambient motion holds where it is, unseen.
+    private(set) var themeCovered = false
 
     @ObservationIgnored private let playLog: PlayLog?
     @ObservationIgnored private weak var window: NSWindow?
@@ -57,6 +59,8 @@ final class MotionGate {
     @ObservationIgnored private var windowObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var lastInput = ContinuousClock.now
     @ObservationIgnored private var settleTask: Task<Void, Never>?
+    /// Keys, clicks, scrolls and pointer moves in AetherNX's windows: each one wakes the themes' ambient motion (`noteInput`).
+    @ObservationIgnored private var inputMonitor: Any?
 
     /// `playLog`: a running game stops ambient motion (AetherNX is behind it, and the game wants the GPU). Nil in a tool with no library.
     init(playLog: PlayLog?, defaults: UserDefaults = .standard) {
@@ -90,7 +94,7 @@ final class MotionGate {
         Self.ambientRuns(level: level, windowVisible: windowVisible, miniaturized: miniaturized, appActive: appActive, gameRunning: playLog?.isPlaying ?? false)
     }
     /// A theme's ambient motion: as `ambientRuns`, and settled to a still frame after a minute without input.
-    var themeAmbientRuns: Bool { ambientRuns && inputRecent }
+    var themeAmbientRuns: Bool { Self.themeAmbientRuns(ambientRuns: ambientRuns, inputRecent: inputRecent, covered: themeCovered) }
     /// Finite motion (transitions, presses, hovers) is drawn; off, every change is immediate.
     var interactionMotion: Bool { level != .off }
 
@@ -111,7 +115,7 @@ final class MotionGate {
         settleTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 let due = self.lastInput.advanced(by: Self.settleAfter)
-                if ContinuousClock.now >= due {
+                if Self.settled(since: self.lastInput, now: .now) {
                     self.inputRecent = false
                     self.settleTask = nil
                     return
@@ -133,11 +137,26 @@ final class MotionGate {
         level == .full && windowVisible && !miniaturized && appActive && !gameRunning
     }
 
+    nonisolated static func themeAmbientRuns(ambientRuns: Bool, inputRecent: Bool, covered: Bool = false) -> Bool { ambientRuns && inputRecent && !covered }
+
+    /// The window's coordinator says whether the setup's stage covers the theme now.
+    func setThemeCovered(_ covered: Bool) { set(\.themeCovered, covered) }
+
+    /// The input was long enough ago that a theme's ambient motion settles to a still frame.
+    nonisolated static func settled(since lastInput: ContinuousClock.Instant, now: ContinuousClock.Instant) -> Bool {
+        now >= lastInput.advanced(by: settleAfter)
+    }
+
     // MARK: The window
 
     /// Follows the window the probe sits in: its occlusion (covered, ordered out, on another Space), the Dock, and its closing.
     fileprivate func attach(_ window: NSWindow?) {
-        guard window !== self.window else { return }
+        // The same window again (closed and reopened, SwiftUI kept it): its observers are in place, but what it shows now is read at once,
+        // not at its next occlusion change (the close had set it not visible)
+        guard window !== self.window else {
+            readWindow()
+            return
+        }
         windowObservers.forEach(NotificationCenter.default.removeObserver)
         windowObservers = []
         self.window = window
@@ -155,6 +174,15 @@ final class MotionGate {
             MainActor.assumeIsolated { self?.set(\.windowVisible, false) }
         })
         readWindow()
+        // The input that keeps a theme's ambient motion awake: one monitor for the app, which only notes the time (a controller's
+        // presses come through `noteInput` from the window's handler)
+        if inputMonitor == nil {
+            inputMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel, .mouseMoved]) { [weak self] event in
+                MainActor.assumeIsolated { self?.noteInput() }
+                return event
+            }
+        }
+        noteInput()   // the minute starts now
     }
 
     private func readWindow() {

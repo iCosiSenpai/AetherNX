@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>doctor.detail_certificates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} encontrados</string>
+			<key>one</key>
+			<string>{count} encontrado</string>
+			<key>other</key>
+			<string>{count} encontrados</string>
+		</dict>
+	</dict>
+	<key>gather.empty_folders_removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} carpetas vacías eliminadas</string>
+			<key>one</key>
+			<string>{count} carpeta vacía eliminada</string>
+			<key>other</key>
+			<string>{count} carpetas vacías eliminadas</string>
+		</dict>
+	</dict>
+	<key>gather.games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} juegos</string>
+			<key>one</key>
+			<string>{count} juego</string>
+			<key>other</key>
+			<string>{count} juegos</string>
+		</dict>
+	</dict>
+	<key>gather.packages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} paquetes</string>
+			<key>one</key>
+			<string>{count} paquete</string>
+			<key>other</key>
+			<string>{count} paquetes</string>
+		</dict>
+	</dict>
+	<key>gather.packages_gathered</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} paquetes reunidos</string>
+			<key>one</key>
+			<string>{count} paquete reunido</string>
+			<key>other</key>
+			<string>{count} paquetes reunidos</string>
+		</dict>
+	</dict>
+	<key>gather.second_copies_removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} segundas copias eliminadas</string>
+			<key>one</key>
+			<string>{count} segunda copia eliminada</string>
+			<key>other</key>
+			<string>{count} segundas copias eliminadas</string>
+		</dict>
+	</dict>
+	<key>move.items_match</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} elementos coinciden</string>
+			<key>one</key>
+			<string>{count} elemento coincide</string>
+			<key>other</key>
+			<string>{count} elementos coinciden</string>
+		</dict>
+	</dict>
+	<key>unpack.no_game</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} archivos comprimidos extraídos en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado</string>
+			<key>one</key>
+			<string>{count} archivo comprimido extraído en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado</string>
+			<key>other</key>
+			<string>{count} archivos comprimidos extraídos en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado</string>
+		</dict>
+	</dict>
+	<key>unpack.no_game_kept</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>{count} archivos comprimidos extraídos en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado: se conservan los archivos comprimidos</string>
+			<key>one</key>
+			<string>{count} archivo comprimido extraído en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado: se conserva el archivo comprimido</string>
+			<key>other</key>
+			<string>{count} archivos comprimidos extraídos en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado: se conservan los archivos comprimidos</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

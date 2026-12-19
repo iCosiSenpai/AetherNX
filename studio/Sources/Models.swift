@@ -43,9 +43,20 @@ struct ScanResult: Decodable {
     }
 }
 
+/// A folder the scan could not read as a game: its message in the app's language when the scan gave its code (`message_i18n`), else the scan's English.
 struct ScanError: Decodable, Hashable {
     var folder: String
     var message: String
+}
+
+extension ScanError {
+    private enum CodingKeys: String, CodingKey { case folder, message, messageI18N }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        folder = try c.decode(String.self, forKey: .folder)
+        message = try c.toolText(.message, message: .messageI18N)
+    }
 }
 
 struct PackageFile: Decodable, Hashable, Identifiable {
@@ -90,13 +101,163 @@ struct GameCapabilities: Decodable, Hashable {
     struct Support: Decodable, Hashable {
         var mac: Bool
         var ios: Bool
+        /// Why not, in the app's language when the scan gave its code (`reason_i18n`).
         var reason: String?
         var apps: [String]?
+
+        private enum CodingKeys: String, CodingKey { case mac, ios, reason, reasonI18N, apps }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            mac = try c.decode(Bool.self, forKey: .mac)
+            ios = try c.decode(Bool.self, forKey: .ios)
+            reason = try c.toolTextIfPresent(.reason, message: .reasonI18N)
+            apps = try c.decodeIfPresent([String].self, forKey: .apps)
+        }
+    }
+
+    /// The engine with the best recorded verification of the folder's newest version on one platform (`capabilities.recommended`,
+    /// docs/engines.md, Recommending an engine): HorizonNative on a tie, and HorizonNative from its profile, untested, when no engine
+    /// AetherNX drives has a record of it. Every field but the engine may be missing (a scan older than it); a field this app cannot read is nil.
+    struct Recommendation: Decodable, Hashable {
+        /// One engine's best record of that version and platform, ranked best first.
+        struct Candidate: Decodable, Hashable {
+            var engine: String
+            var name: String?
+            /// It can make this game here (its outputs, inputs, allowlist, the macOS it needs); else `reason` says why not, in the app's language when
+            /// the command gave its code (`reason_i18n`).
+            var offered: Bool
+            var reason: String?
+            var installed: Bool
+            /// "main build", "version" or "title": how its record matched this folder.
+            var match: String?
+            var version: String?
+            var level: String?
+            var fps: String?
+            var date: String?
+            var by: String?
+            var inheritedFrom: String?
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                engine = try c.decode(String.self, forKey: .engine)
+                name = c.lossyString(.name)
+                offered = (try? c.decodeIfPresent(Bool.self, forKey: .offered)) ?? false
+                reason = c.lossyString(.reason).map { ToolText.render($0, (try? c.decodeIfPresent(ToolMessage.self, forKey: .reasonI18N)) ?? nil) }
+                installed = (try? c.decodeIfPresent(Bool.self, forKey: .installed)) ?? false
+                match = c.lossyString(.match)
+                version = c.lossyString(.version)
+                level = c.lossyString(.level)
+                fps = c.lossyString(.fps)
+                date = c.lossyString(.date)
+                by = c.lossyString(.by)
+                inheritedFrom = c.lossyString(.inheritedFrom)
+            }
+
+            private enum CodingKeys: String, CodingKey { case engine, name, offered, reason, reasonI18N, installed, match, version, level, fps, date, by, inheritedFrom }
+        }
+
+        var engine: String
+        var name: String?
+        var installed: Bool
+        /// The command's own sentence, with the record's words in it: in the app's language when the command gave its code (`why_i18n`), else English.
+        var why: String?
+        /// The winning record's evidence level and date; nil when no engine has a record of this version (HorizonNative, untested).
+        var level: String?
+        var date: String?
+        var source: String?
+        /// The `aethernx` arguments that install it; nil when it is installed or built in.
+        var install: [String]?
+        /// "nxnative" when HorizonNative is recommended on a record of nxnative's that its profile covers: verified by nxnative, not here.
+        var inheritedFrom: String?
+        var version: String?
+        var fps: String?
+        var by: String?
+        var match: String?
+        var candidates: [Candidate]
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            engine = try c.decode(String.self, forKey: .engine)
+            name = c.lossyString(.name)
+            installed = (try? c.decodeIfPresent(Bool.self, forKey: .installed)) ?? false
+            why = c.lossyString(.why).map { ToolText.render($0, (try? c.decodeIfPresent(ToolMessage.self, forKey: .whyI18N)) ?? nil) }
+            level = c.lossyString(.level)
+            date = c.lossyString(.date)
+            source = c.lossyString(.source)
+            install = try? c.decodeIfPresent([String].self, forKey: .install)
+            inheritedFrom = c.lossyString(.inheritedFrom)
+            version = c.lossyString(.version)
+            fps = c.lossyString(.fps)
+            by = c.lossyString(.by)
+            match = c.lossyString(.match)
+            // One candidate this app cannot read leaves out that one only
+            candidates = ((try? c.decodeIfPresent([LossyCandidate].self, forKey: .candidates)) ?? nil)?.compactMap(\.candidate) ?? []
+        }
+
+        private struct LossyCandidate: Decodable {
+            let candidate: Candidate?
+            init(from decoder: Decoder) throws { candidate = try? Candidate(from: decoder) }
+        }
+
+        private enum CodingKeys: String, CodingKey { case engine, name, installed, why, whyI18N, level, date, source, install, inheritedFrom, version, fps, by, match, candidates }
+
+        /// The other engines' best records, one per engine, the recommended engine left out.
+        var others: [Candidate] { candidates.filter { $0.engine != engine } }
+        /// Verified by nxnative, with the profile HorizonNative shares with it: the record is nxnative's, never AetherNX's own.
+        var isInherited: Bool { !(inheritedFrom ?? "").isEmpty }
+    }
+
+    struct Recommended: Decodable, Hashable {
+        var mac: Recommendation?
+        var ios: Recommendation?
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            mac = try? c.decodeIfPresent(Recommendation.self, forKey: .mac)
+            ios = try? c.decodeIfPresent(Recommendation.self, forKey: .ios)
+        }
+
+        init(mac: Recommendation?, ios: Recommendation?) {
+            self.mac = mac
+            self.ios = ios
+        }
+
+        private enum CodingKeys: String, CodingKey { case mac, ios }
     }
 
     var generation: Int?
     var generationSource: String?
     var engines: [String: Support]
+    /// Nil from a scan older than the recommendation: the engines are then chosen as before it (EngineResolver).
+    var recommended: Recommended?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generation = try? c.decodeIfPresent(Int.self, forKey: .generation)
+        generationSource = try? c.decodeIfPresent(String.self, forKey: .generationSource)
+        engines = try c.decodeIfPresent([String: Support].self, forKey: .engines) ?? [:]
+        // A recommendation this app cannot read is left out, never the engines' support with it
+        recommended = try? c.decodeIfPresent(Recommended.self, forKey: .recommended)
+    }
+
+    private enum CodingKeys: String, CodingKey { case generation, generationSource, engines, recommended }
+
+    /// The recommendation for a destination: the Mac's, or the iPhone and iPad's (one IPA for both).
+    func recommendation(for destination: Destination) -> Recommendation? {
+        destination == .mac ? recommended?.mac : recommended?.ios
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A string field read whatever JSON gives (a number such as a frame rate written as one, kept as JSON writes it), nil when it is
+    /// missing, null or empty.
+    func lossyString(_ key: Key) -> String? {
+        if let text = try? decodeIfPresent(String.self, forKey: key) { return text.isEmpty ? nil : text }
+        if let number = try? decodeIfPresent(Int.self, forKey: key) { return String(number) }
+        if let number = try? decodeIfPresent(Double.self, forKey: key) { return String(number) }
+        return nil
+    }
 }
 
 struct Game: Decodable, Hashable, Identifiable {
@@ -120,7 +281,7 @@ struct Game: Decodable, Hashable, Identifiable {
     var workDir: String?
     /// The disk that holds the build folder is there (a drive or a share holding the builds may be unplugged).
     var workReachable: Bool
-    /// Where `aethernx move-build` would put the build: the builds folder of Settings → Library, or back beside the game; nil when it is there already.
+    /// Where `aethernx move-build` would put the build: the builds folder of Settings › Library, or back beside the game; nil when it is there already.
     var workMovesTo: String?
     var extractedVersions: [String]
     var displayVersion: String?
@@ -171,13 +332,15 @@ struct Game: Decodable, Hashable, Identifiable {
         logFile = try c.decodeIfPresent(String.self, forKey: .logFile)
         decompDir = try c.decodeIfPresent(String.self, forKey: .decompDir)
         liftedFiles = try c.decodeIfPresent(Int.self, forKey: .liftedFiles) ?? 0
-        notes = try c.decodeIfPresent([String].self, forKey: .notes) ?? []
+        // The notes in the app's language where the scan gave their codes (`notes_i18n`, as long as `notes`, null for a note without one)
+        let coded = ((try? c.decodeIfPresent([ToolMessage?].self, forKey: .notesI18N)) ?? nil) ?? []
+        notes = (try c.decodeIfPresent([String].self, forKey: .notes) ?? []).enumerated().map { i, note in ToolText.render(note, i < coded.count ? coded[i] : nil) }
         capabilities = try? c.decodeIfPresent(GameCapabilities.self, forKey: .capabilities)   // an engine folder older than it has none
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, titleId, name, folder, profile, base, container, buildInputSize, updates, dlc, compressed, archives, workDir, workReachable, workMovesTo, extractedVersions
-        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, capabilities
+        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, notesI18N, capabilities
     }
 
     /// 16 hex digits, the way a scan writes a title ID: nothing that could leave the folder it names a file or a folder in.
@@ -267,7 +430,7 @@ enum BuildTarget: String, CaseIterable, Identifiable {
     var detail: LocalizedStringKey {
         switch self {
         case .mac: "A Mac app you open from Finder, next to the game files."
-        case .device: "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings → iPhone & iPad."
+        case .device: "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings › iPhone & iPad."
         case .ios: "An unsigned IPA with the game inside, to install with a sideloading tool."
         case .iosSlim: "A small IPA without the game files: copy them to the app afterwards. For games too big to install."
         case .xcode: "An Xcode project, to sign and install with your developer account."
@@ -302,15 +465,6 @@ enum BuildTarget: String, CaseIterable, Identifiable {
         case .xcode: String(localized: "Preparing Xcode project")
         }
     }
-
-    /// The value of Pref.defaultTarget that makes the Build button ask each time, from the list of targets, what to make.
-    static let askEachTime = "ask"
-
-    /// What Settings says under its choice of what the Build button makes.
-    static func buttonDetail(_ setting: String) -> LocalizedStringKey {
-        if setting == askEachTime { return "The Build button opens the list of what it can make, and you choose each time." }
-        return (BuildTarget(rawValue: setting) ?? .mac).detail
-    }
 }
 
 /// Languages the packing script accepts for `--language`.
@@ -335,12 +489,37 @@ struct SetupReport: Decodable {
         var key: String?
         var why: String?
         var install: String?
+        /// The group as the person reads it; `group` stays the doctor's English, which the app sorts and matches by.
+        var groupTitle: String?
         var id: String { group + "/" + name }
     }
 
     var version: String
     var ok: Bool
     var checks: [Check]
+}
+
+extension SetupReport.Check {
+    /// The name, the detail and the fix in the app's language where the doctor gave their codes (`name_i18n`, `detail_i18n`, `fix_i18n`,
+    /// `group_i18n`); a product's name and a bare command have none, and show as the doctor wrote them.
+    private enum CodingKeys: String, CodingKey { case group, name, ok, required, detail, fix, key, why, install, groupI18N, nameI18N, detailI18N, fixI18N }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        group = try c.decode(String.self, forKey: .group)
+        groupTitle = try c.toolText(.group, message: .groupI18N)
+        name = try c.toolText(.name, message: .nameI18N)
+        ok = try c.decode(Bool.self, forKey: .ok)
+        required = try c.decode(Bool.self, forKey: .required)
+        detail = try c.toolText(.detail, message: .detailI18N)
+        fix = try c.toolText(.fix, message: .fixI18N)
+        key = try c.decodeIfPresent(String.self, forKey: .key)
+        why = try c.decodeIfPresent(String.self, forKey: .why)
+        install = try c.decodeIfPresent(String.self, forKey: .install)
+    }
+
+    /// The group's title as the person reads it.
+    var groupText: String { groupTitle ?? group }
 }
 
 /// `./aethernx gather --dry-run --json`: how the parts of each game the person added come together, one folder per game in a library folder.
@@ -369,10 +548,20 @@ struct GatherPlan: Decodable, Equatable {
 
     struct Unknown: Decodable, Equatable, Identifiable {
         var path: String
-        /// missing, not-a-package, nup, unreadable, no-title-id, two-games or other-game; `why` is the tool's English
+        /// missing, not-a-package, nup, unreadable, no-title-id, two-games or other-game; `why` is the tool's, in the app's language when it gave
+        /// its code (`why_i18n`)
         var reason: String?
         var why: String
         var id: String { path }
+
+        private enum CodingKeys: String, CodingKey { case path, reason, why, whyI18N }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            path = try c.decode(String.self, forKey: .path)
+            reason = try c.decodeIfPresent(String.self, forKey: .reason)
+            why = try c.toolText(.why, message: .whyI18N)
+        }
     }
 
     var library: String

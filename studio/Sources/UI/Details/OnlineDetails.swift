@@ -5,7 +5,7 @@ import SwiftUI
 /// is on (NextendoAccount.loadCatalog does nothing otherwise).
 struct OnlineDetails: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
+    @Environment(StudioPresentation.self) private var presentation
     let game: Game
 
     @State private var options: PlayOptionsData?
@@ -18,10 +18,7 @@ struct OnlineDetails: View {
                 if nextendo.isOn { onlineState } else { offState }
                 HStack {
                     Spacer()
-                    Button("Online Preferences…") {
-                        PreferencesPane.show(.online)
-                        openSettings()
-                    }
+                    Button("Online Settings…") { presentation.openSettings(.online) }
                 }
             }
             DetailsGroup(title: "Local wireless") { localWireless }
@@ -34,7 +31,7 @@ struct OnlineDetails: View {
 
     private var offState: some View {
         DetailsItemRow(systemImage: "network.slash", title: Text("Online play is off"),
-                       detail: Text("Turn it on in Preferences → Online to see whether Nextendo Network takes this game. While it is off, AetherNX does not contact Nextendo.")) {}
+                       detail: Text("Turn it on in Settings › Online to see whether Nextendo Network takes this game. While it is off, AetherNX does not contact Nextendo.")) {}
     }
 
     @ViewBuilder
@@ -58,7 +55,9 @@ struct OnlineDetails: View {
             DetailsItemRow(systemImage: symbol(availability), title: Text(verbatim: availability.summary), detail: Text(verbatim: explanation(availability))) {}
         } else if let problem = nextendo.catalogProblem {
             DetailsItemRow(systemImage: "exclamationmark.triangle", title: Text("Nextendo's list of games could not be read"),
-                           detail: Text("\(problem.message) AetherNX tries again in a few minutes.")) {}
+                           detail: Text(verbatim: problem.message)) {
+                Button("Try Again") { Task { await nextendo.loadCatalog(force: true) } }
+            }
         } else {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
@@ -78,14 +77,14 @@ struct OnlineDetails: View {
                            detail: accountDetail) {}
         } else {
             DetailsItemRow(systemImage: "person.crop.circle", title: Text("Not signed in"),
-                           detail: Text("Sign in to Nextendo in Preferences → Online: until then, every game starts offline.")) {}
+                           detail: Text("Sign in to Nextendo in Settings › Online: until then, every game starts offline.")) {}
         }
     }
 
     private var accountDetail: Text? {
         if let problem = nextendo.problem { return Text(verbatim: problem.message) }
         if let status = nextendo.status { return Text(verbatim: status.message) }
-        return Text("Preferences → Online checks whether the account can play now.")
+        return Text("Settings › Online checks whether the account can play now.")
     }
 
     private func symbol(_ availability: NextendoAvailability) -> String {

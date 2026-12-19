@@ -10,14 +10,21 @@ import SwiftUI
 // SNAPSHOT_SETUP=1 draws the setup instead: each step at rest, at a first run (its neutral skin until the Theme step) and as a walk again
 // in each theme's skin (SNAPSHOT_THEMES), at every size; nothing of the setup is written but this run's own preferences.
 //
-// Every theme is drawn at every size (SNAPSHOT_THEMES: a comma-separated list of theme IDs; SNAPSHOT_ROUTES: home,library,…), at the
-// scale SNAPSHOT_SCALE (default 2): a 1440 × 920 picture is 2880 × 1840 pixels. SNAPSHOT_FIXTURE names a JSON file of test-only facts the
-// scan has no room for — a frozen clock, play times, favorites, metadata, a controller and the pictures each title shows — read from
-// wherever it says: the program links them into its own home folder, never into the app or the repository.
+// Every theme is drawn at every size (SNAPSHOT_THEMES: a comma-separated list of theme IDs; SNAPSHOT_ROUTES: home,library,…,settings), at
+// the scale SNAPSHOT_SCALE (default 2): a 1440 × 920 picture is 2880 × 1840 pixels. The settings route is drawn once per pane
+// (SNAPSHOT_PANES: general,appearance,…; default all), named <theme>-settings-<pane>-<size>.png. SNAPSHOT_FIXTURE names a JSON file of
+// test-only facts the scan has no room for — a frozen clock, play times, favorites, metadata, a controller and the pictures each title
+// shows — read from wherever it says: the program links them into its own home folder, never into the app or the repository.
+// SNAPSHOT_LIBRARY_FOLDERS (comma-separated paths) names library folders for the pages that speak of them (an empty library with folders
+// set, Settings › Library); nothing reads them. The profile's name is the fixture's `person`, else "Player", never this Mac's account.
+// The sheets (Details, Activity, Search) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none); Details once per
+// section of SNAPSHOT_DETAILS (overview,engine by default), named <theme>-details[-<section>]. SNAPSHOT_ENGINES names an `aethernx engines --json`
+// file the engines list is read from in place of the command's own answer (a catalog with engines installed, say).
 //
 // Nothing is written but the pictures and this program's own preferences domain (it has no bundle ID): Library.isReadOnly is set before the
-// model exists, no tool runs (the scan comes from the file), the update check and the companion link stay off. The artwork shown is what the
-// cache holds under the home folder the script gives it (CFFIXED_USER_HOME), never fetched.
+// model exists, no tool runs (the scan comes from the file; the requirements' checks and `aethernx doctor` are skipped in snapshot mode),
+// the update check and the companion link stay off. The artwork shown is what the cache holds under the home folder the script gives it
+// (CFFIXED_USER_HOME), never fetched.
 
 let arguments = CommandLine.arguments
 guard arguments.count >= 3 else {
@@ -144,6 +151,9 @@ MainActor.assumeIsolated {
     for key in [Pref.setupCompleted, Pref.downloadArtwork, Pref.checkUpdatesAtLaunch, Pref.companionLink, Pref.onlinePlay] {
         runDefaults.set(defaults.bool(forKey: key), forKey: key)
     }
+    // The setup as gone through at this version: the pages draw without the offer of new setup steps over them
+    defaults.set(SetupFlow.version, forKey: Pref.setupVersion)
+    runDefaults.set(SetupFlow.version, forKey: Pref.setupVersion)
     // The engine folder the script runs from, so the engines list and the states are real; synthetic keys, so packages show as buildable
     if let root = env["AETHERNX_ROOT"] { defaults.set(root, forKey: Pref.enginePath) }
     if let keys = env["SNAPSHOT_KEYS"] { defaults.set(keys, forKey: Pref.keysPath) }
@@ -167,6 +177,11 @@ MainActor.assumeIsolated {
     }
     let model = AppModel()
     for _ in 0..<40 where !model.hasScanned { pump(0.25) }
+    if let path = env["SNAPSHOT_ENGINES"] {
+        for _ in 0..<120 where !model.engines.hasLoaded { pump(0.25) }   // the command's own answer first, so it cannot land over the file's
+        guard let data = try? Data(contentsOf: URL(filePath: path)) else { print("cannot read the engines \(path)"); exit(1) }
+        model.engines.loadSnapshot(data)
+    }
     // A job as the build reports it: stage 5 of 9, a counted step with an estimated total, and two stages done
     let jobGame = scan.games.first { $0.titleId == env["SNAPSHOT_JOB"] } ?? scan.games.sorted(by: StudioSelection.titleOrder).last
     let job = Job(title: String(localized: "Building Mac app"), gameID: jobGame?.id, target: .mac)
@@ -177,9 +192,11 @@ MainActor.assumeIsolated {
         _ = job.handle(line: line, isError: false)
     }
     model.loadSnapshot(scan, job: fixture?.job == false && env["SNAPSHOT_SWITCH_CHECK"] != "1" ? nil : job)
+    if let folders = env["SNAPSHOT_LIBRARY_FOLDERS"] { model.libraryFolders = folders.split(separator: ",").map(String.init) }
     let selectionDefaults = UserDefaults(suiteName: "\(NSHomeDirectory())/snapshots-selection") ?? defaults   // every run starts from the same selection
     let selection = StudioSelection(defaults: selectionDefaults)
     let presentation = StudioPresentation(model: model, selection: selection)
+    presentation.profileName = fixture?.person ?? "Player"   // never this Mac's account name
     let motion = MotionGate(playLog: model.playLog, defaults: runDefaults)
     if let fixture {
         let byTitle = Dictionary(fixture.titles.map { ($0.titleId, $0) }, uniquingKeysWith: { a, _ in a })
@@ -190,7 +207,6 @@ MainActor.assumeIsolated {
             return GameMetadata(genre: title.genre, japaneseTitle: title.japaneseTitle, cutout: title.cutout, franchise: title.franchise, subtitle: title.subtitle)
         }
         if let now = date(fixture.now) { presentation.now = { now } }
-        presentation.profileName = fixture.person ?? "Player"
         if let pad = fixture.controller {
             model.gamepad.name = pad.name
             model.gamepad.glyphs = Gamepad.Glyphs(primary: pad.primary, back: pad.back, secondary: pad.secondary, favorite: pad.favorite)
@@ -278,18 +294,24 @@ MainActor.assumeIsolated {
         exit(0)
     }
     let routes = (env["SNAPSHOT_ROUTES"]?.split(separator: ",").compactMap { StudioRoute(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 } ?? [.home, .library]
+    let panes = (env["SNAPSHOT_PANES"]?.split(separator: ",").compactMap { PreferencesPane(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 } ?? PreferencesPane.allCases
     let selected = selection.selectedID
     for theme in themes {
         StudioTheme.choose(theme, in: runDefaults)
         for route in routes {
             for size in sizes {
-                selection.route = route
-                selection.selectedID = selected
-                let board = route == .home && size == NSSize(width: 1440, height: 920) && scale == 2
-                render(StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion), name: "\(theme.rawValue)-\(route.rawValue)", size: size,
-                       dark: theme.colorScheme == .dark)
+                for pane in route == .settings ? panes.map(Optional.some) : [PreferencesPane?.none] {
+                    selection.route = route
+                    selection.selectedID = selected
+                    if let pane { selection.settingsPane = pane }
+                    let name = pane.map { "\(theme.rawValue)-settings-\($0.rawValue)" } ?? "\(theme.rawValue)-\(route.rawValue)"
+                    render(StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion), name: name, size: size,
+                           dark: theme.colorScheme == .dark)
+                }
                 // The board's own name, for compare.swift: 1.png … 4.png
+                let board = route == .home && size == NSSize(width: 1440, height: 920) && scale == 2
                 if board, let n = StudioTheme.allCases.firstIndex(of: theme) {
+                    selection.route = route
                     render(StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion), name: "", size: size,
                            dark: theme.colorScheme == .dark, file: "\(n + 1).png")
                 }
@@ -298,14 +320,23 @@ MainActor.assumeIsolated {
     }
     selection.route = .home
     if env["SNAPSHOT_SHEETS"] == "0" { exit(0) }
-    let sheet = NSSize(width: 880, height: 640)
-    if let game = model.games.first(where: { $0.id == selection.selectedID }) {
-        render(GameDetailsSheet(game: game).environment(model).environment(selection).environment(presentation), name: "details", size: sheet)
-    }
-    render(ActivitySheet().environment(model).environment(selection).environment(presentation), name: "activity", size: NSSize(width: 640, height: 560))
-    render(SearchPalette().environment(model).environment(selection).environment(presentation), name: "search", size: NSSize(width: 520, height: 440))
-    for pane in PreferencesPane.allCases {
-        runDefaults.set(pane.rawValue, forKey: PreferencesPane.key)
-        render(PreferencesView().environment(model).environment(selection).environment(presentation), name: "preferences-\(pane.rawValue)", size: NSSize(width: 760, height: 620))
+    // The sheets in each theme's clothes, on its ground, as the window shows them (a sheet's own frame and the theme's palette)
+    for theme in themes {
+        let palette = StudioPalette.of(theme)
+        @MainActor func sheet(_ view: some View, _ name: String, _ size: NSSize) {
+            render(view.environment(model).environment(selection).environment(presentation).environment(motion).studioSheet(palette).background(palette.window),
+                   name: "\(theme.rawValue)-\(name)", size: size, dark: theme.colorScheme == .dark)
+        }
+        if let game = model.games.first(where: { $0.id == selection.selectedID }) {
+            let sections = (env["SNAPSHOT_DETAILS"]?.split(separator: ",").compactMap { DetailsSection(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 }
+                ?? [.overview, .engine]
+            for section in sections {
+                presentation.detailsSection = section
+                sheet(GameDetailsSheet(game: game), section == .overview ? "details" : "details-\(section.rawValue)", NSSize(width: 880, height: 600))
+            }
+            presentation.detailsSection = .overview
+        }
+        sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
+        sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
     }
 }

@@ -25,7 +25,6 @@ struct PreferencesLibraryPane: View {
             keysSection
             engineSection
         }
-        .formStyle(.grouped)
         .task(id: "\(model.buildsFolder)|\(diskEvents)") { await readDisk() }
         .task { await readKeys() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in diskEvents += 1 }
@@ -57,8 +56,8 @@ struct PreferencesLibraryPane: View {
             }
             scanState
             HStack {
-                Button("Add…") { model.chooseLibraryFolder() }
-                Button("Read Again") { model.rescan() }
+                Button("Add Games…") { model.chooseLibraryFolder() }
+                Button("Read Library Again") { model.rescan() }
                     .disabled(model.libraryFolders.isEmpty || model.engine == nil)
             }
         } header: {
@@ -75,7 +74,7 @@ struct PreferencesLibraryPane: View {
         } else if let failure = model.scanFailure {
             PreferenceNote(.problem, verbatim: Redaction.redact(failure))
         } else if let first = model.scanErrors.first {
-            PreferenceNote(.warning, text: Text("Folders that could not be read: \(model.scanErrors.count). The first one says: \(Redaction.redact(first.message))"))
+            PreferenceNote(.warning, text: Text("Folders not recognised as games: \(model.scanErrors.count). The first one says: \(Redaction.redact(first.message))"))
         } else if model.engine != nil, !model.libraryFolders.isEmpty {
             PreferenceNote(.info, text: Text("Games in the library: \(model.games.count)"))
         }
@@ -83,7 +82,7 @@ struct PreferencesLibraryPane: View {
 
     // MARK: Hidden games
 
-    /// The games hidden from Cinema and the Gallery, by their stable key: those in the library by name, the others counted.
+    /// The games hidden from the library's pages, by their stable key: those in the library by name, the others counted.
     private var hiddenSection: some View {
         let hidden = model.games.filter { selection.isHidden($0) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -115,7 +114,7 @@ struct PreferencesLibraryPane: View {
         } header: {
             Text("Hidden Games")
         } footer: {
-            Text("A hidden game is left out of Cinema, the Gallery and search. Its files, builds and saves stay where they are, and it comes back with Show Again.")
+            Text("A hidden game is left out of Home, the library's pages and search. Its files, builds and saves stay where they are, and it comes back with Show Again.")
         }
     }
 
@@ -126,11 +125,15 @@ struct PreferencesLibraryPane: View {
                                 set: { on in if on { model.chooseBuildsFolder() } else { model.buildsFolder = "" } })
         let movable = model.games.filter { $0.workMovesTo != nil }.count
         return Section {
-            Picker("Location", selection: elsewhere) {
-                Text("Beside each game").tag(false)
-                Text("In a folder on another disk").tag(true)
+            LabeledContent("Location") {
+                Picker("Location", selection: elsewhere) {
+                    Text("Beside each game").tag(false)
+                    Text("In a folder on another disk").tag(true)
+                }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.radioGroup)
             if !model.buildsFolder.isEmpty {
                 LabeledContent("Folder") {
                     HStack(spacing: 8) {
@@ -162,8 +165,8 @@ struct PreferencesLibraryPane: View {
             }
             if movable > 0 {
                 PreferenceNote(.info, text: model.buildsFolder.isEmpty
-                               ? Text("Games whose build is in another folder and can move back beside the game: \(movable). Move each one from its Details, under Storage and Removal.")
-                               : Text("Games whose build is still elsewhere and can move to this folder: \(movable). Move each one from its Details, under Storage and Removal."))
+                               ? Text("Games whose build is in another folder and can move back beside the game: \(movable). Move each one with Move Build, in its Details under Builds.")
+                               : Text("Games whose build is still elsewhere and can move to this folder: \(movable). Move each one with Move Build, in its Details under Builds."))
             }
         } header: {
             Text("Builds and Mac Apps")
@@ -272,6 +275,6 @@ struct PreferencesLibraryPane: View {
     }
 
     private func readKeys() async {
-        model.keys = await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value
+        model.refreshKeys(await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value)   // a change of usable keys reads the library again
     }
 }

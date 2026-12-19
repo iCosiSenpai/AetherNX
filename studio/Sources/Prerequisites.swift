@@ -55,7 +55,8 @@ enum MacPrerequisites {
             let fm = FileManager.default
             var out: [SetupReport.Check] = []
             func add(_ key: String, _ name: String, _ ok: Bool, detail: String, fix: String, required: Bool = true, install: String = "") {
-                out.append(SetupReport.Check(group: "This Mac", name: name, ok: ok, required: required, detail: detail, fix: fix, key: key, why: nil, install: ok ? "" : install))
+                out.append(SetupReport.Check(group: "This Mac", name: name, ok: ok, required: required, detail: detail, fix: fix, key: key, why: nil, install: ok ? "" : install,
+                                             groupTitle: String(localized: "This Mac", comment: "The group of setup checks about this Mac's own tools (Xcode, Git, Homebrew, Python)")))
             }
             let selected = run("/usr/bin/xcode-select", ["-p"]).trimmingCharacters(in: .whitespacesAndNewlines)
             let xcodeApps = ((try? fm.contentsOfDirectory(atPath: "/Applications")) ?? []).filter { $0.hasPrefix("Xcode") && $0.hasSuffix(".app") }.sorted()
@@ -92,6 +93,18 @@ enum MacPrerequisites {
 }
 
 extension AppModel {
+    /// The engine's checks that this Mac's own checks do not already make (Xcode, its tools, Git and Python are in both, under the same
+    /// key): a missing piece is listed and counted once.
+    var engineOnlyChecks: [SetupReport.Check] {
+        let macKeys = Set(prerequisites.compactMap(\.key))
+        return (setupReport?.checks ?? []).filter { check in check.key.map { !macKeys.contains($0) } ?? true }
+    }
+
+    /// The required pieces missing now, each once: this Mac's checks, then the engine's own.
+    var missingRequirements: [SetupReport.Check] {
+        (prerequisites + engineOnlyChecks).filter { !$0.ok && $0.required }
+    }
+
     /// Looked up each time: Homebrew installed from brew.sh while AetherNX is open is found at once.
     static var homebrew: String? { ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) } }
 

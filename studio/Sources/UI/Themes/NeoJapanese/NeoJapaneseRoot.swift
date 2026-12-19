@@ -19,8 +19,13 @@ struct NeoJapaneseRoot: View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
                 NeoNavigation(compact: proxy.size.width < 1100)
-                page(size: proxy.size)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                // A page turn: the old page leaves to the left, the new one comes from the right
+                MotionStack(key: selection.route) { route in
+                    page(route, size: proxy.size)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .clipped()
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
@@ -32,31 +37,34 @@ struct NeoJapaneseRoot: View {
         .themeWindow(trafficLights: NeoMetrics.trafficLights)
         .themeNavigator(presentation) { input in handle(input) }
         .onChange(of: selection.selectedID) { _, _ in shelfAnchor = currentAnchor() }
+        .themeMotion(.neoJapanese)
     }
 
-    @ViewBuilder private func page(size: CGSize) -> some View {
-        switch selection.route {
+    @ViewBuilder private func page(_ route: StudioRoute, size: CGSize) -> some View {
+        switch route {
+        case .settings:
+            NeoSettingsPage(size: size)
         case .activity, .devices, .engines:
-            NeoServicePage(route: selection.route)
+            NeoServicePage(route: route)
         case .home:
             if model.games.isEmpty {
                 welcome
             } else if let featured = ThemeLibrary.featured(model: model, selection: selection) {
                 NeoHome(featured: featured, row: shelfRow(anchor: currentAnchor(), featured: featured), size: size) { selection.route = .recents }
             } else {
-                NeoLibraryPage(route: .library, size: size)
+                // Every game hidden: Featured says so under its own heading (G11), never the Library's page
+                NeoLibraryPage(route: .home, size: size)
             }
         case .library, .favorites, .recents:
-            if model.games.isEmpty { welcome } else { NeoLibraryPage(route: selection.route, size: size) }
+            NeoLibraryPage(route: route, size: size)   // its own empty state; the Welcome page is Home's only (G06)
         }
     }
 
     /// No game yet (or the library still being read): the shared welcome, in the page's type and its near-black button.
     private var welcome: some View {
         WelcomeView(style: WelcomeStyle(titleFont: NeoType.pageTitle, titleTracking: -1.6, accent: NeoPalette.button, accentLabel: .white,
-                                        text: NeoPalette.ink, buttonRadius: 4))
-            .padding(.horizontal, NeoMetrics.margin + 15)
-            .padding(.top, 36)
+                                        text: NeoPalette.ink, buttonRadius: 4),
+                    insets: EdgeInsets(top: 36, leading: NeoMetrics.margin, bottom: 48, trailing: NeoMetrics.margin))
     }
 
     // MARK: Home's row
@@ -92,6 +100,10 @@ struct NeoJapaneseRoot: View {
     /// The library pages: the four directions move in the grid. Return and A run the selected game's button there; on Home the hero's
     /// button is the window's default and takes Return itself. Esc and B are the window's (back to Home).
     private func handle(_ input: ThemeNavigator.Input) -> Bool {
+        if selection.route == .settings, case .move(let direction) = input {   // up and down change the pane
+            _ = SettingsNavigation.move(direction, selection: selection)
+            return true
+        }
         guard !model.games.isEmpty else { return false }
         switch input {
         case .move(let direction):
@@ -132,8 +144,12 @@ struct NeoJapaneseRoot: View {
                 return false
             }
         case .primary:
-            guard [.library, .favorites, .recents].contains(selection.route), let id = selection.selectedID,
-                  let game = model.games.first(where: { $0.id == id }) else { return false }
+            // Only a game the page lists: never one a filter, a search or Favorites leaves out (G08). Elsewhere the window decides
+            // (on Home the hero's button is the default one and takes Return itself)
+            guard [.library, .favorites, .recents].contains(selection.route) else { return false }
+            guard let id = selection.selectedID,
+                  let game = ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation).first(where: { $0.id == id })
+            else { return true }
             presentation.perform(presentation.action(for: game), for: game)
             return true
         case .back:
@@ -145,44 +161,26 @@ struct NeoJapaneseRoot: View {
 // MARK: The navigation
 
 /// The board's navigation line (x 54, 1332 wide, 83 tall, ruled 1.5 in ink): room for the window's buttons, the brand; then at the
-/// right Featured (Home), Library, Favorites, the search, the destination and Preferences, 32 apart. Activity joins them while a job
+/// right Featured (Home), Library, Favorites, the search, the destination and Settings, 32 apart. Activity joins them while a job
 /// runs or waits. The line's empty paper moves the window.
 struct NeoNavigation: View {
-    /// A narrow window: Activity shows its dot and count without its word.
+    /// A narrow window: Activity shows its dot and count without its word, the destination its symbol.
     var compact = false
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var markerSpace
+    /// The place the vermilion marker is under: it follows the route and slides from place to place.
+    @State private var marked: StudioRoute?
 
     var body: some View {
-        let activity = ActivityCount(model)
         VStack(spacing: 0) {
-            HStack(spacing: 32) {
-                Color.clear.frame(width: 62, height: 13)   // the window's close, minimize and zoom buttons
-                    .accessibilityHidden(true)
-                BrandMark(glyph: NeoPalette.vermilion, text: NeoPalette.ink)
-                Spacer(minLength: 0)
-                HStack(spacing: 32) {
-                    if activity.running > 0 || selection.route == .activity {
-                        activityItem(activity)
-                    }
-                    place(.home, title: Text("Featured"))
-                    place(.library, title: Text(StudioRoute.library.title))
-                    place(.favorites, title: Text(StudioRoute.favorites.title))
-                    SearchButton { NeoGlyph(kind: .search) }
-                        .buttonStyle(NeoNavButtonStyle())
-                    DestinationMenu { destination in
-                        HStack(spacing: 10) {
-                            NeoGlyph(kind: destination.neoIcon)
-                            Text(destination.title).font(NeoType.nav)
-                            NeoGlyph(kind: .chevronDown)
-                        }
-                        .foregroundStyle(NeoPalette.ink)
-                        .contentShape(Rectangle())
-                    }
-                    PreferencesButton { NeoGlyph(kind: .gear) }
-                        .buttonStyle(NeoNavButtonStyle())
-                }
-                .fixedSize()
+            // The board's line, then tighter ones when the words are longer than the window has room for (German, French at 960
+            // points): the gaps close, the destination keeps its symbol, Activity its dot and count (G30)
+            ViewThatFits(in: .horizontal) {
+                line(gap: 32, activityCompact: compact, destinationCompact: false)
+                line(gap: 24, activityCompact: true, destinationCompact: true)
+                line(gap: 16, activityCompact: true, destinationCompact: true, brandGap: 12)
             }
             .padding(.horizontal, NeoMetrics.margin)
             .frame(height: NeoMetrics.navHeight - NeoMetrics.rule)
@@ -190,17 +188,63 @@ struct NeoNavigation: View {
             NeoRule().padding(.horizontal, NeoMetrics.margin)
         }
         .frame(height: NeoMetrics.navHeight)
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { marked = route } }
     }
 
-    private func place(_ route: StudioRoute, title: Text) -> some View {
+    private func line(gap: CGFloat, activityCompact: Bool, destinationCompact: Bool, brandGap: CGFloat = 32) -> some View {
+        let activity = ActivityCount(model)
+        return HStack(spacing: brandGap) {
+            Color.clear.frame(width: 62, height: 13)   // the window's close, minimize and zoom buttons
+                .accessibilityHidden(true)
+            BrandMark(glyph: NeoPalette.vermilion, text: NeoPalette.ink)
+            Spacer(minLength: 0)
+            HStack(spacing: gap) {
+                if activity.running > 0 || selection.route == .activity {
+                    activityItem(activity, compact: activityCompact)
+                }
+                place(.home, title: Text("Featured"), line: gap)
+                place(.library, title: Text(StudioRoute.library.title), line: gap)
+                place(.favorites, title: Text(StudioRoute.favorites.title), line: gap)
+                SearchButton { NeoGlyph(kind: .search) }
+                    .buttonStyle(NeoNavButtonStyle())
+                DestinationMenu { destination in
+                    HStack(spacing: 10) {
+                        NeoGlyph(kind: destination.neoIcon)
+                        if !destinationCompact { Text(destination.title).font(NeoType.nav) }
+                        NeoGlyph(kind: .chevronDown)
+                    }
+                    .foregroundStyle(NeoPalette.ink)
+                    .contentShape(Rectangle())
+                }
+                SettingsButton { _ in NeoGlyph(kind: .gear) }
+                    .buttonStyle(NeoNavButtonStyle(selected: selection.route == .settings))
+            }
+            .fixedSize()
+        }
+    }
+
+    private func place(_ route: StudioRoute, title: Text, line: CGFloat) -> some View {
         let selected = selection.route == route
         return Button { selection.route = route } label: { title }
             .buttonStyle(NeoNavButtonStyle(selected: selected))
+            .overlay(alignment: .bottom) {
+                // Under the words, out of the layout: one marker per line of the navigation, so only the line on screen has one
+                if (marked ?? selection.route) == route {
+                    Rectangle()
+                        .fill(NeoPalette.vermilion)
+                        .frame(height: 2)
+                        .matchedGeometryEffect(id: "placeMarker\(Int(line))", in: markerSpace)
+                        .offset(y: 7)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityInputLabels(route == .home ? [title, Text("Home")] : [title])   // Voice Control: Featured is Home (G29)
     }
 
     /// Activity, while there is something to follow: a vermilion dot and how many jobs run or wait.
-    private func activityItem(_ activity: ActivityCount) -> some View {
+    private func activityItem(_ activity: ActivityCount, compact: Bool) -> some View {
         Button { selection.route = .activity } label: {
             HStack(spacing: 8) {
                 // The dot says that something runs; on the Activity page with nothing running, only the word, as the other places

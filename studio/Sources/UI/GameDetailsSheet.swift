@@ -5,59 +5,122 @@ import SwiftUI
 struct GameDetailsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.studioPalette) private var palette
     let game: Game
-    @State private var section: DetailsSection
 
-    init(game: Game, section: DetailsSection = .overview) {
+    init(game: Game, section: DetailsSection? = nil) {
         self.game = game
-        _section = State(initialValue: section)
+        self.initialSection = section
     }
 
+    private let initialSection: DetailsSection?
+
     var body: some View {
-        NavigationSplitView {
-            List(DetailsSection.allCases, selection: $section) { item in
-                Label(item.title, systemImage: item.systemImage).tag(item)
+        @Bindable var presentation = presentation
+        let section = presentation.detailsSection
+        VStack(spacing: 0) {
+            SheetHeader(title: Text(verbatim: game.name)) {
+                Button("Done") { presentation.close() }.keyboardShortcut(.cancelAction)
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 220)
-        } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    switch section {
-                    case .overview: OverviewSection(game: game)
-                    case .builds: BuildsSection(game: game)
-                    case .playOptions: PlayOptionsDetails(game: game)
-                    case .saves: SavesDetails(game: game)
-                    case .extras: ExtrasDetails(game: game)
-                    case .online: OnlineDetails(game: game)
-                    case .storage: StorageDetails(game: game)
-                    case .advanced: AdvancedDetails(game: game)
+            HStack(alignment: .top, spacing: 0) {
+                DetailsSectionList(selection: $presentation.detailsSection)
+                    .frame(width: 210)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 10)
+                Rectangle().fill(palette.separator).frame(width: 1).accessibilityHidden(true)
+                // Each section starts at its top, and comes in with the theme's page move as the one before leaves
+                MotionStack(key: section) { section in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            switch section {
+                            case .overview: OverviewSection(game: game)
+                            case .builds: BuildsSection(game: game)
+                            case .engine: EngineDetails(game: game)
+                            case .playOptions: PlayOptionsDetails(game: game)
+                            case .saves: SavesDetails(game: game)
+                            case .extras: ExtrasDetails(game: game)
+                            case .online: OnlineDetails(game: game)
+                            case .storage: StorageDetails(game: game)
+                            case .advanced: AdvancedDetails(game: game)
+                            }
+                        }
+                        .buttonStyle(StudioControlButtonStyle())
+                        .padding(24)
+                        .frame(maxWidth: 760, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            // Saves and Storage show the model's alerts themselves; the other sections through this
-            .modifier(SheetAlerts(model: model, enabled: section != .saves && section != .storage))
-            .navigationTitle(game.name)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { presentation.close() }.keyboardShortcut(.cancelAction)
-                }
+                // Saves and Storage show the model's alerts themselves; the other sections through this
+                .modifier(SheetAlerts(model: model, enabled: section != .saves && section != .storage))
             }
         }
-        .frame(minWidth: 760, idealWidth: 880, minHeight: 520, idealHeight: 640)
+        // Sized from the window: never taller than the smallest window (640), wider when there is room
+        .frame(minWidth: 720, idealWidth: 880, maxWidth: 1100, minHeight: 460, idealHeight: 600, maxHeight: 900)
+        .background(palette.window)
+        .foregroundStyle(palette.ink)
         .task(id: game.id) { model.measure(game) }
+        .onAppear { if let initialSection { presentation.detailsSection = initialSection } }
+    }
+}
+
+/// Details' sections as a list of places, as Settings' panes: the theme's selection on the open one; the arrow keys, and a controller's
+/// up and down, move along it while it has the focus.
+private struct DetailsSectionList: View {
+    @Binding var selection: DetailsSection
+    @FocusState private var focused: Bool
+    @Environment(\.studioPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(DetailsSection.allCases) { item in
+                Button { selection = item } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.systemImage)
+                            .font(.system(size: 14))
+                            .frame(width: 22)
+                            .foregroundStyle(selection == item ? palette.selectionInk : palette.accent)
+                        Text(item.title)
+                            .font(.body.weight(selection == item ? .semibold : .regular))
+                            .foregroundStyle(selection == item ? palette.selectionInk : palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(SettingsRowButtonStyle(isCurrent: selection == item, focused: focused && selection == item))
+                .accessibilityAddTraits(selection == item ? .isSelected : [])
+            }
+        }
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            let all = DetailsSection.allCases
+            guard let index = all.firstIndex(of: selection) else { return }
+            switch direction {
+            case .up: if index > 0 { selection = all[index - 1] }
+            case .down: if index < all.count - 1 { selection = all[index + 1] }
+            default: break
+            }
+        }
+        .onAppear { focused = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Details"))
     }
 }
 
 enum DetailsSection: String, CaseIterable, Identifiable {
-    case overview, builds, playOptions, saves, extras, online, storage, advanced
+    case overview, builds, engine, playOptions, saves, extras, online, storage, advanced
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
         case .overview: "Overview"
         case .builds: "Builds"
+        case .engine: "Engine"
         case .playOptions: "Play Options"
         case .saves: "Saves"
         case .extras: "Mods and Cheats"
@@ -71,6 +134,7 @@ enum DetailsSection: String, CaseIterable, Identifiable {
         switch self {
         case .overview: "info.circle"
         case .builds: "hammer"
+        case .engine: "cube"
         case .playOptions: "slider.horizontal.3"
         case .saves: "externaldrive"
         case .extras: "puzzlepiece.extension"
@@ -86,13 +150,21 @@ struct DetailsGroup<Content: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.studioPalette) private var palette
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
+            Text(title)
+                .font(palette.headingFont)
+                .textCase(palette.headingCase)
+                .tracking(palette.headingTracking)
+                .foregroundStyle(palette.headingInk)
+                .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 10) { content() }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: palette.radius, style: .continuous).strokeBorder(palette.surfaceStroke, lineWidth: 1))
         }
     }
 }
@@ -132,13 +204,15 @@ private struct OverviewSection: View {
             Button {
                 selection.toggleFavorite(game.id)
             } label: {
-                Label(selection.isFavorite(game.id) ? "Favorite" : "Add to Favorites", systemImage: selection.isFavorite(game.id) ? "star.fill" : "star")
+                // The themes' heart and words (G19): one name for the same thing everywhere
+                Label(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites", systemImage: selection.isFavorite(game.id) ? "heart.fill" : "heart")
             }
+            .accessibilityAddTraits(selection.isFavorite(game.id) ? .isSelected : [])
         }
         if let failed = model.outcomes[game.id], !failed.succeeded {
             DetailsGroup(title: "Last job") {
                 Label { Text(verbatim: Redaction.redact("\(failed.title): \(failed.message)")).fixedSize(horizontal: false, vertical: true) } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.paletteWarning)
                 }
                 .font(.system(size: 13))
                 HStack {
@@ -156,6 +230,7 @@ private struct OverviewSection: View {
                         Text(verbatim: action.status(progress: presentation.progress(for: game)))
                         if case .unavailable(let blocker) = action { Text(verbatim: blocker.explanation).font(.caption).foregroundStyle(.secondary) }
                         if case .resolve(let blocker) = action { Text(verbatim: blocker.explanation).font(.caption).foregroundStyle(.secondary) }
+                        if let line = engineLine(destination) { Text(verbatim: line).font(.caption).foregroundStyle(.secondary) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     Spacer()
@@ -213,10 +288,20 @@ private struct OverviewSection: View {
             DetailsGroup(title: "Notes") {
                 ForEach(game.notes, id: \.self) { Text(verbatim: $0).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true) }
                 if !game.compressed.isEmpty {
-                    Text("\(game.compressed.count) compressed package(s) (.nsz / .xcz): the first build converts them once.").font(.system(size: 13))
+                    Text("\(game.compressed.count) compressed packages (.nsz / .xcz): the first build converts them once.").font(.system(size: 13))
                 }
             }
         }
+    }
+
+    /// The engine that builds or plays the game there: "Engine: nxnative, downloaded first".
+    private func engineLine(_ destination: Destination) -> String? {
+        let choice = presentation.engine(for: game, at: destination)
+        guard let id = choice.engine else { return nil }
+        let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: destination)?.name)
+        if choice.needsInstall { return String(localized: "Engine: \(name), downloaded first") }
+        if choice.basis == .recommended { return String(localized: "Engine: \(name), recommended for this version") }
+        return String(localized: "Engine: \(name)")
     }
 
     private var versionText: String {
@@ -243,7 +328,7 @@ private struct BuildsSection: View {
     let game: Game
 
     var body: some View {
-        EngineChoiceGroup(game: game)
+        EngineSummaryGroup(game: game)
         if game.kind == .archives {
             DetailsGroup(title: "Archive") {
                 Text("Unpack the archive into a game folder before building.").font(.system(size: 13))
@@ -257,12 +342,12 @@ private struct BuildsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(target.title).font(.system(size: 13, weight: .medium))
                         Text(target.detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        if let reason = unavailableReason(target) { Text(verbatim: reason).font(.caption).foregroundStyle(.orange) }
+                        if let reason = unavailableReason(target) { Text(verbatim: reason).font(.caption).foregroundStyle(.paletteWarning) }
                     }
                     Spacer()
                     Button(target.commandTitle) {
-                        let engine = target == .mac ? presentation.engine(for: game, at: .mac).engine : nil
-                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+                        let engine = presentation.engine(for: game, at: target == .mac ? .mac : .iPhone).buildEngine
+                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine) }
                     }
                     .disabled(unavailableReason(target) != nil || !model.canQueueBuild || !game.isBuildable)
                 }
@@ -297,7 +382,7 @@ private struct BuildsSection: View {
                     Button("Show in Finder") { Finder.reveal(work) }.disabled(!game.workReachable)
                 }
                 if !game.workReachable {
-                    Text("Its disk, \(Storage.volume(of: work).name), is not connected.").font(.caption).foregroundStyle(.orange)
+                    Text("Its disk, \(Storage.volume(of: work).name), is not connected.").font(.caption).foregroundStyle(.paletteWarning)
                 }
                 if let destination = game.workMovesTo {
                     HStack {
@@ -313,44 +398,49 @@ private struct BuildsSection: View {
 
     /// Why a target cannot be built for this game, or nil.
     private func unavailableReason(_ target: BuildTarget) -> String? {
-        if target != .mac, game.isSwitch2 { return String(localized: "Switch 2 games build for the Mac only.") }
-        if game.requiresKeys, !model.keys.isUsable { return String(localized: "Needs your prod.keys (Preferences → Library).") }
+        // The build buttons said nothing while disabled for want of an engine (G24)
+        if model.engine == nil { return String(localized: "The engine folder is not set: choose or download it in Settings › Library.") }
+        if target != .mac, game.isSwitch2, presentation.engine(for: game, at: .iPhone).buildEngine == nil {
+            return String(localized: "Switch 2 games build for the Mac only.")
+        }
+        if game.requiresKeys, !model.keys.isUsable { return String(localized: "Needs your prod.keys (Settings › Library).") }
         if !game.workReachable { return String(localized: "The build folder's disk is not connected.") }
         return nil
     }
 }
 
-/// Which engine makes and plays the Mac app: Automatic (with the reason the resolver gives) or one of the engines this Mac can use.
-/// A choice is kept for this game only; a build already there keeps its engine under Automatic.
-private struct EngineChoiceGroup: View {
+/// The engines that make the builds below, in a line each, and the way to Details › Engine, where they are chosen and explained.
+private struct EngineSummaryGroup: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(StudioSelection.self) private var selection
     let game: Game
 
     var body: some View {
-        let choice = presentation.engine(for: game, at: .mac)
-        let usable = model.engines.usable
         DetailsGroup(title: "Engine") {
-            Picker(selection: Binding(get: { selection.chosenEngine(for: game) ?? EngineResolver.automatic },
-                                      set: { selection.setEngine($0, for: game) })) {
-                Text("Automatic").tag(EngineResolver.automatic)
-                ForEach(usable) { engine in Text(verbatim: engine.name).tag(engine.id) }
-            } label: {
-                Text("Mac app made by")
+            ForEach(showsMobile ? [Destination.mac, .iPhone] : [Destination.mac]) { destination in
+                HStack(alignment: .firstTextBaseline) {
+                    if destination == .mac { Text("Mac app").frame(width: 150, alignment: .leading) } else { Text("iPhone and iPad").frame(width: 150, alignment: .leading) }
+                    Text(verbatim: line(destination)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .font(.system(size: 13))
+                .accessibilityElement(children: .combine)
             }
-            .fixedSize()
-            .disabled(usable.count < 2 && selection.chosenEngine(for: game) == nil)
-            Text(verbatim: [choice.engine.flatMap { model.engines.record($0)?.name }, choice.reason].compactMap { $0 }.joined(separator: ": "))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let id = choice.engine, let record = model.engines.record(id), !record.isBuiltIn {
-                Text("\(record.name) has not been tried with this game on this Mac: its claims are checked as far as \(record.evidence?.level ?? "declared").")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-            }
-            if usable.count < 2 {
-                Text("Other engines appear here once installed in Preferences → Engines.").font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Choose Engine…") { presentation.detailsSection = .engine }
             }
         }
+    }
+
+    /// A Switch 2 game has an iPhone and iPad line only when another engine makes it there.
+    private var showsMobile: Bool { !game.isSwitch2 || presentation.engine(for: game, at: .iPhone).engine != nil }
+
+    private func line(_ destination: Destination) -> String {
+        let choice = presentation.engine(for: game, at: destination)
+        guard let id = choice.engine else { return choice.reason }
+        let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: destination)?.name)
+        return choice.needsInstall ? String(localized: "\(name), downloaded first") : name
     }
 }
 

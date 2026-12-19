@@ -1,0 +1,3 @@
+/* AetherNX Companion, French: what iOS shows when it asks for the local network. */
+
+"NSLocalNetworkUsageDescription" = "Trouve AetherNX sur votre Mac via le réseau local, pour suivre ses builds et ses installations et lui demander une installation.";

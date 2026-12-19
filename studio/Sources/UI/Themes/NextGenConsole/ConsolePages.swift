@@ -13,7 +13,9 @@ struct ConsoleGridPage: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    /// The cover the outline (and, with the focus on the covers, the focus ring) is on: it follows the selection with the theme's spring.
+    @State private var ringID: Game.ID?
 
     /// The smallest cover; the columns are as many as fit, and the covers share the spare width.
     static let minimumTile: CGFloat = 140
@@ -41,13 +43,16 @@ struct ConsoleGridPage: View {
                 .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
             Group {
                 if games.isEmpty {
-                    VStack(alignment: .leading, spacing: 28) {
-                        empty
-                        if Self.hasStatus(route: route, model: model) { status }
+                    PageScroll(insets: EdgeInsets(top: 20, leading: ConsoleStyle.margin, bottom: 28, trailing: ConsoleStyle.margin)) {
+                        VStack(alignment: .leading, spacing: 28) {
+                            empty
+                            if Self.hasStatus(route: route, model: model) {
+                                status(showsProblems: !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
+                            }
+                        }
                     }
-                    .padding(.horizontal, ConsoleStyle.margin)
-                    .padding(.top, 20)
-                    .frame(width: width, alignment: .topLeading)
+                    .mask { ConsolePageMask() }
+                    .frame(width: width, height: max(0, metrics.footerTop - gridTop))
                 } else {
                     grid(games, columns: columns, tile: tile)
                         .frame(width: width, height: max(0, metrics.footerTop - gridTop))
@@ -68,7 +73,7 @@ struct ConsoleGridPage: View {
                 .font(ThemeFont.system(22, weight: 700))
                 .tracking(-0.8)
                 .accessibilityAddTraits(.isHeader)
-            if !selection.query.isEmpty {
+            if !selection.query.isEmpty, route != .recents {   // Recents takes no search: no chip there (G36)
                 Button { selection.query = "" } label: {
                     HStack(spacing: 6) {
                         Text(verbatim: "“\(selection.query)”").lineLimit(1)
@@ -83,8 +88,8 @@ struct ConsoleGridPage: View {
                 .accessibilityValue(Text(verbatim: selection.query))
             }
             Spacer(minLength: 0)
-            if route != .recents {
-                LibraryFilterMenu { isFiltering in
+            if route != .recents, !model.games.isEmpty {
+                LibraryFilterMenu(offersFavoritesOnly: route != .favorites) { isFiltering in
                     Image(systemName: isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                         .font(.system(size: 19, weight: .regular))
                         .frame(width: 23, height: 23)
@@ -127,7 +132,8 @@ struct ConsoleGridPage: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(tile), spacing: ConsoleStyle.coverGap, alignment: .topLeading), count: columns),
                               alignment: .leading, spacing: Self.rowGap) {
                         ForEach(games) { game in
-                            ConsoleGridTile(game: game, side: tile, selected: game.id == selection.selectedID, focused: focused, homonym: homonyms[game.id]) {
+                            ConsoleGridTile(game: game, side: tile, selected: game.id == selection.selectedID, ringed: game.id == (ringID ?? selection.selectedID),
+                                            focused: focused, homonym: homonyms[game.id]) {
                                 select(game)
                             }
                             .id(game.id)
@@ -135,7 +141,7 @@ struct ConsoleGridPage: View {
                     }
                     .padding(.top, 18)
                     if Self.hasStatus(route: route, model: model) {
-                        status
+                        status(showsProblems: true)
                             .padding(.top, 36)
                             .id(Self.statusID)
                     }
@@ -154,11 +160,12 @@ struct ConsoleGridPage: View {
             }
             .onChange(of: zone) { _, zone in
                 guard zone == .status else { return }
-                if reduceMotion { proxy.scrollTo(Self.statusID) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.statusID) } }
+                withAnimation(motion.standard) { proxy.scrollTo(Self.statusID) }
             }
             .onChange(of: selection.selectedID) { _, id in
+                withAnimation(motion.standard) { ringID = id }
                 guard let id, games.contains(where: { $0.id == id }) else { return }
-                if reduceMotion { proxy.scrollTo(id) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+                withAnimation(motion.standard) { proxy.scrollTo(id) }
             }
             .onAppear {
                 if let id = selection.selectedID, games.contains(where: { $0.id == id }) { proxy.scrollTo(id) }
@@ -169,8 +176,8 @@ struct ConsoleGridPage: View {
     private static let statusID = "console.library.status"
 
     /// The library's status (the shared `LibraryStatusFooter`) in white, with the focus ring when a controller is on it.
-    private var status: some View {
-        LibraryStatusFooter()
+    private func status(showsProblems: Bool) -> some View {
+        LibraryStatusFooter(showsProblems: showsProblems)
             .foregroundStyle(Color.white)
             .tint(Color.white)
             .padding(.vertical, 10)
@@ -179,25 +186,10 @@ struct ConsoleGridPage: View {
             .consoleFocusRing(zone == .status, cornerRadius: 12)
     }
 
-    @ViewBuilder private var empty: some View {
-        if route != .recents, !selection.query.isEmpty || selection.gallery.isFiltering {
-            LibraryNoResults(tint: ConsoleStyle.accent).foregroundStyle(Color.white)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                switch route {
-                case .favorites:
-                    Text("No favorites yet.").font(ThemeFont.system(17, weight: 600))
-                    Text("Add a game with its heart, Y on a controller, or the period key.").opacity(0.8)
-                case .recents:
-                    Text("Nothing played yet.").font(ThemeFont.system(17, weight: 600))
-                    Text("The games you play show here, the latest first.").opacity(0.8)
-                default:
-                    Text("No games to show.").font(ThemeFont.system(17, weight: 600))
-                }
-            }
-            .font(ThemeFont.system(15))
-            .foregroundStyle(Color.white)
-        }
+    /// A page with nothing to show: the shared states in white, with the page's one button (A runs it too).
+    private var empty: some View {
+        LibraryEmptyPage(state: LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), route: route,
+                         style: ConsoleStyle.emptyPage)
     }
 }
 
@@ -206,6 +198,8 @@ private struct ConsoleGridTile: View {
     let game: Game
     let side: CGFloat
     let selected: Bool
+    /// The outline is on this cover now (it follows the selection in a short animation).
+    let ringed: Bool
     let focused: Bool
     let homonym: String?
     var select: () -> Void
@@ -215,7 +209,8 @@ private struct ConsoleGridTile: View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 10) {
                 ConsoleCover(game: game, side: side)
-                    .overlay { if selected { ConsoleSelectionRing(focused: focused) } }
+                    .overlay { if ringed { ConsoleSelectionRing(focused: focused) } }
+                    .shadow(color: .white.opacity(ringed && focused ? 0.25 : 0), radius: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: game.name)
                         .font(ThemeFont.system(14, weight: selected ? 650 : 500))
@@ -230,7 +225,7 @@ private struct ConsoleGridTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ConsoleButtonStyle(kind: .bare))
-        .simultaneousGesture(TapGesture(count: 2).onEnded { presentation.open(.details(game.id)) })
+        .gameItem(game, presentation: presentation)
         .help(Text(verbatim: game.name))
         .accessibilityElement(children: .ignore)
         .accessibilityAction(.default, select)   // the button's own press, which a replaced element loses
@@ -238,12 +233,13 @@ private struct ConsoleGridTile: View {
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(named: Text("Details")) { presentation.open(.details(game.id)) }
-        .contextMenu { ConsoleGameMenu(game: game) }
+
     }
 }
 
-/// Activity, Devices and Engines: the service's own page (the same content as its sheet and its Preferences pane) in a dark panel under
-/// the nav, with the footer. The controller reaches the panel from the nav and B goes back to Home; the controls inside are the system's.
+/// Activity, Devices and Engines: the service's own page (the same content as its sheet and its Settings pane) under the nav, its groups
+/// on the theme's dark panels over the darkened picture, with the footer. The page scrolls across the whole window between its title and
+/// the footer, its scroller at the window's edge; its rows line up with the title. The controller reaches it from the nav and B goes back.
 struct ConsoleServicePage: View {
     let route: StudioRoute
     let metrics: ConsoleMetrics
@@ -253,7 +249,7 @@ struct ConsoleServicePage: View {
 
     var body: some View {
         let width = metrics.size.width
-        let panelTop = ConsoleStyle.pageTop + metrics.stripHeader + 21
+        let top = ConsoleStyle.pageTop + metrics.stripHeader + 12
         ZStack(alignment: .topLeading) {
             Text(route.title)
                 .font(ThemeFont.system(22, weight: 700))
@@ -262,18 +258,10 @@ struct ConsoleServicePage: View {
                 .frame(height: metrics.stripHeader)
                 .accessibilityAddTraits(.isHeader)
                 .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
-            ServicePage(route: route)
-                .scrollContentBackground(.hidden)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(ConsoleStyle.panel.opacity(0.9))
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .circular))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .circular)
-                        .strokeBorder(Color.white.opacity(focused ? 0.3 : 0.12), lineWidth: focused ? 1.5 : 1)
-                        .allowsHitTesting(false)
-                }
-                .frame(width: min(1040, width - 2 * ConsoleStyle.margin), height: max(120, metrics.footerTop - 24 - panelTop))
-                .offset(x: ConsoleStyle.margin, y: panelTop)
+            ServicePage(route: route, layout: StudioFormLayout(leading: ConsoleStyle.margin, trailing: ConsoleStyle.margin, top: 10, bottom: 28, maxWidth: 900))
+                .frame(width: width, height: max(120, metrics.footerTop - top))
+                .mask { ConsolePageMask() }
+                .offset(y: top)
             ConsoleFooter(game: model.selectedGame, roles: [.back], height: metrics.footerHeight, perform: perform)
                 .frame(width: width - 2 * ConsoleStyle.margin)
                 .offset(x: ConsoleStyle.margin, y: metrics.footerTop)
@@ -282,18 +270,96 @@ struct ConsoleServicePage: View {
     }
 }
 
+/// Settings under the nav: "Settings" where the pages put their title, the panes as a column of the theme's capsules on the left (the
+/// controller's up and down move along it, with the white focus ring), the open pane on the right on the dark panels, scrolling to the
+/// window's edge, and the footer's legend (Back).
+struct ConsoleSettingsPage: View {
+    let metrics: ConsoleMetrics
+    let focused: Bool
+    var perform: (ConsoleLegendRole) -> Void
+    @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
+
+    var body: some View {
+        let width = metrics.size.width
+        let top = ConsoleStyle.pageTop + metrics.stripHeader + 12
+        let listWidth: CGFloat = width < 1100 ? 220 : 250
+        ZStack(alignment: .topLeading) {
+            Text(StudioRoute.settings.title)
+                .font(ThemeFont.system(22, weight: 700))
+                .tracking(-0.8)
+                .foregroundStyle(Color.white)
+                .frame(height: metrics.stripHeader)
+                .accessibilityAddTraits(.isHeader)
+                .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
+            HStack(alignment: .top, spacing: 0) {
+                SettingsPaneList(focused: focused, rowHeight: metrics.k < 0.5 ? 32 : 38)
+                    .frame(width: listWidth)
+                    .padding(.leading, ConsoleStyle.margin - 10)
+                SettingsPaneContent(pane: selection.settingsPane,
+                                    layout: StudioFormLayout(leading: 28, trailing: ConsoleStyle.margin, top: 6, bottom: 28, maxWidth: 760))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .mask { ConsolePageMask() }
+            }
+            .frame(width: width, height: max(120, metrics.footerTop - top), alignment: .topLeading)
+            .offset(y: top)
+            ConsoleFooter(game: model.selectedGame, roles: [.back], height: metrics.footerHeight, perform: perform)
+                .frame(width: width - 2 * ConsoleStyle.margin)
+                .offset(x: ConsoleStyle.margin, y: metrics.footerTop)
+        }
+        .frame(width: width, height: metrics.size.height, alignment: .topLeading)
+    }
+}
+
+/// A page's scrolling content fades out at its top edge under the title, instead of being cut on a hard line.
+struct ConsolePageMask: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
+            Color.black
+        }
+    }
+}
+
+/// Home with every game hidden: the shared state in white over the theme's dark backdrop, Show All Again (A runs it too).
+struct ConsoleEmptyHome: View {
+    let metrics: ConsoleMetrics
+    @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
+
+    var body: some View {
+        PageScroll(insets: ConsoleWelcome.insets) {
+            LibraryEmptyPage(state: LibraryPageState.of(.home, model: model, selection: selection, presentation: presentation), route: .home,
+                             style: ConsoleStyle.emptyPage)
+        }
+        .mask { ConsoleWelcome.underNav }
+        .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
+    }
+}
+
 /// No game to show: the shared first-run content (reading the library, Add Games, what a first build needs) on the theme's dark
-/// picture-less backdrop, in white with the white capsule.
+/// picture-less backdrop, in white with the white capsule. It scrolls across the whole window, under the nav (where it fades out), its
+/// scroller at the window's edge and its content in line with the pages' titles.
 struct ConsoleWelcome: View {
     let metrics: ConsoleMetrics
 
+    static let insets = EdgeInsets(top: ConsoleStyle.pageTop + 24, leading: ConsoleStyle.margin, bottom: 40, trailing: ConsoleStyle.margin)
+
+    /// The content fades out where the nav is, instead of running under its words.
+    static var underNav: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: ConsoleStyle.navHeight - 10)
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 24)
+            Color.black
+        }
+    }
+
     var body: some View {
         WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.system(metrics.titleSize * 0.75, weight: 700), titleTracking: -2.2,
-                                        accent: .white, accentLabel: ConsoleStyle.ink, text: .white, buttonRadius: 999))
-            .frame(maxWidth: 860, alignment: .leading)
-            .padding(.leading, ConsoleStyle.margin)
-            .padding(.trailing, 24)
-            .padding(.top, ConsoleStyle.pageTop + 24)
+                                        accent: .white, accentLabel: ConsoleStyle.ink, text: .white, buttonRadius: 999),
+                    insets: Self.insets)
+            .mask { Self.underNav }
             .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
     }
 }

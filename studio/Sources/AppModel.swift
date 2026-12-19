@@ -10,7 +10,6 @@ enum Pref {
     static let libraryFolders = "libraryFolders"
     static let buildsFolder = "buildsFolder"
     static let keysPath = "keysPath"
-    static let defaultTarget = "defaultTarget"
     static let language = "language"
     static let keepExtracted = "keepExtracted"
     static let pipelineArchive = "pipelineArchive"
@@ -24,8 +23,6 @@ enum Pref {
     static let setupStep = "setupStep"
     static let setupArtwork = "setupArtwork"
     static let downloadArtwork = "downloadArtwork"
-    static let libraryFilter = "libraryFilter"
-    static let librarySort = "librarySort"
     static let notifyBuilds = "notifyBuilds"
     static let checkUpdatesAtLaunch = "checkUpdatesAtLaunch"
     static let showsMenuBarItem = "showsMenuBarItem"
@@ -43,7 +40,7 @@ enum Pref {
     static let cloudSavesGoogleDrive = "cloudSavesGoogleDrive"
     static let cloudSavesFallback = "cloudSavesFallback"
     static let companionLink = "companionLink"
-    /// Settings → Online: off until the person turns it on, and nothing contacts Nextendo before.
+    /// Settings › Online: off until the person turns it on, and nothing contacts Nextendo before.
     static let onlinePlay = "onlinePlay"
     /// A Nextendo client ID in place of the one in Info.plist (docs/online.md, Registering AetherNX), set with `defaults write`; no setting shows it.
     static let nextendoClientID = "nextendoClientID"
@@ -53,7 +50,6 @@ enum Pref {
             keepExtracted: true,
             pipelineArchive: true,
             showFPS: false,
-            defaultTarget: BuildTarget.mac.rawValue,
             downloadArtwork: true,
             notifyBuilds: true,
             checkUpdatesAtLaunch: true,
@@ -86,8 +82,14 @@ struct KeysStatus: Equatable {
         return KeysStatus(path: saved, isAutomatic: false, state: check(saved))
     }
 
+    /// The most a keys file may weigh to be read: prod.keys is a few kilobytes. A file chosen or dropped by mistake (a game package) is
+    /// refused from its size, not read whole on the main thread.
+    static let maxFileSize = 1 << 20
+
     static func check(_ path: String) -> State {
         guard FileManager.default.fileExists(atPath: path) else { return .missing }
+        let size = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.intValue ?? 0
+        guard size <= maxFileSize else { return .invalid }
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return .unreadable }
         var count = 0
         var hasHeaderKey = false
@@ -142,7 +144,7 @@ final class AppModel {
     var libraryFolders: [String] {
         didSet { UserDefaults.standard.set(libraryFolders, forKey: Pref.libraryFolders) }
     }
-    /// Where new builds and their Mac apps go (Settings → Library): empty beside each game, else a folder, on an external drive or a network share,
+    /// Where new builds and their Mac apps go (Settings › Library): empty beside each game, else a folder, on an external drive or a network share,
     /// handed to every `aethernx` run as AETHERNX_BUILDS (docs/frontends.md, Builds in another folder).
     var buildsFolder: String {
         didSet {
@@ -157,6 +159,7 @@ final class AppModel {
         var env: [String: String] = [:]
         if !buildsFolder.isEmpty { env["AETHERNX_BUILDS"] = buildsFolder }
         if keys.isUsable { env["AETHERNX_KEYS"] = keys.path }
+        env["AETHERNX_JSON_ERRORS"] = "1"   // a command that stops on an error says why with its code too (docs/frontends.md, Messages in the player's language)
         return env
     }
     private(set) var games: [Game] = []
@@ -193,6 +196,8 @@ final class AppModel {
     private(set) var activity: [LogLine] = []
     private var nextLineID = 0
     private(set) var setupReport: SetupReport?
+    /// When `setupReport` was made: Settings › Requirements runs the check again only when the report is old (Check Again always does).
+    private(set) var setupCheckedAt: Date?
     /// Why the last setup check gave no report (no JSON from `doctor`: a Python that cannot run, say), shown where the report would be.
     private(set) var setupError: String?
     private(set) var isCheckingSetup = false
@@ -202,8 +207,25 @@ final class AppModel {
     /// Parts of games to bring together, one folder per game, once the person says so (GatherPlanSheet).
     var gatherRequest: GatherRequest?
     var keys = KeysStatus.current()
-    var confirmation: Confirmation?
-    var errorMessage: String?
+    /// A question waiting for an answer. The build queue waits while one is up (a queued build may have raised it), and goes on once it
+    /// is answered either way.
+    var confirmation: Confirmation? {
+        didSet {
+            guard confirmation == nil, oldValue != nil else { return }
+            Task { @MainActor [weak self] in self?.startNextQueued() }   // after the answer's own action ran
+        }
+    }
+    var errorMessage: String? {
+        didSet { if errorMessage == nil { errorSettingsPane = nil } }
+    }
+    /// The pane of Settings that fixes `errorMessage`, when there is one: the message's alert offers Open Settings.
+    var errorSettingsPane: PreferencesPane?
+
+    /// A message for the window's alert, with the pane of Settings that fixes what it says.
+    func fail(_ message: String, settings pane: PreferencesPane?) {
+        errorMessage = message
+        errorSettingsPane = pane
+    }
     /// The setup on screen (SetupStage): a first run until it ends, or a walk through it again. Nil: the window shows its theme.
     var setup: SetupFlow?
     /// Game controller input, which the main window turns into moves and actions (StudioRootView.installGamepad).
@@ -215,7 +237,7 @@ final class AppModel {
     let devices = DeviceCenter()
     /// The live link with AetherNX Companion on the local network (CompanionLink.swift); off until the person turns it on.
     let companion = CompanionHost()
-    /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings → Online.
+    /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings › Online.
     let nextendo = NextendoAccount()
     /// The engines this Mac can build with (`aethernx engines --json`), read with the engine folder.
     let engines = EngineCatalog()
@@ -242,7 +264,7 @@ final class AppModel {
         }
         gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
-        updates.isJobRunning = { [weak self] in self?.isJobBusy ?? false }   // an update found during a job waits for it to end
+        updates.isJobRunning = { [weak self] in (self?.isJobBusy ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
     }
 
     var selectedGame: Game? {
@@ -251,6 +273,17 @@ final class AppModel {
     }
 
     var isJobBusy: Bool { pendingDeviceBuild != nil || job?.isRunning == true }
+    /// Files being removed or copied outside a job: a game's removal, mods being added, a save being exported. Quitting and the app's own
+    /// update wait for them to end (a removal cut off by a quit left half a game, its settings and its library folder behind).
+    var isFileWorkBusy: Bool { removingGameID != nil || fileOperations > 0 }
+    private(set) var fileOperations = 0
+
+    /// Runs file work that quitting and the self-update wait for.
+    func fileWork<T: Sendable>(_ body: () async throws -> T) async rethrows -> T {
+        fileOperations += 1
+        defer { fileOperations -= 1 }
+        return try await body()
+    }
     var canStartJob: Bool { engine != nil && !isJobBusy }
     /// Build and Install: start now, or wait in the build queue behind the running job.
     var canQueueBuild: Bool { engine != nil }
@@ -261,13 +294,17 @@ final class AppModel {
         let gameID: String
         let gameName: String
         let target: BuildTarget
-        /// The device an install goes to when it is not the one of Settings → iPhone & iPad: its UDID (an install a companion asked for).
+        /// The device an install goes to when it is not the one of Settings › iPhone & iPad: its UDID (an install a companion asked for).
         var device: String?
         /// Another engine than the built-in one (`--engine`), chosen or resolved when it was queued.
         var engine: String?
+        /// Its question (a large engine download) was answered yes while a job ran: it is not asked again when it starts.
+        var confirmed = false
     }
     private(set) var buildQueue: [QueuedBuild] = []
     private var pendingDeviceBuild: Game.ID?
+    /// A build the person said yes to waits for something first (Time Machine snapshots being removed): the queue holds until it started.
+    private var holdsQueue = false
     /// The queue waits after a job was stopped: the player stopped the work, so the next does not start by itself.
     private(set) var queuePaused = false
 
@@ -280,15 +317,36 @@ final class AppModel {
     }
 
     /// The next queued build that can start: one whose game is still in the library, and that build() accepts (keys, room, its disk). One it refuses
-    /// says why, as a Build button would, and the queue goes on.
+    /// says why, as a Build button would, in the activity log too (the alert holds one message: several refusals would show only the last), and
+    /// the queue goes on. One that asks first (a large engine download, Time Machine snapshots) stops the queue until it is answered.
     private func startNextQueued() {
-        while !queuePaused, pendingDeviceBuild == nil, job?.isRunning != true, !buildQueue.isEmpty {
+        while Self.queueMayStart(paused: queuePaused, pendingDevice: pendingDeviceBuild != nil, jobRunning: job?.isRunning == true,
+                                 asking: confirmation != nil || holdsQueue, queued: buildQueue.count) {
             let next = buildQueue.removeFirst()
             guard let game = games.first(where: { $0.id == next.gameID }) else {
                 log(String(localized: "\(next.gameName) is not in the library any more: its queued build is skipped."), kind: .error)
                 continue
             }
-            build(game, target: next.target, onDevice: next.device, engine: next.engine)
+            let before = errorMessage
+            build(game, target: next.target, onDevice: next.device, engine: next.engine, confirmed: next.confirmed)
+            if let refused = errorMessage, refused != before { log(refused, kind: .error) }
+        }
+    }
+
+    /// Whether the queue starts its next build now: not after a stop, nor while a job, a device list or a question is pending.
+    nonisolated static func queueMayStart(paused: Bool, pendingDevice: Bool, jobRunning: Bool, asking: Bool, queued: Int) -> Bool {
+        !paused && !pendingDevice && !jobRunning && !asking && queued > 0
+    }
+
+    /// A build the person said yes to: it starts now, or, when a job started meanwhile, it waits at the head of the queue and is not asked
+    /// again. Before, a yes given while a job ran was lost without a word.
+    private func startConfirmed(_ game: Game, target: BuildTarget, onDevice udid: String?, engine engineID: String?) {
+        if canStartJob {
+            startBuild(game, target: target, onDevice: udid, engine: engineID)
+        } else {
+            buildQueue.removeAll { $0.gameID == game.id && $0.target == target }
+            buildQueue.insert(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: true), at: 0)
+            log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
         }
     }
 
@@ -312,10 +370,83 @@ final class AppModel {
     /// signature, the checksums and the manifest before anything is copied (docs/engines.md).
     func installNxkit(from url: URL) {
         guard let engine, canStartJob else { return }
-        startJob(Job(title: String(localized: "Installing nxkit"), gameID: nil, target: nil), executable: engine.appending(path: "aethernx"),
+        let job = Job(title: String(localized: "Installing nxkit"), gameID: nil, target: nil)
+        job.engineID = "nxkit"
+        startJob(job, executable: engine.appending(path: "aethernx"),
                  arguments: ["engines", "install", "nxkit", url.path, "--progress", "json"], directory: engine) { [weak self] _ in
             self?.engines.load(engine: self?.engine)
         }
+    }
+
+    /// Downloads an engine from its official repository, checks it and installs it (`aethernx engines install <engine>`, docs/engines.md):
+    /// the version the catalog pins, which is also how an installed engine is brought to that version. Nothing that failed a check, and
+    /// nothing stopped, becomes an installed engine. `then` runs once it ended, with whether it did.
+    /// `game` and `target`: the build it is installed for, whose page shows its progress (EngineInstallPlan).
+    func installEngine(_ id: String, for game: Game? = nil, target: BuildTarget? = nil, then: (@MainActor (Bool) -> Void)? = nil) {
+        guard let engine, canStartJob else { return }
+        let name = engines.shortName(id)
+        let job = Job(title: String(localized: "Installing \(name)"), gameID: game?.id, target: target)
+        job.engineID = id
+        if game != nil {
+            job.notice = EngineWords.installFirst(name: name, download: engines.record(id)?.download)
+        } else {
+            job.notice = engines.record(id)?.download.map { download in
+                download.size.map { String(localized: "About \(EngineWords.size($0)) from \(EngineWords.repository(download)), checked before it is installed.") }
+                    ?? String(localized: "From \(EngineWords.repository(download)), checked before it is installed.")
+            }
+        }
+        if let notice = job.notice { log(notice, kind: .info) }
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "install", id, "--progress", "json"], directory: engine) { [weak self] ok in
+            guard let self else { return }
+            engines.load(engine: self.engine) { then?(ok) }   // what comes next reads the catalog with the engine in it
+        }
+    }
+
+    /// Checks an installed engine again in place (`aethernx engines verify <engine> --json`): its files against the digests or the commit
+    /// recorded at its install. The result stays on its row in Settings › Engines.
+    func verifyEngine(_ id: String) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Checking \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        job.keepsOutput = true
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "verify", id, "--json"], directory: engine) { [weak self, weak job] _ in
+            guard let self, let job else { return }
+            // Exit 1 is a check that failed, with its JSON all the same
+            if let result = try? JSONDecoder.snakeCase.decode(EngineVerification.self, from: Data(job.output.joined(separator: "\n").utf8)) {
+                engines.setVerification(result)
+                if let failed = result.failed {
+                    log(String(localized: "\(engines.shortName(id)) did not pass its check (\(failed.key)): \(failed.detail ?? "")"), kind: .error)
+                } else {
+                    log(String(localized: "\(engines.shortName(id)) passed every check."), kind: .info)
+                }
+            }
+        }
+    }
+
+    /// Asks, then removes an installed engine (`aethernx engines uninstall <engine> --json`): its version folders. The apps built with it
+    /// and their saves stay.
+    func confirmUninstallEngine(_ id: String) {
+        guard canStartJob else { return }
+        let name = engines.shortName(id)
+        confirmation = Confirmation(title: String(localized: "Remove \(name)?"),
+                                    message: String(localized: "Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again."),
+                                    actionTitle: String(localized: "Remove")) { [weak self] in self?.uninstallEngine(id) }
+    }
+
+    private func uninstallEngine(_ id: String) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Removing \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        job.keepsOutput = true
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "uninstall", id, "--json"], directory: engine) { [weak self] _ in
+            self?.engines.load(engine: self?.engine)
+        }
+    }
+
+    /// The job running for an engine of Settings › Engines (an install, a check, a removal, or a build that installs it first).
+    func engineJob(_ id: String) -> Job? {
+        guard let job, job.isRunning, job.engineID == id else { return nil }
+        return job
     }
 
     func setEngine(_ url: URL) {
@@ -331,12 +462,11 @@ final class AppModel {
     }
 
     func chooseEngineFolder() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose the AetherNX folder (the one with the aethernx command)."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.message = String(localized: "Choose the AetherNX folder (the one with the aethernx command).")
         panel.prompt = String(localized: "Use Folder")
-        if panel.runModal() == .OK, let url = panel.url { setEngine(url) }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.setEngine(url) } }
     }
 
     /// Downloads AetherNX into a hidden folder beside ~/AetherNX, checks it (Engine.downloadCheck) and only then moves it into place: a download that is
@@ -359,7 +489,7 @@ final class AppModel {
         startJob(Job(title: String(localized: "Downloading AetherNX"), gameID: nil, target: nil),
                  executable: URL(filePath: "/usr/bin/git"),
                  arguments: ["clone", "--depth", "1", Links.engineGit, partial.path],
-                 directory: fm.homeDirectoryForCurrentUser) { [weak self] ok in
+                 directory: fm.homeDirectoryForCurrentUser, environment: Self.gitEnvironment) { [weak self] ok in
             guard let self, ok else { try? FileManager.default.removeItem(at: partial); return }
             // The second check, a job of its own so that its failure shows in the progress card like the download's
             startJob(Job(title: String(localized: "Checking the download of AetherNX"), gameID: nil, target: nil),
@@ -412,7 +542,7 @@ final class AppModel {
     /// Checks the app and the engine. At launch the window shows what turned up, once per new finding;
     /// asked for, it always shows.
     func checkForUpdates(userInitiated: Bool) {
-        updates.check(engine: engine) {}   // the launch banner (UpdateNotice) and Preferences → Updates show what it found
+        updates.check(engine: engine) {}   // the launch banner (UpdateNotice) and Settings › Updates show what it found
     }
 
     /// The window was closed: what it showed does not open it again at the next launch.
@@ -456,7 +586,7 @@ final class AppModel {
             }
             hasScanned = true
             guard result.status == 0 else {
-                scanFailure = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n").last.map(String.init)
+                scanFailure = ToolText.error(stderr: result.stderr)
                     ?? String(localized: "The library scan stopped with exit code \(result.status).")
                 finishLibraryImport()
                 return
@@ -558,16 +688,16 @@ final class AppModel {
         }
     }
 
-    /// Settings → Library: a folder for builds and Mac apps, on another disk. Nothing changes when the panel is cancelled.
+    /// Settings › Library: a folder for builds and Mac apps, on another disk. Nothing changes when the panel is cancelled.
     func chooseBuildsFolder() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose a folder for builds and Mac apps, on another disk."),
+                                     detail: String(localized: "On an external drive or a network share, they take no room on this Mac. Each game gets a folder of its own in it."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose a folder for builds and Mac apps, on an external drive or a network share. Each game gets a folder of its own in it.")
         panel.prompt = String(localized: "Use Folder")
-        if panel.runModal() == .OK, let url = panel.url { buildsFolder = url.standardizedFileURL.path }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.buildsFolder = url.standardizedFileURL.path } }
     }
 
     /// `aethernx move-build`: the game's build folder and the Mac apps beside it go to the builds folder, or back beside the game when none is set.
@@ -586,50 +716,20 @@ final class AppModel {
     }
 
     func chooseLibraryFolder(selectsGames: Bool = false) {
-        let panel = NSOpenPanel()
+        // A short message (the panel sizes itself to it); the rest in the note under the file list (StudioPanel)
+        let panel = StudioPanel.open(message: String(localized: "Choose games to add: folders or packages."),
+                                     detail: String(localized: "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+                                        + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowedContentTypes = [.folder] + Self.packageTypes
         panel.allowsMultipleSelection = true
         panel.directoryURL = libraryFolders.last.map { URL(filePath: $0).deletingLastPathComponent() }
-        // A short message: the panel sizes itself to its message, and two long lines made it as wide as the screen with its sidebar squeezed. The rest goes in an
-        // accessory of a fixed width, which wraps
-        panel.message = String(localized: "Choose games to add: folders or packages.")
-        panel.accessoryView = Self.panelNote(String(localized: "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
-            + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so."))
-        panel.isAccessoryViewDisclosed = true
         panel.prompt = String(localized: "Add")
-        let window = NSApp.keyWindow
-        Task {
-            let response: NSApplication.ModalResponse
-            if let window {
-                response = await panel.beginSheetModal(for: window)
-            } else {
-                response = await panel.begin()
-            }
-            if response == .OK { addGameLocations(panel.urls, selectsGames: selectsGames) }
-        }
+        StudioPanel.present(panel) { [weak self] urls in if !urls.isEmpty { self?.addGameLocations(urls, selectsGames: selectsGames) } }
     }
 
     static let packageTypes = ["nsp", "xci", "nsz", "xcz", "nup"].compactMap { UTType(filenameExtension: $0) }
-
-    /// Text under an open panel's file list, wrapped at a fixed width so the panel keeps its own size.
-    static func panelNote(_ text: String, width: CGFloat = 560) -> NSView {
-        let label = NSTextField(wrappingLabelWithString: text)
-        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        label.textColor = .secondaryLabelColor
-        label.preferredMaxLayoutWidth = width
-        label.translatesAutoresizingMaskIntoConstraints = false
-        let box = NSView()
-        box.addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16), label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
-            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 8), label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -8),
-            label.widthAnchor.constraint(equalToConstant: width),
-        ])
-        box.frame.size = box.fittingSize
-        return box
-    }
 
     /// What the person chose to add: folders, and packages from anywhere. When the parts of a game are apart (an update or a DLC in a folder beside its game's,
     /// the packages of several games loose in one folder, a package outside the library), `./aethernx gather --dry-run` says how they come together, one
@@ -637,14 +737,21 @@ final class AppModel {
     /// they gather in: by default the one folder chosen, else the first library folder, else ~/Games.
     func addGameLocations(_ urls: [URL], into: URL? = nil, selectsGames: Bool) {
         let folders = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
-        guard let engine, !urls.isEmpty else { addLibraryFolders(folders, selectsGames: selectsGames); return }
+        guard let engine, !urls.isEmpty else {
+            // With no engine yet, folders join the library (they are read once it is in place); packages need the engine's plan first
+            if folders.count != urls.count {
+                errorMessage = String(localized: "Game packages need the engine first: add them again once it is in place.")
+            }
+            addLibraryFolders(folders, selectsGames: selectsGames)
+            return
+        }
         let library = into ?? (urls.count == 1 && folders.count == 1 ? folders[0]
             : libraryFolders.first.map { URL(filePath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Games"))
         Task {
             let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["gather", "--dry-run", "--json", "--into", library.path] + urls.map(\.path),
                                                      directory: engine, environment: toolEnvironment)
             guard result.status == 0, let plan = try? JSONDecoder.snakeCase.decode(GatherPlan.self, from: result.stdout) else {
-                let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n").last.map(String.init)
+                let detail = ToolText.error(stderr: result.stderr)
                 errorMessage = String(localized: "AetherNX could not plan where these files go, so nothing was added: \(detail ?? String(localized: "Exit code \(result.status)"))")
                 return
             }
@@ -700,22 +807,54 @@ final class AppModel {
 
     // MARK: Jobs
 
-    /// `udid` names the device an install goes to, in place of the one of Settings → iPhone & iPad (an install a companion asked for).
-    /// `engine`: another engine than the built-in one (`aethernx build --engine <id>`, docs/engines.md); Mac apps only.
-    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
-        guard let engine, game.isBuildable, removingGameID != game.id else { return }
-        guard engineID == nil || target == .mac else {
-            errorMessage = String(localized: "\(engines.record(engineID ?? "")?.name ?? engineID ?? "") makes Mac apps only.")
-            return
+    /// The engine a build installs before it starts, when this Mac does not have it: the recommended one (`engine` is `auto`), or the one
+    /// chosen for the game. Nil when the build's engine is there (or built in).
+    struct EngineInstallPlan: Equatable {
+        var engine: String
+        var name: String
+        var download: EngineRecord.Download?
+        /// From this size up the build asks before it downloads; below it, it says so in one line.
+        var isLarge: Bool { (download?.size ?? 0) >= EngineWords.largeDownload }
+    }
+
+    func engineInstallPlan(for game: Game, target: BuildTarget, engine engineID: String?) -> EngineInstallPlan? {
+        guard let engineID, engineID != EngineRecord.builtIn else { return nil }
+        if engineID == EngineResolver.followRecommendation {
+            guard let recommendation = game.capabilities?.recommendation(for: target == .mac ? .mac : .iPhone), recommendation.engine != EngineRecord.builtIn,
+                  !recommendation.installed, engines.record(recommendation.engine)?.isUsable != true else { return nil }
+            return EngineInstallPlan(engine: recommendation.engine, name: engines.shortName(recommendation.engine, fallback: recommendation.name),
+                                     download: engines.record(recommendation.engine)?.download)
         }
-        guard target == .mac || !game.isSwitch2 else {
+        guard let record = engines.record(engineID), !record.isUsable, record.isDownloadable else { return nil }
+        return EngineInstallPlan(engine: engineID, name: EngineWords.shortName(record.name), download: record.download)
+    }
+
+    /// `udid` names the device an install goes to, in place of the one of Settings › iPhone & iPad (an install a companion asked for).
+    /// `engine`: nil for the built-in engine; `auto` for the engine the scan recommends for the game's version (`aethernx build --engine auto`,
+    /// which installs it first when it is missing); else another engine (`--engine <id>`, docs/engines.md), installed first when it is not.
+    /// `afterInstall`: the engine was just installed for this build; it is not installed again.
+    /// `confirmed`: its question was answered yes already (a queued build that asked while a job ran).
+    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false, confirmed: Bool = false) {
+        guard let engine, game.isBuildable, removingGameID != game.id else { return }
+        if let engineID, engineID != EngineResolver.followRecommendation, target != .mac, let record = engines.record(engineID), !record.isBuiltIn {
+            if target == .device, !record.installsOnDevices {
+                errorMessage = String(localized: "\(record.name) makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game.")
+                return
+            }
+            if !record.makesIPAs {
+                errorMessage = String(localized: "\(record.name) makes Mac apps only.")
+                return
+            }
+        }
+        // The built-in engine makes Switch 2 games for the Mac only; another engine may make their iPhone and iPad app
+        guard target == .mac || !game.isSwitch2 || (engineID.map { $0 != EngineRecord.builtIn } ?? false) else {
             errorMessage = String(localized: "\(game.name) is a Switch 2 game: it builds and plays on the Mac only.")
             return
         }
         if target == .device && pendingDeviceBuild == game.id { return }
         if job?.isRunning == true || pendingDeviceBuild != nil {
             guard !buildQueue.contains(where: { $0.gameID == game.id && $0.target == target }) else { return }
-            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID))
+            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed))
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
             return
         }
@@ -724,7 +863,7 @@ final class AppModel {
             devices.refresh(engine: engine) { [weak self] in
                 guard let self else { return }
                 pendingDeviceBuild = nil
-                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid) }
+                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid, engine: engineID, confirmed: confirmed) }
                 startNextQueued()
             }
             return
@@ -735,7 +874,7 @@ final class AppModel {
         }
         keys = KeysStatus.current()
         guard keys.isUsable || !game.requiresKeys else {
-            errorMessage = String(localized: "Set your prod.keys in Settings → Keys before building.")
+            fail(String(localized: "Choose your prod.keys in Settings › Library before building."), settings: .library)
             return
         }
         // The build stops at once without room for the game's image; say so here, with what can be done about it
@@ -746,26 +885,41 @@ final class AppModel {
                     title: String(localized: "Free the space held by Time Machine snapshots?"),
                     message: String(localized: "The first build of \(game.name) needs about \(need) free, and the disk has \(free). macOS keeps \(space.purgeable.fileSize) more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay."),
                     actionTitle: String(localized: "Remove Snapshots and Build")) { [weak self] in
+                    self?.holdsQueue = true   // the next queued build waits for this one, which the person chose to start
                     Task {
                         guard let self else { return }
+                        defer {
+                            self.holdsQueue = false
+                            self.startNextQueued()
+                        }
                         self.log(String(localized: "Removing local Time Machine snapshots…"), kind: .info)
                         let ok = await Storage.thinLocalSnapshots()
                         let after = Storage.space(at: game.workDir ?? game.folder)?.free ?? 0
                         self.log(String(localized: "\(after.fileSize) free now."), kind: ok ? .info : .error)
-                        if after >= game.firstBuildSpace { self.startBuild(game, target: target, onDevice: udid, engine: engineID) } else {
+                        if after >= game.firstBuildSpace { self.startConfirmed(game, target: target, onDevice: udid, engine: engineID) } else {
                             self.errorMessage = String(localized: "There is still not enough room: \(after.fileSize) free of about \(need) needed.")
                         }
                     }
                 }
             } else {
-                errorMessage = String(localized: "The first build of \(game.name) needs about \(need) free on its disk, and there is \(free). Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room.")
+                errorMessage = String(localized: "The first build of \(game.name) needs about \(need) free on its disk, and there is \(free). Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room.")
             }
             return
         }
-        startBuild(game, target: target, onDevice: udid, engine: engineID)
+        // A large engine download is asked about first; a smaller one is said in one line when the job starts
+        if !afterInstall, !confirmed, let plan = engineInstallPlan(for: game, target: target, engine: engineID), plan.isLarge, let download = plan.download, let size = download.size {
+            confirmation = Confirmation(
+                title: String(localized: "Download \(plan.name) first?"),
+                message: String(localized: "Building \(game.name) with \(plan.name) first downloads about \(EngineWords.size(size)) from \(EngineWords.repository(download)). AetherNX checks it before installing it, then builds the game."),
+                actionTitle: String(localized: "Download and Build")) { [weak self] in
+                self?.startConfirmed(game, target: target, onDevice: udid, engine: engineID)
+            }
+            return
+        }
+        startBuild(game, target: target, onDevice: udid, engine: engineID, afterInstall: afterInstall)
     }
 
-    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
+    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false) {
         guard canStartJob, let engine else { return }
         let defaults = UserDefaults.standard
         var install: InstallOptions?
@@ -774,7 +928,7 @@ final class AppModel {
         if target == .device {
             // A device named by the caller is that one or none: an install asked for one device never lands on another
             guard let device = udid == nil ? devices.selectedDevice : devices.devices.first(where: { $0.udid == udid }) else {
-                errorMessage = devices.error ?? String(localized: "Choose the iPhone or iPad to install on in Settings → iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed.")
+                fail(devices.error ?? String(localized: "Choose the iPhone or iPad to install on in Settings › iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed."), settings: .devices)
                 return
             }
             guard device.isReachable else {
@@ -783,9 +937,9 @@ final class AppModel {
                 return
             }
             guard let team = devices.selectedTeam else {
-                errorMessage = devices.teams.isEmpty
-                    ? String(localized: "No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings → iPhone & iPad.")
-                    : String(localized: "Choose the team that signs the app in Settings → iPhone & iPad.")
+                fail(devices.teams.isEmpty
+                     ? String(localized: "No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad.")
+                     : String(localized: "Choose the team that signs the app in Settings › iPhone & iPad."), settings: .devices)
                 return
             }
             install = InstallOptions(device: device.udid, team: team,
@@ -795,16 +949,31 @@ final class AppModel {
             environment = Self.signingEnvironment(keyPath: defaults.string(forKey: Pref.ascKeyPath) ?? "", keyID: defaults.string(forKey: Pref.ascKeyID) ?? "",
                                                   issuer: defaults.string(forKey: Pref.ascIssuer) ?? "")
         }
+        let plan = afterInstall ? nil : engineInstallPlan(for: game, target: target, engine: engineID)
+        // An engine chosen for the game and not on this Mac: its install, then the build (`--engine auto` does both in one run)
+        if let plan, engineID != EngineResolver.followRecommendation {
+            installEngine(plan.engine, for: game, target: target) { [weak self] ok in
+                guard ok, let self, let current = self.games.first(where: { $0.id == game.id }) else { return }
+                self.build(current, target: target, onDevice: udid, engine: engineID, afterInstall: true)
+            }
+            return
+        }
         guard let args = Self.buildArguments(folder: game.folder, target: target, keys: game.requiresKeys && keys.isUsable ? keys.path : nil,
                                              keepExtracted: defaults.bool(forKey: Pref.keepExtracted), language: defaults.string(forKey: Pref.language),
                                              pipelineArchive: defaults.bool(forKey: Pref.pipelineArchive), showFPS: defaults.bool(forKey: Pref.showFPS),
                                              macSigningIdentity: defaults.string(forKey: Pref.macSigningIdentity), extra: defaults.string(forKey: Pref.extraArguments) ?? "",
                                              install: install, engine: engineID) else {
-            errorMessage = String(localized: "The extra build options in Settings → Building have a quote that is not closed.")
+            fail(String(localized: "The extra build options in Settings › Building have a quote that is not closed."), settings: .building)
             return
         }
         let job = Job(title: target == .device ? String(localized: "Installing on \(deviceName)") : target.jobTitle, gameID: game.id, target: target)
         job.retry = { [weak self] in self?.build(game, target: target, onDevice: udid, engine: engineID) }
+        if let plan {   // the recommended engine, installed first in the same run: its stages, then the build's
+            job.engineID = plan.engine
+            job.phaseCount = 2
+            job.notice = EngineWords.installFirst(name: plan.name, download: plan.download)
+            log(job.notice ?? "", kind: .info)
+        }
         if defaults.bool(forKey: Pref.notifyBuilds) { Notifier.requestPermission() }
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: args, directory: engine, environment: environment) { [weak self] ok in
             guard let self else { return }
@@ -835,7 +1004,7 @@ final class AppModel {
     func applyCloudSavesFolder() {
         guard !Library.isReadOnly else { return }
         let defaults = UserDefaults.standard
-        // Off until the person chooses (Preferences → Saves): nothing is written to iCloud Drive or a game's settings before that
+        // Off until the person chooses (Settings › Saves, Mods & Cheats): nothing is written to iCloud Drive or a game's settings before that
         let folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? ""
         let settings = CloudPlanInput(folder: folder, automatic: CloudSaves.preferredICloud(),
                                       googleBase: defaults.string(forKey: Pref.cloudSavesGoogleDrive) ?? "",
@@ -861,8 +1030,8 @@ final class AppModel {
             let changed = CloudSaves.applyLibraryFolders(targets)
             for game in games where game.macApp != nil { refreshExtras(game) }
             if changed > 0 {
-                log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) game(s) that followed the library's setting.")
-                                   : String(localized: "Cloud saves: \(changed) game(s) now sync through \(CloudSaves.displayName(folder))."), kind: .info)
+                log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) games that followed the library's setting.")
+                                   : String(localized: "Cloud saves: \(changed) games now sync through \(CloudSaves.displayName(folder))."), kind: .info)
             }
         }
     }
@@ -936,18 +1105,20 @@ final class AppModel {
 
     func chooseArchiveToUnpack() {
         guard canStartJob, let engine else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose an archive with a game's packages."),
+                                     detail: String(localized: "It is extracted into a folder next to it."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = ["zip", "rar", "7z", "tar", "gz", "tgz", "xz", "zst", "001"].compactMap { UTType(filenameExtension: $0) }
-        panel.message = String(localized: "Choose an archive with a game's packages. It is extracted into a folder next to it.")
         panel.prompt = String(localized: "Unpack")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let parent = url.deletingLastPathComponent().standardizedFileURL.path
-        startJob(Job(title: String(localized: "Unpacking \(url.lastPathComponent)"), gameID: nil, target: nil),
-                 executable: engine.appending(path: "aethernx"), arguments: ["unpack", url.path], directory: engine) { [weak self] ok in
-            guard let self, ok, !self.libraryFolders.contains(parent) else { return }
-            self.addLibraryFolder(URL(filePath: parent))
+        StudioPanel.present(panel) { [weak self] urls in
+            guard let self, let url = urls.first, self.canStartJob else { return }
+            let parent = url.deletingLastPathComponent().standardizedFileURL.path
+            self.startJob(Job(title: String(localized: "Unpacking \(url.lastPathComponent)"), gameID: nil, target: nil),
+                          executable: engine.appending(path: "aethernx"), arguments: ["unpack", url.path], directory: engine) { [weak self] ok in
+                guard let self, ok, !self.libraryFolders.contains(parent) else { return }
+                self.addLibraryFolder(URL(filePath: parent))
+            }
         }
     }
 
@@ -1059,21 +1230,29 @@ final class AppModel {
     /// the folder that holds it, and the gather finds the game's folder there by its title ID).
     func importPackagesIntoSelectedGame() {
         guard let game = selectedGame, game.requiresKeys else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose update or DLC packages for \(game.name)."),
+                                     detail: String(localized: "Or the folders they are in. AetherNX shows where they go before moving anything."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.folder] + Self.packageTypes
-        panel.message = String(localized: "Choose update or DLC packages for \(game.name), or the folders they are in. AetherNX shows where they go before moving anything.")
         panel.prompt = String(localized: "Add")
-        guard panel.runModal() == .OK else { return }
-        // A game's folder is a library folder (one game's folder added as one) or a folder in one: the gather finds it among that folder's own
-        let folder = URL(filePath: game.folder)
-        addGameLocations(panel.urls, into: libraryFolders.contains(game.folder) ? folder : folder.deletingLastPathComponent(), selectsGames: false)
+        StudioPanel.present(panel) { [weak self] urls in
+            guard let self, !urls.isEmpty else { return }
+            // A game's folder is a library folder (one game's folder added as one) or a folder in one: the gather finds it among that folder's own
+            let folder = URL(filePath: game.folder)
+            self.addGameLocations(urls, into: self.libraryFolders.contains(game.folder) ? folder : folder.deletingLastPathComponent(), selectsGames: false)
+        }
     }
 
-    func confirmMoveToTrash(_ path: String, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
+    /// `of game`: what goes is that game's (its shader cache): the answer is checked again, since its build may have started from the queue
+    /// while the question was open.
+    func confirmMoveToTrash(_ path: String, of game: Game? = nil, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
         confirmation = Confirmation(title: title, message: message, actionTitle: String(localized: "Move to Trash")) { [weak self] in
+            if let self, let game, self.jobFor(game)?.isRunning == true || self.playLog.isRunning(game) {
+                self.errorMessage = String(localized: "While the game is open or its build runs, nothing of it can be removed.")
+                return
+            }
             NSWorkspace.shared.recycle([URL(filePath: path)]) { _, error in
                 Task { @MainActor in
                     if let error { self?.errorMessage = error.localizedDescription }
@@ -1086,13 +1265,11 @@ final class AppModel {
 
     /// The prod.keys file, or the folder that holds it (a keys dump keeps prod.keys and title.keys together).
     func chooseKeysFile() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose your prod.keys file, or the folder that holds it."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.showsHiddenFiles = true
-        panel.message = String(localized: "Choose your prod.keys file, or the folder that holds it.")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        useKeysFile(url)
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.useKeysFile(url) } }
     }
 
     /// A prod.keys file, or the folder that holds it, chosen in a panel or dropped on the setup's Keys step.
@@ -1105,13 +1282,24 @@ final class AppModel {
             return
         }
         UserDefaults.standard.set(file.path, forKey: Pref.keysPath)
-        keys = KeysStatus.current()
-        rescan()
+        refreshKeys(KeysStatus.current())
+    }
+
+    /// The keys as read again (Settings › Library, the setup's Keys step, a file chosen or dropped): the library is read again when they
+    /// became usable or stopped being, or another usable file took their place, since the scan names some packages only with them.
+    func refreshKeys(_ status: KeysStatus) {
+        let old = keys
+        keys = status
+        if Self.keysChangeNeedsScan(old: old, new: status) { rescan() }
+    }
+
+    nonisolated static func keysChangeNeedsScan(old: KeysStatus, new: KeysStatus) -> Bool {
+        old.isUsable != new.isUsable || (new.isUsable && old.path != new.path)
     }
 
     // MARK: Setup
 
-    /// Help › Setup Assistant… and Preferences: the setup again, each step from what is set now. Nothing is erased, and `setupCompleted`
+    /// Help › Setup Assistant… and Settings: the setup again, each step from what is set now. Nothing is erased, and `setupCompleted`
     /// stays set, so the controller, artwork lookups and the update check keep working during the walk. A first run on screen stays as it is.
     func runSetupAgain() {
         guard setup == nil else { return }
@@ -1148,9 +1336,13 @@ final class AppModel {
         }
     }
 
-    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed).
+    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed). A walk that went through
+    /// this version's new steps, or the one the update's offer opened, counts as seen: the offer does not come straight back.
     func closeSetup() {
         guard let flow = setup, flow.mode != .firstRun || UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
+        if SetupFlow.seesNewSteps(mode: flow.mode, visited: flow.visited) {
+            UserDefaults.standard.set(SetupFlow.version, forKey: Pref.setupVersion)
+        }
         setup = nil
     }
 
@@ -1198,7 +1390,8 @@ final class AppModel {
         Task {
             var failures = await Self.discard(paths, permanently: permanently)
             // Clear cfprefsd after moving the preference files, so Trash retains their contents.
-            for domain in domains where !FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/Preferences/\(domain).plist") {
+            // Only for a domain whose file went: one whose move to the Trash failed keeps its settings, as the failure says
+            for domain in Self.domainsToForget(domains, fileExists: { FileManager.default.fileExists(atPath: RemovalPlan.preferencesFile($0)) }) {
                 _ = await CommandRunner.capture(executable: URL(filePath: "/usr/bin/defaults"), arguments: ["delete", domain], directory: nil)
             }
             if failures.isEmpty && forgetsGame && ownsFolder && Self.isSafeToRemove(folder) && Self.holdsNoFiles(folder) {
@@ -1228,6 +1421,12 @@ final class AppModel {
             rescan()
         }
         return true
+    }
+
+    /// The preference domains whose cached settings are cleared after a removal: those whose file in ~/Library/Preferences is gone (moved to the
+    /// Trash or deleted). One whose file is still there was not removed, and `defaults delete` would erase it for good.
+    nonisolated static func domainsToForget(_ domains: [String], fileExists: (String) -> Bool) -> [String] {
+        domains.filter { !fileExists($0) }
     }
 
     private nonisolated static func discard(_ paths: [String], permanently: Bool) async -> [String] {
@@ -1311,7 +1510,16 @@ final class AppModel {
     }
 
     func refreshPrerequisitesNow() async {
+        guard !snapshotMode else { return }   // the snapshot tool runs no tool of this Mac
         prerequisites = await MacPrerequisites.check()
+    }
+
+    /// The engine's check again when its report is older than `maxAge` (or there is none): a page that shows it does not run
+    /// `doctor` (xcodebuild, the Metal compiler) each time it appears.
+    func runSetupCheckIfStale(maxAge: TimeInterval = 600) {
+        guard engine != nil, !isCheckingSetup else { return }
+        if let checked = setupCheckedAt, setupReport != nil, Date().timeIntervalSince(checked) < maxAge { return }
+        runSetupCheck()
     }
 
     func runSetupCheck() {
@@ -1321,11 +1529,12 @@ final class AppModel {
     /// `./aethernx doctor --json`, to its end; one that is already running is waited for and then run again, so the report is from after the caller's change.
     func setupCheckNow() async {
         while isCheckingSetup { try? await Task.sleep(for: .milliseconds(200)) }
-        guard let engine else { return }
+        guard let engine, !snapshotMode else { return }
         isCheckingSetup = true
         let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["doctor", "--json"], directory: engine, timeout: 180)
         isCheckingSetup = false
         setupReport = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: result.stdout)
+        setupCheckedAt = Date()
         if setupReport == nil {   // shown in the setup check and the Setup Assistant themselves: an alert would come up behind their sheet
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             setupError = String(localized: "The setup check did not run: \(detail.isEmpty ? String(localized: "Exit code \(result.status)") : String(detail.suffix(300)))")
@@ -1344,10 +1553,23 @@ extension JSONDecoder {
 }
 
 extension AppModel {
-    /// `./aethernx build` with the settings of Settings → Building, for one target; nil when the extra options have a quote that is not closed.
+    /// `./aethernx build` with the settings of Settings › Building, for one target; nil when the extra options have a quote that is not closed.
     nonisolated static func buildArguments(folder: String, target: BuildTarget, keys: String?, keepExtracted: Bool, language: String?, pipelineArchive: Bool, showFPS: Bool,
                                            macSigningIdentity: String?, extra: String, install: InstallOptions? = nil, engine: String? = nil) -> [String]? {
         guard let extraWords = splitArguments(extra) else { return nil }
+        if let engine, !engine.isEmpty, engine != EngineRecord.builtIn {
+            // Another engine, or the recommended one (`auto`, docs/engines.md): its own build, output and work folder; the built-in engine's
+            // options stay out, since an engine refuses an option it does not know
+            let keyWords = keys.map { ["-k", $0] } ?? []
+            if target == .device {
+                guard let install else { return nil }
+                var args = ["install", folder, "--engine", engine, "--progress", "json", "--device", install.device, "--team", install.team, "--files", install.files]
+                if install.launch { args.append("--launch") }
+                if !install.iCloudContainer.isEmpty { args += ["--icloud-container", install.iCloudContainer] }
+                return args + keyWords + extraWords
+            }
+            return ["build", folder] + (target == .mac ? [] : ["--target", target.rawValue]) + ["--engine", engine, "--progress", "json"] + keyWords + extraWords
+        }
         var args: [String]
         if target == .device {
             // `./aethernx install` builds the game's Xcode project itself, from the extracted files it keeps, then signs and installs it
@@ -1365,15 +1587,11 @@ extension AppModel {
         if let language, !language.isEmpty { args += ["--language", language] }
         if !pipelineArchive { args += ["--gpu", "none"] }
         if target == .ios || target == .iosSlim || target == .device { args.append(showFPS ? "--show-fps" : "--no-show-fps") }
-        if target == .mac, let engine, !engine.isEmpty, engine != EngineRecord.builtIn {
-            // Another engine (docs/engines.md): its own build, output app and work folder; the built-in engine's options stay out
-            return ["build", folder, "--engine", engine, "--progress", "json"] + (keys.map { ["-k", $0] } ?? []) + extraWords
-        }
         if target == .mac, let macSigningIdentity, !macSigningIdentity.isEmpty { args += ["--mac-sign", macSigningIdentity] }
         return args + extraWords
     }
 
-    /// The App Store Connect API key of Settings → iPhone & iPad, for `./aethernx install`: in its environment, so that neither the key's path nor the
+    /// The App Store Connect API key of Settings › iPhone & iPad, for `./aethernx install`: in its environment, so that neither the key's path nor the
     /// account's issuer ID is written to the activity log with the command. Nothing without a key file.
     nonisolated static func signingEnvironment(keyPath: String, keyID: String, issuer: String) -> [String: String] {
         guard !keyPath.isEmpty else { return [:] }

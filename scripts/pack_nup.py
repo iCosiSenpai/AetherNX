@@ -28,6 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'dm/tools'))
 import nacp as _nacp, npdm as _npdm, romfs_image
 from decomp import lz4_block, zstd_mod
+import messages   # the packing script's message codes (dm/tools/messages.py ENGINE): E('code', name=value) is the English text, a str, carrying them
+E = messages.ENGINE
 try: zstd = zstd_mod()
 except ImportError: zstd = None
 
@@ -154,14 +156,14 @@ class Nup:
         magic, hsize, _, toc_off, toc_size, toc_sha, self.blob, fsize, npkg, flags, self.uuid, _ = SUPER.unpack_from(self.mm)
         if magic[:3] != b'NUP': raise Error(f'{self.path}: not a NUP')
         if magic[3] != 1: raise Error(f'{self.path}: NUP format version {magic[3]}; this reads version 1')
-        if hsize < SUPER.size or toc_off < hsize or flags: raise Error(f'{self.path}: unsupported NUP header')
+        if hsize < SUPER.size or toc_off < hsize or flags: raise Error(E('nup.unsupported_header', path=self.path))
         if toc_off == hsize:   # SPEC §2: the TOC right after the header, then the blob region up to file_size
             if fsize != len(self.mm): raise Error(f'{self.path}: {len(self.mm):,} bytes, its header says {fsize:,} (copied or downloaded partly?)')
             if self.blob < toc_off + toc_size or self.blob % 16 or self.blob > fsize: raise Error(f'{self.path}: TOC and data regions overlap')
         else:
             # The TOC written last, after the data: the data then lies between the header and the TOC, and the TOC must end the file, which is what tells a cut copy.
             # Such a producer's 0x38 and 0x40 are not blob_offset and file_size (The Witcher 3's LZ4B NUP has the file's length and the sum of its files' sizes there), so they are not read.
-            if toc_off + toc_size != len(self.mm): raise Error(f'{self.path}: {len(self.mm):,} bytes, but its table of contents ends at {toc_off + toc_size:,} (copied or downloaded partly?)')
+            if toc_off + toc_size != len(self.mm): raise Error(E('nup.truncated', path=self.path, size=f'{len(self.mm):,}', end=f'{toc_off + toc_size:,}'))
             self.blob, fsize = hsize, toc_off
         toc = self.mm[toc_off:toc_off + toc_size]
         self.toc_sha = toc_sha
@@ -183,7 +185,7 @@ class Nup:
         self.files = []   # (name, size, sha256, extent offset, extent size, codec)
         for _ in range(nfiles):
             o, n, size, eoff, esz, sha, codec, cflags, _ = FILE.unpack_from(toc, p); p += FILE.size
-            if codec not in (0, 1, LZ4B) or cflags: raise Error(f'{self.path}: file {name(o, n)!r} uses unsupported codec {codec} or codec flags {cflags:#x}')
+            if codec not in (0, 1, LZ4B) or cflags: raise Error(E('nup.unsupported_codec', path=self.path, name=repr(name(o, n)), codec=codec, flags=f'{cflags:#x}'))
             if size and (eoff < self.blob or eoff + esz > fsize or eoff % 16 or not esz or codec == 0 and esz != size): raise Error(f'{self.path}: file {name(o, n)!r} out of bounds')
             if not size and (eoff or esz or codec): raise Error(f'{self.path}: empty file {name(o, n)!r} with data')
             self.files.append((name(o, n), size, sha, eoff, esz, codec))
@@ -263,21 +265,21 @@ class Nup:
         name, size, _, start, extent_size, _ = self.files[i]
         where = f'{self.path}: {os.fsdecode(name)}'
         if extent_size < LZ4B_HEADER.size:
-            raise Error(f'{where}: truncated LZ4B header')
+            raise Error(E('nup.lz4b_truncated_header', where=where))
         magic, shift, count, flags = LZ4B_HEADER.unpack_from(self.mm, start)
         if magic != b'LZ4B' or not 12 <= shift <= 16 or flags:
-            raise Error(f'{where}: invalid LZ4B header')
+            raise Error(E('nup.lz4b_invalid_header', where=where))
         block_size = 1 << shift
         if count != (size + block_size - 1) // block_size:
-            raise Error(f'{where}: invalid LZ4B block count')
+            raise Error(E('nup.lz4b_block_count', where=where))
         table = start + LZ4B_HEADER.size
         table_size = LZ4B_HEADER.size + LZ4B_OFFSET.size * (count + 1)
         if table_size > extent_size:
-            raise Error(f'{where}: truncated LZ4B offset table')
+            raise Error(E('nup.lz4b_offset_table', where=where))
         first, = LZ4B_OFFSET.unpack_from(self.mm, table)
         last, = LZ4B_OFFSET.unpack_from(self.mm, table + LZ4B_OFFSET.size * count)
         if first != table_size or last != extent_size:
-            raise Error(f'{where}: invalid LZ4B extent bounds')
+            raise Error(E('nup.lz4b_extent', where=where))
         wanted = size if limit is None else min(size, limit)
         block_start = first
         for block in range((wanted + block_size - 1) // block_size):
@@ -291,7 +293,7 @@ class Nup:
                 try:
                     data = lz4_block(data, raw_size)
                 except ImportError as e:
-                    raise Error('reading LZ4B NUP files needs the lz4 module: pip install lz4') from e
+                    raise Error(E('nup.lz4_module')) from e
                 except ValueError as e:
                     raise Error(f'{where}: LZ4B block {block}: {e}') from e
             yield data

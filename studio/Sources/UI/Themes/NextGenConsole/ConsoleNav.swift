@@ -10,7 +10,7 @@ enum ConsoleNavItem: Hashable {
     case preferences
 
     /// The board's three tabs (Play = Home, Library, Favorites), the page's own tab when the window is on another place (Recents,
-    /// Activity, Devices, Engines: from the View menu), the Activity entry while jobs run, then search, destination and Preferences.
+    /// Activity, Devices, Engines: from the View menu), the Activity entry while jobs run, then search, destination and Settings.
     @MainActor static func items(route: StudioRoute, model: AppModel) -> [ConsoleNavItem] {
         var items: [ConsoleNavItem] = ConsoleNav.tabs(for: route).map { .route($0) }
         if route != .activity, ActivityCount(model).running > 0 { items.append(.activity) }
@@ -21,7 +21,7 @@ enum ConsoleNavItem: Hashable {
 }
 
 /// The window's head, over the picture with nothing behind it: room for the window's own buttons, the brand, the tabs (Play, the
-/// Home, underlined when it is the page), and on the right search, the destination, Preferences and the person's initials. It spans
+/// Home, underlined when it is the page), and on the right search, the destination, Settings and the person's initials. It spans
 /// x 48 to the width − 48 and is 85 points tall; its empty space moves the window. On a narrow window the gaps close up, then the
 /// destination keeps only its symbol.
 struct ConsoleNav: View {
@@ -32,11 +32,15 @@ struct ConsoleNav: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var underlineSpace
+    /// The tab the underline is under: it follows the page with the theme's spring and slides between tabs.
+    @State private var underlined: StudioRoute?
 
-    /// The tabs: the board's three, and the page's own when it is another place.
+    /// The tabs: the board's three, and the page's own when it is another place (Settings has the gear instead).
     static func tabs(for route: StudioRoute) -> [StudioRoute] {
         var tabs: [StudioRoute] = [.home, .library, .favorites]
-        if !tabs.contains(route) { tabs.append(route) }
+        if !tabs.contains(route), route != .settings { tabs.append(route) }
         return tabs
     }
 
@@ -45,20 +49,22 @@ struct ConsoleNav: View {
             row(gap: 42, brandMargin: 38, compact: false)
             row(gap: 28, brandMargin: 16, compact: false)
             row(gap: 20, brandMargin: 8, compact: true)
+            row(gap: 14, brandMargin: 0, compact: true, tabSize: 16)   // long words at 960 points (G30)
         }
         .padding(.horizontal, ConsoleStyle.navMargin)
         .frame(width: width, height: ConsoleStyle.navHeight)
         .background { Color.clear.contentShape(Rectangle()).windowDragArea() }
         .accessibilityElement(children: .contain)
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { underlined = route } }
     }
 
-    private func row(gap: CGFloat, brandMargin: CGFloat, compact: Bool) -> some View {
+    private func row(gap: CGFloat, brandMargin: CGFloat, compact: Bool, tabSize: CGFloat = 18) -> some View {
         let running = ActivityCount(model)
         return HStack(spacing: gap) {
             // The window's close, minimize and full-screen buttons are moved here (themeWindow): their room, 62 × 13
             Color.clear.frame(width: 62, height: 13).accessibilityHidden(true)
             BrandMark(glyph: .white, text: .white).padding(.trailing, brandMargin)
-            ForEach(Self.tabs(for: selection.route)) { route in tab(route) }
+            ForEach(Self.tabs(for: selection.route)) { route in tab(route, size: tabSize) }
             Spacer(minLength: 0)
             if selection.route != .activity, running.running > 0 { activityEntry(running) }
             SearchButton {
@@ -78,11 +84,14 @@ struct ConsoleNav: View {
             }
             .opacity(ConsoleStyle.navOpacity)
             .consoleFocusRing(focused == .destination, cornerRadius: 10)
-            PreferencesButton {
-                Image(systemName: "gearshape").font(.system(size: 18, weight: .regular)).frame(width: 21, height: 21)
+            SettingsButton { isCurrent in
+                Image(systemName: isCurrent ? "gearshape.fill" : "gearshape").font(.system(size: 18, weight: .regular)).frame(width: 21, height: 21)
+                    .padding(.vertical, isCurrent ? 13 : 0)
+                    .overlay(alignment: .bottom) { if isCurrent { Rectangle().fill(Color.white).frame(height: 3) } }
+                    .opacity(isCurrent ? 1 : ConsoleStyle.navOpacity)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(ConsoleButtonStyle(kind: .bare))
-            .opacity(ConsoleStyle.navOpacity)
             .consoleFocusRing(focused == .preferences, cornerRadius: 10)
             avatar
         }
@@ -91,15 +100,22 @@ struct ConsoleNav: View {
     }
 
     /// A tab: 18 points at weight 560, at 77% unless it is the page; the page's has a 3-point white rule 13 points under its words.
-    private func tab(_ route: StudioRoute) -> some View {
+    private func tab(_ route: StudioRoute, size: CGFloat) -> some View {
         let isCurrent = selection.route == route
         return Button { activate(.route(route)) } label: {
+            // Every tab has the underline's room (the current one's words sit 1.5 points higher, as on the board), so the underline
+            // slides along one line from tab to tab
             Text(ConsoleNav.tabTitle(route))
-                .font(ThemeFont.system(18, weight: 560))
+                .font(ThemeFont.system(size, weight: 560))
                 .fixedSize()
-                .padding(.top, isCurrent ? 13 : 0)
-                .padding(.bottom, isCurrent ? 16 : 0)
-                .overlay(alignment: .bottom) { if isCurrent { Rectangle().fill(Color.white).frame(height: 3) } }
+                .offset(y: isCurrent ? 0 : 1.5)
+                .padding(.top, 13)
+                .padding(.bottom, 16)
+                .overlay(alignment: .bottom) {
+                    if (underlined ?? selection.route) == route {
+                        Rectangle().fill(Color.white).frame(height: 3).matchedGeometryEffect(id: "tabUnderline", in: underlineSpace)
+                    }
+                }
                 .opacity(isCurrent ? 1 : ConsoleStyle.navOpacity)
             .contentShape(Rectangle())
         }

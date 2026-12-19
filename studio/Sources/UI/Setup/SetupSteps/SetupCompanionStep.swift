@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Step 8: AetherNX Companion and the devices on this Mac. The link is off until the person turns it on here (as in Preferences →
+/// Step 8: AetherNX Companion and the devices on this Mac. The link is off until the person turns it on here (as in Settings →
 /// Companion); then a code pairs a device, good for one device and two minutes. The signal symbol moves only while a code is good, and
 /// stops when it ends, pairs, or the window is not seen. The iPhones and iPads this Mac sees are listed only: nothing is signed or installed.
 struct SetupCompanionStep: View {

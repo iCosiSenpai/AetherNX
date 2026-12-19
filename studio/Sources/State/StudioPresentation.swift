@@ -30,8 +30,19 @@ enum StudioSheet: Identifiable, Equatable {
 @Observable
 final class StudioPresentation {
     var sheet: StudioSheet?
+    /// The section Details shows: set when Details opens (Overview, or the section a theme's button asked for), then the sheet's own list
+    /// and a controller's up and down move it.
+    var detailsSection: DetailsSection = .overview
+    /// The window is narrower than Apple Premium's full sidebar wants (`ApplePremium.fullSidebarMinWindow`): View › Show Sidebar says
+    /// what it will do there.
+    var windowIsNarrow = false
+    /// Couch Mode asked while the window was closed: the window goes full screen once it is open (G20).
+    @ObservationIgnored var entersFullScreenOnAppear = false
     /// Bumped when a sheet closes, so the view that opened it takes keyboard focus back.
     private(set) var focusReturn = 0
+    /// The last game started from the window (Play), for the theme's launch motion: which game, and a count that changes at each start.
+    /// The motion never waits for the start, nor the start for it.
+    private(set) var launch: LaunchMoment?
 
     @ObservationIgnored let model: AppModel
     @ObservationIgnored let selection: StudioSelection
@@ -76,7 +87,7 @@ final class StudioPresentation {
         let record = model.playLog.record(for: game)
         let now = now()
         let engineID = engine(for: game).engine
-        let engineName = engineID.map { id in model.engines.record(id)?.name ?? (id == EngineRecord.builtIn ? "HorizonNative" : id) }
+        let engineName = engineID.map { id in model.engines.name(id, fallback: game.capabilities?.recommendation(for: selection.destination)?.name) }
         return GameFacts(title: game.name,
                          franchise: extra.franchise,
                          subtitle: extra.subtitle,
@@ -92,7 +103,7 @@ final class StudioPresentation {
                          version: game.displayVersion)
     }
 
-    /// The name a theme shows on its profile (Preferences → Appearance); empty: the Mac account's name. Kept on this Mac, never sent.
+    /// The name a theme shows on its profile (Settings › Appearance); empty: the Mac account's name. Kept on this Mac, never sent.
     var profileName: String = UserDefaults.standard.string(forKey: StudioPresentation.profileNameKey) ?? "" {
         didSet { if profileName != oldValue { UserDefaults.standard.set(profileName, forKey: Self.profileNameKey) } }
     }
@@ -116,7 +127,64 @@ final class StudioPresentation {
         return ArtworkPlaceholder.initials(name)
     }
 
-    func open(_ sheet: StudioSheet) { self.sheet = sheet }
+    // MARK: Search (⌘K)
+
+    /// The search palette's words and its highlighted result, kept here so a controller moves and chooses as the arrows and Return do.
+    var searchText = ""
+    var searchHighlight: Game.ID?
+
+    /// The games the palette lists for its words: the visible ones whose name or title ID matches, by title.
+    var searchResults: [Game] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return LibraryQuery.visible(model.games, hidden: selection.hiddenGames).filter { $0.matchesSearch(query) }.sorted(by: StudioSelection.titleOrder)
+    }
+
+    func moveSearchHighlight(_ step: Int) {
+        let results = searchResults
+        guard !results.isEmpty else { return }
+        let index = results.firstIndex { $0.id == searchHighlight } ?? -1
+        searchHighlight = results[min(max(index + step, 0), results.count - 1)].id
+    }
+
+    /// A result chosen: it becomes the selection, and the window goes where the game is on screen — the library when the page on screen
+    /// does not list it (a service page, Settings, a filter, Favorites or Recents without it), with the filters cleared.
+    func chooseSearchResult(_ id: Game.ID?) {
+        guard let id else { return }
+        selection.selectedID = id
+        let route = selection.route
+        let listed = route == .home || (route.showsGames && ThemeLibrary.games(for: route, model: model, selection: selection, presentation: self).contains { $0.id == id })
+        if !listed {
+            selection.gallery.resetFilters()
+            selection.query = ""
+            selection.route = .library
+        }
+        close()
+    }
+
+    func open(_ sheet: StudioSheet) {
+        if sheet == .search, self.sheet != .search { searchText = ""; searchHighlight = nil }
+        switch sheet {
+        case .details: detailsSection = .overview
+        case .detailsSection(_, let section): detailsSection = section
+        default: break
+        }
+        self.sheet = sheet
+    }
+
+    /// Settings, a page of the main window, at `pane` (nil: where it was left). An open sheet closes first: Settings is a place,
+    /// not something over the library. A caller in another window or the menu bar opens the main window first (`openWindow(id: "main")`).
+    /// The setup covers the window: a walk again closes first (what it changed stays); the first run's setup cannot, and Settings waits
+    /// for its end (the commands that open it are off meanwhile, and a message's Open Settings is not offered).
+    func openSettings(_ pane: PreferencesPane? = nil) {
+        guard canOpenSettings else { return }
+        if model.setup != nil { model.closeSetup() }
+        if sheet != nil { close() }
+        if let pane { selection.settingsPane = pane }
+        selection.route = .settings
+    }
+
+    /// Settings can be shown now: not under the first run's setup.
+    var canOpenSettings: Bool { model.setup?.mode != .firstRun }
 
     func close() {
         sheet = nil
@@ -125,9 +193,20 @@ final class StudioPresentation {
 
     // MARK: What a game's button does
 
-    /// The engine for this game at this destination, and why (EngineResolver over the engines this Mac can use).
+    /// The engine for this game at this destination, and why (EngineResolver over the scan's recommendation and the engines this Mac can use).
     func engine(for game: Game, at destination: Destination? = nil) -> EngineResolver.Choice {
-        EngineResolver.resolve(game, at: destination ?? selection.destination, chosen: selection.chosenEngine(for: game), usable: model.engines.usable)
+        let destination = destination ?? selection.destination
+        return EngineResolver.resolve(game, at: destination, chosen: selection.chosenEngine(for: game, at: destination), usable: model.engines.usable)
+    }
+
+    /// The engine for the window's destination one step along Details › Engine's choices (Automatic first), stopping at the ends: a
+    /// controller's left and right there.
+    func stepEngine(for game: Game, by step: Int) {
+        let destination = selection.destination
+        let ids = [EngineResolver.automatic] + EngineOptions.options(for: game, at: destination, catalog: model.engines.records).map(\.id)
+        let current = ids.firstIndex(of: selection.chosenEngine(for: game, at: destination) ?? EngineResolver.automatic) ?? 0
+        let next = min(max(current + step, 0), ids.count - 1)
+        if next != current { selection.setEngine(ids[next], for: game, at: destination) }
     }
 
     func context(for game: Game, at destination: Destination? = nil) -> ActionContext {
@@ -140,7 +219,8 @@ final class StudioPresentation {
                              isPlaying: model.playLog.isRunning(game),
                              usesEngineApp: !model.engines.records.isEmpty,
                              engineApp: engine.app,
-                             noEngine: model.engines.records.isEmpty || engine.engine != nil ? nil : engine.reason)
+                             noEngine: model.engines.records.isEmpty || engine.engine != nil ? nil : engine.reason,
+                             mobileEngine: (destination ?? selection.destination).isMobile && engine.engine != nil && engine.engine != EngineRecord.builtIn)
     }
 
     func action(for game: Game) -> GameAction {
@@ -154,16 +234,26 @@ final class StudioPresentation {
     }
 
     func status(for game: Game) -> String {
-        action(for: game).status(progress: progress(for: game))
+        let action = action(for: game)
+        // Said before anything is downloaded: Prepare gets the engine first (EngineResolver.Choice.needsInstall)
+        if case .prepare(let target) = action {
+            let choice = engine(for: game)
+            if choice.needsInstall, let id = choice.engine {
+                let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: selection.destination)?.name)
+                return target == .mac ? String(localized: "Not prepared for Mac · gets \(name) first") : String(localized: "Not prepared for iPhone and iPad · gets \(name) first")
+            }
+        }
+        return action.status(progress: progress(for: game))
     }
 
     func perform(_ action: GameAction, for game: Game) {
         switch action {
         case .play, .playing:
+            if action == .play, !model.playLog.isRunning(game) { launch = LaunchMoment(gameID: game.id, serial: (launch?.serial ?? 0) + 1) }
             model.play(game, app: engine(for: game).app)
         case .prepare(let target):
-            let engine = engine(for: game).engine
-            startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+            let engine = engine(for: game).buildEngine
+            startJob(for: game) { model.build(game, target: target, engine: engine) }
         case .exportIPA(let path):
             exportIPA(at: path, of: game)
         case .showProgress:
@@ -186,12 +276,15 @@ final class StudioPresentation {
 
     /// Saves a copy of the IPA where the person chooses; the build's own stays in place for the next export or install.
     func exportIPA(at path: String, of game: Game) {
-        let panel = NSSavePanel()
+        let panel = StudioPanel.save(message: String(localized: "Save a copy of the IPA of \(game.name)."),
+                                     detail: String(localized: "To install it with a sideloading tool."))
         panel.nameFieldStringValue = URL(filePath: path).lastPathComponent
         panel.allowedContentTypes = [.init(filenameExtension: "ipa") ?? .data]
-        panel.message = String(localized: "Save a copy of the IPA of \(game.name), to install with a sideloading tool.")
         panel.prompt = String(localized: "Export")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.copyIPA(from: path, to: url) } }
+    }
+
+    private func copyIPA(from path: String, to url: URL) {
         let source = URL(filePath: path)
         Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
@@ -222,4 +315,10 @@ struct ThemeNavigator {
     }
 
     var handle: @MainActor (Input) -> Bool
+}
+
+/// A start of a game from the window: the theme plays its launch motion once for each.
+struct LaunchMoment: Equatable, Sendable {
+    let gameID: Game.ID
+    let serial: Int
 }

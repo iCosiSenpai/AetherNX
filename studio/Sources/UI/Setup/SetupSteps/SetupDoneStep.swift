@@ -10,6 +10,7 @@ struct SetupDoneStep: View {
     @Environment(\.setupSkin) private var skin
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @AppStorage(Pref.companionLink) private var companion = false
+    @Environment(\.setupFirstVisit) private var firstVisit
 
     private struct Item: Identifiable {
         var step: SetupStep
@@ -23,8 +24,8 @@ struct SetupDoneStep: View {
         let open = items.filter { !$0.done }.count
         VStack(alignment: .leading, spacing: 22) {
             SetupHeading(title: Text("All set"),
-                         text: open == 0 ? Text("Here is how AetherNX is set up. Everything can be changed later in Preferences.")
-                                         : Text("Here is how AetherNX is set up. What is left for later is one click away, here or in Preferences."))
+                         text: open == 0 ? Text("Here is how AetherNX is set up. Everything can be changed later in Settings.")
+                                         : Text("Here is how AetherNX is set up. What is left for later is one click away, here or in Settings."))
             SetupCard {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -37,7 +38,7 @@ struct SetupDoneStep: View {
         }
         .task {
             try? await Task.sleep(for: .milliseconds(450))
-            if !Task.isCancelled { celebrate() }
+            if !Task.isCancelled, firstVisit { celebrate() }
         }
     }
 
@@ -70,6 +71,7 @@ private struct DoneRow: View {
     let open: () -> Void
     @Environment(\.setupSkin) private var skin
     @Environment(MotionGate.self) private var gate
+    @Environment(\.setupFirstVisit) private var firstVisit
     @State private var drawn = false
 
     var body: some View {
@@ -98,7 +100,7 @@ private struct DoneRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ? Text("Ready") : Text("Left for later"))
         .task {
-            guard gate.level == .full else { drawn = true; return }
+            guard firstVisit, gate.level == .full else { drawn = true; return }
             try? await Task.sleep(for: .milliseconds(300 + 80 * index))
             if !Task.isCancelled { withAnimation(.smooth(duration: 0.3)) { drawn = true } }
         }

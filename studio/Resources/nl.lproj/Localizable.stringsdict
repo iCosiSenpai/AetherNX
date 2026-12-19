@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld C files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld C-bestand</string>
+			<key>other</key>
+			<string>%lld C-bestanden</string>
+		</dict>
+	</dict>
+	<key>%lld backups, newest first.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@backups@</string>
+		<key>backups</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld reservekopie.</string>
+			<key>other</key>
+			<string>%lld reservekopieën, nieuwste eerst.</string>
+		</dict>
+	</dict>
+	<key>%lld cheats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@cheats@</string>
+		<key>cheats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld cheat</string>
+			<key>other</key>
+			<string>%lld cheats</string>
+		</dict>
+	</dict>
+	<key>%lld cheats in %lld files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@cheats@ in %#@files@</string>
+		<key>cheats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld cheat</string>
+			<key>other</key>
+			<string>%lld cheats</string>
+		</dict>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld bestand</string>
+			<key>other</key>
+			<string>%lld bestanden</string>
+		</dict>
+	</dict>
+	<key>%lld compressed packages (.nsz / .xcz): the first build converts them once.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@packages@</string>
+		<key>packages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld gecomprimeerd pakket (.nsz / .xcz): de eerste build zet het één keer om.</string>
+			<key>other</key>
+			<string>%lld gecomprimeerde pakketten (.nsz / .xcz): de eerste build zet ze één keer om.</string>
+		</dict>
+	</dict>
+	<key>%lld games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld game</string>
+			<key>other</key>
+			<string>%lld games</string>
+		</dict>
+	</dict>
+	<key>%lld items of %@ are deleted now, without going to the Trash. This cannot be undone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld onderdeel van %2$@ wordt nu verwijderd, zonder naar de prullenmand te gaan. Dit kan niet ongedaan worden gemaakt.</string>
+			<key>other</key>
+			<string>%1$lld onderdelen van %2$@ worden nu verwijderd, zonder naar de prullenmand te gaan. Dit kan niet ongedaan worden gemaakt.</string>
+		</dict>
+	</dict>
+	<key>%lld keys, including header_key</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@keys@</string>
+		<key>keys</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld sleutel, inclusief header_key</string>
+			<key>other</key>
+			<string>%lld sleutels, inclusief header_key</string>
+		</dict>
+	</dict>
+	<key>%lld mods added to %@: on at its next start.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@mods@</string>
+		<key>mods</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld mod toegevoegd aan %2$@: actief bij de volgende start.</string>
+			<key>other</key>
+			<string>%1$lld mods toegevoegd aan %2$@: actief bij de volgende start.</string>
+		</dict>
+	</dict>
+	<key>%lld of %lld on</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@on@</string>
+		<key>on</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld van %2$lld aan</string>
+			<key>other</key>
+			<string>%1$lld van %2$lld aan</string>
+		</dict>
+	</dict>
+	<key>%lld options of the list could not be read and are not shown.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@options@</string>
+		<key>options</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld optie van de lijst kon niet worden gelezen en wordt niet getoond.</string>
+			<key>other</key>
+			<string>%lld opties van de lijst konden niet worden gelezen en worden niet getoond.</string>
+		</dict>
+	</dict>
+	<key>%lld running or waiting</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@jobs@</string>
+		<key>jobs</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld actief of wachtend</string>
+			<key>other</key>
+			<string>%lld actief of wachtend</string>
+		</dict>
+	</dict>
+	<key>%lld steps finished</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@steps@</string>
+		<key>steps</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld stap voltooid</string>
+			<key>other</key>
+			<string>%lld stappen voltooid</string>
+		</dict>
+	</dict>
+	<key>Cloud saves: %lld games now sync through %@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Cloudsavegames: %1$lld game synchroniseert nu via %2$@.</string>
+			<key>other</key>
+			<string>Cloudsavegames: %1$lld games synchroniseren nu via %2$@.</string>
+		</dict>
+	</dict>
+	<key>Cloud saves: off for %lld games that followed the library's setting.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Cloudsavegames: uit voor %lld game die de instelling van de bibliotheek volgde.</string>
+			<key>other</key>
+			<string>Cloudsavegames: uit voor %lld games die de instelling van de bibliotheek volgden.</string>
+		</dict>
+	</dict>
+	<key>Exported %lld files to %@, checked against the save.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld bestand geëxporteerd naar %2$@, gecontroleerd met de savegame.</string>
+			<key>other</key>
+			<string>%1$lld bestanden geëxporteerd naar %2$@, gecontroleerd met de savegame.</string>
+		</dict>
+	</dict>
+	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@folders@</string>
+		<key>folders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Een map wordt niet als game herkend. Die meldt: %2$@</string>
+			<key>other</key>
+			<string>Mappen die niet als game worden herkend: %1$lld. De eerste meldt: %2$@</string>
+		</dict>
+	</dict>
+	<key>Replace %lld cheat files?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld cheatbestand vervangen?</string>
+			<key>other</key>
+			<string>%lld cheatbestanden vervangen?</string>
+		</dict>
+	</dict>
+	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@users@</string>
+		<key>users</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Deze savegame heeft nog %lld lokale gebruiker op deze Mac. Cloudsavegames bevatten alleen de savegame van de eerste gebruiker; reservekopieën en exports hier bewaren ze allemaal.</string>
+			<key>other</key>
+			<string>Deze savegame heeft nog %lld lokale gebruikers op deze Mac. Cloudsavegames bevatten alleen de savegame van de eerste gebruiker; reservekopieën en exports hier bewaren ze allemaal.</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

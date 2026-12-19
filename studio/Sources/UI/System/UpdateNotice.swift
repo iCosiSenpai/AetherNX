@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     /// The launch notice of an update: a small banner at the bottom of the window, once per new finding (`Pref.seenUpdates`),
-    /// with Details (Preferences → Updates) and Later. It never blocks the window, never shows while a sheet or an alert of the
+    /// with Details (Settings › Updates) and Later. It never blocks the window, never shows while a sheet or an alert of the
     /// window is open, and never in the session of the first run. Above it, after an update that added steps to the setup, the
     /// offer to go through them (Set Up Now, or Later for good): never forced.
     func studioUpdateNotice() -> some View {
@@ -24,12 +24,11 @@ enum UpdateFinding {
 
 /// Decides when the notice shows. It speaks of what the check at launch found (`UpdateCenter.findings`), and only while that
 /// is still what there is to install and the person has not seen it: Later and Details both mark it seen, as leaving the
-/// Updates page did. A check the person starts later shows its result in Preferences → Updates, not here.
+/// Updates page did. A check the person starts later shows its result in Settings › Updates, not here.
 private struct UpdateNoticeModifier: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.openSettings) private var openSettings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(MotionGate.self) private var gate
     @AppStorage(Pref.setupCompleted) private var setupCompleted = false
     @AppStorage(Pref.setupVersion) private var setupVersion = 0
     @AppStorage(Pref.seenUpdates) private var seen = ""
@@ -53,24 +52,29 @@ private struct UpdateNoticeModifier: ViewModifier {
                                            symbol: "sparkles", primary: Text("Set Up Now"),
                                            primaryHint: Text("Opens the setup at its first new step"), details: setUpNow,
                                            laterHint: Text("Hides this offer; Help › Setup Assistant… still opens the setup"), later: model.declineNewSetupSteps)
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            .transition(bannerTransition)
                     }
                     if let text {
                         UpdateNoticeBanner(text: text, details: details, later: later)
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            .transition(bannerTransition)
                     }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }
-            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .easeOut(duration: 0.25), value: text != nil)
-            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .easeOut(duration: 0.25), value: offer)
+            .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: text != nil)
+            .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: offer)
             .onAppear { start() }
             .onChange(of: updates.lastChecked) { _, _ in
                 guard awaitsLaunchCheck else { return }
                 awaitsLaunchCheck = false
                 launchFindings = model.updates.findings
             }
+    }
+
+    /// The app's Motion setting, Reduce Motion and the rest (MotionGate): a slide at full motion, a fade when reduced, nothing when off.
+    private var bannerTransition: AnyTransition {
+        gate.level == .full ? .move(edge: .bottom).combined(with: .opacity) : .opacity
     }
 
     private func start() {
@@ -87,7 +91,7 @@ private struct UpdateNoticeModifier: ViewModifier {
 
     private func notice(_ updates: UpdateCenter) -> String? {
         guard let found = launchFindings, !found.isEmpty, found == updates.findings, found != seen,
-              setupCompleted, !isFirstRunSession,
+              setupCompleted, !isFirstRunSession, model.setup == nil,
               presentation.sheet == nil, model.gatherRequest == nil, model.companion.request == nil,
               model.confirmation == nil, model.errorMessage == nil,
               !updates.isInstalling, !model.isUpdatingEngine else { return nil }
@@ -101,13 +105,12 @@ private struct UpdateNoticeModifier: ViewModifier {
     }
 
     private func setUpNow() {
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.4)) { model.runNewSetupSteps() }
+        withAnimation(gate.animation(.smooth(duration: 0.4))) { model.runNewSetupSteps() }
     }
 
     private func details() {
         model.dismissUpdateNotice()
-        PreferencesPane.show(.updates)
-        openSettings()
+        presentation.openSettings(.updates)
     }
 
     private func later() {
@@ -121,7 +124,7 @@ private struct UpdateNoticeBanner: View {
     let text: String
     var symbol = "arrow.down.circle.fill"
     var primary = Text("Details")
-    var primaryHint = Text("Opens Preferences at Updates")
+    var primaryHint = Text("Opens Settings at Updates")
     let details: () -> Void
     var laterHint = Text("Hides this notice until something newer is out")
     let later: () -> Void
@@ -131,24 +134,25 @@ private struct UpdateNoticeBanner: View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.paletteAccent)
                 .accessibilityHidden(true)
             Text(verbatim: text)
                 .font(.system(size: 14, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button(action: details) { primary }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(StudioControlButtonStyle())
                     .accessibilityHint(primaryHint)
                 Button("Later", action: later)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(StudioControlButtonStyle())
                     .accessibilityHint(laterHint)
             }
         }
         .padding(.leading, 16)
         .padding(.trailing, 10)
         .padding(.vertical, 10)
-        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .foregroundStyle(.paletteInk)
+        .background(.paletteSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
             .strokeBorder(Color.primary.opacity(contrast == .increased ? 0.6 : 0.15), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 18, y: 6)

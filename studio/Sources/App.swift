@@ -32,14 +32,7 @@ struct AetherNXApp: App {
         .defaultSize(width: 1280, height: 860)
         .windowResizability(.contentMinSize)
         .commands {
-            StudioCommands(model: model, selection: selection, presentation: presentation)
-        }
-
-        Settings {
-            PreferencesView()
-                .environment(model)
-                .environment(selection)
-                .environment(presentation)
+            StudioCommands(model: model, selection: selection, presentation: presentation, motion: motion)
         }
 
         MenuBarExtra(isInserted: $showsMenuBarItem) {
@@ -57,30 +50,46 @@ struct AetherNXApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        StudioPanel.forgetStoredSize()   // once: the 1313-point panel size an older Add Games panel stored (G01)
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { model?.playLog.flush() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model, let job = model.job, job.isRunning else { return .terminateNow }
-        // The updater quits to open the new version, which is already in place: that quit is not cancelled (D-P5)
-        if !model.updates.isInstalling {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
-            alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
-            alert.addButton(withTitle: String(localized: "Stop and Quit"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        guard let model else { return .terminateNow }
+        let job = model.job.flatMap { $0.isRunning ? $0 : nil }
+        guard job != nil || model.isFileWorkBusy else { return .terminateNow }
+        if let job {
+            // The updater quits to open the new version, which is already in place: that quit is not cancelled (D-P5)
+            if !model.updates.isInstalling {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
+                alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
+                alert.addButton(withTitle: String(localized: "Stop and Quit"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
+                guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+            }
+            job.cancel()
         }
-        // Quit once the job has stopped (its tools close their stage and end their own children), or after the kill delay at most:
-        // quitting at once left the build's tools running without their parent
-        job.cancel()
+        // Quit once the job has stopped (its tools close their stage and end their own children), or after the kill delay at most: quitting at
+        // once left the build's tools running without their parent. A removal or a copy under way is finished first, however long it takes:
+        // cut off, it left half a game, its settings and its library folder behind
         let deadline = Date().addingTimeInterval(CommandRunner.killDelay + 2)
         Task { @MainActor in
-            while job.isRunning, Date() < deadline { try? await Task.sleep(for: .milliseconds(200)) }
+            while Self.waitsBeforeQuitting(jobRunning: job?.isRunning == true, beforeDeadline: Date() < deadline, fileWork: model.isFileWorkBusy) {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// Whether a quit that was asked for still waits: for a job until it stopped or the kill delay passed, for file work until it ended.
+    nonisolated static func waitsBeforeQuitting(jobRunning: Bool, beforeDeadline: Bool, fileWork: Bool) -> Bool {
+        (jobRunning && beforeDeadline) || fileWork
     }
 }
 
@@ -89,18 +98,27 @@ struct StudioCommands: Commands {
     let model: AppModel
     let selection: StudioSelection
     let presentation: StudioPresentation
+    let motion: MotionGate
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @AppStorage(ApplePremium.sidebarCollapsedKey) private var sidebarCollapsed = false
+    @AppStorage(ApplePremium.sidebarExpandedKey) private var sidebarExpanded = false
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
             Button("Check for Updates…") {
                 model.checkForUpdates(userInitiated: true)
-                PreferencesPane.show(.updates)
-                openSettings()
+                showSettings(.updates)
             }
+            // Not while a check or an install runs (G42), nor before the first run's setup ends: it would start before the disclosure (D-6)
+            .disabled(model.updates.phase != .idle || model.isUpdatingEngine || isFirstRun)
+        }
+
+        // Settings is a page of the main window, drawn by the theme: ⌘, opens it there (the window is opened again if it was closed)
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { showSettings(nil) }
+                .keyboardShortcut(",")
+                .disabled(isFirstRun)
         }
 
         CommandGroup(replacing: .newItem) {
@@ -121,7 +139,17 @@ struct StudioCommands: Commands {
 
         CommandGroup(replacing: .sidebar) {
             // Apple Premium's sidebar; the other themes have none
-            Button(sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar") { sidebarCollapsed.toggle() }
+            // In a narrow window the sidebar shows its symbols unless the person asked for it whole: the item says and does what shows
+            let shown = !sidebarCollapsed && (!presentation.windowIsNarrow || sidebarExpanded)
+            Button(shown ? "Hide Sidebar" : "Show Sidebar") {
+                if shown {
+                    sidebarCollapsed = true
+                    sidebarExpanded = false
+                } else {
+                    sidebarCollapsed = false
+                    sidebarExpanded = presentation.windowIsNarrow
+                }
+            }
                 .keyboardShortcut("s", modifiers: [.control, .command])
                 .disabled(StudioTheme.effective(storedTheme) != .applePremium)
         }
@@ -145,10 +173,8 @@ struct StudioCommands: Commands {
                     .keyboardShortcut(theme.shortcut, modifiers: [.control, .command])
                 }
                 Divider()
-                Button("Appearance Settings…") {
-                    PreferencesPane.show(.appearance)
-                    openSettings()
-                }
+                Button("Appearance Settings…") { showSettings(.appearance) }
+                    .disabled(isFirstRun)
             }
             Divider()
             ForEach([StudioRoute.home, .library, .favorites, .recents]) { route in
@@ -160,7 +186,11 @@ struct StudioCommands: Commands {
             Button("Devices") { openWindow(id: "main"); selection.route = .devices }
             Button("Engines") { openWindow(id: "main"); selection.route = .engines }
             Button("Couch Mode") {
-                if !FullScreen.toggleMainWindow() { openWindow(id: "main") }
+                // A closed window opens first, and goes full screen once it is there (G20)
+                if !FullScreen.toggleMainWindow() {
+                    presentation.entersFullScreenOnAppear = true
+                    openWindow(id: "main")
+                }
             }
             .keyboardShortcut("c", modifiers: [.control, .command])
             Divider()
@@ -170,6 +200,33 @@ struct StudioCommands: Commands {
             Picker("Destination", selection: Binding(get: { selection.destination }, set: { selection.destination = $0 })) {
                 ForEach(Destination.allCases) { Text($0.title).tag($0) }
             }
+            // The library's filters and order from the menu bar too (G28): they apply to Library and Favorites
+            Menu("Filter") {
+                Picker("System", selection: Binding(get: { selection.gallery.generation }, set: { selection.gallery.generation = $0 })) {
+                    Text("All Systems").tag(GalleryOptions.Generation.all)
+                    Text(verbatim: "Switch 1").tag(GalleryOptions.Generation.switch1)
+                    Text(verbatim: "Switch 2").tag(GalleryOptions.Generation.switch2)
+                }
+                Picker("State", selection: Binding(get: { selection.gallery.status }, set: { selection.gallery.status = $0 })) {
+                    Text("Any State").tag(GalleryOptions.Status.all)
+                    Text("Ready").tag(GalleryOptions.Status.ready)
+                    Text("To Prepare").tag(GalleryOptions.Status.needsBuild)
+                    Text("In Progress").tag(GalleryOptions.Status.inProgress)
+                    Text("Needs Attention").tag(GalleryOptions.Status.attention)
+                }
+                Toggle("Only Games for This Destination", isOn: Binding(get: { selection.gallery.compatibleOnly }, set: { selection.gallery.compatibleOnly = $0 }))
+                Toggle("Only Favorites", isOn: Binding(get: { selection.gallery.favoritesOnly }, set: { selection.gallery.favoritesOnly = $0 }))
+                Divider()
+                Button("Clear Filters") { selection.gallery.resetFilters(); selection.query = "" }
+                    .disabled(!selection.gallery.isFiltering && selection.query.isEmpty)
+            }
+            .disabled(model.games.isEmpty)
+            Picker("Sort By", selection: Binding(get: { selection.gallery.sort }, set: { selection.gallery.sort = $0 })) {
+                Text("Title").tag(GalleryOptions.Sort.title)
+                Text("Recently Played").tag(GalleryOptions.Sort.recentlyPlayed)
+                Text("Size").tag(GalleryOptions.Sort.size)
+            }
+            .disabled(model.games.isEmpty)
             Divider()
         }
 
@@ -192,18 +249,20 @@ struct StudioCommands: Commands {
                 ForEach(BuildTarget.menuOrder) { target in
                     Button(target.commandTitle) {
                         guard let game else { return }
-                        let engine = target == .mac ? presentation.engine(for: game, at: .mac).engine : nil
-                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+                        let engine = presentation.engine(for: game, at: target == .mac ? .mac : .iPhone).buildEngine
+                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine) }
                     }
                         .keyboardShortcut(target.shortcut.key, modifiers: target.shortcut.modifiers)
-                        .disabled(game?.isBuildable != true || !model.canQueueBuild || (game?.isSwitch2 == true && target != .mac))
+                        .disabled(game?.isBuildable != true || !model.canQueueBuild
+                                  || (game.map { $0.isSwitch2 && target != .mac && presentation.engine(for: $0, at: .iPhone).buildEngine == nil } ?? false))
                 }
             }
             Button("Unpack") { if let game { model.unpack(game) } }
                 .disabled(game?.kind != .archives || !model.canStartJob)
+            // Not while an alert is up: ⌘. is its Cancel (the companion's Don't Install), and the menu would take it first (G33)
             Button("Stop") { model.job?.cancel() }
                 .keyboardShortcut(".")
-                .disabled(model.job?.isRunning != true)
+                .disabled(model.job?.isRunning != true || model.companion.request != nil || model.confirmation != nil || model.errorMessage != nil)
             Divider()
             Button("Show in Finder") { if let game { Finder.reveal(game.kind == .archives ? game.id : game.folder) } }
                 .keyboardShortcut("r", modifiers: [.command, .option])
@@ -215,13 +274,11 @@ struct StudioCommands: Commands {
         CommandGroup(replacing: .help) {
             Button("Setup Assistant…") {
                 openWindow(id: "main")
-                withAnimation(.easeInOut(duration: 0.3)) { model.runSetupAgain() }
+                withAnimation(motion.animation(.easeInOut(duration: 0.3))) { model.runSetupAgain() }
             }
             .disabled(model.setup != nil)
-            Button("Requirements…") {
-                PreferencesPane.show(.requirements)
-                openSettings()
-            }
+            Button("Requirements…") { showSettings(.requirements) }
+                .disabled(isFirstRun)
             Button("Make Bug Report…") { if let game = model.selectedGame { model.makeBugReport(game) } }
                 .disabled(model.selectedGame?.isExtracted != true || !model.canStartJob)
             Divider()
@@ -229,6 +286,16 @@ struct StudioCommands: Commands {
             Link("Report a Problem", destination: Links.issues)
             Link("Release Notes", destination: Links.releases)
         }
+    }
+
+    /// The first run's setup is on screen: Settings is a page under it, which it cannot show yet (a walk again closes for it instead).
+    private var isFirstRun: Bool { model.setup?.mode == .firstRun }
+
+    /// The main window in front, at Settings (at `pane`, or where Settings was left).
+    private func showSettings(_ pane: PreferencesPane?) {
+        openWindow(id: "main")
+        NSApp.activate()
+        presentation.openSettings(pane)
     }
 }
 

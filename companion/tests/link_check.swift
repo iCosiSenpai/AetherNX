@@ -352,5 +352,36 @@ expect(MacLink.macID(tag: "MAC-ID-1", pairings: pairedHere, at: noon) == "MAC-ID
 let strangerTag = LinkWire.macTag(id: "MAC-ID-2", day: LinkWire.day(of: noon))
 expect(MacLink.macID(tag: strangerTag, pairings: pairedHere, at: noon) == strangerTag, "another Mac is known by its tag only")
 
+// MARK: Requests left waiting when the link goes (M6 of the apps audit of 2026-12-19), and looking again after Settings (M8)
+
+let waiting = MacLink(store: MemoryPairingStore(), phoneID: "PHONE-W", deviceName: "iPhone", deviceKind: "iPhone")
+waiting.play([#"{"link": "hello", "format": 1, "mac": "demo", "name": "Demo Mac", "app": "1.1.0"}"#], from: "Demo Mac")
+expect(waiting.requestInstall(titleId: "0100A1B2C3D40000") && waiting.answers["0100A1B2C3D40000"]?.state == "asked", "a request the Mac shows")
+waiting.stop()
+expect(waiting.answers["0100A1B2C3D40000"] == nil, "the link stopped: Install from the Mac is not held by a request whose answer can no longer come")
+expect(MacLink.isPending(MacLink.Answer(state: "sent")) && MacLink.isPending(MacLink.Answer(state: "asked"))
+       && !MacLink.isPending(MacLink.Answer(state: "declined")) && !MacLink.isPending(MacLink.Answer(state: "refused", why: "expired")),
+       "only an answer still to come is dropped; a final one stays to be read")
+expect(MacLink.looksWhenActive(paired: false, pageOpen: true) && MacLink.looksWhenActive(paired: true, pageOpen: false)
+       && !MacLink.looksWhenActive(paired: false, pageOpen: false),
+       "back from Settings with the Mac page open, a device that never paired looks again; with the page closed it does not ask for the network")
+
+// An install a phone may start without asking: only on the device the person allowed for it, by its UDID (M3)
+var allowed = PairedPhone(id: "P", name: "iPhone", token: "t", paired: Date(), installsWithoutAsking: true, key: Data(repeating: 1, count: 32), keyID: "k")
+expect(!allowed.autoInstalls(on: "U1"), "Installs without asking with no device allowed yet: asked at the Mac")
+allowed.installDevice = "U1"
+expect(allowed.autoInstalls(on: "U1") && !allowed.autoInstalls(on: "U2"), "with a device allowed: that one only, whatever the others are called")
+allowed.installsWithoutAsking = false
+expect(!allowed.autoInstalls(on: "U1"), "and none once it is turned off")
+let older = #"{"id": "P", "name": "iPhone", "token": "t", "paired": 0, "installsWithoutAsking": true, "key": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "keyID": "k"}"#
+let decoded = try? JSONDecoder().decode(PairedPhone.self, from: Data(older.utf8))
+expect(decoded != nil && decoded?.installDevice == nil && decoded?.autoInstalls(on: "U1") == false,
+       "a pairing saved by an earlier version reads, and asks once before it installs without asking again")
+let identityServer = CompanionServer(identity: LinkIdentity(format: LinkIdentity.currentFormat, id: "MAC-X", phones: [allowed]), name: "Mac", appVersion: "1", advertises: false, loopbackOnly: true)
+identityServer.setInstallsWithoutAsking(true, phone: "P", device: "U9")
+expect(identityServer.identity.phones.first?.installDevice == "U9" && identityServer.identity.phones.first?.installsWithoutAsking == true, "Always Allow records the device of its alert")
+identityServer.setInstallsWithoutAsking(false, phone: "P")
+expect(identityServer.identity.phones.first?.installDevice == nil, "turned off, the device is forgotten too")
+
 print("link check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

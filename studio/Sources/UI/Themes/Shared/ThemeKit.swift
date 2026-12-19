@@ -73,7 +73,7 @@ enum ThemeFont {
         NSFont(name: "Georgia", size: size) != nil ? .custom("Georgia", fixedSize: size) : .system(size: size, design: .serif)
     }
 
-    /// A Japanese Mincho at bold, for Neo Japanese's vertical title: Hiragino Mincho ProN W6, else the system's.
+    /// A Japanese Mincho at bold, for Neo Japanese's setup counter: Hiragino Mincho ProN W6, else the system's.
     static func mincho(_ size: CGFloat) -> Font {
         NSFont(name: "HiraMinProN-W6", size: size) != nil ? .custom("HiraMinProN-W6", fixedSize: size) : .system(size: size, weight: .bold, design: .serif)
     }
@@ -126,7 +126,7 @@ struct ArtworkImage: View {
 
     /// The decoded size: the picture's longer side as drawn, in pixels (a cover of a square picture in a wide frame is as wide as tall).
     private func pixelSize(for size: CGSize) -> Int {
-        let side = mode == .cover ? max(size.width, size.height) : max(size.width, size.height)
+        let side = max(size.width, size.height)
         return Int((side * displayScale).rounded(.up))
     }
 
@@ -258,6 +258,41 @@ struct GameFavoriteButton<Label: View>: View {
     }
 }
 
+/// A game's context menu, the same in every theme (G27): its primary action (or why it cannot run), Details and three of its sections,
+/// the favorite, and Show in Finder. Choosing an item selects the game first, so the page and the menus agree on which game it was.
+struct GameContextMenu: View {
+    let game: Game
+    @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
+
+    var body: some View {
+        let action = presentation.action(for: game)
+        Button {
+            selection.selectedID = game.id
+            presentation.perform(presentation.action(for: game), for: game)
+        } label: {
+            if case .unavailable(let blocker) = action { Text(verbatim: blocker.status) } else { Text(action.title) }
+        }
+        Divider()
+        Button("Details") { selection.selectedID = game.id; presentation.open(.details(game.id)) }
+        Button(DetailsSection.saves.title) { selection.selectedID = game.id; presentation.open(.detailsSection(game.id, .saves)) }
+        Button(DetailsSection.playOptions.title) { selection.selectedID = game.id; presentation.open(.detailsSection(game.id, .playOptions)) }
+        Button(DetailsSection.builds.title) { selection.selectedID = game.id; presentation.open(.detailsSection(game.id, .builds)) }
+        Divider()
+        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
+        Divider()
+        Button("Show in Finder") { Finder.reveal(game.kind == .archives ? game.id : game.folder) }
+    }
+}
+
+extension View {
+    /// A game's cover or row: its context menu, and a double click that runs its primary action, the same in every theme (G27).
+    func gameItem(_ game: Game, presentation: StudioPresentation) -> some View {
+        simultaneousGesture(TapGesture(count: 2).onEnded { presentation.perform(presentation.action(for: game), for: game) })
+            .contextMenu { GameContextMenu(game: game) }
+    }
+}
+
 /// The heart of the boards: outlined, filled when the game is a favorite.
 struct FavoriteHeart: View {
     let isFavorite: Bool
@@ -293,22 +328,6 @@ struct DestinationMenu<Label: View>: View {
         .accessibilityLabel(Text("Destination"))
         .accessibilityValue(Text(selection.destination.title))
         .help(Text("Where you play: each game's button prepares and plays for this destination"))
-    }
-}
-
-/// Opens Preferences (⌘,) at a pane.
-struct PreferencesButton<Label: View>: View {
-    var pane: PreferencesPane? = nil
-    @ViewBuilder var label: () -> Label
-    @Environment(\.openSettings) private var openSettings
-
-    var body: some View {
-        Button {
-            if let pane { PreferencesPane.show(pane) }
-            openSettings()
-        } label: { label() }
-        .accessibilityLabel(Text("Preferences"))
-        .help(Text("Preferences (⌘,)"))
     }
 }
 
@@ -389,6 +408,8 @@ enum ThemeLibrary {
 /// and Clear Filters when one is on.
 struct LibraryFilterMenu<Label: View>: View {
     @Environment(StudioSelection.self) private var selection
+    /// Favorites lists only favorites already: its menu leaves the toggle out.
+    var offersFavoritesOnly = true
     @ViewBuilder var label: (_ isFiltering: Bool) -> Label
 
     var body: some View {
@@ -407,7 +428,9 @@ struct LibraryFilterMenu<Label: View>: View {
                 Text("Needs Attention").tag(GalleryOptions.Status.attention)
             } label: { Text("State") }
             Toggle(isOn: $selection.gallery.compatibleOnly) { Text("Only Games for This Destination") }
-            Toggle(isOn: $selection.gallery.favoritesOnly) { Text("Only Favorites") }
+            if offersFavoritesOnly {
+                Toggle(isOn: $selection.gallery.favoritesOnly) { Text("Only Favorites") }
+            }
             Divider()
             Picker(selection: $selection.gallery.sort) {
                 Text("Title").tag(GalleryOptions.Sort.title)
@@ -450,15 +473,18 @@ struct LibraryNoResults: View {
     }
 }
 
-/// The page of a route that is a service, not a list of games: Activity, Devices, Engines, as in their sheet and Preferences panes.
+/// The page of a route that is a service, not a list of games: Activity, Devices, Engines, as in their sheet and Settings panes. It fills
+/// the space it is given (its scroller at that space's edge); `layout` puts its content in line with the theme's page title.
 struct ServicePage: View {
     let route: StudioRoute
+    var layout = StudioFormLayout()
+    @Environment(\.studioPalette) private var palette
 
     var body: some View {
         switch route {
-        case .activity: ActivityContent()
-        case .devices: PreferencesDevicesPane()
-        case .engines: PreferencesEnginesPane()
+        case .activity: ActivityContent(layout: layout)
+        case .devices: PreferencesDevicesPane().studioForm(layout, palette: palette)
+        case .engines: PreferencesEnginesPane().studioForm(layout, palette: palette)
         default: EmptyView()
         }
     }
@@ -536,6 +562,8 @@ extension View {
 /// Show in Finder. Every theme's library page ends with it, in the theme's colours (`.foregroundStyle` from outside; secondary text
 /// follows the colour scheme).
 struct LibraryStatusFooter: View {
+    /// false under a page that already shows the scan's problems (an empty page's `LibraryScanProblems`): only the free space then.
+    var showsProblems = true
     @Environment(AppModel.self) private var model
     @State private var free: Int64?
 
@@ -545,13 +573,25 @@ struct LibraryStatusFooter: View {
                 Text("\(free.fileSize) free on \(Storage.volumeName(of: first))")
                     .font(.system(size: 12)).opacity(0.7)
             }
-            if !model.scanErrors.isEmpty {
+            // The last read failed as a whole: the games listed are those of the read before (G12)
+            if showsProblems, let failure = model.scanFailure {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("The library could not be read again: the games listed are those of the last read.").font(.system(size: 13, weight: .medium))
+                        Text(verbatim: Redaction.redact(failure)).font(.system(size: 11)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.paletteWarning)
+                }
+            }
+            if showsProblems, !model.scanErrors.isEmpty {
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(model.scanErrors, id: \.self) { error in
                             HStack(alignment: .firstTextBaseline) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: URL(filePath: error.folder).lastPathComponent).font(.system(size: 13, weight: .medium))
+                                        .help(Text(verbatim: Redaction.redact(error.folder)))
                                     Text(verbatim: Redaction.redact(error.message)).font(.system(size: 11)).opacity(0.7)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }

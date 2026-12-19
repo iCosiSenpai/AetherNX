@@ -69,8 +69,8 @@ class Inherited(unittest.TestCase):
         own = {key(r) for r in rows if r['engine'] == 'nxnative'}
         self.assertTrue({key(r) for r in inherited} <= own)
         oot = [r for r in rows if r['title_id'] == '0400486024DEC000' and r['engine'] == 'horizonnative']
-        self.assertEqual([r['version'] for r in oot], ['1.1.1'])   # 1.1.3 (b2881798) is a build the profile does not name: nxnative is ahead there
-        self.assertFalse(any(r['title_id'] == '01004890117B2000' for r in inherited))   # no profile of A Short Hike here
+        self.assertEqual([r['version'] for r in oot], ['1.1.1', '1.1.3'])   # the profile names 1.1.3 (b2881798) since the 2026-12 sync, so HorizonNative holds that record too
+        self.assertTrue(any(r['title_id'] == '01004890117B2000' for r in inherited))   # A Short Hike's profile came with the 2026-12 sync: its nxnative record is inherited
 
 
 class Reading(unittest.TestCase):
@@ -90,6 +90,21 @@ class Reading(unittest.TestCase):
         self.assertEqual(vg.platform_of('iOS (Mac not hand-run)')[0], 'ios')
 
 
+class MainBuild(unittest.TestCase):
+    def test_another_main_build_is_another_game_whatever_its_version(self):   # docs/engines.md: the main build decides when both name one
+        row = {**{k: '' for k in vg.COLUMNS}, 'title_id': '0100AAAA00000000', 'name': 'G', 'engine': 'nxnative', 'version': '1.1.0', 'version_number': '131072',
+               'main_build': '1111111111111111', 'platform': 'mac', 'date': '2026-12-01', 'level': 'gameplay', 'result': 'played', 'by': 'source project',
+               'source': 'https://github.com/x/y'}
+        other = '2222222222222222'
+        for number, display in (('131072', ''), ('', '1.1.0'), ('', '')):
+            with self.subTest(number=number, display=display): self.assertEqual(vg.version_match(row, number, display, other), 0)
+        self.assertEqual(vg.version_match(row, '', '', '11111111' + '0' * 24), 0)   # the same first 8 digits, then another build
+        self.assertEqual(vg.version_match(row, '65536', '', '1111111111111111' + 'ab' * 8), 3)   # the record's build, fuller: its version number does not count
+        with mock.patch.object(vg, 'rows', return_value=[row]), mock.patch.object(vg, 'profile_builds', return_value=[]):
+            r = vg.recommend('0100AAAA00000000', 'mac', '131072', '', other, offer=lambda e: (True, None, False))
+        self.assertEqual((r['engine'], r['candidates']), ('horizonnative', []))
+
+
 class ScanCapabilities(unittest.TestCase):
     def test_the_recommendation_is_additive_to_capabilities(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'AETHERNX_ENGINES': tmp, 'HOME': tmp}), \
@@ -104,11 +119,22 @@ class ScanCapabilities(unittest.TestCase):
             ios = caps['recommended']['ios']   # nxnative's 1.0.1 record, main 5441af3c, is the build HorizonNative's profile names
             self.assertEqual((ios['engine'], ios['inherited_from'], ios['install']), ('horizonnative', 'nxnative', None))
             self.assertIsNone(mac['inherited_from'])   # its own record
+            # What a front end shows beside why (additive): the record's version, rate, author and match, and the other engines' best records
+            self.assertEqual((mac['version'], mac['fps'], mac['by'], mac['match']), ('1.0.1', '59.4', 'this repository', 'version'))   # no main build read here
+            self.assertEqual(len({c['engine'] for c in mac['candidates']}), len(mac['candidates']))   # one per engine
+            self.assertEqual(mac['candidates'][0]['engine'], 'horizonnative')
+            nxn = next(c for c in mac['candidates'] if c['engine'] == 'nxnative')
+            self.assertEqual((nxn['offered'], nxn['installed'], nxn['level'], nxn['by'], nxn['fps'], nxn['inherited_from']), (True, False, 'gameplay', 'source project', None, None))
+            self.assertEqual(set(nxn), {'engine', 'name', 'offered', 'reason', 'installed', 'match', 'version', 'level', 'fps', 'date', 'by', 'inherited_from'})
+            self.assertEqual(ios['by'], 'source project')
             oot = ea.capabilities('0400486024DEC000', 'dump', True, nup=True, version=131072, main_build=lambda: ('e0f3ccfaf50065ae4ea01eb5aeb13b1a', 'nso'))
             self.assertEqual(oot['recommended']['mac']['install'], ['engines', 'install', oot['recommended']['mac']['engine']])
             self.assertFalse(oot['recommended']['mac']['installed'])
             self.assertTrue(re.match(r'[a-z0-9-]+$', oot['recommended']['ios']['engine']))
             self.assertEqual(ea.capabilities(None, 'archives', False)['recommended'], {'mac': None, 'ios': None})
+            # A title no engine AetherNX drives records: HorizonNative from its profile, untested, with nothing matched
+            none = ea.capabilities('0100000000990000', 'packages', False, version=0)['recommended']['mac']
+            self.assertEqual((none['engine'], none['match'], none['level'], none['fps'], none['candidates']), ('horizonnative', None, None, None, []))
 
 
 if __name__ == '__main__':

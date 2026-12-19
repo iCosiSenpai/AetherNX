@@ -7,7 +7,7 @@ import SwiftUI
 struct PreferencesUpdatesPane: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.checkUpdatesAtLaunch) private var checkAtLaunch = true
-    @AppStorage(PreferencesPane.key) private var paneName = PreferencesPane.updates.rawValue
+    @Environment(StudioSelection.self) private var selection
     @State private var showsNotes = false
 
     private enum Status: Equatable {
@@ -45,7 +45,7 @@ struct PreferencesUpdatesPane: View {
                         .disabled(updates.phase != .idle || model.isUpdatingEngine)
                     if updates.hasUpdates {
                         Button("Update Now") { model.installUpdates() }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(StudioProminentButtonStyle())
                             .disabled(!UpdateCenter.canUpdateNow(isInstalling: updates.isInstalling, isChecking: updates.isChecking,
                                                                  isUpdatingEngine: model.isUpdatingEngine, isJobBusy: model.isJobBusy))
                     }
@@ -67,7 +67,6 @@ struct PreferencesUpdatesPane: View {
                 Text("The check asks GitHub for a newer app and the engine's Git remote for a newer engine. Nothing is installed before you choose Update Now.")
             }
         }
-        .formStyle(.grouped)
         // A finding this pane shows is seen: the launch notice (studioUpdateNotice) does not bring it up again
         .onChange(of: updates.findings, initial: true) { _, findings in
             if !findings.isEmpty { model.dismissUpdateNotice() }
@@ -163,7 +162,7 @@ struct PreferencesUpdatesPane: View {
         return Section {
             if model.engine == nil {
                 PreferenceNote(.warning, "There is no engine folder yet: choose or download it in Library.")
-                Button("Show Library") { paneName = PreferencesPane.library.rawValue }
+                Button("Show Library") { selection.settingsPane = .library }
             } else {
                 LabeledContent("Installed") {
                     Text("Version \(model.engineVersion ?? "?")")

@@ -7,6 +7,9 @@ import SwiftUI
 enum ApplePremium {
     /// View › Hide Sidebar (⌃⌘S): the sidebar down to its symbols. No dot in the key (`@AppStorage`).
     static let sidebarCollapsedKey = "applePremiumSidebarCollapsed"
+    /// View › Show Sidebar in a window narrower than `fullSidebarMinWindow`, which otherwise keeps the sidebar to its symbols: the
+    /// person's choice wins over the width (G26). No dot in the key.
+    static let sidebarExpandedKey = "applePremiumSidebarExpanded"
 
     // MARK: Colours
 
@@ -85,6 +88,10 @@ enum ApplePremium {
     static func coverSide(for width: CGFloat, columns: Int) -> CGFloat {
         max(1, (width - coverGap * CGFloat(columns - 1)) / CGFloat(columns))
     }
+
+    /// The Welcome page and the empty pages in the board's type and its blue button.
+    static let welcome = WelcomeStyle(titleFont: ThemeFont.system(34, weight: 700), titleTracking: -1.1, accent: action, text: ink)
+    static let emptyPage = WelcomeStyle(titleFont: ThemeFont.system(24, weight: 700), titleTracking: -0.6, accent: action, text: ink)
 
     /// The banner's least height: its padding, the label, two lines of title, the facts and the buttons (a longer title grows it).
     static let bannerMinHeight: CGFloat = 352
@@ -165,16 +172,16 @@ struct ApplePremiumSidebarRowStyle: ButtonStyle {
         ApplePremiumHoverable { hovering in
             configuration.label
                 .background {
+                    // The current row's white is the sidebar's sliding highlight (under the label); here only hover and press
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(background(pressed: configuration.isPressed, hovering: hovering))
-                        .shadow(color: isCurrent ? Color(hex: 0x25354B, opacity: 0x14 / 255.0) : .clear, radius: 2.5, x: 0, y: 1)
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
 
     private func background(pressed: Bool, hovering: Bool) -> Color {
-        if isCurrent { return pressed ? Color(hex: 0xF2F5F9) : .white }
+        if isCurrent { return pressed ? Color(hex: 0xF2F5F9) : .clear }
         if pressed { return Color.white.opacity(0.75) }
         return hovering ? Color.white.opacity(0.5) : .clear
     }

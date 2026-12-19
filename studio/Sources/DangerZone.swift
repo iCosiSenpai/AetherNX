@@ -149,12 +149,12 @@ struct RemovalPlan: Equatable {
         var logs: [String] = [game.logFile].compactMap { $0 }
         if let log = game.logFile, log.hasSuffix(".log") { logs.append(String(log.dropLast(4)) + ".prev.log") }   // the run before the last (dm/mac/launcher.c)
         for domain in domains {
-            logs.append(home.appending(path: "Library/Preferences/\(domain).plist").path)
+            logs.append(preferencesFile(domain, home: home))
             logs.append(home.appending(path: "Library/Saved Application State/\(domain).savedState").path)
             logs.append(home.appending(path: "Library/Caches/\(domain)").path)
             if let cache = Storage.userCacheDirectory { logs.append(cache.appending(path: domain).path) }
         }
-        let knownDomains = domains.filter { fm.fileExists(atPath: home.appending(path: "Library/Preferences/\($0).plist").path) }
+        let knownDomains = domains.filter { fm.fileExists(atPath: preferencesFile($0, home: home)) }
 
         var cloud: [String] = []
         if let id = game.titleId {
@@ -174,6 +174,11 @@ struct RemovalPlan: Equatable {
             item(.logsAndSettings, logs, domains: knownDomains),
         ].compactMap { $0 }
         return RemovalPlan(items: items, gameFolder: game.folder)
+    }
+
+    /// A preferences domain's file: ~/Library/Preferences/<domain>.plist.
+    nonisolated static func preferencesFile(_ domain: String, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String {
+        home.appending(path: "Library/Preferences/\(domain).plist").path
     }
 
     /// A path with its links resolved, to compare folders named in different ways (`/tmp` and `/private/tmp`).

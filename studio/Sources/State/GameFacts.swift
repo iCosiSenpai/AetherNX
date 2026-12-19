@@ -51,8 +51,9 @@ struct GameFacts: Equatable {
         guard seconds >= 60 else { return nil }
         let minutes = Int(seconds / 60)
         let hours = minutes / 60, rest = minutes % 60
-        if hours == 0 { return String(localized: "\(rest) min") }
-        return String(localized: "\(hours) h \(String(format: "%02d", rest)) min")
+        if hours == 0 { return String(localized: "\(rest) min", comment: "Time played, under an hour: 45 min (min: the language's short word for minutes)") }
+        return String(localized: "\(hours) h \(String(format: "%02d", rest)) min",
+                      comment: "Time played: 32 h 18 min; the minutes always have two digits (h, min: the language's short words for hours and minutes)")
     }
 
     /// "Today", "Yesterday", the weekday within a week, else the date; with the time when `withTime`. The day and the time are both read in the calendar's time zone.

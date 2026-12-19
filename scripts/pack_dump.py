@@ -20,6 +20,8 @@ import argparse, filecmp, hashlib, json, os, shutil, struct, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'dm/tools'))
 import nacp as _nacp, npdm as _npdm, romfs_image
+import messages   # the packing script's message codes (dm/tools/messages.py ENGINE)
+E = messages.ENGINE
 
 ICON_LANGS = tuple(name.replace(' ', '') for _, name in _nacp.LANGUAGES)   # Nintendo's Control NCA icon_<Language>.dat names, in NACP language order (matches nx_extract)
 
@@ -209,20 +211,20 @@ def pack_layered(under, own, img, say=print):
     ents = layered_entries(under, own)
     digest = layered_digest(under, own, ents)
     if romfs_image.reusable(dst, digest):
-        say(f'packing {own} over {under} → {img} (reused)')
+        say(E('dump.packing_reused', own=own, under=under, image=img))
         return
-    say(f'packing {own} over {under} → {img}')
+    say(E('dump.packing', own=own, under=under, image=img))
     part = dst + '.part'
     try:
         romfs_image.write(ents, dst, romfs_image.copy_file)
         if layered_digest(under, own, layered_entries(under, own)) != digest:
-            raise Error(f'{own}: RomFS changed while packing; run the packer again when its files are stable')
+            raise Error(E('dump.romfs_changed', own=own))
         romfs_image.publish(part, dst, digest)
     except BaseException:
         try: Path(part).unlink(missing_ok=True)
         except OSError: pass
         raise
-    say(f'  {len(ents):,} entries, {img.stat().st_size / 2**30:.2f} GB')
+    say(E('dump.entries', entries=f'{len(ents):,}', size=f'{img.stat().st_size / 2**30:.2f}'))
 
 
 def pack_version(src, app, out, say=print, under=None, siblings=None):   # one version's folder → out/ExeFS, out/RomFS.img, control metadata and optional romfs_programs/<index>.img

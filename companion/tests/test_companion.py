@@ -11,6 +11,8 @@ import tempfile
 import unittest
 
 COMPANION = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(COMPANION.parent / 'dm/tools'))
+import l10n_check   # noqa: E402 (every language's tables: their keys, arguments and plural forms)
 MAC_TARGET = 'arm64-apple-macos26.0'
 SIM_TARGET = 'arm64-apple-ios26.0-simulator'   # project.yml's deployment target
 
@@ -97,8 +99,25 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(sorted(k for k in set(written) if written.count(k) > 1), [], 'keys given twice')
         keys = set(json.loads(subprocess.run(['plutil', '-convert', 'json', '-o', '-', str(italian)], capture_output=True, text=True, check=True).stdout))
         self.assertEqual(len(keys), len(written), 'every key the file has is read back')
+        keys |= set(l10n_check.stringsdict(italian.with_suffix('.stringsdict')))   # the counted texts, with their plural forms
         self.assertEqual(sorted(f'{k!r} ({where})' for (_, k), where in used.items() if k not in keys), [], 'strings with no Italian')
         self.assertEqual(sorted(k for k in keys if ('Localizable', k) not in used), [], 'Italian strings no source uses')
+
+
+class StringTables(unittest.TestCase):
+    """Every language's tables of the app (dm/tools/l10n_check.py): a language it ships (project.yml CFBundleLocalizations) has every key the Italian
+    table has, with the same arguments and complete plural forms; a draft language has only correct entries"""
+    def test_every_language(self):
+        shipped = l10n_check.shipped(COMPANION / 'project.yml')
+        folder = COMPANION / 'Resources'
+        problems = []
+        for table in ('Localizable', 'InfoPlist'):
+            ref, counted = l10n_check.reference(folder, table, 'printf')
+            for code in l10n_check.LANGUAGES:
+                if code == 'en': continue   # the sources' own (its plurals: dm/tools/tests/test_l10n.py)
+                strings, plurals = l10n_check.files_of(folder, table, code)
+                problems += [f'{code}: {p}' for p in l10n_check.check(code, 'printf', table, ref, counted, strings, plurals, complete=code in shipped)]
+        self.assertEqual(problems, [])
 
 
 if __name__ == '__main__':

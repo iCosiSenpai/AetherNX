@@ -11,7 +11,6 @@ struct LuxuryGamingRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// In a narrow window, the person's choice between the covers only (true) and the full list; nil follows the width.
     @State private var railChoice: Bool?
 
@@ -23,18 +22,11 @@ struct LuxuryGamingRoot: View {
             let size = proxy.size
             let narrow = size.width < Self.fullListWidth
             let rail = narrow && (railChoice ?? true)
-            let route = selection.route
-            let games = LuxuryCollection.games(for: route, model: model, selection: selection, presentation: presentation)
             VStack(spacing: 0) {
                 LuxuryGamingBar(compact: size.width < 1060)
-                HStack(spacing: 0) {
-                    LuxuryGamingList(games: games, route: route, rail: rail, toggle: narrow ? { railChoice = !rail } : nil)
-                        .frame(width: rail ? Luxury.railWidth : Luxury.listWidth)
-                    let card = LuxuryCardLayout(width: max(0, size.width - (rail ? Luxury.railWidth : Luxury.listWidth)),
-                                                height: max(0, size.height - Luxury.barHeight))
-                    cardArea(games: games, route: route, layout: card)
-                        .frame(width: card.width, height: card.height)
-                        .clipped()
+                // Settings in the list's and the card's place, or the list beside the card: one gives way to the other unhurriedly
+                MotionStack(key: selection.route == .settings) { settings in
+                    lower(settings: settings, size: size, narrow: narrow, rail: rail)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -44,8 +36,38 @@ struct LuxuryGamingRoot: View {
         .themeWindow(trafficLights: CGPoint(x: 42, y: 35))
         .themeNavigator(presentation) { input in navigate(input) }
         .onChange(of: selection.gallery) { old, new in
-            // A filter or an order chosen from Home's list header: the library is the list that has them
-            if old != new, selection.route == .home { selection.route = .library }
+            // A filter or an order chosen from the list header beside Home or a service page: the library is the list that has them (G25)
+            if old != new, [.home, .activity, .devices, .engines].contains(selection.route) { selection.route = .library }
+        }
+        .themeMotion(.luxuryGaming)
+    }
+
+    /// Under the bar: Settings (its panes in the list's place, the open pane in the card's), or the list beside the card.
+    @ViewBuilder
+    private func lower(settings: Bool, size: CGSize, narrow: Bool, rail: Bool) -> some View {
+        let route = selection.route
+        if settings {
+            let listWidth = narrow ? Luxury.settingsListWidth : Luxury.listWidth
+            HStack(spacing: 0) {
+                LuxurySettingsList()
+                    .frame(width: listWidth)
+                LuxurySettingsPane(margin: LuxuryCardLayout(width: max(0, size.width - listWidth), height: max(0, size.height - Luxury.barHeight)).margin)
+            }
+        } else {
+            let listRoute = route == .settings ? .home : route   // Settings leaving: the list it gives way to
+            let games = LuxuryCollection.games(for: listRoute, model: model, selection: selection, presentation: presentation)
+            HStack(spacing: 0) {
+                LuxuryGamingList(games: games, route: listRoute, rail: rail, toggle: narrow ? { railChoice = !rail } : nil)
+                    .frame(width: rail ? Luxury.railWidth : Luxury.listWidth)
+                let card = LuxuryCardLayout(width: max(0, size.width - (rail ? Luxury.railWidth : Luxury.listWidth)),
+                                            height: max(0, size.height - Luxury.barHeight))
+                // A service page and the card give way to each other with the theme's page move; the card's own change is in `cardArea`
+                MotionStack(key: LuxuryCollection.showsCard(listRoute) ? nil : listRoute) { service in
+                    cardArea(games: games, route: service ?? (LuxuryCollection.showsCard(listRoute) ? listRoute : .home), layout: card)
+                }
+                .frame(width: card.width, height: card.height)
+                .clipped()
+            }
         }
     }
 
@@ -53,20 +75,24 @@ struct LuxuryGamingRoot: View {
 
     @ViewBuilder
     private func cardArea(games: [Game], route: StudioRoute, layout: LuxuryCardLayout) -> some View {
+        let state = LibraryPageState.of(route, model: model, selection: selection, presentation: presentation)
         if !LuxuryCollection.showsCard(route) {   // Activity, Devices and Engines work with an empty library too
             LuxuryServicePage(route: route, margin: layout.margin)
-        } else if model.games.isEmpty {
+        } else if route == .home, state.isWelcome {   // the Welcome page is Home's only (G06)
             WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.georgia(44), titleTracking: -1.5, accent: Luxury.gold, accentLabel: Luxury.onGold,
-                                            text: Luxury.ivory, buttonRadius: 9))
-                .padding(.horizontal, layout.margin)
-                .padding(.top, 40)
-        } else if games.isEmpty {
-            LuxuryEmptyCard(route: route, margin: layout.margin)
+                                            text: Luxury.ivory, buttonRadius: 9),
+                        insets: EdgeInsets(top: 40, leading: layout.margin, bottom: 40, trailing: layout.margin))
+        } else if state != .games {
+            LuxuryEmptyCard(state: state, route: route, margin: layout.margin)
         } else if let game = shownGame(in: games) {
             ZStack(alignment: .topLeading) {
-                LuxuryGamingCard(game: game, layout: layout)
-                    .id(game.id)
-                    .transition(.opacity)
+                // Another game: the card fades over, and its parts come in one after another (the cover from the left, the title rising
+                // 60 ms later, then the facts and the buttons), with the theme's unhurried curve
+                MotionStack(key: game.id, move: { $0.entrance == nil ? $0.pageMove : PageMove(curve: .expoOut, duration: 0.45, leaveDuration: 0.2) }) { id in
+                    if let shown = id == game.id ? game : model.games.first(where: { $0.id == id }) {
+                        LuxuryGamingCard(game: shown, layout: layout)
+                    }
+                }
                 // The selection stays when a list leaves it out (a search, a filter, Favorites): the card says so, the list does not lie
                 if !games.contains(where: { $0.id == game.id }) {
                     Text("Not in this list")
@@ -78,7 +104,6 @@ struct LuxuryGamingRoot: View {
                         .padding(.top, 24)
                 }
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: game.id)
         }
     }
 
@@ -97,6 +122,10 @@ struct LuxuryGamingRoot: View {
     /// stopping at the ends. Return, Esc and the controller's buttons are left to the window.
     private func navigate(_ input: ThemeNavigator.Input) -> Bool {
         guard case .move(let direction) = input else { return false }
+        if selection.route == .settings {   // up and down change the pane
+            _ = SettingsNavigation.move(direction, selection: selection)
+            return true
+        }
         let games = LuxuryCollection.games(for: selection.route, model: model, selection: selection, presentation: presentation)
         guard !games.isEmpty else { return true }
         let step = direction == .down || direction == .right ? 1 : -1

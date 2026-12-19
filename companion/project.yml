@@ -15,6 +15,17 @@ targets:
       - path: Sources
       - path: Resources
         buildPhase: resources
+        # The languages not shipped yet (drafts, dm/tools/l10n_check.py): a language leaves this list when it joins CFBundleLocalizations below
+        excludes: []
+      # The tools' messages by code (docs/frontends.md, Messages in the player's language): the engine's table and the aethernx tool's, which the
+      # phone renders the Mac's build and install messages with
+      - path: ../dm/i18n
+        buildPhase: resources
+        excludes: [engine_codes.tsv]
+      - path: ../studio/Resources
+        buildPhase: resources
+        includes: ["*.lproj/Tools.strings", "*.lproj/Tools.stringsdict"]
+        excludes: []
     info:
       path: Gen/Info.plist
       properties:
@@ -22,7 +33,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, it]
+        CFBundleLocalizations: [en, it, fr, de, nl, es, pt-BR, pt-PT, ja, zh-Hans, zh-Hant, ko]
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
@@ -38,7 +49,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         # The live link with AetherNX Studio on the Mac (docs/companion.md, How it talks to the Mac): iOS asks for the local network with this
         # sentence the first time the Mac's page looks for it, and lets the app browse only for the services named here
-        NSLocalNetworkUsageDescription: AetherNX finds AetherNX on your Mac on the local network, to follow its builds and installs and to ask for an install.
+        NSLocalNetworkUsageDescription: Finds AetherNX on your Mac over the local network, to follow its builds and installs and to ask it for an install.
         NSBonjourServices:
           - _aethernx._tcp
     settings:

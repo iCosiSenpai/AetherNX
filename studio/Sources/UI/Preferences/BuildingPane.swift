@@ -26,8 +26,13 @@ struct PreferencesBuildingPane: View {
             }
 
             Section {
-                TextField("Signing identity", text: $signingIdentity, prompt: Text("Ad-hoc"))
-                    .autocorrectionDisabled()
+                LabeledContent("Signing identity") {
+                    TextField("Signing identity", text: $signingIdentity, prompt: Text("Ad-hoc"))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .frame(maxWidth: 320)
+                }
             } header: {
                 Text("Mac Apps")
             } footer: {
@@ -35,11 +40,16 @@ struct PreferencesBuildingPane: View {
             }
 
             Section {
-                TextField(text: $extraArguments, prompt: Text(verbatim: "--allow-damaged")) {
-                    Text("Extra build options").font(.body)
+                LabeledContent("Extra build options") {
+                    TextField(text: $extraArguments, prompt: Text(verbatim: "--allow-damaged")) {
+                        Text("Extra build options")
+                    }
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+                    .autocorrectionDisabled()
+                    .frame(maxWidth: 320)
                 }
-                .font(.body.monospaced())
-                .autocorrectionDisabled()
                 if let words = AppModel.splitArguments(extraArguments) {
                     if !words.isEmpty {
                         PreferenceNote(.info, text: Text("Every build gets these words: \(words.map { "[\($0)]" }.joined(separator: " "))"))
@@ -57,6 +67,5 @@ struct PreferencesBuildingPane: View {
                 PreferenceNote(.info, "What a game's main button makes follows the destination chosen in the main window's top bar: Mac, iPhone or iPad.")
             }
         }
-        .formStyle(.grouped)
     }
 }

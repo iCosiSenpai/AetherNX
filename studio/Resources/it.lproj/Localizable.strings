@@ -2,7 +2,6 @@
 
 "%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@ (%@), gestito da AetherNX.\n\n• Il salvataggio si sincronizza tramite la cartella %@ qui dentro (su iPhone o iPad, scegli questa cartella nei Salvataggi cloud del gioco).\n• Mod: una cartella per mod dentro Mods, con una cartella romfs (i file che la mod sostituisce). Attivale, disattivale e scegline l'ordine nella pagina del gioco in AetherNX.\n• Trucchi: file di trucchi Atmosphère (<build ID>.txt) dentro Cheats. Attiva e disattiva i singoli trucchi mentre giochi, dal menu Trucchi del gioco.";
 "%@ (the library's setting)" = "%@ (impostazione della libreria)";
-"%@ AetherNX tries again in a few minutes." = "%@ AetherNX riprova tra qualche minuto.";
 "%@ already exists. Move it away or choose it as the AetherNX folder." = "%@ esiste già. Spostalo altrove o sceglilo come cartella di AetherNX.";
 "%@ asked for it through AetherNX Companion. It is the same install as the Install button's." = "Lo ha chiesto %@ tramite AetherNX Companion. È la stessa installazione del pulsante Installa.";
 "%@ asked for it. Open AetherNX to answer." = "Lo ha chiesto %@. Apri AetherNX per rispondere.";
@@ -12,7 +11,6 @@
 "%@ free now." = "Ora liberi: %@.";
 "%@ free on %@" = "%1$@ liberi su %2$@";
 "%@ free, and macOS can free %@ more when it is needed." = "%1$@ liberi, e macOS può liberarne altri %2$@ quando serve.";
-"%@ has not been tried with this game on this Mac: its claims are checked as far as %@." = "%1$@ non è stato provato con questo gioco su questo Mac: le sue dichiarazioni sono verificate fino a: %2$@.";
 "%@ in the build folder. The next build translates every shader again, which can take a long time." = "%@ nella cartella di build. La prossima build tradurrà di nuovo tutti gli shader, e può volerci parecchio.";
 "%@ is a Switch 2 game: it builds and plays on the Mac only." = "%@ è un gioco Switch 2: si prepara e si gioca solo su Mac.";
 "%@ is not available on this Mac: check that its cloud service is signed in and syncing, then try again." = "%@ non è disponibile su questo Mac: controlla che il servizio cloud abbia l'accesso eseguito e stia sincronizzando, poi riprova.";
@@ -29,8 +27,6 @@
 "%@ is ready: press Play." = "%@ è pronto: premi Gioca.";
 "%@ makes Mac apps only." = "%@ crea solo app per Mac.";
 "%@ not connected" = "%@ non collegato";
-"%@ of %@%@" = "%1$@ di %2$@%3$@";
-"%@ of about %@%@" = "%1$@ di circa %2$@%3$@";
 "%@ of pictures in %@ are deleted, not moved to the Trash. Each game is looked up again when it shows." = "%1$@ di immagini in %2$@ vengono eliminati, non spostati nel Cestino. Ogni gioco viene cercato di nuovo quando compare.";
 "%@ of pictures in %@ are deleted, not moved to the Trash. Nothing is downloaded while Download game artwork is off." = "%1$@ di immagini in %2$@ vengono eliminati, non spostati nel Cestino. Non si scarica nulla finché Scarica le immagini dei giochi è disattivato.";
 "%@ played" = "%@ di gioco";
@@ -38,7 +34,6 @@
 "%@ starts offline: %@" = "%@ si avvia offline: %@";
 "%@ starts offline: %@." = "%@ si avvia offline: %@.";
 "%@ starts offline: Nextendo did not answer in time." = "%@ si avvia offline: Nextendo non ha risposto in tempo.";
-"%@ starts offline: sign in with Nextendo in Settings → Online to play it online." = "%@ si avvia offline: accedi con Nextendo in Impostazioni → Online per giocarci online.";
 "%@ stopped with an error" = "%@ si è interrotto per un errore";
 "%@ was not added: %@" = "%@ non è stato aggiunto: %@";
 "%@ was not added: the archive holds links or names that point outside its folder." = "%@ non è stato aggiunto: l'archivio contiene collegamenti o nomi che puntano fuori dalla sua cartella.";
@@ -54,21 +49,18 @@
 "%@: stopped with an error." = "%@: interrotto per un errore.";
 "%@: stopped." = "%@: interrotto.";
 "%@…" = "%@…";
-"%lld backup(s), newest first." = "%lld backup, dal più recente.";
-"%lld C files" = "%lld file C";
-"%lld cheats" = "%lld trucchi";
-"%lld cheats in %lld file(s)" = "%lld trucchi in %lld file";
-"%lld compressed package(s) (.nsz / .xcz): the first build converts them once." = "%lld pacchetti compressi (.nsz / .xcz): la prima build li converte una volta sola.";
+/* A count and what it counts, while a build runs: 312 files */
+"%@ %@" = "%1$@ %2$@";
+/* Progress of a build step: 1.2 GB of 4.0 GB */
+"%@ of %@" = "%1$@ di %2$@";
+/* Progress of a build step: 312 of 1,024 files */
+"%@ of %@ %@" = "%1$@ di %2$@ %3$@";
+/* Progress of a build step: 1.2 GB of about 4.0 GB */
+"%@ of about %@" = "%1$@ di circa %2$@";
+/* Progress of a build step: 312 of about 1,024 files */
+"%@ of about %@ %@" = "%1$@ di circa %2$@ %3$@";
 "%lld DLC" = "%lld DLC";
-"%lld games" = "%lld giochi";
-"%lld item(s) of %@ are deleted now, without going to the Trash. This cannot be undone." = "%1$lld elementi di %2$@ vengono eliminati ora, senza passare dal Cestino. L'operazione non si può annullare.";
-"%lld keys, including header_key" = "%lld chiavi, compresa header_key";
-"%lld mod(s) added to %@: on at its next start." = "%lld mod aggiunte a %@: attive al prossimo avvio.";
 "%lld of %lld" = "%1$lld di %2$lld";
-"%lld of %lld on" = "%lld attive su %lld";
-"%lld option(s) of the list could not be read and are not shown." = "%lld opzioni dell'elenco non sono leggibili e non vengono mostrate.";
-"%lld running or waiting" = "%lld in corso o in attesa";
-"%lld steps finished" = "%lld passaggi completati";
 "[a line that looks like a key is hidden]" = "[nascosta una riga che sembra una chiave]";
 "A bug report reads what the build extracted: build the game once first." = "Una segnalazione legge ciò che la build ha estratto: prima compila il gioco una volta.";
 "A choice kept for an earlier build is not offered by this one: the game uses the value shown." = "Una scelta conservata per una build precedente non è offerta da questa: il gioco usa il valore mostrato.";
@@ -77,7 +69,6 @@
 "A Developer ID Application identity from your keychain lets the Mac app open on other Macs. Left empty, the app is signed ad hoc and opens on this Mac only." = "Un'identità Developer ID Application del tuo portachiavi permette all'app per Mac di aprirsi su altri Mac. Se il campo resta vuoto, l'app viene firmata ad hoc e si apre solo su questo Mac.";
 "A game without a profile is surveyed: its files, modules and what it asks of the system, to propose a starting profile." = "Un gioco senza profilo viene esaminato: i suoi file, i moduli e cosa chiede al sistema, per proporre un profilo di partenza.";
 "A game's build folder holds its extracted files, shaders and Xcode project, tens of GB for a large game, and its Mac app is written beside it. In a folder on an external drive or a network share they take no room on this Mac. A build already made stays where it is until you move it." = "La cartella di build di un gioco contiene i file estratti, gli shader e il progetto Xcode, decine di GB per un gioco grande, e accanto viene scritta la sua app per Mac. In una cartella su un disco esterno o su una condivisione di rete non occupano spazio su questo Mac. Una build già fatta resta dov'è finché non la sposti.";
-"A hidden game is left out of Cinema, the Gallery and search. Its files, builds and saves stay where they are, and it comes back with Show Again." = "Un gioco nascosto non compare in Cinema, nella Galleria e nella ricerca. I suoi file, le sue build e i suoi salvataggi restano dove sono, e torna visibile con Mostra di nuovo.";
 "A job" = "Un'operazione";
 "A job for %@ is running: wait for it to end, or stop it in Activity." = "È in corso un lavoro per %@: attendi che finisca o fermalo in Attività.";
 "A job is running: add the games again when it has ended." = "C'è un'attività in corso: aggiungi di nuovo i giochi quando è finita.";
@@ -128,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion ora dà a ogni dispositivo una chiave propria: %@ deve abbinarsi di nuovo.";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion: %1$@ chiede di installare %2$@ su %3$@.";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion: %@ è abbinato a questo Mac.";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion: %1$@ installa senza chiedere solo su sé stesso, e la richiesta non lo indica come %2$@: viene chiesto qui.";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion: %1$@ installa senza chiedere solo sul dispositivo per cui l'hai consentito, non su %2$@: viene chiesto qui.";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion: nessuno ha risposto in tempo alla richiesta di %1$@ di installare %2$@; non è stato installato nulla.";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion: il file del collegamento non si legge. È conservato come %@ e ogni dispositivo deve abbinarsi di nuovo.";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion: non è stato possibile scrivere il file del collegamento (%@). Un dispositivo abbinato ora dovrà abbinarsi di nuovo dopo il riavvio di AetherNX.";
@@ -136,7 +127,6 @@
 "AetherNX engine" = "Motore AetherNX";
 "AetherNX iCloud container" = "Contenitore iCloud di AetherNX";
 "AetherNX knows where the save goes once it has read the game's title ID: build the game once." = "AetherNX sa dove va il salvataggio dopo aver letto il title ID del gioco: compila il gioco una volta.";
-"AetherNX needs its engine folder to prepare games. Choose it or download it in Preferences → Engines." = "Per preparare i giochi AetherNX ha bisogno della cartella del motore. Sceglila o scaricala in Preferenze → Motori.";
 "AetherNX on GitHub" = "AetherNX su GitHub";
 "AetherNX runs from a place it cannot replace itself in (its disk image, or a downloaded copy not yet moved): move it to Applications to update in place." = "AetherNX è aperto da una posizione in cui non può sostituirsi (la sua immagine disco, o una copia scaricata non ancora spostata): spostalo in Applicazioni per aggiornarlo sul posto.";
 "AetherNX: %@" = "AetherNX: %@";
@@ -146,6 +136,7 @@
 "Also forgets the preferences of %@." = "Dimentica anche le preferenze di %@.";
 "Also on the network" = "Altro in rete";
 "Always Allow %@" = "Consenti sempre a %@";
+"Ambient Motion" = "Animazioni d'ambiente";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Una chiave API di App Store Connect (AuthKey_….p8, con il suo Issuer ID) firma senza un ID Apple in Xcode. L'installazione riceve la posizione del file della chiave e l'Issuer ID solo nel proprio ambiente, così nessuno dei due finisce nel registro delle attività. AetherNX non mostra mai la chiave.";
 "An empty save folder." = "Una cartella dei salvataggi vuota.";
 "An engine update is available" = "È disponibile un aggiornamento del motore";
@@ -154,7 +145,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "Il nome di un contenitore iCloud comincia con “iCloud.”, come nell'elenco degli identificatori del sito Apple Developer.";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Un'installazione chiesta da un dispositivo abbinato aspetta il tuo OK su questo Mac, a meno che per quel dispositivo sia attivo Installa senza chiedere.";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "Le installazioni che chiede aspettano il tuo OK su questo Mac, finché non scegli Consenti sempre per questo dispositivo.";
-"An install this device asks for starts at once, without your OK on this Mac" = "Un'installazione chiesta da questo dispositivo parte subito, senza il tuo OK su questo Mac";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Un'installazione chiesta da questo dispositivo parte senza il tuo OK su questo Mac, ma solo sull'iPhone o iPad che hai consentito (quello dell'avviso a cui hai risposto).";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Un Python per Intel gira con Rosetta ed è molto più lento nei passi lunghi.";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "Un IPA non firmato con il gioco dentro, da installare con uno strumento di sideloading.";
 "An update is ready" = "C'è un aggiornamento pronto";
@@ -167,6 +158,7 @@
 "Any State" = "Qualsiasi stato";
 "App" = "App";
 "App Store Connect API Key" = "Chiave API di App Store Connect";
+"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: ogni tanto una luce lenta attraversa il banner della Home.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "L'app per sviluppatori di Apple: compila il motore e gli shader Metal, e firma e installa le app per iPhone e iPad. Gratis sull'App Store.";
 "Apps are signed by %@ (%@)." = "Le app sono firmate da %1$@ (%2$@).";
 "Apps are signed by team %@." = "Le app sono firmate dal team %@.";
@@ -175,14 +167,13 @@
 "Archive, not unpacked" = "Archivio, da estrarre";
 "Artwork" = "Immagini";
 "At each destination" = "Per ogni destinazione";
-"At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Preferences → Updates." = "All'avvio AetherNX chiede a GitHub la sua ultima versione, e la cartella del motore chiede al suo remote Git su GitHub le nuove modifiche. Puoi disattivarlo in Preferenze → Aggiornamenti.";
 "Atmosphère cheat files, named by the game's build ID. Cheats change values while you play and fit one version of the game only. Turn single cheats on and off from the game's Cheats menu (⌘⇧C)." = "File di trucchi Atmosphère, con il nome del build ID del gioco. I trucchi cambiano dei valori mentre giochi e valgono per una sola versione del gioco. Attiva e disattiva i singoli trucchi dal menu Trucchi del gioco (⌘⇧C).";
 "Automatic" = "Automatico";
-"Automatic keeps the engine of a build that works, else uses the built-in engine, and says why in a game's Details. No engine covers every game." = "Automatico mantiene il motore di una build che funziona, altrimenti usa il motore integrato, e spiega il motivo nei Dettagli del gioco. Nessun motore copre tutti i giochi.";
 "Available when the running job ends" = "Disponibile al termine del lavoro in corso";
 "Back" = "Indietro";
 "Back Up Now" = "Backup ora";
 "Backups" = "Backup";
+"Banner light" = "Luce sul banner";
 "Base game" = "Gioco base";
 "Before the first build" = "Prima della prima build";
 "Beside each game" = "Accanto a ogni gioco";
@@ -206,7 +197,6 @@
 "Builds" = "Build";
 "Builds %@ for this destination" = "Prepara %@ per questa destinazione";
 "Builds and Mac Apps" = "Build e app per Mac";
-"Builds the game, signs it with your Apple team and installs it on the device chosen in Settings → iPhone & iPad." = "Compila il gioco, lo firma con il tuo team Apple e lo installa sul dispositivo scelto in Impostazioni → iPhone e iPad.";
 "Built apps" = "App create";
 "Built games: %lld. Following this setting: %lld. With a folder of their own: %lld. Off for themselves: %lld." = "Giochi compilati: %1$lld. Seguono questa impostazione: %2$lld. Con una cartella propria: %3$lld. Disattivati per scelta propria: %4$lld.";
 "by cable" = "via cavo";
@@ -240,29 +230,22 @@
 "checking what changed since the last build" = "controllo di cosa è cambiato dall'ultima build";
 "Checking…" = "Controllo in corso…";
 "Checks and compiles the shaders of games that use Vulkan or OpenGL." = "Controlla e compila gli shader dei giochi che usano Vulkan o OpenGL.";
-"Choose a folder for builds and Mac apps, on an external drive or a network share. Each game gets a folder of its own in it." = "Scegli una cartella per le build e le app per Mac, su un disco esterno o una condivisione di rete. Ogni gioco vi avrà una sua cartella.";
 "Choose a Folder…" = "Scegli una cartella…";
 "Choose games to add: folders or packages." = "Scegli i giochi da aggiungere: cartelle o pacchetti.";
 "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files." = "La cartella di un gioco, quella della libreria o i file del gioco: i giochi Switch come pacchetti .nsp, .xci, .nsz o .xcz, quelli Switch 2 come .nup, oppure un dump dei file del gioco.";
 "Choose a team" = "Scegli un team";
-"Choose an archive with a game's packages. It is extracted into a folder next to it." = "Scegli un archivio con i pacchetti di un gioco. Viene estratto in una cartella accanto.";
-"Choose Atmosphère cheat files (.txt, named by the game's build ID). They are copied into the game's Cheats folder." = "Scegli i file di trucchi Atmosphère (.txt, con il nome del build ID del gioco). Vengono copiati nella cartella Cheats del gioco.";
 "Choose Automatically" = "Scegli automaticamente";
 "Choose Engine Folder…" = "Scegli cartella del motore…";
 "Choose Google Drive…" = "Scegli Google Drive…";
-"Choose mod folders (each with a romfs folder inside) or .zip files of them. They are copied into the game's Mods folder." = "Scegli le cartelle delle mod (ognuna con una cartella romfs dentro) o i loro file .zip. Vengono copiate nella cartella Mods del gioco.";
 "Choose prod.keys…" = "Scegli prod.keys…";
 "Choose the AetherNX folder (the one with the aethernx command)." = "Scegli la cartella di AetherNX (quella con il comando aethernx).";
-"Choose the iCloud Drive folder the saves sync through: the same one the iPhone or iPad app uses in its Cloud saves." = "Scegli la cartella di iCloud Drive attraverso cui si sincronizzano i salvataggi: la stessa che l'app per iPhone o iPad usa nei suoi Salvataggi cloud.";
-"Choose the iPhone or iPad to install on in Settings → iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed." = "Scegli l'iPhone o l'iPad su cui installare in Impostazioni → iPhone e iPad. Se non è in elenco, collegalo con un cavo, sbloccalo e scegli Autorizza.";
-"Choose the nxkit release folder or ZIP you downloaded, with its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "Scegli la cartella o lo ZIP della release di nxkit che hai scaricato, con SHA256SUMS e SHA256SUMS.sig. AetherNX controlla la firma prima di copiare qualsiasi cosa.";
-"Choose the team that signs the app in Settings → iPhone & iPad." = "Scegli il team che firma l'app in Impostazioni → iPhone e iPad.";
 "Choose the team that signs the apps." = "Scegli il team che firma le app.";
-"Choose update or DLC packages for %@, or the folders they are in. AetherNX shows where they go before moving anything." = "Scegli i pacchetti di aggiornamento o DLC per %@, o le cartelle in cui stanno. AetherNX ti mostra dove vanno prima di spostare qualcosa.";
-"Choose where the copy of the save goes before it is removed. AetherNX makes a folder there named after the game and today's date." = "Scegli dove va la copia del salvataggio prima che venga rimosso. AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
-"Choose where the copy of the save goes. AetherNX makes a folder there named after the game and today's date." = "Scegli dove va la copia del salvataggio. AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Scegli la tua chiave API di App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Scegli il tuo file prod.keys, o la cartella che lo contiene.";
+"Game packages need the engine first: add them again once it is in place." = "I pacchetti dei giochi richiedono prima il motore: aggiungili di nuovo quando è pronto.";
+"Gold dust" = "Polvere d'oro";
+"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: qualche granello d'oro fluttua dietro la scheda del gioco.";
+"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Disattivate finché non le attivi. Si muovono solo con Animazioni su Complete, mentre la finestra è visibile, e si fermano dopo un minuto senza input.";
 "There is no prod.keys in “%@”." = "In “%@” non c’è un file prod.keys.";
 "Choose…" = "Scegli…";
 "Chosen for this game." = "Scelto per questo gioco.";
@@ -274,8 +257,6 @@
 "Cloud saves are off: nothing syncs until you choose a folder below." = "I salvataggi cloud sono disattivati: nulla si sincronizza finché non scegli una cartella qui sotto.";
 "Cloud saves are on: games without a choice of their own sync through %@." = "I salvataggi cloud sono attivi: i giochi senza una scelta propria si sincronizzano tramite %@.";
 "Cloud saves are set for the Mac app: build it first. An iPhone or iPad app chooses its folder in its own Cloud saves." = "I salvataggi cloud si impostano per l'app per Mac: compilala prima. Un'app per iPhone o iPad sceglie la cartella nei propri Salvataggi cloud.";
-"Cloud saves: %lld game(s) now sync through %@." = "Salvataggi cloud: %1$lld giochi ora si sincronizzano tramite %2$@.";
-"Cloud saves: off for %lld game(s) that followed the library's setting." = "Salvataggi cloud: disattivati per %lld giochi che seguivano l'impostazione della libreria.";
 "Collecting shaders" = "Raccolta degli shader";
 "Collection" = "Collezione";
 "Companion" = "Companion";
@@ -353,7 +334,6 @@
 "Engine" = "Motore";
 "Engine not set up" = "Motore non configurato";
 "Engines" = "Motori";
-"Engines AetherNX can build with" = "Motori con cui AetherNX può preparare i giochi";
 "Engines…" = "Motori…";
 "Every build gets these words: %@" = "Ogni build riceve queste parole: %@";
 "Every file of the copy is compared with the original: names, links and sizes." = "Ogni file della copia viene confrontato con l'originale: nomi, collegamenti e dimensioni.";
@@ -371,13 +351,11 @@
 "Export a Copy…" = "Esporta una copia…";
 "Export Here" = "Esporta qui";
 "Export IPA" = "Esporta IPA";
-"Exported %lld file(s) to %@, checked against the save." = "Esportati %1$lld file in %2$@, controllati con il salvataggio.";
 "Export…" = "Esporta…";
 "Extra build options" = "Opzioni di build aggiuntive";
 "Extracted game files and the shader cache. The next build starts from scratch." = "I file estratti del gioco e la cache degli shader. La prossima build riparte da zero.";
 "Extracting the game files" = "Estrazione dei file del gioco";
 "Failed" = "Non riuscito";
-"Favorite" = "Preferito";
 "Favorites" = "Preferiti";
 "File" = "File";
 "Files" = "File";
@@ -385,7 +363,6 @@
 "Finding the shaders" = "Ricerca degli shader";
 "Finished" = "Completato";
 "Folder" = "Cartella";
-"Folders that could not be read: %lld. The first one says: %@" = "Cartelle che non si sono potute leggere: %1$lld. La prima dice: %2$@";
 "For developers only: the tools of the decompilation work." = "Solo per sviluppatori: gli strumenti del lavoro di decompilazione.";
 "for iPhone and iPad" = "per iPhone e iPad";
 "for iPhone and iPad, game files separate" = "per iPhone e iPad, file di gioco separati";
@@ -412,8 +389,6 @@
 "Games in the library: %lld" = "Giochi nella libreria: %lld";
 "Games on Devices" = "Giochi sui dispositivi";
 "Games that sync through a folder of their own: %lld" = "Giochi che si sincronizzano tramite una cartella propria: %lld";
-"Games whose build is in another folder and can move back beside the game: %lld. Move each one from its Details, under Storage and Removal." = "Giochi la cui build è in un'altra cartella e può tornare accanto al gioco: %lld. Spostali uno per uno dai loro Dettagli, in Spazio e rimozione.";
-"Games whose build is still elsewhere and can move to this folder: %lld. Move each one from its Details, under Storage and Removal." = "Giochi la cui build è ancora altrove e può spostarsi in questa cartella: %lld. Spostali uno per uno dai loro Dettagli, in Spazio e rimozione.";
 "Games with artwork: %lld, %@" = "Giochi con immagini: %1$lld, %2$@";
 "Games you built keep working as they are. Build a game again to give it the engine's improvements." = "I giochi che hai compilato continuano a funzionare così come sono. Compila di nuovo un gioco per dargli i miglioramenti del motore.";
 "Gathering game files" = "Raccolta dei file dei giochi";
@@ -454,7 +429,6 @@
 "Install Everything Missing" = "Installa tutto ciò che manca";
 "Install Here" = "Installa qui";
 "Install it from brew.sh: one command in Terminal, which asks for your password." = "Installalo da brew.sh: un comando nel Terminale, che chiede la tua password.";
-"Install nxkit from a Downloaded Release…" = "Installa nxkit da una release scaricata…";
 "install on iPhone or iPad" = "installazione su iPhone o iPad";
 "Install on iPhone or iPad" = "Installa su iPhone o iPad";
 "Install with Homebrew" = "Installa con Homebrew";
@@ -495,7 +469,6 @@
 "Key ID" = "ID della chiave";
 "Keys" = "Chiavi";
 "Known to the engine" = "Conosciuto dal motore";
-"Language" = "Lingua";
 "Last finished: %@, %@" = "Ultima completata: %1$@, %2$@";
 "Last install" = "Ultima installazione";
 "Last job" = "Ultima attività";
@@ -518,7 +491,6 @@
 "Lower" = "Più in basso";
 "Mac" = "Mac";
 "Mac App" = "App per Mac";
-"Mac app made by" = "App per Mac creata con";
 "Mac Apps" = "App per Mac";
 "Mac only" = "Solo Mac";
 "macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOS non permette ad AetherNX di mostrare notifiche. Consentile in Impostazioni di Sistema › Notifiche › AetherNX.";
@@ -556,7 +528,8 @@
 "Move to Trash…" = "Sposta nel Cestino…";
 "Move Up" = "Sposta su";
 "Moved" = "Spostato";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "Sposta i file del gioco%@ nel Cestino, e AetherNX dimentica il gioco.";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "Sposta i file del gioco (%@) nel Cestino, e AetherNX dimentica il gioco.";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "Sposta i file del gioco nel Cestino, e AetherNX dimentica il gioco.";
 "Moving %@ of %@ to the Trash…" = "Spostamento di %@ di %@ nel Cestino…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "Spostare sullo stesso disco è immediato e non richiede altro spazio. Una copia conserva gli originali.";
 "Moving the build of %@ to %@" = "Spostamento della build di %1$@ su %2$@";
@@ -566,7 +539,6 @@
 "Needs attention" = "Da sistemare";
 "Needs Attention" = "Da sistemare";
 "Needs your keys" = "Servono le tue chiavi";
-"Needs your prod.keys (Preferences → Library)." = "Servono le tue prod.keys (Preferenze → Libreria).";
 "New folder: %@" = "Nuova cartella: %@";
 "Nextendo Account" = "Account Nextendo";
 "Nextendo asks to wait a little before trying again." = "Nextendo chiede di aspettare un po' prima di riprovare.";
@@ -591,7 +563,6 @@
 "Nextendo's servers speak version %@ of this game; this Mac has %@. Add that update and build again, or the game starts offline." = "I server di Nextendo parlano la versione %1$@ di questo gioco; questo Mac ha la %2$@. Aggiungi quell'aggiornamento e ricompila, altrimenti il gioco parte offline.";
 "Nextendo's servers take each game at one version only, the one they speak. AetherNX reads the list of games Nextendo signs, checks its signature, and compares it with the version of each of your games, which its page shows too. The version of a game shows after its first build." = "I server di Nextendo accettano ogni gioco in una sola versione, quella che parlano. AetherNX legge l'elenco dei giochi firmato da Nextendo, ne controlla la firma e lo confronta con la versione di ciascuno dei tuoi giochi, che compare anche nella sua pagina. La versione di un gioco compare dopo la sua prima build.";
 "No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID." = "Nessun team Apple su questo Mac: accedi con il tuo ID Apple in Xcode › Impostazioni › Account, oppure scrivi l'ID del tuo team.";
-"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings → iPhone & iPad." = "Nessun team Apple con cui firmare: accedi con il tuo ID Apple in Xcode › Impostazioni › Account, oppure scrivi l'ID del tuo team in Impostazioni → iPhone e iPad.";
 "No build of this game on this Mac." = "Nessuna build di questo gioco su questo Mac.";
 "No cheat files yet" = "Ancora nessun file di trucchi";
 "No engine for this destination" = "Nessun motore per questa destinazione";
@@ -648,12 +619,8 @@
 "Nothing was removed: another removal or a job of this game is under way." = "Non è stato rimosso nulla: è in corso un'altra rimozione o un lavoro di questo gioco.";
 "Notifications" = "Notifiche";
 "Notify me when a build finishes" = "Avvisami quando una build finisce";
-"nxkit releases" = "Release di nxkit";
 "Off" = "Disattivati";
 "Off for this game" = "Disattivati per questo gioco";
-"Off unless you turn it on. You can change it later in Preferences → General." = "Disattivato finché non lo attivi. Puoi cambiarlo in seguito in Preferenze → Generali.";
-"Off until you turn it on in Preferences → Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Disattivato finché non lo attivi in Preferenze → Companion. Allora questo Mac può essere trovato sulla rete locale dall'iPhone o dall'iPad che abbini.";
-"Off until you turn it on in Preferences → Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Disattivato finché non lo attivi in Preferenze → Online. Allora AetherNX ti fa accedere a Nextendo, e i giochi a cui giochi online si collegano a Nextendo.";
 "Off: AetherNX contacts no online service for its games, and every game starts offline." = "Disattivato: AetherNX non contatta alcun servizio online per i suoi giochi, e ogni gioco parte offline.";
 "OK" = "OK";
 "On" = "Attivo";
@@ -671,7 +638,6 @@
 "Online play is off" = "Il gioco online è disattivato";
 "Online play is turned off for this account." = "Il gioco online è disattivato per questo account.";
 "Online play starts from Play on this Mac: the game goes online when Nextendo takes it and the account can play; otherwise it starts offline and AetherNX says why. Mods and cheats stay off while a game plays online." = "Il gioco online parte da Gioca su questo Mac: il gioco va online quando Nextendo lo accetta e l'account può giocare; altrimenti parte offline e AetherNX spiega perché. Mod e trucchi restano disattivati mentre un gioco è online.";
-"Online Preferences…" = "Preferenze Online…";
 "Only for compressed packages (.nsz, .xcz): turns them into plain ones." = "Solo per i pacchetti compressi (.nsz, .xcz): li converte in pacchetti normali.";
 "Only for games kept in RAR or 7z archives: extracts them (zip and tar work without it)." = "Solo per i giochi in archivi RAR o 7z: li estrae (zip e tar funzionano anche senza).";
 "Only for iPhone and iPad builds: writes the Xcode project the app is signed with." = "Solo per le build per iPhone e iPad: scrive il progetto Xcode con cui viene firmata l'app.";
@@ -680,18 +646,15 @@
 "Open AetherNX and press Play." = "Apri AetherNX e premi Gioca.";
 "Open Game Log" = "Apri il log del gioco";
 "Open Notification Settings…" = "Apri le impostazioni delle notifiche…";
-"Open Saves Preferences…" = "Apri preferenze Salvataggi…";
 "Open the App Store" = "Apri l'App Store";
 "Open the game when it is installed" = "Apri il gioco quando è installato";
 "Open the Website" = "Apri il sito";
 "Opens Activity" = "Apre Attività";
 "Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "Apre la ricerca di GameBanana per questo gioco nel browser. Le mod di file (romfs) funzionano; quelle che richiedono un loader o modificano il codice no.";
-"Opens Preferences at Updates" = "Apre Preferenze in Aggiornamenti";
 "Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "Facoltativo, per iPhone e iPad: copia un gioco grande sul dispositivo via cavo alla massima velocità, una volta sola, così le installazioni successive non lo ricopiano.";
 "Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "Facoltativo, per iPhone e iPad: il certificato che firma le app con il tuo team Apple. Xcode lo crea quando accedi con il tuo ID Apple.";
 "Optional, not found" = "Facoltativo, assente";
 "Options appear after the first Mac build: they come from the Mac app the build makes." = "Le opzioni compaiono dopo la prima build per Mac: provengono dall'app per Mac creata dalla build.";
-"Other engines appear here once installed in Preferences → Engines." = "Gli altri motori compaiono qui dopo averli installati in Preferenze → Motori.";
 "Overview" = "Panoramica";
 "Packages (NSP or XCI): needs your keys" = "Pacchetti (NSP o XCI): servono le tue chiavi";
 "packing" = "impacchettamento";
@@ -713,7 +676,6 @@
 "Playing" = "In gioco";
 "Playing now" = "In gioco ora";
 "Prebuilding the graphics pipelines" = "Precompilazione delle pipeline grafiche";
-"Preferences → Online checks whether the account can play now." = "Preferenze → Online controlla se l'account può giocare ora.";
 "Prepare" = "Prepara";
 "Prepare Xcode Project" = "Prepara progetto Xcode";
 "Preparing" = "In preparazione";
@@ -733,7 +695,6 @@
 "Quit the game first: it may be writing its save." = "Chiudi prima il gioco: potrebbe star scrivendo il salvataggio.";
 "Quit the game first: it reads the folder when it starts." = "Esci prima dal gioco: legge la cartella all'avvio.";
 "Quit the game to back up or restore its save." = "Chiudi il gioco per fare il backup o ripristinare il salvataggio.";
-"Read Again" = "Leggi di nuovo";
 "Read Library Again" = "Rileggi la libreria";
 "Read me.txt" = "Leggimi.txt";
 "reading" = "lettura";
@@ -768,7 +729,6 @@
 "Remove the build of %@?" = "Rimuovere la build di %@?";
 "Removing local Time Machine snapshots…" = "Rimozione delle istantanee locali di Time Machine…";
 "Replace" = "Sostituisci";
-"Replace %lld cheat file(s)?" = "Sostituire %lld file di trucchi?";
 "Report a Problem" = "Segnala un problema";
 "Requirements" = "Requisiti";
 "Requirements…" = "Requisiti…";
@@ -780,7 +740,6 @@
 "Runs the shader translator of this engine version." = "Esegue il traduttore degli shader di questa versione del motore.";
 "Same file there: left as it is" = "Lì c'è già lo stesso file: resta com'è";
 "Same file there: this copy is removed" = "Lì c'è già lo stesso file: questa copia viene rimossa";
-"Save a copy of the IPA of %@, to install with a sideloading tool." = "Salva una copia dell'IPA di %@, da installare con uno strumento di sideload.";
 "Saves" = "Salvataggi";
 "Saves a copy of the IPA" = "Salva una copia dell'IPA";
 "Saves and game data" = "Salvataggi e dati del gioco";
@@ -793,7 +752,6 @@
 "Select" = "Seleziona";
 "Set by the app's own env.txt, which wins over a choice made here." = "Impostata dall'env.txt dell'app, che prevale su una scelta fatta qui.";
 "Set by this game's env.txt, which wins over a choice made here." = "Impostata dall'env.txt di questo gioco, che prevale su una scelta fatta qui.";
-"Set your prod.keys in Settings → Keys before building." = "Imposta il tuo prod.keys in Impostazioni → Chiavi prima di compilare.";
 "Setup Check" = "Controllo configurazione";
 "Shader cache" = "Cache shader";
 "Shaders changed since the last build: rebuilding them." = "Gli shader sono cambiati dall'ultima build: vengono ricompilati.";
@@ -814,7 +772,6 @@
 "Show Saves" = "Mostra salvataggi";
 "Show the frame rate" = "Mostra i frame al secondo";
 "Show the game's details in the main window" = "Mostra i dettagli del gioco nella finestra principale";
-"Sign in to Nextendo in Preferences → Online: until then, every game starts offline." = "Accedi a Nextendo in Preferenze → Online: fino ad allora ogni gioco parte offline.";
 "Sign In with Nextendo…" = "Accedi con Nextendo…";
 "Sign Out" = "Esci dall'account";
 "Signed in" = "Accesso effettuato";
@@ -824,7 +781,6 @@
 "Signing for your device" = "Firma per il tuo dispositivo";
 "Signing identity" = "Identità di firma";
 "Size" = "Dimensione";
-"Some folders could not be read: %lld. The first one says: %@" = "Alcune cartelle non sono leggibili: %1$lld. La prima dice: %2$@";
 "Some items could not be removed. %@" = "Impossibile rimuovere alcuni elementi. %@";
 "Some of the changes are for the app itself: they arrive with a new release of the app, not with this update." = "Alcune modifiche riguardano l'app stessa: arrivano con una nuova versione dell'app, non con questo aggiornamento.";
 "Some things a build needs are missing." = "Manca qualcosa che serve per compilare.";
@@ -834,7 +790,6 @@
 "Starting…" = "Avvio…";
 "Starts %@" = "Avvia %@";
 "State" = "Stato";
-"Step %lld of %lld · %@" = "Passo %lld di %lld · %@";
 "Step %lld of %lld: %@" = "Passo %lld di %lld: %@";
 "Stop" = "Interrompi";
 "Stop and Quit" = "Interrompi ed esci";
@@ -863,9 +818,9 @@
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "L'app viene firmata con il tuo team Apple, gratuito o a pagamento. I team in elenco hanno un certificato di sviluppo su questo Mac: per averne uno, accedi con il tuo ID Apple in Xcode › Impostazioni › Account. Le app di un account gratuito smettono di aprirsi dopo 7 giorni: installa di nuovo per rinnovarle.";
 "The app's list of options could not be read: %@" = "Impossibile leggere l'elenco delle opzioni dell'app: %@";
 "The base game, updates and DLC, or the archive or dump they came in." = "Il gioco base, gli aggiornamenti e i DLC, oppure l'archivio o il dump da cui provengono.";
-"The Build button opens the list of what it can make, and you choose each time." = "Il pulsante Compila apre l'elenco di ciò che può creare, e scegli ogni volta.";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "La cartella di build e le app compilate vengono rimosse. I salvataggi, il log e i file del gioco restano; la prossima build riparte da zero.";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "La cartella di build e le app compilate%@. I salvataggi, il log e i file del gioco restano.";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "La cartella di build e le app compilate (%@). I salvataggi, il log e i file del gioco restano.";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "La cartella di build e le app compilate. I salvataggi, il log e i file del gioco restano.";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "La cartella di build e l'app per Mac vanno sul nuovo disco, file per file. Gli originali restano finché la copia non è controllata.";
 "The build folder's disk is not connected." = "Il disco della cartella di build non è collegato.";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "La build di %1$@ è su %2$@, che non è collegato. Collegalo, poi compila di nuovo.";
@@ -895,28 +850,25 @@
 "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed." = "L'app scaricata non è firmata dall'autore di AetherNX, oppure è un'altra versione: non è stata installata.";
 "Apple could not confirm that the publisher's certificate is still valid: the update was not installed. Try again later." = "Apple non ha potuto confermare che il certificato dell'autore sia ancora valido: l'aggiornamento non è stato installato. Riprova più tardi.";
 "The engine chosen for this game cannot make it for this destination: choose Automatic or another engine." = "Il motore scelto per questo gioco non può prepararlo per questa destinazione: scegli Automatico o un altro motore.";
-"The engine is not set up yet: see Preferences → Requirements." = "Il motore non è ancora configurato: vedi Preferenze → Requisiti.";
 "The engine is the AetherNX folder that builds your games. Its updates come from AetherNX's Git repository; changes from nxnative reach it once AetherNX has adopted them." = "Il motore è la cartella di AetherNX che compila i tuoi giochi. I suoi aggiornamenti arrivano dal repository Git di AetherNX; le modifiche di nxnative ci arrivano quando AetherNX le ha adottate.";
 "The engine lists the devices: choose or download it in Library." = "È il motore a elencare i dispositivi: sceglilo o scaricalo in Libreria.";
-"The extra build options in Settings → Building have a quote that is not closed." = "Nelle opzioni di build aggiuntive in Impostazioni → Compilazione c'è una virgoletta non chiusa.";
 "The file cannot be read." = "Il file non si può leggere.";
 "The file is not there any more." = "Il file non c'è più.";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "I file sono cambiati o non si leggono più, quindi non è stato spostato nulla. Aggiungili di nuovo.";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "I file sono cambiati da quando è stato mostrato il piano. Ecco il nuovo piano: non si è ancora spostato nulla.";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "La prima build di %@ richiede circa %@ liberi sul suo disco e ce ne sono %@. Libera un po' di spazio, per esempio dalla Zona pericolosa di un gioco a cui non giochi più, oppure sposta il gioco su un disco più capiente.";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "La prima build di %@ richiede circa %@ liberi sul suo disco e ce ne sono %@. Libera un po' di spazio, per esempio da Spazio e rimozione di un gioco a cui non giochi più, oppure sposta il gioco su un disco più capiente.";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "La prima build di %@ richiede circa %@ liberi e il disco ne ha %@. macOS tiene altri %@ nelle istantanee locali di Time Machine dei file eliminati nelle ultime 24 ore. Rimuovendo queste istantanee lo spazio si libera subito; i backup su altri dischi restano.";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "La cartella %@ va nel Cestino. Il gioco non la usa più dal prossimo avvio; resta nel Cestino finché non lo svuoti.";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "Il controllo completo della configurazione arriva con il motore: scaricalo, oppure scegli la cartella che hai già.";
 "The game data goes to the app's own folder on the device, once: later installs of the app keep it there." = "I dati del gioco vanno nella cartella dell'app sul dispositivo, una volta sola: le installazioni successive dell'app li lasciano lì.";
-"The game leaves the library and its views; nothing on disk changes. Preferences → Library shows the hidden games and brings one back." = "Il gioco esce dalla libreria e dalle sue viste; sul disco non cambia nulla. Preferenze → Libreria mostra i giochi nascosti e ne riporta indietro uno.";
 "The game reads this at its next start." = "Il gioco lo legge al prossimo avvio.";
 "The game runs for a moment on the Mac so the shaders it makes while running can be collected and translated ahead of time." = "Il gioco gira per un momento sul Mac, così gli shader che crea mentre gira possono essere raccolti e tradotti in anticipo.";
 "The game starts with its tested defaults. A new Mac build writes the list again." = "Il gioco parte con i valori predefiniti collaudati. Una nuova build per Mac riscrive l'elenco.";
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "I moduli ARM64 del gioco vengono riscritti per le regole di memoria e processo di Apple: il cuore del rendere nativo il gioco.";
-"The game's build folder is on %@, which is not connected. Connect it, or move the build back to this Mac in Details → Builds." = "La cartella di build del gioco è su %@, che non è collegato. Collegalo, oppure riporta la build su questo Mac in Dettagli → Build.";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "I dati del gioco vanno in un'unica immagine RomFS, che l'app legge velocemente e che si copia su un dispositivo in un pezzo solo.";
 "The game's files go to the Trash, and AetherNX forgets the game." = "I file del gioco vanno nel Cestino, e AetherNX dimentica il gioco.";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "File del gioco, build, app, salvataggi, registro e impostazioni su questo Mac%@, in un solo passaggio, con prima una copia del salvataggio. I salvataggi iCloud restano.";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "File del gioco, build, app, salvataggi, registro e impostazioni su questo Mac (%@), in un solo passaggio, con prima una copia del salvataggio. I salvataggi iCloud restano.";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "File del gioco, build, app, salvataggi, registro e impostazioni su questo Mac, in un solo passaggio, con prima una copia del salvataggio. I salvataggi iCloud restano.";
 "The game's files: %@" = "I file del gioco: %@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "La cartella del gioco su iCloud Drive: i salvataggi, e le mod e i trucchi che contiene. Viene rimossa da tutti i dispositivi.";
 "The game's log, its caches and the choices made in its launcher." = "Il log del gioco, le sue cache e le scelte fatte nel suo launcher.";
@@ -933,7 +885,6 @@
 "The language a build sets in the game, when the game has it. A game keeps the language it was built with until it is built again." = "La lingua che la build imposta nel gioco, se il gioco la prevede. Un gioco mantiene la lingua con cui è stato compilato finché non lo compili di nuovo.";
 "The last job failed" = "L'ultima attività non è riuscita";
 "The library scan stopped with exit code %d." = "La scansione della libreria si è fermata con il codice di uscita %d.";
-"The library's folder is set in Preferences → Saves, Mods & Cheats." = "La cartella della libreria si imposta in Preferenze → Salvataggi, mod e trucchi.";
 "The list of engines could not be read." = "Non è stato possibile leggere l'elenco dei motori.";
 "The live link is off" = "Il collegamento live è spento";
 "the Mac app" = "l'app per Mac";
@@ -958,7 +909,8 @@
 "The save of %@ is now the one from %@." = "Il salvataggio di %1$@ ora è quello del %2$@.";
 "The save was not exported, so nothing was removed: %@" = "Il salvataggio non è stato esportato, quindi non è stato rimosso nulla: %@";
 "The save was not exported: %@" = "Il salvataggio non è stato esportato: %@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "I salvataggi, i salvataggi iCloud, il log e le impostazioni del launcher%@. Scegli tu quali; all'inizio nessuno è selezionato.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "I salvataggi, i salvataggi iCloud, il log e le impostazioni del launcher (%@). Scegli tu quali; all'inizio nessuno è selezionato.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "I salvataggi, i salvataggi iCloud, il log e le impostazioni del launcher. Scegli tu quali; all'inizio nessuno è selezionato.";
 "The setup check did not run: %@" = "Il controllo della configurazione non è partito: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "La traduzione degli shader è cambiata: gli shader di ogni gioco vengono tradotti di nuovo alla sua prossima build, che per una volta dura di più.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "Gli shader sono provati con una versione del compilatore Metal di Apple: un'altra potrebbe dare immagini sbagliate, quindi la build la controlla.";
@@ -981,7 +933,6 @@
 "This folder follows no remote branch (branch %@), so Update Now cannot bring it up to date: update it from Terminal with git." = "Questa cartella non segue nessun branch remoto (branch %@), quindi Aggiorna ora non può aggiornarla: aggiornala dal Terminale con git.";
 "This folder has changes of its own (branch %@): update it from Terminal with git." = "Questa cartella ha modifiche proprie (branch %@): aggiornala dal Terminale con git.";
 "This game does not use local wireless." = "Questo gioco non usa il wireless locale.";
-"This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Preferences → Library." = "Questo gioco è un pacchetto (NSP o XCI): per estrarlo servono le chiavi della tua console. Scegli il file prod.keys in Preferenze → Libreria.";
 "This game is no longer in your library." = "Questo gioco non è più nella tua libreria.";
 "This game is still in an archive. Unpack it into a game folder, then prepare it." = "Questo gioco è ancora in un archivio. Estrailo in una cartella di gioco, poi preparalo.";
 "This game's env.txt sets DM_SAVE_SYNC=%@, which wins over this choice." = "L'env.txt di questo gioco imposta DM_SAVE_SYNC=%@, che prevale su questa scelta.";
@@ -992,7 +943,6 @@
 "This Mac's save, kept by a cloud sync before it replaced it" = "Il salvataggio di questo Mac, conservato da una sincronizzazione nel cloud prima di sostituirlo";
 "This Mac's save, set aside by a restore" = "Il salvataggio di questo Mac, messo da parte da un ripristino";
 "This Nextendo account is suspended." = "Questo account Nextendo è sospeso.";
-"This save has %lld more local user(s) on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all." = "Questo salvataggio ha altri %lld utenti locali su questo Mac. I salvataggi cloud portano solo quello del primo utente; i backup e le esportazioni da qui li conservano tutti.";
 "This sign-in does not allow online play. Sign in again and allow it." = "Questo accesso non consente il gioco online. Accedi di nuovo e consentilo.";
 "This version of AetherNX cannot read this entry of the scan: %@" = "Questa versione di AetherNX non sa leggere questa voce della scansione: %@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "Questa versione di AetherNX non è ancora registrata presso Nextendo, quindi non può accedere.";
@@ -1007,7 +957,6 @@
 "Translating main to C" = "Traduzione di main in C";
 "Translating the shaders to Metal" = "Traduzione degli shader in Metal";
 "Try Again" = "Riprova";
-"Turn it on in Preferences → Online to see whether Nextendo Network takes this game. While it is off, AetherNX does not contact Nextendo." = "Attivalo in Preferenze → Online per sapere se Nextendo Network accetta questo gioco. Finché è disattivato, AetherNX non contatta Nextendo.";
 "Turn it on to let AetherNX Companion on your iPhone or iPad find this Mac on the local network, follow its builds and installs as they run, and ask for an install. A device pairs once, with a code shown here." = "Attivalo per permettere ad AetherNX Companion sul tuo iPhone o iPad di trovare questo Mac sulla rete locale, seguire build e installazioni mentre sono in corso e chiedere un'installazione. Un dispositivo si abbina una volta sola, con un codice mostrato qui.";
 "Turn Off for This Game" = "Disattiva per questo gioco";
 "Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "Attiva la Modalità sviluppatore sul dispositivo: Impostazioni › Privacy e sicurezza › Modalità sviluppatore (si riavvia).";
@@ -1019,7 +968,6 @@
 "Unpacking %@" = "Estrazione di %@";
 "Up to date" = "Aggiornato";
 "Update" = "Aggiornamento";
-"Update check" = "Controllo aggiornamenti";
 "Update notice" = "Avviso di aggiornamento";
 "Update Now" = "Aggiorna ora";
 "Update v%lld" = "Aggiornamento v%lld";
@@ -1096,8 +1044,6 @@
 "No theme chosen yet: %@ is shown." = "Nessun tema scelto: si vede %@.";
 "Only Favorites" = "Solo preferiti";
 "Only Games for This Destination" = "Solo giochi per questa destinazione";
-"Preferences" = "Preferenze";
-"Preferences (⌘,)" = "Preferenze (⌘,)";
 "Recents" = "Recenti";
 "Remove from Favorites (⌘D)" = "Rimuovi dai preferiti (⌘D)";
 "Show All in Library" = "Mostra tutti nella libreria";
@@ -1107,19 +1053,16 @@
 "Yesterday" = "Ieri";
 "Your library as a list, beside the game's card" = "La libreria come elenco, accanto alla scheda del gioco";
 "Choose a look" = "Scegli un aspetto";
-"Four ways to move through the same library. You can change it any time in Preferences → Appearance or View → Theme." = "Quattro modi di muoversi nella stessa libreria. Puoi cambiarlo quando vuoi in Preferenze → Aspetto o Vista → Tema.";
 "Name on the profile" = "Nome sul profilo";
 "The themes that show a profile show this name and its initials. Empty: your Mac account's name. It stays on this Mac." = "I temi che mostrano un profilo usano questo nome e le sue iniziali. Vuoto: il nome del tuo account del Mac. Resta su questo Mac.";
 "Your Mac account's name" = "Il nome del tuo account del Mac";
 
 /* Four themes (2026-12-18): the themes' own strings */
-"Add a game with the heart on its banner, or with ⌘D." = "Aggiungi un gioco con il cuore nel suo banner, oppure con ⌘D.";
 "Continue Playing" = "Continua a giocare";
 "Hide Sidebar" = "Nascondi barra laterale";
 "Manage" = "Gestione";
 "More" = "Altro";
 "No favorites yet" = "Ancora nessun preferito";
-"No games played yet" = "Ancora nessun gioco avviato";
 "See All" = "Vedi tutti";
 "See All Recents" = "Vedi tutti i recenti";
 "Selects the game" = "Seleziona il gioco";
@@ -1129,22 +1072,15 @@
 "The games you play appear here, the latest first." = "Qui compaiono i giochi che avvii, dal più recente.";
 
 /* Four themes (2026-12-18): the themes' own strings */
-"Add a game with its heart, Y on a controller, or the period key." = "Aggiungi un gioco con il suo cuore, con Y sul controller o con il tasto punto.";
 "Clear Search" = "Cancella la ricerca";
 "Controller button" = "Pulsante del controller";
 "Keyboard" = "Tastiera";
-"No favorites yet." = "Ancora nessun preferito.";
-"No games to show." = "Nessun gioco da mostrare.";
-"Nothing played yet." = "Non hai ancora giocato a nulla.";
 "Space" = "Spazio";
-"The games you play show here, the latest first." = "Qui compaiono i giochi a cui giochi, a partire dall’ultimo.";
 "Folders not recognised as games: %lld" = "Cartelle non riconosciute come giochi: %lld";
 
 /* Four themes (2026-12-18): the themes' own strings */
-"Add a game with the heart on its card, or with ⌘D." = "Aggiungi un gioco con il cuore sulla sua scheda, o con ⌘D.";
 "Last Played" = "Ultima partita";
 "Manage Builds" = "Gestisci build";
-"No game played yet." = "Non hai ancora giocato a nessun gioco.";
 "Not known" = "Non noto";
 "Play Time" = "Tempo di gioco";
 "Show Covers Only" = "Mostra solo le copertine";
@@ -1152,13 +1088,10 @@
 
 /* Four themes (2026-12-18): the themes' own strings */
 "%lld of %lld, %@" = "%1$lld di %2$lld, %3$@";
-"Add one with the heart on Home, or with ⌘D." = "Aggiungine uno con il cuore nella Home, o con ⌘D.";
-"Add your games with Add Games, or drop them on this window." = "Aggiungi i tuoi giochi con Aggiungi giochi, o trascinali su questa finestra.";
 "Clear the search “%@”" = "Cancella la ricerca “%@”";
 "Double-click: %@" = "Doppio clic: %@";
 "Featured" = "In evidenza";
 "Filters" = "Filtri";
-"No games yet." = "Ancora nessun gioco.";
 
 /* Four themes (2026-12-18): review fixes */
 "Checked so far: %@" = "Verificato finora: %@";
@@ -1197,6 +1130,98 @@
 "variant for one game" = "variante per un gioco";
 "writing" = "scrittura";
 
+/* GUI mandate (2026-12-19): Settings as a page of the window */
+"Settings" = "Impostazioni";
+"Settings…" = "Impostazioni…";
+"Settings (⌘,)" = "Impostazioni (⌘,)";
+"Open Settings" = "Apri Impostazioni";
+"Opens Settings at Updates" = "Apre Impostazioni in Aggiornamenti";
+"Needs a look" = "Da controllare";
+"Shown" = "Visibile";
+"Hidden" = "Nascosto";
+"The engine is not set up yet: see Settings › Requirements." = "Il motore non è ancora configurato: vedi Impostazioni › Requisiti.";
+"Choose your prod.keys in Settings › Library before building." = "Scegli il tuo prod.keys in Impostazioni › Libreria prima di compilare.";
+"Choose the iPhone or iPad to install on in Settings › iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed." = "Scegli l'iPhone o l'iPad su cui installare in Impostazioni › iPhone e iPad. Se non è in elenco, collegalo con un cavo, sbloccalo e scegli Autorizza.";
+"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad." = "Nessun team Apple con cui firmare: accedi con il tuo ID Apple in Xcode › Impostazioni › Account, oppure scrivi l'ID del tuo team in Impostazioni › iPhone e iPad.";
+"Choose the team that signs the app in Settings › iPhone & iPad." = "Scegli il team che firma l'app in Impostazioni › iPhone e iPad.";
+"The extra build options in Settings › Building have a quote that is not closed." = "Nelle opzioni di build aggiuntive in Impostazioni › Compilazione c'è una virgoletta non chiusa.";
+"AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library." = "Per preparare i giochi AetherNX ha bisogno della cartella del motore. Sceglila o scaricala in Impostazioni › Libreria.";
+"This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Settings › Library." = "Questo gioco è un pacchetto (NSP o XCI): per estrarlo servono le chiavi della tua console. Scegli il file prod.keys in Impostazioni › Libreria.";
+"Needs your prod.keys (Settings › Library)." = "Servono le tue prod.keys (Impostazioni › Libreria).";
+"First-run setup" = "Setup iniziale";
+"Run Setup Again…" = "Ripeti il setup…";
+"Setup" = "Setup";
+"App language" = "Lingua dell'app";
+"Follows macOS" = "Segue macOS";
+"Language & Region…" = "Lingua e zona…";
+"AetherNX speaks the language macOS gives it: change it for AetherNX alone in System Settings › General › Language & Region › Applications. Updates checks for a new version at launch." = "AetherNX usa la lingua che gli dà macOS: puoi cambiarla solo per AetherNX in Impostazioni di Sistema › Generali › Lingua e zona › Applicazioni. Aggiornamenti cerca una nuova versione all'avvio.";
+"Game language" = "Lingua dei giochi";
+"A hidden game is left out of Home, the library's pages and search. Its files, builds and saves stay where they are, and it comes back with Show Again." = "Un gioco nascosto resta fuori dalla Home, dalle pagine della libreria e dalla ricerca. File, build e salvataggi restano dove sono, e torna con Mostra di nuovo.";
+"Games whose build is in another folder and can move back beside the game: %lld. Move each one with Move Build, in its Details under Builds." = "Giochi con la build in un'altra cartella che può tornare accanto al gioco: %lld. Spostali uno per uno con Sposta build, nei loro Dettagli in Build.";
+"Games whose build is still elsewhere and can move to this folder: %lld. Move each one with Move Build, in its Details under Builds." = "Giochi con la build ancora altrove che può passare in questa cartella: %lld. Spostali uno per uno con Sposta build, nei loro Dettagli in Build.";
+"Builds the game, signs it with your Apple team and installs it on the device chosen in Settings › iPhone & iPad." = "Compila il gioco, lo firma con il tuo team Apple e lo installa sul dispositivo scelto in Impostazioni › iPhone e iPad.";
+"%@ starts offline: sign in with Nextendo in Settings › Online to play it online." = "%@ si avvia offline: accedi con Nextendo in Impostazioni › Online per giocarci online.";
+"Online Settings…" = "Impostazioni Online…";
+"Turn it on in Settings › Online to see whether Nextendo Network takes this game. While it is off, AetherNX does not contact Nextendo." = "Attivalo in Impostazioni › Online per sapere se Nextendo Network accetta questo gioco. Finché è disattivato, AetherNX non contatta Nextendo.";
+"Sign in to Nextendo in Settings › Online: until then, every game starts offline." = "Accedi a Nextendo in Impostazioni › Online: fino ad allora ogni gioco parte offline.";
+"Settings › Online checks whether the account can play now." = "Impostazioni › Online controlla se l'account può giocare ora.";
+"The library's folder is set in Settings › Saves, Mods & Cheats." = "La cartella della libreria si imposta in Impostazioni › Salvataggi, mod e trucchi.";
+"Saves Settings…" = "Impostazioni Salvataggi…";
+"The game leaves the library and its views; nothing on disk changes. Settings › Library shows the hidden games and brings one back." = "Il gioco esce dalla libreria e dalle sue viste; sul disco non cambia nulla. Impostazioni › Libreria mostra i giochi nascosti e ne riporta indietro uno.";
+
+/* GUI mandate (2026-12-19): sheets in the theme's clothes */
+"Up and down to move, A to select" = "Su e giù per spostarti, A per scegliere";
+"Every game is hidden: Settings › Library shows them again." = "Tutti i giochi sono nascosti: Impostazioni › Libreria li mostra di nuovo.";
+
+/* GUI mandate (2026-12-19): each page of games has its own empty state */
+"The library could not be read" = "Non è stato possibile leggere la libreria";
+"Nothing played yet" = "Non hai ancora giocato a nulla";
+"No games yet" = "Ancora nessun gioco";
+"All your games are hidden" = "Tutti i tuoi giochi sono nascosti";
+"Add the folder that holds your game files, or drop it on this window." = "Aggiungi la cartella che contiene i file dei tuoi giochi, oppure trascinala su questa finestra.";
+"A hidden game stays on disk with its builds and saves. Show them all again, or one by one in Settings › Library." = "Un gioco nascosto resta sul disco con le sue build e i suoi salvataggi. Mostrali di nuovo tutti, oppure uno per uno in Impostazioni › Libreria.";
+"Add a game with its heart, with ⌘D, or with Y on a controller." = "Aggiungi un gioco con il suo cuore, con ⌘D o con Y sul controller.";
+"Clear the filters to see every game again." = "Togli i filtri per rivedere tutti i giochi.";
+"The library could not be read again: the games listed are those of the last read." = "Non è stato possibile rileggere la libreria: i giochi in elenco sono quelli dell'ultima lettura.";
+
+/* GUI mandate (2026-12-19): menus and a controller */
+"Filter" = "Filtro";
+
+/* GUI mandate (2026-12-19): open panels with a short message and a note */
+"Choose update or DLC packages for %@." = "Scegli i pacchetti di aggiornamento o DLC per %@.";
+"Or the folders they are in. AetherNX shows where they go before moving anything." = "Oppure le cartelle in cui stanno. AetherNX ti mostra dove vanno prima di spostare qualcosa.";
+"Choose a folder for builds and Mac apps, on another disk." = "Scegli una cartella per le build e le app per Mac, su un altro disco.";
+"On an external drive or a network share, they take no room on this Mac. Each game gets a folder of its own in it." = "Su un disco esterno o una condivisione di rete non occupano spazio su questo Mac. Ogni gioco vi avrà una sua cartella.";
+"Choose an archive with a game's packages." = "Scegli un archivio con i pacchetti di un gioco.";
+"It is extracted into a folder next to it." = "Viene estratto in una cartella accanto.";
+"Choose the nxkit release you downloaded: its folder or ZIP." = "Scegli la release di nxkit che hai scaricato: la cartella o lo ZIP.";
+"With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "Con SHA256SUMS e SHA256SUMS.sig. AetherNX controlla la firma prima di copiare qualsiasi cosa.";
+"Choose mod folders or .zip files of them." = "Scegli le cartelle delle mod o i loro file .zip.";
+"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "Ogni cartella di mod ha dentro una cartella romfs. Vengono copiate nella cartella Mods del gioco.";
+"Choose Atmosphère cheat files (.txt)." = "Scegli i file di trucchi Atmosphère (.txt).";
+"Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "Ognuno ha il nome del build ID del gioco. Vengono copiati nella cartella Cheats del gioco.";
+"Choose the folder the saves sync through." = "Scegli la cartella attraverso cui si sincronizzano i salvataggi.";
+"The same one the iPhone or iPad app uses in its Cloud saves." = "La stessa che l'app per iPhone o iPad usa nei suoi Salvataggi cloud.";
+"Choose where the copy of the save goes." = "Scegli dove va la copia del salvataggio.";
+"AetherNX makes a folder there named after the game and today's date." = "AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
+"Choose where the copy of the save goes before it is removed." = "Scegli dove va la copia del salvataggio prima che venga rimosso.";
+"Save a copy of the IPA of %@." = "Salva una copia dell'IPA di %@.";
+"To install it with a sideloading tool." = "Da installare con uno strumento di sideload.";
+
+/* GUI mandate (2026-12-19): messages point to real places */
+"The game's build folder is on %@, which is not connected. Connect it, or move the build back to this Mac with Move Build, in Details › Builds." = "La cartella di build del gioco è su %@, che non è collegato. Collegalo, oppure riporta la build su questo Mac con Sposta build, in Dettagli › Build.";
+
+/* GUI mandate (2026-12-19): Details, one context menu, VoiceOver */
+"Details of %@" = "Dettagli di %@";
+"Install %@ Again" = "Installa di nuovo %@";
+"The engine folder is not set: choose or download it in Settings › Library." = "La cartella del motore non è impostata: sceglila o scaricala in Impostazioni › Libreria.";
+
+/* GUI mandate (2026-12-19): Motion, and the setup's words as the setup's */
+"Motion" = "Animazioni";
+"Full" = "Complete";
+"Reduced" = "Ridotte";
+"How much the themes and the setup move: as designed, only short cross-fades, or nothing. macOS's accessibility and energy settings can lower it too." = "Quanto si muovono i temi e il setup: come previsto, solo brevi dissolvenze, oppure per niente. Anche le impostazioni di accessibilità e di energia di macOS possono ridurle.";
+
 /* Animated setup (2026-12-19) */
 "Setup Assistant…" = "Assistente di configurazione…";
 "Welcome" = "Benvenuto";
@@ -1227,7 +1252,6 @@
 "Built in: it makes Mac apps of Switch and Switch 2 games, and iPhone and iPad apps of Switch games." = "Integrato: crea app per Mac dei giochi Switch e Switch 2, e app per iPhone e iPad dei giochi Switch.";
 "Recommended" = "Consigliato";
 "Choose Folder…" = "Scegli cartella…";
-"Releases" = "Versioni";
 "This Mac" = "Questo Mac";
 "Checking this Mac…" = "Controllo di questo Mac…";
 "Your keys" = "Le tue chiavi";
@@ -1248,8 +1272,6 @@
 "Devices connected to this Mac" = "Dispositivi collegati a questo Mac";
 "No iPhone or iPad is connected now. Connect one with a cable when you want to install a game on it." = "Al momento non è collegato nessun iPhone o iPad. Collegane uno con un cavo quando vuoi installarci un gioco.";
 "All set" = "Tutto pronto";
-"Here is how AetherNX is set up. Everything can be changed later in Preferences." = "Ecco come è configurato AetherNX. Puoi cambiare tutto in seguito nelle Preferenze.";
-"Here is how AetherNX is set up. What is left for later is one click away, here or in Preferences." = "Ecco come è configurato AetherNX. Ciò che hai lasciato per dopo è a un clic di distanza, qui o nelle Preferenze.";
 "Set Up" = "Configura";
 "Left for later" = "Lasciato per dopo";
 "New in setup: engines, a keys file, a builds folder and themes." = "Novità nella configurazione: motori, un file di chiavi, una cartella delle build e i temi.";
@@ -1257,4 +1279,138 @@
 "Opens the setup at its first new step" = "Apre la configurazione dal primo passo nuovo";
 "Hides this offer; Help › Setup Assistant… still opens the setup" = "Nasconde questa proposta; Aiuto › Assistente di configurazione… apre comunque la configurazione";
 "Previous Step" = "Passo precedente";
+
+/* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
+"The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "Il download è incompleto o danneggiato: git fsck ha trovato oggetti mancanti o che non corrispondono al loro hash.";
+"Files of the download differ from what was downloaded." = "Alcuni file del download sono diversi da quelli scaricati.";
+"The download is not a complete AetherNX folder." = "Il download non è una cartella AetherNX completa.";
+"%@ appeared during the download: nothing was moved." = "%@ è comparso durante il download: non è stato spostato nulla.";
+"Checked, and moved to %@" = "Controllato e spostato in %@";
 "Next Step" = "Passo successivo";
+
+/* GUI mandate (2026-12-19): the setup says Settings */
+"Shows the setup of the first launch again, each step from what is set now: nothing is erased. Help › Setup Assistant… does the same." = "Mostra di nuovo il setup del primo avvio, ogni passo da ciò che è impostato ora: non si cancella nulla. Aiuto › Assistente di configurazione… fa lo stesso.";
+"Here is how AetherNX is set up. Everything can be changed later in Settings." = "Ecco come è configurato AetherNX. Puoi cambiare tutto in seguito nelle Impostazioni.";
+"Here is how AetherNX is set up. What is left for later is one click away, here or in Settings." = "Ecco come è configurato AetherNX. Ciò che hai lasciato per dopo è a un clic di distanza, qui o nelle Impostazioni.";
+"Off unless you turn it on. You can change it later in Settings › General." = "Disattivato finché non lo attivi. Puoi cambiarlo in seguito in Impostazioni › Generali.";
+"At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "All'avvio AetherNX chiede a GitHub la sua ultima versione, e la cartella del motore chiede al suo remote Git su GitHub le nuove modifiche. Puoi disattivarlo in Impostazioni › Aggiornamenti.";
+"Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Disattivato finché non lo attivi in Impostazioni › Online. Allora AetherNX ti fa accedere a Nextendo, e i giochi a cui giochi online si collegano a Nextendo.";
+"Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Disattivato finché non lo attivi in Impostazioni › Companion. Allora questo Mac può essere trovato sulla rete locale dall'iPhone o dall'iPad che abbini.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "Quattro modi di muoversi nella stessa libreria. Puoi cambiarlo quando vuoi in Impostazioni › Aspetto o Vista › Tema.";
+
+/* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
+"%@ at %@ fps" = "%1$@ a %2$@ fps";
+"%@ did not pass its check (%@): %@" = "%1$@ non ha superato il controllo (%2$@): %3$@";
+"%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ non è stato provato con questo gioco su questo Mac: qui resta non verificato finché non ci giochi.";
+"%@ has the best recorded verification of this version." = "%@ ha la verifica migliore registrata per questa versione.";
+"%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game." = "%@ non crea app che AetherNX possa installare su iPhone o iPad: scegli Automatico o HorizonNative per questo gioco.";
+"%@ passed every check." = "%@ ha superato tutti i controlli.";
+"%@, downloaded first" = "%@, da scaricare prima";
+"%@: not usable here now" = "%@: ora non utilizzabile qui";
+"%lld of %lld on this Mac" = "%1$lld di %2$lld su questo Mac";
+"A job is running: installs, checks and removals wait until it ends." = "C'è un'operazione in corso: installazioni, controlli e rimozioni aspettano che finisca.";
+"About %@ from %@, checked before it is installed." = "Circa %1$@ da %2$@, controllato prima dell'installazione.";
+"AetherNX first downloads %@ (about %@) from %@, checks it and installs it, then builds the game with it." = "AetherNX prima scarica %1$@ (circa %2$@) da %3$@, lo controlla e lo installa, poi compila il gioco con esso.";
+"AetherNX first downloads %@ from %@, checks it and installs it, then builds the game with it." = "AetherNX prima scarica %1$@ da %2$@, lo controlla e lo installa, poi compila il gioco con esso.";
+"AetherNX first downloads %@ from its official repository, checks it and installs it, then builds the game with it." = "AetherNX prima scarica %@ dal suo repository ufficiale, lo controlla e lo installa, poi compila il gioco con esso.";
+"AetherNX only checks whether these are on this Mac: it reads nothing in them and runs nothing of them." = "AetherNX controlla solo se sono su questo Mac: non legge nulla al loro interno e non ne esegue nulla.";
+"An nxkit release you downloaded yourself, with its SHA256SUMS and SHA256SUMS.sig, installs with the same checks." = "Una release di nxkit scaricata da te, con i suoi SHA256SUMS e SHA256SUMS.sig, si installa con gli stessi controlli.";
+"Automatic (%@)" = "Automatico (%@)";
+"Building %@ with %@ first downloads about %@ from %@. AetherNX checks it before installing it, then builds the game." = "Per compilare %1$@ con %2$@ vanno prima scaricati circa %3$@ da %4$@. AetherNX controlla il motore prima di installarlo, poi compila il gioco.";
+"Built in" = "Integrato";
+"Cannot run on this Mac" = "Non funziona su questo Mac";
+"Check" = "Controlla";
+"Checked so far: %@, by AetherNX" = "Verificato finora: %@, da AetherNX";
+"Checked so far: %@, its project's own claim" = "Verificato finora: %@, secondo il suo progetto";
+"Checking %@" = "Controllo di %@";
+"Checking the nxkit release" = "Controllo della release di nxkit";
+"Checks its installed files again against what was checked at its install" = "Controlla di nuovo i file installati rispetto a quanto verificato all'installazione";
+"Choose Engine…" = "Scegli il motore…";
+"Compiled" = "Compilato";
+"Declared by its authors" = "Dichiarato dagli autori";
+"Deferred" = "Rinviato";
+"Download %@ first?" = "Scaricare prima %@?";
+"Download and Build" = "Scarica e compila";
+"Downloaded from, and checked by" = "Scaricato da, e controllato con";
+"Downloading %@" = "Download di %@";
+"Downloads it from its official repository, checks it and installs it" = "Lo scarica dal suo repository ufficiale, lo controlla e lo installa";
+"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "Ognuno arriva dal suo repository ufficiale su GitHub ed è controllato prima dell'installazione: la firma dell'editore quando c'è, altrimenti i checksum fissati in AetherNX, altrimenti il suo commit fissato. I suoi report vengono disattivati prima che parta. Non viene inviato nulla su di te o sui tuoi giochi.";
+"Each with the reason it was left out." = "Ognuno con il motivo per cui è stato escluso.";
+"Each with the reason it was left out. AetherNX also never suggests, links or downloads the %lld repositories on its blocklist." = "Ognuno con il motivo per cui è stato escluso. Inoltre AetherNX non suggerisce, non collega e non scarica mai i %lld repository della sua blocklist.";
+"Engine for iPhone and iPad" = "Motore per iPhone e iPad";
+"Engine for the Mac app" = "Motore per l'app per Mac";
+"Engine: %@" = "Motore: %@";
+"Engine: %@, downloaded first" = "Motore: %@, da scaricare prima";
+"Engine: %@, recommended for this version" = "Motore: %@, consigliato per questa versione";
+"Engines AetherNX downloads" = "Motori che AetherNX scarica";
+"Every file matched its check, %@." = "Ogni file corrisponde al suo controllo, %@.";
+"Evidence" = "Prove";
+"Excluded" = "Escluso";
+"Files written before it runs" = "File scritti prima che parta";
+"First frame drawn" = "Primo fotogramma disegnato";
+"For each game version AetherNX recommends the engine with the best recorded verification, and HorizonNative on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "Per ogni versione di un gioco AetherNX consiglia il motore con la verifica migliore registrata, e HorizonNative a parità. Quando un gioco ha bisogno di un motore che questo Mac non ha, prepararlo scarica prima il motore dal suo repository ufficiale, lo controlla e lo installa. Ora non serve installare nulla.";
+"For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another." = "Per ogni versione di un gioco, AetherNX consiglia il motore con la verifica migliore registrata, e il motore integrato a parità. Quando prepari un gioco il cui motore non è su questo Mac, AetherNX prima lo scarica dal suo repository ufficiale, lo controlla e lo installa. Dettagli › Motore di un gioco spiega il perché e ti permette di sceglierne un altro.";
+"Found on this Mac" = "Trovato su questo Mac";
+"From %@, checked before it is installed." = "Da %@, controllato prima dell'installazione.";
+"From the engine's official repository on GitHub, over HTTPS only. Nothing of it runs before it is checked." = "Dal repository ufficiale del motore su GitHub, solo via HTTPS. Niente del motore viene eseguito prima del controllo.";
+"Gameplay" = "Gameplay";
+"Hide the engines" = "Nascondi i motori";
+"Install (%@)" = "Installa (%@)";
+"Install from a Download…" = "Installa da un download…";
+"Installed versions" = "Versioni installate";
+"Installed, %@" = "Installato, %@";
+"It has the best recorded verification of this version." = "Ha la verifica migliore registrata per questa versione.";
+"Its HorizonNative build is the one on this Mac." = "La build presente su questo Mac è quella di HorizonNative.";
+"Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again." = "I suoi file scaricati vengono eliminati da questo Mac. Le app compilate con esso e i loro salvataggi restano, e lo si può installare di nuovo.";
+"Its publisher's signature where there is one, else the checksums pinned in AetherNX or the hashes of its pinned commit. A copy that fails a check is never installed." = "La firma dell'editore quando c'è, altrimenti i checksum fissati in AetherNX o gli hash del suo commit fissato. Una copia che non supera un controllo non viene mai installata.";
+"Launched" = "Avviato";
+"License" = "Licenza";
+"Mac app" = "App per Mac";
+"Mac, iPhone and iPad" = "Mac, iPhone e iPad";
+"No engine has a record of this version: %@ builds it from its profile, untested." = "Nessun motore ha un record di questa versione: %@ la compila dal suo profilo, senza verifica.";
+"No engine has a record of this version: the built-in engine builds it from its profile, untested." = "Nessun motore ha un record di questa versione: il motore integrato la compila dal suo profilo, senza verifica.";
+"Not installed" = "Non installato";
+"Not offered" = "Non proposto";
+"Not offered here: %@" = "Non proposto qui: %@";
+"Not on this Mac" = "Non su questo Mac";
+"Not prepared for Mac · gets %@ first" = "Da preparare per Mac · prima scarica %@";
+"Not prepared for iPhone and iPad · gets %@ first" = "Da preparare per iPhone e iPad · prima scarica %@";
+"Not recommended yet: it waits on its maturity or a decision. It can still be installed on request." = "Non ancora consigliato: aspetta di maturare o una decisione. Si può comunque installare su richiesta.";
+"Offered only for the games and builds it was made for, on the devices it asks for." = "Proposto solo per i giochi e le build per cui è stato fatto, sui dispositivi che richiede.";
+"On Mac" = "Su Mac";
+"On iPhone and iPad" = "Su iPhone e iPad";
+"Other engines" = "Altri motori";
+"Other engines with a record of this version" = "Altri motori con un record di questa versione";
+"Prepare uses %@, chosen for this game." = "Prepara usa %@, scelto per questo gioco.";
+"Remove %@?" = "Rimuovere %@?";
+"Remove…" = "Rimuovi…";
+"Removing %@" = "Rimozione di %@";
+"Reports and how they are switched off" = "Report e come vengono disattivati";
+"Set for every run" = "Impostato a ogni esecuzione";
+"Show the engines" = "Mostra i motori";
+"Source" = "Sorgente";
+"Status" = "Stato";
+"Switch 2 games run on the Mac only." = "I giochi Switch 2 funzionano solo su Mac.";
+"The check failed at %@: %@" = "Il controllo è fallito su %1$@: %2$@";
+"The checked copy goes into a folder of its own, version by version, and its reports are switched off before it first runs." = "La copia controllata va in una cartella tutta sua, versione per versione, e i suoi report vengono disattivati prima del primo avvio.";
+"The record" = "Il record";
+"The records are the engines' own, read from their projects at the revisions AetherNX names; only the records of this repository are AetherNX's own verification. A recommended engine is untested on this Mac until you play the game with it." = "I record sono quelli dei motori, letti dai loro progetti alle revisioni indicate da AetherNX; solo i record di questo repository sono verifiche di AetherNX. Un motore consigliato non è verificato su questo Mac finché non ci giochi.";
+"The release's signature by nxkit's own key, then every file against its checksum. A copy that fails a check is never installed." = "La firma della release con la chiave di nxkit, poi ogni file rispetto al suo checksum. Una copia che non supera un controllo non viene mai installata.";
+"This game plays with its %@ build. Choose %@ above to build it with that engine." = "Questo gioco usa la sua build di %1$@. Scegli %2$@ qui sopra per compilarlo con quel motore.";
+"Update to %@" = "Aggiorna a %@";
+"What it needs" = "Cosa richiede";
+"With a controller, left and right change the engine for the destination chosen in the window." = "Con un controller, sinistra e destra cambiano il motore per la destinazione scelta nella finestra.";
+"Wrong revision" = "Revisione sbagliata";
+"cannot run on this Mac" = "non funziona su questo Mac";
+"iPhone and iPad" = "iPhone e iPad";
+"iPhone and iPad only" = "Solo iPhone e iPad";
+"its project's own claim, not reproduced here" = "dichiarazione del suo progetto, non riprodotta qui";
+"license %@" = "licenza %@";
+"no version named" = "nessuna versione indicata";
+"nxnative's record counts for HorizonNative because both build this game from the same profile: it was not reproduced by AetherNX." = "Il record di nxnative vale per HorizonNative perché entrambi compilano questo gioco dallo stesso profilo: AetherNX non lo ha riprodotto.";
+"recorded by AetherNX" = "registrato da AetherNX";
+"this exact build" = "questa build esatta";
+"this version" = "questa versione";
+"verified by %@" = "verificato da %@";
+"version %@" = "versione %@";
+"wrong revision" = "revisione sbagliata";

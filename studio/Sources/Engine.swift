@@ -37,16 +37,22 @@ enum Engine {
 
     /// The check a downloaded AetherNX passes before it becomes the AetherNX folder, as a zsh script run in the download: every object of its history is
     /// there and matches its hash (`git fsck`, a few seconds), the files on disk are the downloaded ones, it has what isEngine looks for and a VERSION,
-    /// and nothing took its place in the meantime; then it moves there. Each failure says what it was on stderr, which the progress card shows.
+    /// and nothing took its place in the meantime; then it moves there. Each failure says what it was on stderr, in the app's language, which the
+    /// progress card shows.
     static func downloadCheck(_ partial: URL, into destination: URL) -> String {
         func quoted(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'" }
         let target = quoted(destination.path)
+        let damaged = String(localized: "The download is incomplete or damaged: git fsck found objects missing or not matching their hash.")
+        let changed = String(localized: "Files of the download differ from what was downloaded.")
+        let incomplete = String(localized: "The download is not a complete AetherNX folder.")
+        let appeared = String(localized: "\(destination.path) appeared during the download: nothing was moved.")
+        let moved = String(localized: "Checked, and moved to \(destination.path)")
         return """
-            git fsck --no-progress --no-dangling || { echo 'The download is incomplete or damaged: git fsck found objects missing or not matching their hash.' >&2; exit 1; }
-            [ -z "$(git status --porcelain)" ] || { echo 'Files of the download differ from what was downloaded.' >&2; exit 1; }
-            [ -x aethernx ] && [ -f scripts/build_ipa_from_nsp.py ] && [ -s VERSION ] || { echo 'The download is not a complete AetherNX folder.' >&2; exit 1; }
-            [ ! -e \(target) ] || { echo \(quoted(destination.path + " appeared during the download: nothing was moved.")) >&2; exit 1; }
-            mv \(quoted(partial.path)) \(target) && echo \(quoted("Checked, and moved to " + destination.path))
+            git fsck --no-progress --no-dangling || { echo \(quoted(damaged)) >&2; exit 1; }
+            [ -z "$(git status --porcelain)" ] || { echo \(quoted(changed)) >&2; exit 1; }
+            [ -x aethernx ] && [ -f scripts/build_ipa_from_nsp.py ] && [ -s VERSION ] || { echo \(quoted(incomplete)) >&2; exit 1; }
+            [ ! -e \(target) ] || { echo \(quoted(appeared)) >&2; exit 1; }
+            mv \(quoted(partial.path)) \(target) && echo \(quoted(moved))
             """
     }
 }

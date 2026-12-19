@@ -305,11 +305,11 @@ enum CloudSavesPanel {
     /// the panel take seconds to appear.
     @MainActor
     static func pick(startingAt current: String?, completion: @escaping @MainActor (URL?) -> Void) {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose the folder the saves sync through."),
+                                     detail: String(localized: "The same one the iPhone or iPad app uses in its Cloud saves."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.message = String(localized: "Choose the iCloud Drive folder the saves sync through: the same one the iPhone or iPad app uses in its Cloud saves.")
         panel.prompt = String(localized: "Use Folder")
         let start = current.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil } ?? {
             // iCloud Drive › AetherNX, made only when iCloud Drive is there: else the panel opens at the home folder, and no stand-in is made
@@ -318,10 +318,6 @@ enum CloudSavesPanel {
             return FileManager.default.fileExists(atPath: root) ? root : NSHomeDirectory()
         }()
         panel.directoryURL = URL(filePath: start)
-        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
-            panel.beginSheetModal(for: window) { response in completion(response == .OK ? panel.url : nil) }
-        } else {
-            completion(panel.runModal() == .OK ? panel.url : nil)
-        }
+        StudioPanel.present(panel) { urls in completion(urls.first) }
     }
 }

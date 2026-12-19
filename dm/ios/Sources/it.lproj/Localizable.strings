@@ -71,7 +71,6 @@
 "Downloaded list active (%@ pipelines)." = "Elenco scaricato attivo (%@ pipeline).";
 "Downloaded prewarm list active." = "Elenco di preparazione scaricato attivo.";
 "Downloading" = "Download in corso";
-"Downloading (%lld files)" = "Download in corso (%lld file)";
 "Downloads the latest prewarm list and sends only the pso_user.tsv rows it lacks, the game title ID, and version to the prewarm inbox this app was packed with." = "Scarica l'ultimo elenco di preparazione e invia solo le righe di pso_user.tsv che vi mancano, il title ID e la versione del gioco alla casella degli elenchi di preparazione con cui è stata creata questa app.";
 "Downloads this game's latest prewarm list from AetherNX's repository on GitHub." = "Scarica l'elenco di preparazione più recente di questo gioco dal repository di AetherNX su GitHub.";
 "Drag the controls where you want them" = "Trascina i comandi dove preferisci";

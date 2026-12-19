@@ -1,0 +1,3 @@
+/* AetherNX Studio, Japanese: what macOS shows when it asks for the local network. */
+
+"NSLocalNetworkUsageDescription" = "iPhoneまたはiPadのAetherNX Companionが、ビルドとインストールの状況を確認するために、ローカルネットワーク上でこのMacを探します。";

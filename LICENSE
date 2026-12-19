@@ -21,11 +21,14 @@ https://github.com/iCosiSenpai/AetherNX
    scripts/engine_adapters.py    their downloads from their own
    scripts/engine_sources.py     repositories, the games each was
    scripts/verified_games.py     verified with and the engine it
-   scripts/verified_games.tsv    recommends for a game
+   scripts/verified_games.tsv    recommends for a game, and the
+   scripts/tool_messages.py      tool's messages by code, for a
+   scripts/tool_codes.tsv        front end to translate
    dm/tools/tests/test_aethernx_cli.py
    dm/tools/tests/test_device_install.py
    dm/tools/tests/test_engine_adapters.py
    dm/tools/tests/test_engine_sources.py
+   dm/tools/tests/test_tool_messages.py
    dm/tools/tests/test_verified_games.py
    docs/companion.md
    PRODUCT.md

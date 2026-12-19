@@ -3,12 +3,13 @@ import GameController
 import Observation
 
 /// Game controller input for the library window, in every theme: the first connected controller's directions and buttons as simple events,
-/// with key repeat while a direction is held. A: the primary action, B: back, X: Details, Y: favorite, ≡: full screen.
+/// with key repeat while a direction is held. A: the primary action, B: back, X: Details, Y: favorite, ≡: full screen, the shoulder
+/// buttons: the previous and the next place of the window, the view button (⧉, −): Search.
 @MainActor
 @Observable
 final class Gamepad {
     enum Event: Equatable {
-        case left, right, up, down, primary, back, secondary, favorite, menu
+        case left, right, up, down, primary, back, secondary, favorite, menu, previousPlace, nextPlace, search
     }
 
     struct Glyphs: Equatable {
@@ -63,6 +64,9 @@ final class Gamepad {
         pad.buttonX.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.secondary) } }
         pad.buttonY.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.favorite) } }
         pad.buttonMenu.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.menu) } }
+        pad.leftShoulder.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.previousPlace) } }
+        pad.rightShoulder.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.nextPlace) } }
+        pad.buttonOptions?.pressedChangedHandler = { [weak self] _, _, pressed in if pressed { self?.fire(.search) } }
         pad.dpad.valueChangedHandler = { [weak self] _, x, y in self?.direction(x: x, y: y) }
         pad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in self?.direction(x: x, y: y) }
     }

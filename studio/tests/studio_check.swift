@@ -624,6 +624,151 @@ expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtrac
                                macSigningIdentity: nil, extra: "", engine: "horizonnative") == ["build", "/g", "--target", "mac", "--progress", "json", "--keep-extracted"],
        "the built-in engine named explicitly is the usual build")
 
+// MARK: The recommended engine (scan `capabilities.recommended`, docs/engines.md, Recommending an engine)
+
+let recommendedJSON = #"""
+{"id": "/r/a", "kind": "packages", "title_id": "0100000000E40000", "name": "Harbor", "folder": "/r/a",
+ "capabilities": {"generation": 1, "generation_source": "profile", "engines": {"horizonnative": {"mac": true, "ios": true, "reason": null}},
+  "recommended": {
+   "mac": {"engine": "nxnative", "name": "nxnative (seedds, command line)", "installed": false, "why": "nxnative has the best verification", "level": "gameplay",
+           "date": "2026-12-05", "source": "https://github.com/seedds/nxnative/blob/x/README.md", "install": ["engines", "install", "nxnative"], "inherited_from": null,
+           "version": "1.6.9", "fps": 59.5, "by": "source project", "match": "version", "future_field": {"a": 1},
+           "candidates": [{"engine": "nxnative", "name": "nxnative (seedds, command line)", "offered": true, "reason": null, "installed": false, "match": "version",
+                           "version": "1.6.9", "level": "gameplay", "fps": "59.5", "date": "2026-12-05", "by": "source project", "inherited_from": null},
+                          {"engine": "nxkit", "name": "nxkit", "offered": false, "reason": "nxkit is not installed", "installed": false, "match": "title",
+                           "version": null, "level": "compiled", "fps": null, "date": "2026-11-30", "by": "source project", "inherited_from": null},
+                          {"engine": 42, "name": "a candidate this version cannot read"}]},
+   "ios": {"engine": "horizonnative", "name": "HorizonNative", "installed": true, "why": "verified by nxnative with the profile", "level": "gameplay",
+           "date": "2026-11-24", "source": null, "install": null, "inherited_from": "nxnative", "version": "1.6.9", "fps": null, "by": "source project",
+           "match": "main build", "candidates": []}}}}
+"""#
+let harbor = scanGame(recommendedJSON)
+let macPick = harbor.capabilities?.recommendation(for: .mac), iosPick = harbor.capabilities?.recommendation(for: .iPad)
+expect(macPick?.engine == "nxnative" && macPick?.installed == false && macPick?.install == ["engines", "install", "nxnative"] && macPick?.match == "version",
+       "the scan's recommendation is read, unknown fields ignored")
+expect(macPick?.fps == "59.5" && macPick?.version == "1.6.9" && macPick?.by == "source project", "a frame rate written as a number reads as the record wrote it")
+expect(macPick?.candidates.map(\.engine) == ["nxnative", "nxkit"] && macPick?.others.map(\.engine) == ["nxkit"],
+       "a candidate this version cannot read is left out alone; the others leave the recommended engine out")
+expect(macPick?.candidates.last?.offered == false && macPick?.candidates.last?.reason == "nxkit is not installed", "a candidate not offered keeps its reason")
+expect(iosPick?.engine == "horizonnative" && iosPick?.isInherited == true && iosPick?.candidates.isEmpty == true, "iPhone and iPad share the ios recommendation")
+let brokenRecommendation = scanGame(#"""
+{"id": "/r/b", "kind": "dump", "title_id": "0100000000E50000", "name": "Isle", "folder": "/r/b",
+ "capabilities": {"generation": 1, "engines": {"horizonnative": {"mac": true, "ios": true}}, "recommended": {"mac": {"name": "no engine named"}, "ios": "nonsense"}}}
+"""#)
+expect(brokenRecommendation.capabilities?.engines["horizonnative"]?.mac == true && brokenRecommendation.capabilities?.recommended?.mac == nil,
+       "a recommendation this version cannot read is left out, never the engines' support with it")
+expect(scanGame(#"{"id": "/r/c", "kind": "dump", "title_id": "0100000000E60000", "name": "Jetty", "folder": "/r/c", "capabilities": {"generation": 1, "engines": {}}}"#)
+    .capabilities?.recommended == nil, "a scan older than the recommendation has none")
+
+// What the record says, in the player's words: never AetherNX's own verification unless this repository recorded it
+expect(RecommendationText.facts(macPick!)?.hasPrefix("Gameplay at \(59.5.formatted(.number.precision(.fractionLength(0...2)))) fps · version 1.6.9 · ") == true
+       && RecommendationText.facts(macPick!)?.hasSuffix("its project's own claim, not reproduced here") == true, "the facts: evidence, rate, version, date and author")
+expect(RecommendationText.facts(iosPick!)?.contains("this exact build") == true && RecommendationText.facts(iosPick!)?.hasSuffix("verified by nxnative") == true,
+       "a record HorizonNative inherits reads verified by nxnative")
+expect(RecommendationText.author(by: "this repository", inheritedFrom: nil) == "recorded by AetherNX", "only this repository's records are AetherNX's")
+expect(RecommendationText.rate("50-52") == "50-52" && RecommendationText.rate("60") == 60.0.formatted(.number.precision(.fractionLength(0...2))),
+       "a measured rate in the reader's numbers, a range as written")
+expect(RecommendationText.date("2026-12-05") != "2026-12-05" && RecommendationText.date("soon") == "soon", "a record's day is written for the reader; anything else as it is")
+var untested = macPick!
+untested.level = nil
+expect(RecommendationText.facts(level: nil, fps: nil, match: nil, version: nil, date: nil, by: nil, inheritedFrom: nil) == nil
+       && RecommendationText.headline(untested, name: "HorizonNative").hasPrefix("No engine has a record of this version"), "no record: built from the profile, untested")
+
+// Which engine Automatic uses: the recommendation, installed first; a working build still plays
+let catalogJSON = #"""
+{"schema": 1, "engines": [
+  {"id": "horizonnative", "name": "HorizonNative", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build", "--engine", "horizonnative"],
+   "outputs": {"1": ["mac-app", "ipa"], "2": ["mac-app"]}, "platforms": ["macos", "ios"], "license": "MIT"},
+  {"id": "nxnative", "name": "nxnative (seedds, command line)", "role": "generalist engine", "verdict": "a-pinned", "status": "not installed", "adapter": "nxnative",
+   "build": ["build", "--engine", "nxnative"], "outputs": {"1": ["mac-app", "ipa"]}, "platforms": ["macos", "ios"],
+   "download": {"repo": "seedds/nxnative", "kind": "git", "verify": "git", "version": "173427ead3b09caa643dca88b713a108c2ac99ea", "size": 162184067,
+                "telemetry": {"env": {"DM_PREWARM_UPLOAD_URL": ""}, "files": [], "note": "off"}},
+   "installed": {"active": null, "previous": null, "versions": [], "folder": "/e/nxnative"}},
+  {"id": "nxkit", "name": "nxkit", "role": "generalist engine", "verdict": "a", "status": "installed", "adapter": "nxkit", "build": ["build", "--engine", "nxkit"],
+   "outputs": {"1": ["mac-app"]}, "platforms": ["macos"], "download": {"repo": "v0lumehi/nxkit", "version": "0.18.4", "size": 13146602},
+   "installed": {"active": "0.18.3", "versions": ["0.18.3"], "folder": "/e/nxkit"}},
+  {"id": "kartnative", "name": "kartnative", "role": "variant", "verdict": "c", "status": "excluded", "build": null, "reason": "diverged"},
+  {"id": 7}],
+ "blocklist": [{"repo": "a/b", "reason": "lure"}, {"repo": "c/d", "reason": "game code"}]}
+"""#
+let catalog = EngineCatalog.decode(Data(catalogJSON.utf8))
+let catalogByID = Dictionary(uniqueKeysWithValues: (catalog?.records ?? []).map { ($0.id, $0) })
+expect(catalog?.records.count == 4 && catalog?.blocklisted == 2, "the catalog: a record this version cannot read is skipped, the blocklist only counted")
+expect(catalogByID["nxnative"]?.download?.size == 162184067 && catalogByID["nxnative"]?.isDownloadable == true && catalogByID["nxnative"]?.isInstalled == false
+       && catalogByID["nxnative"]?.installsOnDevices == true && catalogByID["nxnative"]?.makesIPAs == true, "a downloadable engine: its size, state and outputs")
+expect(catalogByID["nxkit"]?.hasUpdate == true && catalogByID["nxkit"]?.installedVersion == "0.18.3" && catalogByID["nxkit"]?.makesIPAs == false,
+       "an installed engine behind the catalogued version offers its update")
+expect(EngineRecord.shortVersion("173427ead3b09caa643dca88b713a108c2ac99ea") == "173427ea" && EngineRecord.shortVersion("0.18.4") == "0.18.4", "a commit is shown short")
+let usableNow = (catalog?.records ?? []).filter(\.isUsable)
+let auto = EngineResolver.resolve(harbor, at: .mac, chosen: nil, usable: usableNow)
+expect(auto.engine == "nxnative" && auto.needsInstall && auto.basis == .recommended && auto.buildEngine == "auto",
+       "automatic: the recommended engine, installed first by the build (--engine auto)")
+expect(EngineResolver.resolve(harbor, at: .iPhone, chosen: nil, usable: usableNow).buildEngine == nil, "the built-in engine recommended: the usual build")
+var harborBuilt = harbor
+harborBuilt.macApps = ["/r/a/Harbor.app"]
+let keeps = EngineResolver.resolve(harborBuilt, at: .mac, chosen: nil, usable: usableNow)
+expect(keeps.engine == "horizonnative" && keeps.app == "/r/a/Harbor.app" && keeps.basis == .build && !keeps.needsInstall,
+       "a working build still plays: never a silent switch to the recommended engine")
+let chosenOffered = EngineResolver.resolve(harbor, at: .mac, chosen: "nxnative", usable: usableNow)
+expect(chosenOffered.engine == "nxnative" && chosenOffered.needsInstall && chosenOffered.buildEngine == "nxnative", "a chosen engine the version is offered to, installed first")
+expect(EngineResolver.resolve(harbor, at: .mac, chosen: "nxkit", usable: usableNow).engine == nil, "a chosen engine that cannot make it here says why")
+let kestrel = scanGame(#"""
+{"id": "/r/d", "kind": "dump", "title_id": "0400000000E70000", "name": "Kestrel", "folder": "/r/d",
+ "capabilities": {"generation": 2, "engines": {"horizonnative": {"mac": true, "ios": false, "reason": "AetherNX builds a Switch 2 game as a Mac app only"}},
+  "recommended": {"mac": null, "ios": {"engine": "nx18", "name": "NX 18 (kencalx/NX18)", "installed": false, "level": "gameplay", "candidates": []}}}}
+"""#)
+let kestrelPhone = EngineResolver.resolve(kestrel, at: .iPhone, chosen: nil, usable: usableNow)
+var phoneEngine = ready
+phoneEngine.mobileEngine = true
+expect(kestrelPhone.engine == "nx18" && kestrelPhone.buildEngine == "auto" && GameAction.derive(for: kestrel, at: .iPhone, context: phoneEngine) == .prepare(.ios),
+       "a Switch 2 game another engine has a record of on iPhone and iPad is prepared there with it")
+expect(GameAction.derive(for: kestrel, at: .iPhone, context: ready) == .unavailable(.switch2MobileUnsupported)
+       && EngineResolver.resolve(kestrel, at: .mac, chosen: nil, usable: usableNow).engine == "horizonnative",
+       "without one, a Switch 2 game stays on the Mac, with the built-in engine there")
+expect(EngineWords.shortName("NX 18 (kencalx/NX18)") == "NX 18" && EngineWords.shortName("HorizonNative") == "HorizonNative", "a name inside a sentence leaves its parenthesis out")
+let options = EngineOptions.options(for: harbor, at: .mac, catalog: catalog?.records ?? [])
+expect(options.map(\.id) == ["horizonnative", "nxnative"] && options.last?.installed == false, "the choices: built in, then the offered candidates; never one not offered")
+
+// The build: --engine auto for the recommended engine, only its own options; an install keeps the device's
+expect(AppModel.buildArguments(folder: "/g", target: .ios, keys: "/k", keepExtracted: true, language: "it", pipelineArchive: false, showFPS: true,
+                               macSigningIdentity: nil, extra: "", engine: "auto") == ["build", "/g", "--target", "ios", "--engine", "auto", "--progress", "json", "-k", "/k"],
+       "an IPA with the recommended engine: its target, --engine auto, none of the built-in engine's options")
+expect(AppModel.buildArguments(folder: "/g", target: .device, keys: nil, keepExtracted: true, language: "it", pipelineArchive: true, showFPS: true, macSigningIdentity: nil, extra: "",
+                               install: InstallOptions(device: "D", team: "T", files: "auto", launch: true, iCloudContainer: ""), engine: "auto")
+       == ["install", "/g", "--engine", "auto", "--progress", "json", "--device", "D", "--team", "T", "--files", "auto", "--launch"],
+       "an install with the recommended engine")
+
+// A build that installs its engine first: the install's stages, then the build's, whose counter starts again
+let twoRuns = Job(title: "Building Mac app", gameID: "/r/a", target: .mac)
+twoRuns.phaseCount = 2
+var fractions: [Double] = []
+for line in [#"{"ev":"say","t":1,"msg":"engine: nxnative (best)"}"#,
+             #"{"ev":"stage","t":1,"k":1,"n":3,"name":"download nxnative 173427ead3b09caa643dca88b713a108c2ac99ea","step":""}"#,
+             #"{"ev":"progress","t":2,"k":1,"name":"download nxnative","step":"objects","done":50,"total":100,"unit":"B","est":false,"frac":0.5}"#,
+             #"{"ev":"stage_end","t":3,"k":1,"name":"download nxnative 173427ea","ok":true,"summary":"","elapsed":4}"#,
+             #"{"ev":"stage","t":3,"k":2,"n":3,"name":"verify nxnative 173427ea","step":"revision"}"#, #"{"ev":"stage_end","t":4,"k":2,"name":"verify nxnative 173427ea","ok":true,"elapsed":1}"#,
+             #"{"ev":"stage","t":4,"k":3,"n":3,"name":"install nxnative 173427ea","step":""}"#, #"{"ev":"stage_end","t":5,"k":3,"name":"install nxnative 173427ea","ok":true,"elapsed":1}"#,
+             #"{"ev":"stage","t":6,"k":1,"n":9,"name":"extract base","step":""}"#, #"{"ev":"stage_end","t":7,"k":1,"name":"extract base","ok":true,"elapsed":30}"#,
+             #"{"ev":"stage","t":8,"k":2,"n":9,"name":"rewrite","step":""}"#] {
+    _ = twoRuns.handle(line: line, isError: false)
+    if let fraction = twoRuns.fraction { fractions.append(fraction) }
+}
+expect(twoRuns.phase == 1 && twoRuns.finishedStages.map(\.index) == [1, 2, 3, 4], "the build's stages after the install's: a second run, each finished stage its own")
+expect(zip(fractions, fractions.dropFirst()).allSatisfy { $0 <= $1 } && (fractions.last ?? 1) < 1 && (fractions.last ?? 0) > 0.5,
+       "the progress spans both runs and never goes back \(fractions)")
+expect(StageGuide.title(for: "download nxnative 173427ea") == "Downloading nxnative" && StageGuide.title(for: "verify the nxkit release") == "Checking the nxkit release"
+       && StageGuide.title(for: "install nxkit 0.18.4") == "Installing nxkit" && StageGuide.title(for: "install on the device") == "Installing on the device",
+       "an engine's stages in words, the device's install still its own")
+let verifyJob = Job(title: "Checking", gameID: nil, target: nil)
+verifyJob.keepsOutput = true
+for line in ["{", #" "schema": 1, "engine": "nxkit", "ok": false, "version": "0.18.4","#, #" "checks": [{"key": "signature", "ok": true, "detail": "ok"}, {"key": "hash", "ok": false, "detail": "nxb differs"}]"#, "}"] {
+    expect(verifyJob.handle(line: line, isError: false) == nil, "a check's JSON is kept for the caller, not logged")
+}
+let verified = try? JSONDecoder.snakeCase.decode(EngineVerification.self, from: Data(verifyJob.output.joined(separator: "\n").utf8))
+expect(verified?.ok == false && verified?.failed?.key == "hash" && verified?.failed?.detail == "nxb differs", "the check's result: the first check that failed")
+expect(EngineWords.installFirst(name: "nxnative", download: catalogByID["nxnative"]?.download).contains("github.com/seedds/nxnative")
+       && EngineWords.largeDownload > catalogByID["nxnative"]?.download?.size ?? 0, "the one line before a download says where from and how large; this one asks nothing")
+
 let twinsInLibrary = [twins[0], twins[1], s1]
 expect(LibraryQuery.homonyms(twinsInLibrary) == ["/z/1": "1", "/z/2": "2"], "two games with one name are labelled by their folders, a unique name is not")
 
@@ -655,6 +800,26 @@ let stopped = Job(title: "t", gameID: nil, target: .mac)
 stopped.cancel()   // asked for: whatever the tool's exit code (143 for a build, 130 for gather and install), it is a stop
 stopped.finish(status: 143)
 expect(stopped.state == .cancelled, "a stop the person asked for is a stop, also with 143")
+
+// MARK: The tools' messages by code (docs/frontends.md, Messages in the player's language): kept beside the English, shown by StageGuide and ToolText
+
+let i18nJob = Job(title: "t", gameID: nil, target: .mac)
+_ = i18nJob.handle(line: #"{"ev": "stage", "t": 1, "k": 1, "n": 3, "name": "something renamed", "name_i18n": {"code": "stage.extract", "args": {"name": "v0"}}, "step": "reading", "step_i18n": {"code": "step.reading", "args": {}}}"#, isError: false)
+expect(i18nJob.stage.message?.code == "stage.extract" && StageGuide.entry(for: i18nJob.stage) != nil && i18nJob.stageName == "something renamed",
+       "a stage is told by its code, whatever its English name says")
+_ = i18nJob.handle(line: #"{"ev": "say", "t": 2, "msg": "[12:00:00] [RED] no base game NSP found in /x (title ID 01)", "msg_i18n": {"code": "build.no_base", "args": {"folder": "/x", "title_id": "01"}}}"#, isError: false)
+expect(i18nJob.failure?.message?.code == "build.no_base" && i18nJob.failure?.english == "no base game NSP found in /x (title ID 01)",
+       "a failure keeps its code, for the app's language and the phone's")
+let i18nRefused = Job(title: "t", gameID: nil, target: nil)
+_ = i18nRefused.handle(line: "aethernx: no such folder: /x", isError: true)
+_ = i18nRefused.handle(line: #"{"ev": "error", "msg": "no such folder: /x", "msg_i18n": {"code": "cli.no_such_folder", "args": {"folder": "/x"}}}"#, isError: true)
+i18nRefused.finish(status: 1)
+expect(i18nRefused.failure?.message?.code == "cli.no_such_folder" && i18nRefused.failureMessage == "no such folder: /x",
+       "a command's JSON error line is its failure (here with no tables: in English)")
+let i18nDoctorJSON = #"{"version": "1", "ok": false, "checks": [{"group": "Keys", "group_i18n": {"code": "doctor.group_keys", "args": {}}, "name": "prod.keys", "ok": false, "required": false, "detail": "not in ~/.switch/prod.keys", "detail_i18n": {"code": "doctor.detail_no_keys", "args": {}}, "fix": "put your prod.keys in ~/.switch/prod.keys", "fix_i18n": {"code": "doctor.fix_keys", "args": {}}, "key": "keys", "why": "", "install": ""}]}"#
+let i18nDoctor = try? JSONDecoder.snakeCase.decode(SetupReport.self, from: Data(i18nDoctorJSON.utf8))
+expect(i18nDoctor?.checks.first?.group == "Keys" && i18nDoctor?.checks.first?.groupText == "Keys" && i18nDoctor?.checks.first?.fix == "put your prod.keys in ~/.switch/prod.keys",
+       "the setup check's texts decode with their codes; the group stays the doctor's English to sort by")
 
 // MARK: Play time across a restart of AetherNX
 
@@ -1018,12 +1183,21 @@ final class ArtworkAnswers: @unchecked Sendable {
 }
 await artworkChecks()
 
-// N5: a phone set to install without asking does so on itself only: of its kind and with its name; any other device is asked at the Mac
-let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "Jane's iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
-expect(CompanionHost.isAskingDevice(ownPhone, name: "jane’s iphone".replacingOccurrences(of: "’", with: "'"), kind: "iPhone"), "the asking device itself, its name in any case")
-expect(!CompanionHost.isAskingDevice(ownPhone, name: "iPhone", kind: "iPhone"), "a request that names only the kind (iOS gives apps \"iPhone\") is asked")
-expect(!CompanionHost.isAskingDevice(ownPhone, name: "Jane's iPhone", kind: "iPad") && !CompanionHost.isAskingDevice(ownPhone, name: nil, kind: "iPhone"),
-       "as is one of another kind, or with no name")
+// N5, then M3 of the apps audit of 2026-12-19: a phone set to install without asking does so only on the device the person allowed for it, by
+// its UDID. Its name decides nothing: iOS gives an app "iPhone", and a second device may be called "iPhone" too
+let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
+var otherPhone = ownPhone
+otherPhone.udid = "U2"
+var allowedPhone = PairedPhone(id: "P1", name: "Jane's iPhone", token: "t", paired: Date(), installsWithoutAsking: true, key: Data(repeating: 1, count: 32), keyID: "k",
+                               installDevice: "U1")
+expect(allowedPhone.autoInstalls(on: ownPhone.udid) && !allowedPhone.autoInstalls(on: otherPhone.udid),
+       "two devices both named \"iPhone\": only the one allowed installs without asking")
+expect(CompanionHost.device(named: "iPhone", kind: "iPhone", approved: "U1", chosen: otherPhone, among: [otherPhone, ownPhone])?.udid == "U1",
+       "the request of a phone with a device allowed goes to that device, not to the one chosen in Settings")
+expect(CompanionHost.device(named: "iPhone", kind: "iPad", approved: "U1", chosen: nil, among: [otherPhone, ownPhone]) == nil,
+       "an iPad's request never goes to the iPhone allowed for another request")
+allowedPhone.installDevice = nil
+expect(!allowedPhone.autoInstalls(on: ownPhone.udid), "turned on in Settings with no device allowed yet: asked at the Mac once")
 
 // N8: the updater takes a release signed with the publisher's Developer ID Application certificate and notarized; the requirement compiles, as csreq reads it too
 var compiledRequirement: SecRequirement?
@@ -1193,6 +1367,28 @@ expect(abs(cover.width - 1115) < 0.01 && abs(cover.minY - (412 - 1115) * 0.2) < 
 let fit = ArtworkImage(path: nil, mode: .fit, position: .center).place(CGSize(width: 442, height: 577), in: CGSize(width: 600, height: 535))
 expect(abs(fit.height - 535) < 0.01 && abs(fit.width - 442 * 535 / 577) < 0.01, "fit keeps the whole picture \(fit)")
 
+// The open panel's size an older Add Games panel stored (1313 points wide): forgotten once, and only once (G01)
+let panelDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.panel")!
+panelDefaults.set("{1313, 448}", forKey: "NSNavPanelExpandedSizeForOpenMode")
+StudioPanel.forgetStoredSize(in: panelDefaults)
+expect(panelDefaults.object(forKey: "NSNavPanelExpandedSizeForOpenMode") == nil && panelDefaults.bool(forKey: StudioPanel.sizeResetKey),
+       "the stored panel size is forgotten, and the reset recorded")
+panelDefaults.set("{900, 520}", forKey: "NSNavPanelExpandedSizeForOpenMode")   // a size the person gave the panel later
+StudioPanel.forgetStoredSize(in: panelDefaults)
+expect(panelDefaults.string(forKey: "NSNavPanelExpandedSizeForOpenMode") == "{900, 520}", "a size made after the reset is the person's: kept")
+expect(!StudioPanel.sizeResetKey.contains(".") && !PreferencesPane.key.contains(".") && !ApplePremium.sidebarExpandedKey.contains("."),
+       "the new defaults keys have no dot (a dotted @AppStorage key redraws without end)")
+
+// Settings is a place of the window: Back returns where it was opened from, and the pane is kept
+let settingsDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.settings")!
+let settingsSelection = StudioSelection(defaults: settingsDefaults)
+settingsSelection.route = .favorites
+settingsSelection.route = .settings
+settingsSelection.settingsPane = .updates
+settingsSelection.leaveSettings()
+expect(settingsSelection.route == .favorites && !StudioRoute.settings.showsGames, "Back from Settings goes to the place it was opened from")
+expect(StudioSelection(defaults: settingsDefaults).settingsPane == .updates, "Settings opens at the pane it was left at")
+
 // MARK: Motion and the setup's walk
 
 expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .nominal) == .full, "full motion by default")
@@ -1212,6 +1408,34 @@ for (what, visible, miniaturized, active, game, level) in [("occluded or ordered
                                                             ("with motion off", true, false, true, false, .off)] {
     expect(!MotionGate.ambientRuns(level: level, windowVisible: visible, miniaturized: miniaturized, appActive: active, gameRunning: game), "and stops \(what)")
 }
+expect(MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true) && !MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: false)
+       && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and input in the last minute")
+expect(!MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true, covered: true), "and holds while the setup's stage covers the theme")
+let lastInput = ContinuousClock.now
+expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(59))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(60))),
+       "a theme's ambient motion settles to a still frame a minute after the last input")
+for theme in StudioTheme.allCases {
+    let tokens = ThemeMotion.tokens(for: theme)
+    let off = tokens.resolved(for: .off), reduced = tokens.resolved(for: .reduced), full = tokens.resolved(for: .full)
+    expect(off.quick == nil && off.standard == nil && off.page == nil && off.emphasis == nil && off.pageMove == nil && off.entrance == nil && off.ambient == nil,
+           "\(theme.rawValue): Motion off animates nothing")
+    expect(reduced.quick != nil && reduced.page != nil && reduced.pageMove == .crossFade && reduced.entrance == nil && reduced.ambient == nil,
+           "\(theme.rawValue): reduced motion cross-fades, nothing travels, nothing runs on its own")
+    expect(full.page != nil && full.pageMove != nil && full.entrance != nil, "\(theme.rawValue): full motion has its page move and its entrance")
+    expect((full.ambient != nil) == (theme == .nextGenConsole), "\(theme.rawValue): ambient motion only where the spec allows it (Next-Gen Console's Ken Burns)")
+    if case .spring = full.pageMove?.curve {
+        expect(theme == .nextGenConsole, "\(theme.rawValue): only Next-Gen Console's pages overshoot")
+    }
+    expect(full.entrance?.bounce == nil || theme == .nextGenConsole, "\(theme.rawValue): no part of a page bounces outside Next-Gen Console")
+}
+expect(PageMove.crossFade.arrive == .zero && PageMove.crossFade.leave == .zero && PageMove.crossFade.arriveScale == 1 && PageMove.crossFade.leaveScale == 1,
+       "the reduced page move only fades")
+expect(ThemeMotion.tokens(for: .neoJapanese).pageMove?.arrive.width ?? 0 > 0, "Neo Japanese turns its pages: the new one comes from the right")
+for theme in StudioTheme.allCases {
+    let move = ThemeMotion.tokens(for: theme).pageMove
+    expect(move?.leave == .zero && move?.leaveScale == 1 && (move?.leaveDuration ?? 1) < (move?.duration ?? 0),
+           "\(theme.rawValue): the old page only fades, and faster than the new one arrives")
+}
 
 let setupDomain = "\(checkPreferences)/studio-check.setup"
 let setupDefaults = UserDefaults(suiteName: setupDomain)!
@@ -1230,9 +1454,12 @@ expect(setupDefaults.bool(forKey: Pref.setupArtwork) && !setupDefaults.bool(forK
 let resumed = SetupFlow(mode: .firstRun, defaults: setupDefaults)
 expect(resumed.step == .engine && resumed.downloadsArtwork && resumed.visited == [.welcome, .network, .engine], "quit and opened again, it goes on where it was")
 expect(resumed.canJump(to: .network) && !resumed.canJump(to: .keys), "a first run's rail goes back to a visited step, not ahead")
+expect(walk.isFirstVisit, "a step seen for the first time plays its one-time flourishes")
 walk.go(to: .network)
 expect(walk.direction == -1 && walk.visited.contains(.engine), "back: the content travels the other way, and the steps seen stay seen")
+expect(!walk.isFirstVisit, "a step seen again in the walk is there at rest")
 walk.go(to: .theme)
+expect(walk.isFirstVisit, "and a new one plays them again")
 expect(walk.showsTheme, "from the Theme step on, the theme is drawn under the stage")
 SetupFlow.forgetWalk(in: setupDefaults)
 expect(setupDefaults.object(forKey: Pref.setupStep) == nil && setupDefaults.object(forKey: Pref.setupArtwork) == nil, "Done forgets the walk")
@@ -1242,11 +1469,146 @@ expect(again.step == .welcome && again.canClose && again.canJump(to: .done) && a
        "a walk again starts from the current settings, can be closed and jumps anywhere")
 again.downloadsArtwork = false
 expect(!setupDefaults.bool(forKey: Pref.downloadArtwork) && setupDefaults.object(forKey: Pref.setupStep) == nil,
-       "and writes the artwork choice at once, as Preferences does, without keeping a place")
+       "and writes the artwork choice at once, as Settings does, without keeping a place")
 expect(SetupFlow(mode: .newSteps, defaults: setupDefaults).step == SetupFlow.firstNewStep && SetupFlow.firstNewStep == .engine,
        "after an update, the offer opens at the first new step")
 for key in [Pref.setupStep, Pref.setupArtwork, Pref.downloadArtwork] { setupDefaults.removeObject(forKey: key) }
 CFPreferencesAppSynchronize(setupDomain as CFString)
+
+// MARK: The apps audit of 2026-12-19 (plan-context/research/mandate-2026-12-19/audit-apps.md)
+
+// M1: a queued build that asks first stops the queue until it is answered
+expect(AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: false, asking: false, queued: 2), "the queue starts its next build")
+expect(!AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: false, asking: true, queued: 2),
+       "a question on screen (a large engine download, Time Machine snapshots) holds the queue: the next build does not take its place")
+expect(!AppModel.queueMayStart(paused: true, pendingDevice: false, jobRunning: false, asking: false, queued: 1)
+       && !AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: true, asking: false, queued: 1)
+       && !AppModel.queueMayStart(paused: false, pendingDevice: true, jobRunning: false, asking: false, queued: 1)
+       && !AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: false, asking: false, queued: 0), "nor after a stop, during a job or a device list, or with nothing queued")
+expect(AppModel.QueuedBuild(gameID: "g", gameName: "G", target: .mac).confirmed == false, "a queued build asks its questions when it starts, unless it was answered")
+
+// M2: quitting waits for a removal or a copy to end, and for a job only until the kill delay
+expect(AppDelegate.waitsBeforeQuitting(jobRunning: false, beforeDeadline: false, fileWork: true), "a removal under way is finished before AetherNX quits, however long")
+expect(AppDelegate.waitsBeforeQuitting(jobRunning: true, beforeDeadline: true, fileWork: false) && !AppDelegate.waitsBeforeQuitting(jobRunning: true, beforeDeadline: false, fileWork: false),
+       "a stopped job is waited for until the kill delay")
+expect(!AppDelegate.waitsBeforeQuitting(jobRunning: false, beforeDeadline: true, fileWork: false), "nothing running: it quits")
+
+// M4: a mod is copied under a hidden name and renamed into place; a copy that fails leaves nothing
+let m4Root = "\(root)/mods-m4"
+let m4Mods = "\(m4Root)/Mods"
+try? fm.removeItem(atPath: m4Root)
+put("\(m4Root)/src/GoodMod/romfs/Data/a.bin", "a")
+put("\(m4Root)/src/BadMod/romfs/Data/a.bin", "a")
+put("\(m4Root)/src/BadMod/romfs/Data/b.bin", "b")
+try? fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: "\(m4Root)/src/BadMod/romfs/Data/b.bin")   // unreadable: the copy fails half-way
+let m4Failures = ModInstaller.install([URL(filePath: "\(m4Root)/src/GoodMod"), URL(filePath: "\(m4Root)/src/BadMod")], into: m4Mods)
+let m4Left = ((try? fm.contentsOfDirectory(atPath: m4Mods)) ?? []).sorted()
+expect(m4Failures.count == 1 && m4Left == ["GoodMod"], "a mod that copies is in place, one that fails half-way leaves no folder, visible or partial \(m4Left)")
+expect(ModInstaller.partialFolder(for: URL(filePath: "/x/Mods/Big Mod")).lastPathComponent == ".Big Mod.partial", "the copy's hidden name, which the mods list skips")
+try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: "\(m4Root)/src/BadMod/romfs/Data/b.bin")
+try? fm.removeItem(atPath: m4Root)
+
+// M5: the stage covers the theme until the hand-off; Increase Contrast and Reduce Transparency are taken
+expect(SetupStage.veil(handingOff: false) == 1 && SetupStage.veil(handingOff: true) == 0, "no theme ghosting behind the setup: the stage is opaque until the hand-off")
+for skin in [SetupSkin.aether] + StudioTheme.allCases.map(SetupSkin.theme) {
+    let contrasted = skin.adjusted(contrast: .increased, reduceTransparency: false)
+    let solid = skin.adjusted(contrast: .standard, reduceTransparency: true)
+    expect(contrasted.secondaryOpacity > skin.secondaryOpacity && contrasted.line != skin.line && contrasted.card != skin.card,
+           "\(skin.kind): Increase Contrast makes secondary text, hairlines and cards stronger")
+    expect(solid.card != skin.card && solid.secondaryOpacity == skin.secondaryOpacity, "\(skin.kind): Reduce Transparency makes the cards solid")
+    expect(skin.adjusted(contrast: .standard, reduceTransparency: false) == skin, "\(skin.kind): neither setting, the skin as it is")
+}
+
+// Setup step changes within budget: every part of a change fits one short window (spec §3.1)
+for kind in [SetupSkin.Kind.aether] + StudioTheme.allCases.map(SetupSkin.Kind.theme) {
+    for direction in [1, -1] {
+        let entrance = SetupStage.entrance(kind, direction: direction)
+        expect(entrance.duration <= SetupStage.changeWindow && entrance.stagger == 0,
+               "\(kind) \(direction > 0 ? "forward" : "back"): the parts arrive together within \(SetupStage.changeWindow) s")
+    }
+}
+expect(SetupStage.entrance(.aether, direction: 1).duration > SetupStage.entrance(.aether, direction: -1).duration, "forward arrives a little slower than back")
+
+// L7: VoiceOver hears the new step
+expect(SetupStage.announcement(.engine) == "Step 3 of 9: Engine" && SetupStage.announcement(.done) == "Step 9 of 9: Done", "a step change is announced: \(SetupStage.announcement(.engine))")
+
+// L5: a walk through the new steps counts as seen, so the offer does not come straight back
+expect(SetupFlow.seesNewSteps(mode: .newSteps, visited: [.engine]) && SetupFlow.seesNewSteps(mode: .again, visited: [.welcome, .network, .engine])
+       && !SetupFlow.seesNewSteps(mode: .again, visited: [.welcome]) && !SetupFlow.seesNewSteps(mode: .firstRun, visited: Set(SetupStep.allCases)),
+       "the offer's walk, or a walk again that reached the new steps, marks them seen")
+
+// B7: the cached settings of a removed game app are cleared only for the domains whose file went
+expect(RemovalPlan.preferencesFile("io.example.game", home: URL(filePath: "/Users/someone")) == "/Users/someone/Library/Preferences/io.example.game.plist",
+       "a domain's file is in ~/Library/Preferences")
+expect(AppModel.domainsToForget(["moved", "kept"], fileExists: { $0 == "kept" }) == ["moved"],
+       "a domain whose move to the Trash failed keeps its settings: defaults delete is not run for it")
+
+// L3: the library is read again when the keys change in a way the scan sees
+let noKeys = KeysStatus(path: "", isAutomatic: true, state: .notSet)
+let goodKeys = KeysStatus(path: "/k/prod.keys", isAutomatic: true, state: .ok(count: 100))
+expect(AppModel.keysChangeNeedsScan(old: noKeys, new: goodKeys) && AppModel.keysChangeNeedsScan(old: goodKeys, new: noKeys)
+       && AppModel.keysChangeNeedsScan(old: goodKeys, new: KeysStatus(path: "/other/prod.keys", isAutomatic: false, state: .ok(count: 100))),
+       "keys that became usable, stopped being, or another file: the library is read again")
+expect(!AppModel.keysChangeNeedsScan(old: goodKeys, new: goodKeys) && !AppModel.keysChangeNeedsScan(old: noKeys, new: KeysStatus(path: "/x", isAutomatic: false, state: .missing)),
+       "nothing the scan sees changed: no new scan")
+
+// B6: a keys file is read only when it is small enough to be one
+let bigKeys = "\(root)/big.keys"
+fm.createFile(atPath: bigKeys, contents: Data(("header_key = " + String(repeating: "0", count: 64) + "\n").utf8) + Data(count: KeysStatus.maxFileSize))
+expect(KeysStatus.check(bigKeys) == .invalid, "a file of more than a megabyte (a package dropped by mistake) is refused without reading it")
+try? fm.removeItem(atPath: bigKeys)
+
+// L4: a team ID typed wrong signs with no team, not with another
+expect(DeviceCenter.team(chosen: "ABC", among: [SigningTeam(id: "A1B2C3D4E5", name: "Me", identity: "x")]) == nil,
+       "a mistyped team ID is refused, not replaced by the only team")
+
+// B2: no backup or export of a save whose cloud sync was cut off
+let cutSave = "\(root)/sb-cut"
+put("\(cutSave)/save/slot.bin", "v1")
+try? fm.createDirectory(atPath: "\(cutSave)/save.pull", withIntermediateDirectories: true)
+expect((try? SaveBackups.backUp(saveDir: cutSave)) == nil, "Back Up Now waits for the game's next start after a cut-off sync")
+try? fm.createDirectory(atPath: "\(root)/sb-cut-export", withIntermediateDirectories: true)
+expect((try? SaveExport.export(saveDir: cutSave, gameName: "Cut", into: URL(filePath: "\(root)/sb-cut-export"))) == nil
+       && ((try? fm.contentsOfDirectory(atPath: "\(root)/sb-cut-export")) ?? ["?"]).isEmpty, "as does Export a Copy (and so Delete Saved Data's copy first)")
+try? fm.removeItem(atPath: cutSave)
+
+// B3: the app's archive has a ceiling on what it unpacks to, mods have none
+if let release = try? Data(contentsOf: URL(filePath: "\(root)/archives/good-ditto.zip")) {
+    expect(UpdateCenter.zipEntries(release) != nil && UpdateCenter.zipEntries(release, maxUnpacked: 16) == nil,
+           "an archive that unpacks to more than its ceiling is refused before ditto runs")
+}
+
+// The two ambients a theme has only when asked for (spec §4): Apple Premium's banner light, Luxury Gaming's gold dust
+let bothAmbients: Set<ThemeMotion.Ambient> = [.bannerLight, .goldDust]
+expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).ambient == .bannerLight
+       && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).ambient == .goldDust
+       && ThemeMotion.tokens(for: .neoJapanese, optional: bothAmbients).ambient == nil
+       && ThemeMotion.tokens(for: .nextGenConsole, optional: bothAmbients).ambient == .kenBurns, "each theme takes only its own ambient: Neo Japanese's paper stays still")
+expect(ThemeMotion.tokens(for: .applePremium).ambient == nil && ThemeMotion.tokens(for: .luxuryGaming).ambient == nil, "both are off unless turned on")
+for level in [MotionGate.Level.reduced, .off] {
+    expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).resolved(for: level).ambient == nil
+           && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).resolved(for: level).ambient == nil, "and nothing runs with motion \(level.stored)")
+}
+let ambientDomain = "\(checkPreferences)/studio-check.ambient"
+let ambientDefaults = UserDefaults(suiteName: ambientDomain)!
+ambientDefaults.set(true, forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
+expect(ThemeMotion.Ambient.chosen(in: ambientDefaults) == [.goldDust], "the switches of Settings › Appearance")
+expect(ThemeMotion.Ambient.allCases.compactMap(\.preferenceKey).allSatisfy { !$0.contains(".") } && ThemeMotion.Ambient.kenBurns.preferenceKey == nil,
+       "their keys have no dot; Console's Ken Burns has no switch of its own")
+ambientDefaults.removeObject(forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
+CFPreferencesAppSynchronize(ambientDomain as CFString)
+
+// Nit: the window's selection is kept under keys with no dot, the dotted ones of earlier versions moved once
+let selectionDomain = "\(checkPreferences)/studio-check.selection"
+let selectionDefaults = UserDefaults(suiteName: selectionDomain)!
+selectionDefaults.set(["0100AAAA00000000"], forKey: "studio.favorites")
+selectionDefaults.set("0100BBBB00000000", forKey: "studio.selectedGame")
+let migrated = StudioSelection(defaults: selectionDefaults)
+expect(migrated.favorites == ["0100AAAA00000000"] && migrated.selectedID == "0100BBBB00000000" && selectionDefaults.object(forKey: "studio.favorites") == nil,
+       "the favorites and the selection of an earlier version are kept, under their new keys")
+expect(StudioSelection.Keys.renamed.allSatisfy { !$0.1.contains(".") }, "no key of the selection has a dot (@AppStorage would loop on it)")
+for (old, new) in StudioSelection.Keys.renamed { selectionDefaults.removeObject(forKey: old); selectionDefaults.removeObject(forKey: new) }
+CFPreferencesAppSynchronize(selectionDomain as CFString)
 
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

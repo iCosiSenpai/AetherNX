@@ -1,0 +1,188 @@
+/* English, written by dm/tools/messages.py --write-tables from its catalog ENGINE: change the catalog, not this file */
+
+"run.interrupted" = "interrupted";
+/* signal: SIGTERM (the app stopped it) or SIGHUP (its terminal closed) */
+"run.stopped" = "stopped ({signal})";
+/* The summary of a stage that was stopped */
+"run.stopped_word" = "stopped";
+"run.install_stopped" = "the install stopped ({reason}); nothing was changed";
+"run.tool_failed" = "{reason} (full output: {log})";
+/* tool: a program's file name (nx_extract, xcodebuild); status: its exit code */
+"run.tool_exit" = "{tool} exit code {status}";
+"stage.decompress_nsz" = "decompress NSZ";
+"stage.build_id_lookup" = "build ID lookup";
+"stage.survey_romfs" = "survey: RomFS manifest";
+"stage.survey_modules" = "survey: code modules";
+"stage.survey_imports" = "survey: imports vs host hooks";
+/* A stage of the build; name: the version extracted (base, v65536) */
+"stage.extract" = "extract {name}";
+/* A stage of the build; name: the version unpacked from a NUP */
+"stage.unpack" = "unpack {name}";
+"stage.check_files" = "check {version} files";
+/* A stage of the build; name: the version whose RomFS image is packed */
+"stage.pack" = "pack {name}";
+"stage.external_dlc" = "stage external DLC";
+"stage.unpack_dlc" = "unpack DLC";
+"stage.pack_dlc" = "pack DLC";
+"stage.extract_dlc" = "extract DLC";
+/* A stage of the build: the code modules rewritten for Apple's rules */
+"stage.rewrite" = "rewrite";
+"stage.nro_capture" = "NRO capture";
+"stage.glslc_capture" = "GLSLC capture";
+"stage.ue_shader_decode" = "UE shader decode";
+"stage.jit_capture" = "JIT capture";
+/* A stage of the build; api: a graphics API (GL, Vulkan) */
+"stage.shader_capture" = "{api} shader capture";
+"stage.heap_check" = "heap check";
+"stage.address_regions" = "address regions";
+"stage.shader_split" = "shader split";
+"stage.mac_shaders" = "Mac shaders";
+"stage.ios_shaders" = "iOS shaders";
+"stage.vulkan_shaders" = "Vulkan shaders";
+"stage.gl_shaders" = "GL shaders";
+"stage.ipa_pack" = "IPA pack";
+"stage.mac_host" = "Mac host";
+"stage.pipeline_prebuild" = "Pipeline prebuild";
+"stage.pipeline_archive" = "Pipeline archive";
+"stage.mac_app" = "Mac app";
+"stage.prepare_xcode" = "prepare Xcode";
+"stage.app_build" = "app build";
+"stage.acnh_60fps" = "prepare Animal Crossing 60 fps";
+"step.reading_modules" = "reading the code modules";
+"step.main_of_base" = "main of the base game";
+"step.main_of_update" = "main of update v{version}";
+/* A step of a build stage */
+"step.reading" = "reading";
+"step.rewrite_sites" = "rewrite sites in {module}";
+"step.reading_file_heads" = "reading file heads";
+"step.checking_inputs" = "checking inputs";
+"step.copying_images" = "copying images";
+"step.unpacking" = "unpacking";
+"step.packing" = "packing";
+"step.extracting" = "extracting";
+"step.checking_the_inputs" = "checking the inputs";
+/* A step of a build stage: the code modules being rewritten (main, subsdk0, …) */
+"step.modules" = "{modules}";
+"step.modules_nros" = "{modules} and {count} NROs";
+"step.finding_nros" = "finding the NROs {count} NRR files register";
+"step.building_host" = "building the Mac host";
+"step.building_host_oodle" = "building the Mac host for the game's Oodle decoder";
+"step.booting" = "booting the game";
+"step.booting_named" = "booting the game ({name})";
+/* A step of a build stage: the memory image of the game is written */
+"step.image" = "image";
+"step.ue_archives" = "{version}: shader archives out of the paks";
+"step.ue_archives_iostore" = "{version}: shader archives out of the paks and IoStore containers";
+"step.ue_decoding" = "{version}: decoding {count} shaders in the Mac host";
+"step.nsz_decompressing" = "decompressing {name}";
+"build.no_such_option_folder" = "no such folder ({option}): {path} (is its drive connected?)";
+"build.scratch_same_fs" = "the build folder is on a {fs} drive, where the shader steps' small files are slow, and {root} is on {root_fs} too: they stay in {folder}";
+"build.scratch_low_space" = "the build folder is on a {fs} drive, where the shader steps' small files are slow, but {root} has less than {gb} GB free: they stay in {folder}";
+"build.dump_no_program" = "{folder} holds no program {program}";
+"build.dump_version_missing" = "the version to pack (-p / PACKAGE) is not in the folder, which holds v0";
+"build.overlay_missing" = "--romfs-overlay folder does not exist: {path}";
+"build.arm32_exit" = "arm32_xlate exit code {status} on {item} (full output: {log})";
+"build.arm32_outputs" = "arm32_xlate finished without expected outputs: {files}";
+"build.capture_route_columns" = "{title_id}: glslc_capture_route needs seconds, DM_KEYS and optional keyboard text in separate columns";
+"build.ue_archives_reused" = "reusing the decoded shader archives: {folders}";
+"build.ue_dlc_changed" = "DLC: Unreal shader inputs changed while decoding; run again when inputs are stable";
+"build.bad_program_index" = "--program / PROGRAM_INDEX must be a non-negative integer: {value}";
+"build.aoc_dir_needs_nup" = "--aoc-dir requires a NUP without embedded DLC, or a dump folder without DLC of its own";
+"build.aoc_dir_needs_dump" = "--aoc-dir requires a dump folder without DLC of its own: {folder}";
+"build.build_root" = "build folders in {folder} (--build-root / BUILD_ROOT)";
+"build.bad_expect_title_id" = "--expect-title-id takes a title ID, 16 hex digits: {value}";
+"build.title_id_mismatch" = "selected program title ID {title_id} does not match expected {expected} (--expect-title-id)";
+"build.mac_app_suffix" = "the Mac app (-o / OUT_IPA) must end in .app: {path}";
+"build.bad_graphics" = "{title_id}: graphics must be vulkan, nvn or gl: {graphics}";
+"build.seen_shaders_nvn" = "--seen-shaders is for NVN games: this one is {api}, whose shaders build whole in minutes";
+"build.shaderless" = "shaderless program: no game shader library";
+"step.arm32_modules" = "{modules} (arm32)";
+"step.prewarm_arch" = "prewarm ({arch})";
+"summary.arm32" = "{modules} (arm32)";
+"summary.arm32_reused" = "{modules} (arm32), reused (inputs unchanged)";
+"nup.unsupported_header" = "{path}: unsupported NUP header";
+"nup.truncated" = "{path}: {size} bytes, but its table of contents ends at {end} (copied or downloaded partly?)";
+"nup.unsupported_codec" = "{path}: file {name} uses unsupported codec {codec} or codec flags {flags}";
+"nup.lz4b_truncated_header" = "{where}: truncated LZ4B header";
+"nup.lz4b_invalid_header" = "{where}: invalid LZ4B header";
+"nup.lz4b_block_count" = "{where}: invalid LZ4B block count";
+"nup.lz4b_offset_table" = "{where}: truncated LZ4B offset table";
+"nup.lz4b_extent" = "{where}: invalid LZ4B extent bounds";
+"nup.lz4_module" = "reading LZ4B NUP files needs the lz4 module: pip install lz4";
+"dump.packing" = "packing {own} over {under} → {image}";
+"dump.packing_reused" = "packing {own} over {under} → {image} (reused)";
+"dump.romfs_changed" = "{own}: RomFS changed while packing; run the packer again when its files are stable";
+"dump.entries" = "{entries} entries, {size} GB";
+"build.trinity_script" = "could not prepare the Trinity movement script (see {log})";
+"step.splitting" = "splitting";
+"step.checking_regressions" = "checking for regressions";
+"step.pruning" = "pruning old libraries and cache entries";
+"step.translating" = "translating";
+"step.arch_compiling" = "{arch}: compiling";
+"step.generating_sources" = "generating sources";
+"step.pipeline_archive" = "pipeline archive (metal-tt)";
+"step.listing_files" = "listing the files";
+"step.building" = "building";
+"step.shared_fonts" = "shared fonts";
+"step.pipeline_archive_arch" = "{arch} (metal-tt, minutes when its inputs changed)";
+"step.starting" = "starting";
+"step.packing_derived_data" = "packing Xcode derived data";
+"summary.reused" = "reused";
+/* note: what the stage made the last time, as it wrote it then (English) */
+"summary.reused_note" = "{note}, reused (inputs unchanged)";
+"summary.nsz" = "{converted} converted, {reused} reused ({folder})";
+"summary.build_id_profile" = "main {build} is game profile {profile}'s {version}";
+"summary.no_profile_build" = "no profile registers its main build";
+"summary.size" = "{size_ibytes}";
+"summary.size_reused" = "{size_ibytes}, reused (inputs unchanged)";
+"summary.size_checked" = "{size_ibytes}, reused (image checked)";
+/* How many game files are damaged */
+"summary.damaged" = "{count} damaged";
+/* The summary of a stage that checked the game files and found nothing wrong */
+"summary.ok" = "ok";
+"summary.dlc" = "{count} DLC";
+"summary.dlc_reused" = "{count} DLC, reused (inputs unchanged)";
+"summary.modules" = "{modules}";
+"summary.modules_nros" = "{modules} and {count} NROs";
+"summary.modules_reused" = "{modules}, reused (inputs unchanged)";
+"summary.modules_nros_reused" = "{modules} and {count} NROs, reused (inputs unchanged)";
+"summary.archive_failed" = "failed, the app is packed without one";
+"summary.no_archive" = "no archive to bundle";
+"summary.arch_size" = "{arch}, {size_ibytes}";
+"summary.app_reused" = "{app}, reused (inputs unchanged)";
+"summary.app_size" = "{app}, {size_ibytes}";
+"build.no_readable_meta" = "no game package with a readable content meta in {folder}";
+"build.no_such_title" = "no game {title_id} (--title-id / TITLE_ID) in {folder}, which holds {titles}";
+"build.several_games" = "more than one game in the folder: {titles}; keep one game per folder, or name the one to pack with --title-id / TITLE_ID (a cartridge dump that holds two games)";
+"build.no_base" = "no base game NSP found in {folder} (title ID {title_id})";
+"build.no_update_nsp" = "no NSP for update {version} (the game profile needs these versions: {versions})";
+"build.not_a_folder_or_nup" = "not a folder or a NUP file: {path}";
+"build.several_nups" = "more than one NUP in {folder}: {files}; keep one game per folder, or give the .nup file to pack in place of the folder";
+"build.not_a_folder" = "not a folder: {folder}";
+"build.no_such_file" = "no such file: {path}";
+"build.not_given_json" = "{what} not given: JSON mode does not prompt; give it on the command line (-h for usage)";
+"build.not_given" = "{what} not given and there is no keyboard input to ask for it: give it on the command line (-h for usage)";
+"build.no_language" = "the game has no {code} ({language}); its languages: {languages} (--language / LANGUAGE)";
+"build.nsz_missing" = "NSZ / XCZ files need the nsz tool in the current Python ({python}: pip install nsz) or an nsz 5.0 or later executable on PATH ({tools})";
+"build.nsz_missing_checked" = "NSZ / XCZ files need the nsz tool in the current Python ({python}: pip install nsz) or an nsz 5.0 or later executable on PATH ({tools}); checked: {checked}";
+/* report: the list of damaged files (English) */
+"build.damaged" = "{report}\nPack again from a good copy of the game (--allow-damaged packs these files as they are)";
+"build.capstone" = "Capstone {version} is unsupported; the rewriter requires Capstone 5.x. Run: {command}";
+"build.python_modules" = "the current Python ({python}) is missing modules: {modules} (pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd; backports.zstd only before Python 3.14)";
+"build.python_modules_short" = "the current Python ({python}) is missing modules: {modules}";
+"build.tools_missing" = "tools not found: {tools}";
+"build.metal_missing" = "the Metal compiler does not run ({error}): install it with xcodebuild -downloadComponent MetalToolchain";
+"build.command_line_tools" = "the selected developer folder is the Command Line Tools ({folder}), which have no iOS SDK: select Xcode with sudo xcode-select -s /Applications/Xcode.app";
+"build.no_ios_sdk" = "the iOS SDK is not installed: install the iOS platform in Xcode → Settings → Components, or with xcodebuild -downloadPlatform iOS";
+"build.glslang_missing" = "glslangValidator not found (brew install glslang): it compiles an OpenGL game's GLSL shaders";
+"build.intel_mac" = "this step boots the game in the Mac host, which runs the game's own arm64 code natively: it needs a Mac with Apple silicon, and this Mac has an Intel processor";
+/* gb: a whole number of gigabytes */
+"build.disk_full" = "less than {gb} GB free on the volume of {folder}";
+"build.no_game_name" = "no game name in {file} or the game profile: give --app-name";
+"build.no_game_name_old" = "no game name in the base extraction ({file}; an older extraction did not save it: delete extract/ and run again, or give --app-name)";
+"build.version_missing" = "the version to pack (-p / PACKAGE) is not in the folder, which holds {versions}";
+"build.native_defaults_failed" = "Cannot set native defaults in {where} ({error}). Using the original game image.";
+"keys.too_old" = "{file}: prod.keys has no {key} (master key {revision}, which came with firmware {firmware}): the keys are older than the game; dump prod.keys again from a console on firmware {firmware} or later";
+"keys.too_old_more" = "{file} (and {more} more files): prod.keys has no {key} (master key {revision}, which came with firmware {firmware}): the keys are older than the game; dump prod.keys again from a console on firmware {firmware} or later";
+"keys.no_title_key" = "{file}: no title key for rights ID {rights_id}: the package has no common ticket for it";
+"keys.no_title_key_more" = "{file} (and {more} more files): no title key for rights ID {rights_id}: the package has no common ticket for it";

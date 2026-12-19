@@ -566,5 +566,63 @@ expect(roundTrip == sessionStore.load(), "a session survives the store's encodin
 sessionStore.save(nil)
 expect(sessionStore.load() == nil, "signing out forgets it")
 
+// MARK: The tools' messages by code (ToolText.swift, docs/frontends.md: Messages in the player's language)
+
+do {
+    // The engine's and the tool's Italian tables, as the apps bundle them, read from a folder of their own
+    let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let italian = root.appending(path: "tables/it.lproj")
+    try? fm.createDirectory(at: italian, withIntermediateDirectories: true)
+    for source in [repo.appending(path: "dm/i18n/it.lproj/Engine.strings"), repo.appending(path: "dm/i18n/it.lproj/Engine.stringsdict"),
+                   repo.appending(path: "studio/Resources/it.lproj/Tools.strings"), repo.appending(path: "studio/Resources/it.lproj/Tools.stringsdict")] {
+        try? fm.copyItem(at: source, to: italian.appending(path: source.lastPathComponent))
+    }
+    let tables = Bundle(url: italian)!
+    let noBase = ToolMessage(code: "build.no_base", args: ["folder": .text("/Giochi/Zelda"), "title_id": .text("0100000000010000")])
+    expect(ToolText.render("no base game NSP found in /Giochi/Zelda (title ID 0100000000010000)", noBase, bundle: tables)
+           == "nessun NSP del gioco base trovato in /Giochi/Zelda (title ID 0100000000010000)", "a scan error in the app's language, by its code")
+    let failed = ToolMessage(code: "run.tool_failed", args: ["reason": .message(ToolMessage(code: "run.tool_exit", args: ["tool": .text("nx_extract"), "status": .text("6")])),
+                                                             "log": .text("/tmp/x.log")])
+    expect(ToolText.render(failed, bundle: tables) == "nx_extract: codice di uscita 6 (output completo: /tmp/x.log)", "a message inside a message")
+    let one = ToolMessage(code: "summary.files_size", args: ["count": .integer(1), "size_ibytes": .integer(3 << 20)])
+    let many = ToolMessage(code: "summary.files_size", args: ["count": .integer(2), "size_ibytes": .integer(3 << 20)])
+    expect(ToolText.render(one, bundle: tables)?.hasPrefix("1 file, ") == true && ToolText.render(many, bundle: tables)?.hasPrefix("2 file, ") == true,
+           "a counted message takes its form by the count, and a size in binary units")
+    expect(ToolText.render(ToolMessage(code: "build.tools_missing", args: ["tools": .list(["zstd", "make"])]), bundle: tables)?.hasPrefix("strumenti non trovati: zstd") == true,
+           "a list as the language joins one")
+    expect(ToolText.render("english", ToolMessage(code: "build.no_such_code"), bundle: tables) == "english", "a code the tables do not have: the English")
+    expect(ToolText.render("english", ToolMessage(code: "build.no_base", args: ["folder": .text("/x")]), bundle: tables) == "english",
+           "an argument missing: the English, never a sentence with a hole")
+    expect(ToolText.render("english", ToolMessage(code: "summary.files_size", args: ["count": .text("2"), "size_ibytes": .integer(1)]), bundle: tables) == "english",
+           "a count that is not a number: the English")
+    let event = try! JSONSerialization.jsonObject(with: Data(#"{"ev": "stage", "name": "extract v0", "name_i18n": {"code": "stage.extract", "args": {"name": "v0"}}, "step": "x", "step_i18n": {"code": 7}}"#.utf8)) as! [String: Any]
+    expect(ToolLine(event, "name") == ToolLine("extract v0", ToolMessage(code: "stage.extract", args: ["name": .text("v0")])) && ToolLine(event, "step").message == nil,
+           "a field with its code from an event; a code that is not one is ignored")
+    expect(ToolStage(ToolLine(event, "name")) == .extract && ToolStage(ToolLine("sign for the device")) == .sign && ToolStage(ToolLine("something new")) == nil
+           && ToolStage(ToolLine("nothing like it", ToolMessage(code: "install.stage_copy"))) == .copyGameFiles
+           && ToolStage(ToolLine("copy the game files", ToolMessage(code: "engines.stage_verify_nxkit"))) == .copyGameFiles,
+           "a stage told by its code, else by its English name")
+    struct Scan: Decodable { var reasonI18N: ToolMessage? }
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    let scanned = try? decoder.decode(Scan.self, from: Data(#"{"reason_i18n": {"code": "engines.titles_only", "args": {"engine": "X", "titles": ["0100"], "size_bytes": 5}}}"#.utf8))
+    expect(scanned?.reasonI18N == ToolMessage(code: "engines.titles_only", args: ["engine": .text("X"), "titles": .list(["0100"]), "size_bytes": .integer(5)]),
+           "a message decoded from the scan's JSON keeps its argument names as written")
+    let stderr = "aethernx: no such folder: /x\n" + #"{"ev": "error", "msg": "no such folder: /x", "msg_i18n": {"code": "cli.no_such_folder", "args": {"folder": "/x"}}}"#
+    expect(ToolText.error(stderr: stderr, bundle: tables) == ToolText.render(ToolMessage(code: "cli.no_such_folder", args: ["folder": .text("/x")]), bundle: tables)
+           && ToolText.error(stderr: stderr, bundle: tables) != "no such folder: /x", "why a command stopped, from its JSON error line")
+    expect(ToolText.error(stderr: "Traceback\nValueError: x\n") == "ValueError: x", "without one, the last line it wrote")
+
+    var jobLine = LinkLine.mac("job")
+    jobLine.id = "J"
+    jobLine.state = "running"
+    var job = BuildProgress(jobLine)!
+    job.apply(event)
+    job.apply(["ev": "say", "msg": "[12:00:00] [RED] no base game NSP found in /x (title ID 01)",
+               "msg_i18n": ["code": "build.no_base", "args": ["folder": "/x", "title_id": "01"]]])
+    expect(job.stage.message?.code == "stage.extract" && job.failure == "no base game NSP found in /x (title ID 01)" && job.failureMessage?.code == "build.no_base",
+           "the phone keeps the codes of the stage and the failure, to show them in its own language")
+}
+
 print("companion check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

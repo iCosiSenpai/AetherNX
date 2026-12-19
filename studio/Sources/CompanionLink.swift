@@ -201,6 +201,7 @@ final class CompanionHost {
         server?.remove(phone: phone.id)
     }
 
+    /// Settings › Companion's checkbox: turned on there, the device is learned at the next request's OK (`approve`).
     func setInstallsWithoutAsking(_ on: Bool, for phone: PairedPhone) {
         server?.setInstallsWithoutAsking(on, phone: phone.id)
     }
@@ -240,17 +241,24 @@ final class CompanionHost {
             line.titleId = game.titleId?.uppercased()
             line.game = game.name
         }
-        if job.state == .failed { line.message = job.failureMessage }
+        if job.state == .failed {
+            line.message = job.failureMessage
+            line.messageI18n = job.failure?.message   // the phone shows it in its own language
+        }
         return line
     }
 
     // MARK: Requests
 
-    /// The device a phone's request means, among those this Mac installs on: the reachable one with the phone's name; else the only reachable one
-    /// of its kind; else the device chosen in Settings → iPhone & iPad, when it is of that kind (an iPad's request never goes to the chosen iPhone).
+    /// The device a phone's request means, among those this Mac installs on: the device the person allowed for this phone (`approved`, its UDID)
+    /// when it is reachable and of the phone's kind; else the reachable one with the phone's name; else the only reachable one of its kind; else
+    /// the device chosen in Settings › iPhone & iPad, when it is of that kind (an iPad's request never goes to the chosen iPhone).
     /// iOS gives an app the device's own name only with an entitlement, and "iPhone" without it, so the name alone often decides nothing.
-    nonisolated static func device(named name: String?, kind: String?, chosen: AppleDevice?, among devices: [AppleDevice]) -> AppleDevice? {
+    nonisolated static func device(named name: String?, kind: String?, approved: String? = nil, chosen: AppleDevice?, among devices: [AppleDevice]) -> AppleDevice? {
         let reachable = devices.filter(\.isReachable)
+        if let approved, let device = reachable.first(where: { $0.udid == approved }), kind.map({ $0.isEmpty || $0 == device.kind }) ?? true {
+            return device
+        }
         if let name, !name.isEmpty {
             let named = reachable.filter { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
             if named.count == 1 { return named[0] }
@@ -288,10 +296,12 @@ final class CompanionHost {
             answer(line, to: phone, "refused", why: "busy")
             return
         }
-        if model.devices.hasLoaded {
+        // The devices are read when first needed (a request that comes before the Devices page was ever opened); a list read earlier that
+        // does not have the device the phone means is read again once: it may have been read while the phone was away
+        let resolves = model.devices.hasLoaded && resolve(line, for: phone) != nil
+        if resolves {
             consider(line, from: phone, game: game)
         } else {
-            // The devices are read when first needed: a request that comes before the Devices page was ever opened
             considering.insert(phone.id)
             model.devices.refresh(engine: engine) { [weak self] in
                 guard let self else { return }
@@ -303,11 +313,9 @@ final class CompanionHost {
         }
     }
 
-    /// Whether `device` is the asking device itself: of its kind, with its name. Only then does a phone set to install without asking skip the
-    /// alert; a request the name alone does not settle (iOS gives an app "iPhone" for a name), or that names another device, is asked at the Mac.
-    nonisolated static func isAskingDevice(_ device: AppleDevice, name: String?, kind: String?) -> Bool {
-        guard let name, !name.isEmpty, let kind, !kind.isEmpty, device.kind == kind else { return false }
-        return device.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    private func resolve(_ line: LinkLine, for phone: PairedPhone) -> AppleDevice? {
+        guard let model else { return nil }
+        return Self.device(named: line.device, kind: line.deviceKind, approved: phone.installDevice, chosen: model.devices.selectedDevice, among: model.devices.devices)
     }
 
     private func consider(_ line: LinkLine, from phone: PairedPhone, game: Game) {
@@ -315,18 +323,18 @@ final class CompanionHost {
             answer(line, to: phone, "refused", why: "busy")
             return
         }
-        guard let device = Self.device(named: line.device, kind: line.deviceKind, chosen: model.devices.selectedDevice, among: model.devices.devices) else {
+        guard let device = resolve(line, for: phone) else {
             answer(line, to: phone, "refused", why: "no-device")
             return
         }
         let asked = InstallRequest(phone: phone, requestID: line.id, game: game, device: device)
         model.log(String(localized: "AetherNX Companion: \(phone.name) asks to install \(game.name) on \(device.name)."), kind: .info)
         if phone.installsWithoutAsking {
-            if Self.isAskingDevice(device, name: line.device, kind: line.deviceKind) {
+            if phone.autoInstalls(on: device.udid) {
                 start(asked, line: line)
                 return
             }
-            model.log(String(localized: "AetherNX Companion: \(phone.name) installs without asking on itself only, and the request does not name it as \(device.name): it is asked here."), kind: .info)
+            model.log(String(localized: "AetherNX Companion: \(phone.name) installs without asking only on the device you allowed it for, not on \(device.name): it is asked here."), kind: .info)
         }
         request = asked
         answer(line, to: phone, "asked")
@@ -368,12 +376,15 @@ final class CompanionHost {
         return line
     }
 
-    /// Install, or Always Allow: the install starts, and with Always Allow this phone's later requests start without the alert.
+    /// Install, or Always Allow: the install starts, and with Always Allow this phone's later requests to this same device (the one in the alert,
+    /// by its UDID) start without the alert. A phone set to install without asking in Settings, with no device yet, learns it from this OK.
     func approve(_ asked: InstallRequest, always: Bool) {
         guard resolved.insert(asked.id).inserted else { return }
         if request?.id == asked.id { request = nil }
-        guard phones.contains(where: { $0.id == asked.phone.id }) else { return }   // removed while its alert was open
-        if always { server?.setInstallsWithoutAsking(true, phone: asked.phone.id) }
+        guard let phone = phones.first(where: { $0.id == asked.phone.id }) else { return }   // removed while its alert was open
+        if always || (phone.installsWithoutAsking && phone.installDevice == nil) {
+            server?.setInstallsWithoutAsking(true, phone: asked.phone.id, device: asked.device.udid)
+        }
         start(asked, line: requestLine(asked))
     }
 

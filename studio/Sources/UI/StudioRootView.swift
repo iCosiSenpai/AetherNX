@@ -12,12 +12,12 @@ struct StudioRootView: View {
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
     @Environment(MotionGate.self) private var gate
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @FocusState private var windowFocused: Bool
 
     var body: some View {
         let theme = StudioTheme.effective(storedTheme)
+        let palette = StudioPalette.of(theme)
         let flow = model.setup
         ZStack {
             if flow?.showsTheme ?? true {
@@ -39,15 +39,24 @@ struct StudioRootView: View {
             windowFocused = model.setup == nil
             installGamepad()
             settleSelection()
+            if presentation.entersFullScreenOnAppear {   // Couch Mode chosen while the window was closed
+                presentation.entersFullScreenOnAppear = false
+                DispatchQueue.main.async { FullScreen.toggleMainWindow() }
+            }
         }
         .background(WindowSizer())
         .background(MotionGate.WindowProbe(gate: gate))
-        .preferredColorScheme(theme.colorScheme)
+        .studioPalette(palette)
         .studioUpdateNotice()
         .studioCompanionRequests()
         .onChange(of: model.setup == nil) { _, gone in if gone { windowFocused = true } }
+        .onChange(of: model.setup.map { !$0.isHandingOff } ?? false, initial: true) { _, covers in gate.setThemeCovered(covers) }
         .onChange(of: model.hasScanned) { _, _ in settleSelection() }
-        .onChange(of: model.games.map(\.id)) { _, _ in settleSelection() }
+        .onChange(of: model.games.map(\.id)) { _, ids in
+            settleSelection()
+            closeSheetOfMissingGame(Set(ids))
+        }
+        .onChange(of: selection.hiddenGames) { _, _ in settleSelection() }   // a hidden selection is replaced at once (G10)
         .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
         .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
         .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
@@ -55,17 +64,23 @@ struct StudioRootView: View {
         .sheet(item: sheetBinding) { sheet in
             sheetContent(sheet)
                 .studioCompanionRequests()
+                .themeMotion(theme)
                 .environment(model)
                 .environment(selection)
                 .environment(presentation)
                 .environment(gate)
-                .preferredColorScheme(theme.colorScheme)
+                .studioSheet(palette)
         }
         .sheet(item: gatherBinding) { request in
             GatherPlanSheet(request: request)
                 .modifier(SheetAlerts(model: model))
                 .studioCompanionRequests()
+                .themeMotion(theme)
                 .environment(model)
+                .environment(selection)
+                .environment(presentation)
+                .environment(gate)
+                .studioSheet(palette)
         }
         .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
             Button(confirmation.actionTitle) { confirmation.action() }
@@ -74,6 +89,9 @@ struct StudioRootView: View {
             Text(verbatim: confirmation.message)
         }
         .alert(Text("AetherNX"), isPresented: errorShown) {
+            if let pane = model.errorSettingsPane, presentation.canOpenSettings {
+                Button("Open Settings") { presentation.openSettings(pane) }
+            }
             Button("OK", role: .cancel) {}
         } message: {
             Text(verbatim: model.errorMessage ?? "")
@@ -91,7 +109,8 @@ struct StudioRootView: View {
     private func themeLayer(_ theme: StudioTheme, under flow: SetupFlow?) -> some View {
         let covered = flow != nil && flow?.isHandingOff != true
         return ThemeRoot(theme: theme)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: theme)
+            .overlay { if flow == nil { LaunchCurtain(theme: theme) } }   // the theme's launch motion while a game starts
+            .animation(gate.animation(.easeInOut(duration: 0.18), reduced: .easeInOut(duration: 0.15)), value: theme)
             .focusable(flow == nil)
             .focused($windowFocused)
             .focusEffectDisabled()
@@ -110,17 +129,17 @@ struct StudioRootView: View {
             }
             .allowsHitTesting(flow == nil)
             .accessibilityHidden(flow != nil)
-            .blur(radius: covered ? 22 : 0, opaque: true)
+            // Under the stage's opaque backdrop (its ambient motion held, MotionGate.themeCovered), a little closer, and settling at the
+            // hand-off. Still drawn: the stage fades in over it, and a theme taken away at once showed the bare window for that moment.
+            // No blur: a blurred copy of the whole window took a picture the size of the screen for as long as the setup was up
             .scaleEffect(covered ? 1.03 : 1)
     }
 
     @ViewBuilder
     private func sheetContent(_ sheet: StudioSheet) -> some View {
         switch sheet {
-        case .details(let id):
+        case .details(let id), .detailsSection(let id, _):
             if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game) } else { MissingGameSheet() }
-        case .detailsSection(let id, let section):
-            if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game, section: section) } else { MissingGameSheet() }
         case .activity:
             ActivitySheet().modifier(SheetAlerts(model: model))
         case .search:
@@ -135,9 +154,22 @@ struct StudioRootView: View {
     /// The selected game when the page on screen shows it: Home (it features the selection), or a list that holds it. On a service page
     /// (Activity, Devices, Engines), or when a filter leaves it out, nothing: Return, Space and a controller act on nothing unseen.
     private var selectedOnScreen: Game.ID? {
-        guard let id = selection.selectedID, selection.route.showsGames else { return nil }
-        if selection.route == .home { return id }
+        guard selection.route.showsGames else { return nil }
+        // Home features the selection, else the game played last: that is the game on screen (G10)
+        if selection.route == .home { return ThemeLibrary.featured(model: model, selection: selection)?.id }
+        guard let id = selection.selectedID else { return nil }
         return ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation).contains { $0.id == id } ? id : nil
+    }
+
+    /// A sheet about a game that left the library (removed from it, or its folder gone at a rescan) closes, instead of saying it is gone.
+    private func closeSheetOfMissingGame(_ ids: Set<Game.ID>) {
+        guard model.hasScanned, !model.isScanning, let sheet = presentation.sheet else { return }
+        switch sheet {
+        case .details(let id), .detailsSection(let id, _), .resolve(let id, _), .unavailable(let id, _):
+            if !ids.contains(id) { presentation.close() }
+        case .activity, .search:
+            break
+        }
     }
 
     private func settleSelection() {
@@ -169,54 +201,100 @@ struct StudioRootView: View {
         selection.selectedID = list[LibraryQuery.move(from: index, count: list.count, columns: list.count, direction: direction)].id
     }
 
-    /// Esc or B: the theme's own level first (a focus zone, a panel), then a search to clear, then back to Home.
+    /// Esc or B: the theme's own level first (a focus zone, a panel), then Settings back to where it was opened from, then a search to
+    /// clear, then back to Home.
     private func back() -> Bool {
         if presentation.sheet != nil { return false }
         if presentation.navigate(.back) { return true }
+        if selection.route == .settings { selection.leaveSettings(); return true }
         if !selection.query.isEmpty { selection.query = ""; return true }
         if selection.route != .home { selection.route = .home; return true }
         return false
     }
 
     /// A controller: the directions move, A runs the primary action (or what the theme's focus is on), B goes back, X opens Details,
-    /// Y adds or removes the favorite, ≡ switches full screen. Input reaches the window only while AetherNX is the active app.
+    /// Y adds or removes the favorite, ≡ switches full screen, the shoulder buttons go to the previous and the next place, the view button
+    /// opens Search. Input reaches the window only while AetherNX is the active app and the main window (or a sheet of its own) is in
+    /// front: never behind an open panel, another window, the gather sheet or a sheet a page opened (G07).
     private func installGamepad() {
+        let gate = gate
         model.consoleHandler = { event in
-            guard NSApp.isActive else { return }
+            gate.noteInput()   // a press wakes the theme's ambient motion, as a key or a click does
+            guard NSApp.isActive, let main = FullScreen.mainWindow, let key = NSApp.keyWindow, !(key is NSSavePanel) else { return }
+            let ownSheet = key !== main && key.sheetParent === main
+            guard key === main || ownSheet else { return }
             // A message on screen: A or B closes it (a person with only a controller is never stuck behind it)
             if model.errorMessage != nil, event == .primary || event == .back { model.errorMessage = nil; return }
             // The setup on screen takes the controller: the whole walk can be done with a pad. Nothing behind an alert or a plan to accept
             if let flow = model.setup {
-                guard model.companion.request == nil, model.confirmation == nil, model.gatherRequest == nil else { return }
+                guard !ownSheet, model.companion.request == nil, model.confirmation == nil, model.gatherRequest == nil else { return }
                 flow.input?(event)
                 return
             }
             // Nothing behind an alert, nor before the setup ended: A would run the selected game's action under it
             guard model.companion.request == nil, model.confirmation == nil, model.errorMessage == nil,
                   UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
+            // The plan of an Add: B cancels it; nothing else reaches the page under it (moving files stays a click or Return)
+            if model.gatherRequest != nil {
+                if event == .back { model.gatherRequest = nil }
+                return
+            }
+            if let sheet = presentation.sheet {
+                sheetInput(event, sheet)
+                return
+            }
+            // A sheet a page opened (pairing a phone, a removal plan): it answers its own keys, the controller leaves it alone
+            guard !ownSheet else { return }
             switch event {
             case .left: step(.left)
             case .right: step(.right)
             case .up: step(.up)
             case .down: step(.down)
             case .primary:
-                guard presentation.sheet == nil else { return }
                 if presentation.navigate(.primary) { return }
-                // Only a game the page shows: never one hidden by the page (Activity, Devices, Engines) or by its list's filter
+                // Only a game the page shows: never one hidden by the page (Activity, Devices, Engines, Settings) or by its list's filter
                 guard let id = selectedOnScreen, let game = model.games.first(where: { $0.id == id }) else { return }
                 presentation.perform(presentation.action(for: game), for: game)
             case .back:
-                if presentation.sheet != nil { presentation.close() } else { _ = back() }
+                _ = back()
             case .secondary:
-                guard presentation.sheet == nil, let id = selectedOnScreen else { return }
+                guard let id = selectedOnScreen else { return }
                 presentation.open(.details(id))
             case .favorite:
-                guard presentation.sheet == nil, let id = selectedOnScreen else { return }
+                guard let id = selectedOnScreen else { return }
                 selection.toggleFavorite(id)
             case .menu:   // ≡: full screen on and off (the couch mode); the theme stays the one the person chose
-                guard presentation.sheet == nil else { return }
                 FullScreen.toggleMainWindow()
+            case .previousPlace, .nextPlace:
+                let places = StudioRoute.allCases
+                let index = places.firstIndex(of: selection.route) ?? 0
+                selection.route = places[(index + (event == .nextPlace ? 1 : places.count - 1)) % places.count]
+            case .search:
+                if !model.games.isEmpty { presentation.open(.search) }
             }
+        }
+    }
+
+    /// A controller over one of the window's sheets: B closes it; in Details up and down change the section; in Search up and down move
+    /// along the results and A chooses one.
+    private func sheetInput(_ event: Gamepad.Event, _ sheet: StudioSheet) {
+        switch (event, sheet) {
+        case (.back, _):
+            presentation.close()
+        case (.up, .details), (.up, .detailsSection), (.down, .details), (.down, .detailsSection):
+            let all = DetailsSection.allCases
+            let index = all.firstIndex(of: presentation.detailsSection) ?? 0
+            presentation.detailsSection = all[min(max(index + (event == .down ? 1 : -1), 0), all.count - 1)]
+        case (.left, .details(let id)), (.right, .details(let id)), (.left, .detailsSection(let id, _)), (.right, .detailsSection(let id, _)):
+            // Details › Engine: left and right change the engine for the window's destination
+            guard presentation.detailsSection == .engine, let game = model.games.first(where: { $0.id == id }) else { return }
+            presentation.stepEngine(for: game, by: event == .right ? 1 : -1)
+        case (.up, .search), (.down, .search):
+            presentation.moveSearchHighlight(event == .down ? 1 : -1)
+        case (.primary, .search):
+            presentation.chooseSearchResult(presentation.searchHighlight ?? presentation.searchResults.first?.id)
+        default:
+            break
         }
     }
 
@@ -259,6 +337,7 @@ struct ThemeRoot: View {
 struct SheetAlerts: ViewModifier {
     let model: AppModel
     var enabled = true
+    @Environment(StudioPresentation.self) private var presentation
 
     func body(content: Content) -> some View {
         content
@@ -270,6 +349,9 @@ struct SheetAlerts: ViewModifier {
                 Text(verbatim: confirmation.message)
             }
             .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { enabled && model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+                if let pane = model.errorSettingsPane, presentation.canOpenSettings {
+                    Button("Open Settings") { presentation.openSettings(pane) }
+                }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(verbatim: model.errorMessage ?? "")
@@ -279,12 +361,16 @@ struct SheetAlerts: ViewModifier {
 
 private struct MissingGameSheet: View {
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.studioPalette) private var palette
     var body: some View {
         VStack(spacing: 16) {
-            Text("This game is no longer in your library.")
-            Button("Close") { presentation.close() }.keyboardShortcut(.cancelAction)
+            Text("This game is no longer in your library.").foregroundStyle(palette.ink)
+            Button("Close") { presentation.close() }
+                .buttonStyle(StudioControlButtonStyle())
+                .keyboardShortcut(.cancelAction)
         }
         .padding(32)
+        .background(palette.window)
     }
 }
 

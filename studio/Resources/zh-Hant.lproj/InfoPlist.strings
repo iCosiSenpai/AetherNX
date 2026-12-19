@@ -1,0 +1,3 @@
+/* AetherNX Studio, Traditional Chinese: what macOS shows when it asks for the local network. */
+
+"NSLocalNetworkUsageDescription" = "你 iPhone 或 iPad 上的 AetherNX Companion 會在區域網路上尋找這部 Mac，以追蹤其建置與安裝進度。";

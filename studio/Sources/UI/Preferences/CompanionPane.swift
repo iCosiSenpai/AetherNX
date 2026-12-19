@@ -4,6 +4,8 @@ import SwiftUI
 /// with this Mac, and pairing a new one. Off, nothing of the link runs: no listener and no service on the network.
 struct PreferencesCompanionPane: View {
     @Environment(AppModel.self) private var model
+    @Environment(MotionGate.self) private var gate
+    @Environment(\.studioPalette) private var palette
     @AppStorage(Pref.companionLink) private var isOn = false
     @State private var pairing = false
     @State private var forgetting: PairedPhone?
@@ -43,10 +45,11 @@ struct PreferencesCompanionPane: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .sheet(isPresented: $pairing) {
             CompanionPairingSheet()
                 .environment(model)
+                .environment(gate)
+                .studioSheet(palette)
         }
         .confirmationDialog(Text("Forget \(forgetting?.name ?? "")?"), isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
                             titleVisibility: .visible, presenting: forgetting) { phone in
@@ -99,7 +102,7 @@ private struct PreferencesPhoneRow: View {
             Spacer(minLength: 8)
             Toggle("Installs without asking", isOn: Binding(get: { phone.installsWithoutAsking }, set: setInstallsWithoutAsking))
                 .toggleStyle(.checkbox)
-                .help("An install this device asks for starts at once, without your OK on this Mac")
+                .help("An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered).")
             Button("Forget…", action: forget)
                 .help("Deletes this device's key on this Mac: it has to pair again before it connects")
         }
@@ -110,6 +113,8 @@ private struct PreferencesPhoneRow: View {
 /// and a new code on request. The code ends when the sheet closes.
 struct CompanionPairingSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(MotionGate.self) private var gate
+    @Environment(\.studioPalette) private var palette
     @Environment(\.dismiss) private var dismiss
     @State private var codeEnds: Date?
 
@@ -135,10 +140,11 @@ struct CompanionPairingSheet: View {
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
                     .accessibilityLabel(Text("Pairing code \(code.map(String.init).joined(separator: " "))"))
                 if let codeEnds {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                    // A clock a person reads: it ticks once a second, only while the window is seen (as the setup's copy)
+                    TimelineView(.animation(minimumInterval: 1, paused: !gate.windowShows)) { context in
                         let left = max(0, codeEnds.timeIntervalSince(context.date))
                         VStack(alignment: .leading, spacing: 6) {
                             ProgressView(value: left, total: LinkWire.codeLifetime)
@@ -178,6 +184,7 @@ struct CompanionPairingSheet: View {
                 }
             }
         }
+        .buttonStyle(StudioControlButtonStyle())
         .padding(24)
         .frame(width: 460)
         .onAppear { showCode(host) }

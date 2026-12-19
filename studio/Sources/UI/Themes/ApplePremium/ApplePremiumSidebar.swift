@@ -1,11 +1,16 @@
 import SwiftUI
 
 /// Apple Premium's sidebar: the window's buttons at the top, the brand, the places (Home, Library, Favorites, Recents), Manage
-/// (Activity, Devices, Engines), and the person with Preferences at the bottom. The rows are places, never a list of games.
+/// (Activity, Devices, Engines), and the person with Settings at the bottom. The rows are places, never a list of games.
 /// `compact` draws the same rows as symbols only, for a narrow window; every row keeps its name for VoiceOver and as a tooltip.
 struct ApplePremiumSidebar: View {
     var compact: Bool
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(StudioSelection.self) private var selection
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var space
+    /// The row the white highlight is under: it follows the place with the theme's standard timing and slides between rows, as in Finder.
+    @State private var highlighted: StudioRoute?
 
     private static let places: [StudioRoute] = [.home, .library, .favorites, .recents]
     private static let manage: [StudioRoute] = [.activity, .devices, .engines]
@@ -18,13 +23,13 @@ struct ApplePremiumSidebar: View {
                 .padding(.leading, compact ? 0 : 9)
                 .padding(.bottom, 29)
             VStack(alignment: compact ? .center : .leading, spacing: 3) {
-                ForEach(Self.places) { ApplePremiumSidebarRow(route: $0, compact: compact) }
+                ForEach(Self.places) { ApplePremiumSidebarRow(route: $0, compact: compact, highlighted: (highlighted ?? selection.route) == $0, space: space) }
             }
             sectionLabel
                 .padding(.top, 34)
                 .padding(.bottom, 10)
             VStack(alignment: compact ? .center : .leading, spacing: 3) {
-                ForEach(Self.manage) { ApplePremiumSidebarRow(route: $0, compact: compact) }
+                ForEach(Self.manage) { ApplePremiumSidebarRow(route: $0, compact: compact, highlighted: (highlighted ?? selection.route) == $0, space: space) }
             }
             Spacer(minLength: 16)
             ApplePremiumProfile(compact: compact)
@@ -46,6 +51,7 @@ struct ApplePremiumSidebar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sidebar"))
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { highlighted = route } }
     }
 
     @ViewBuilder private var brand: some View {
@@ -85,6 +91,9 @@ struct ApplePremiumSidebar: View {
 private struct ApplePremiumSidebarRow: View {
     let route: StudioRoute
     var compact: Bool
+    /// The sliding highlight is under this row now (it follows the current place in a short animation).
+    var highlighted: Bool
+    let space: Namespace.ID
     @Environment(StudioSelection.self) private var selection
     @Environment(AppModel.self) private var model
 
@@ -99,6 +108,7 @@ private struct ApplePremiumSidebarRow: View {
                         .font(ThemeFont.system(16, weight: isCurrent ? 610 : 400))
                         .foregroundStyle(ApplePremium.ink)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)   // a long word (German, French) shrinks a little before it is cut
                     // How many jobs run or wait, only while there are some (the board shows none)
                     if route == .activity, case let count = ActivityCount(model), count.running > 0 {
                         Spacer(minLength: 4)
@@ -112,12 +122,20 @@ private struct ApplePremiumSidebarRow: View {
             }
             .padding(.horizontal, compact ? 0 : 14)
             .frame(width: compact ? 52 : 212, height: 45, alignment: compact ? .center : .leading)
+            .background {
+                if highlighted {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.white)
+                        .shadow(color: Color(hex: 0x25354B, opacity: 0x14 / 255.0), radius: 2.5, x: 0, y: 1)
+                        .matchedGeometryEffect(id: "sidebarCurrent", in: space)
+                }
+            }
         }
-        .buttonStyle(ApplePremiumSidebarRowStyle(isCurrent: isCurrent))
+        .buttonStyle(ApplePremiumSidebarRowStyle(isCurrent: highlighted))
         .accessibilityLabel(Text(route.title))
         .accessibilityValue(route == .activity ? ActivityCount(model).accessibilityValue : Text(verbatim: ""))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .help(compact ? Text(route.title) : Text(verbatim: ""))   // a name only where the row shows none
+        .help(Text(route.title))   // the whole name, also where a long one is cut
     }
 
     /// The board's symbols: a house, four squares, a heart, a clock, a pulse, a phone with a home bar, a box.
@@ -135,11 +153,12 @@ private struct ApplePremiumSidebarRow: View {
         case .activity: 18.5
         case .devices: 18.5
         case .engines: 17.5
+        case .settings: 18
         }
     }
 }
 
-/// The person at this Mac (`StudioPresentation.person`) and Preferences, anchored to the sidebar's foot.
+/// The person at this Mac (`StudioPresentation.person`) and Settings, anchored to the sidebar's foot.
 private struct ApplePremiumProfile: View {
     var compact: Bool
     @Environment(StudioPresentation.self) private var presentation
@@ -185,10 +204,18 @@ private struct ApplePremiumProfile: View {
             .accessibilityHidden(true)
     }
 
+    /// Settings: the gear, on white with the sidebar row's shadow while Settings is the page on screen.
     private var preferences: some View {
-        PreferencesButton {
-            ApplePremiumSymbol(name: "gearshape", size: 18)
+        SettingsButton { isCurrent in
+            ApplePremiumSymbol(name: isCurrent ? "gearshape.fill" : "gearshape", size: 18)
                 .foregroundStyle(ApplePremium.blue)
+                .frame(width: 45, height: 45)
+                .background {
+                    if isCurrent {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white)
+                            .shadow(color: Color(hex: 0x25354B, opacity: 0x14 / 255.0), radius: 2.5, x: 0, y: 1)
+                    }
+                }
                 .frame(width: 49, height: 45)
         }
         .buttonStyle(ApplePremiumPlainStyle())

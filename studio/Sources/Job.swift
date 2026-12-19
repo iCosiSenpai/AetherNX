@@ -18,40 +18,68 @@ final class Job: Identifiable {
         }
     }
 
-    /// A stage that ended: its name as the build script gives it, how long it took and what it said.
+    /// A stage that ended: its name and what it said, as the build script gives them with their codes, and how long it took.
     struct FinishedStage: Identifiable, Equatable {
         var id: Int { index }
         let index: Int
-        let name: String
+        let name: ToolLine
         let seconds: Double
         let ok: Bool
-        let summary: String
+        let summary: ToolLine
         /// The stage finished without what it makes (`stage_end` with `warn`: a pipeline archive that failed, so the app has none).
         var warn = false
+
+        /// The stage in the player's words.
+        var title: String { StageGuide.title(for: name) }
     }
 
     let id = UUID()
     let title: String
     let gameID: Game.ID?
     let target: BuildTarget?
+    /// The engine this job installs, checks or removes (Settings › Engines shows its progress on that engine's row), or installs first for a build.
+    var engineID: String?
+    /// One line said before anything is downloaded: the engine a build installs first, where from and how large (Activity shows it under the title).
+    var notice: String?
+    /// How many runs of stages the job's events give: 2 for a build that installs its engine first (the install's stages, then the build's, whose
+    /// counter starts again), else 1. The overall progress spans them.
+    var phaseCount = 1
+    /// The command prints one JSON document (`engines verify`, `engines uninstall`): its lines are kept for the caller, not written to the log.
+    @ObservationIgnored var keepsOutput = false
+    @ObservationIgnored private(set) var output: [String] = []
     let started = Date()
     var state: State = .running
     private(set) var stageIndex = 0
     private(set) var stageCount = 0
-    private(set) var stageName = ""
-    private(set) var stepName = ""
+    /// Which run of stages the events are in (0 first): a stage whose number goes back after the last one ended starts the next.
+    private(set) var phase = 0
+    /// The finished stages of the earlier runs, so each finished stage keeps its own number.
+    private var phaseOffset = 0
+    private var stageEnded = false
+    /// The current stage and step as the script names them, with their codes (`name_i18n`, `step_i18n`).
+    private(set) var stage = ToolLine("")
+    private(set) var step = ToolLine("")
+    var stageName: String { stage.english }
+    var stepName: String { step.english }
     private(set) var stageFraction: Double?
     private(set) var eta: Double?
     /// The current count, when the step counts something (`progress`: done of total, in `unit`; `est`: the total is an estimate).
     private(set) var count: (done: Double, total: Double?, unit: String, estimated: Bool)?
-    private(set) var lastMessage = ""
+    /// The script's last message, with its code when it gave one.
+    private(set) var last = ToolLine("")
+    var lastMessage: String { last.text }
     /// When the current stage started, for its own timer.
     private(set) var stageStarted = Date()
     private(set) var finishedStages: [FinishedStage] = []
     private(set) var ended: Date?
     /// Starts the same job again (a build, an install), for the card of one that failed.
     @ObservationIgnored var retry: (@MainActor () -> Void)?
-    var failureMessage: String?
+    /// Why the job stopped: the script's last `[RED] ` message (with its code), else what the app says.
+    var failure: ToolLine?
+    var failureMessage: String? {
+        get { failure?.text }
+        set { failure = newValue.map { ToolLine($0) } }
+    }
     /// Stages that ended well but without their result (the build still works, with less): shown with the finished job.
     private(set) var warnings: [String] = []
     private var cancelRequested = false
@@ -66,17 +94,13 @@ final class Job: Identifiable {
 
     var isRunning: Bool { state == .running }
 
-    /// Overall progress from the stage counter; nil while it is unknown.
+    /// Overall progress from the stage counter, over every run of stages the job expects; nil while it is unknown.
     var fraction: Double? {
         guard stageCount > 0, stageIndex > 0 else { return nil }
         let done = Double(stageIndex - 1) + (stageFraction ?? 0)
-        return min(max(done / Double(stageCount), 0), 1)
-    }
-
-    var stageLabel: String {
-        guard stageCount > 0 else { return lastMessage }
-        let name = stepName.isEmpty ? stageName : "\(stageName): \(stepName)"
-        return String(localized: "Step \(stageIndex) of \(stageCount) · \(name)")
+        let inPhase = min(max(done / Double(stageCount), 0), 1)
+        let phases = Double(max(phaseCount, phase + 1))
+        return min((Double(phase) + inPhase) / phases, 1)
     }
 
     func cancel() {
@@ -90,36 +114,52 @@ final class Job: Identifiable {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
         if isError {
+            // The tool's error with its code (AETHERNX_JSON_ERRORS=1: {"ev": "error", "msg", "msg_i18n"}), after its `aethernx: …` line
+            if trimmed.hasPrefix("{"), let data = trimmed.data(using: .utf8),
+               let event = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], event["ev"] as? String == "error" {
+                failure = ToolLine(event, "msg")
+                return nil
+            }
             lastErrorLines.append(trimmed)
             if lastErrorLines.count > 20 { lastErrorLines.removeFirst() }
             return trimmed
+        }
+        if keepsOutput {
+            output.append(line)
+            return nil
         }
         guard trimmed.hasPrefix("{"),
               let data = trimmed.data(using: .utf8),
               let event = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let kind = event["ev"] as? String else {
-            lastMessage = trimmed
+            last = ToolLine(trimmed)
             return trimmed
         }
         switch kind {
         case "stage":
+            // The engine's install ended and the build's stages start again from 1 (`build --engine auto`, docs/engines.md)
+            if let k = event["k"] as? Int, stageIndex > 0, stageEnded, k <= stageIndex {
+                phaseOffset += stageCount
+                phase += 1
+            }
+            stageEnded = false
             stageIndex = event["k"] as? Int ?? stageIndex
             stageCount = event["n"] as? Int ?? stageCount
-            stageName = event["name"] as? String ?? ""
-            stepName = event["step"] as? String ?? ""
+            stage = ToolLine(event, "name")
+            step = ToolLine(event, "step")
             stageFraction = 0
             eta = nil
             count = nil
             stageStarted = Date()
-            return String(localized: "Step \(stageIndex) of \(stageCount): \(stageName)")
+            return String(localized: "Step \(stageIndex) of \(stageCount): \(StageGuide.title(for: stage))")
         case "step":
-            stepName = event["step"] as? String ?? ""
+            step = ToolLine(event, "step")
             stageFraction = 0
             return nil
         case "progress":
             stageFraction = event["frac"] as? Double   // null: the work cannot be counted, drawn as indeterminate
             eta = event["eta"] as? Double
-            if let step = event["step"] as? String { stepName = step }
+            if event["step"] is String { step = ToolLine(event, "step") }
             if let done = Self.number(event["done"]) {
                 count = (done, Self.number(event["total"]), event["unit"] as? String ?? "", event["est"] as? Bool ?? false)
             } else {
@@ -128,22 +168,28 @@ final class Job: Identifiable {
             return nil
         case "stage_end":
             stageFraction = 1
-            let name = event["name"] as? String ?? stageName
+            stageEnded = true
+            let name = event["name"] is String ? ToolLine(event, "name") : stage
             let seconds = (event["elapsed"] as? Double) ?? (event["elapsed"] as? Int).map(Double.init) ?? Date().timeIntervalSince(stageStarted)
-            finishedStages.removeAll { $0.index == (event["k"] as? Int ?? stageIndex) }
+            let index = (event["k"] as? Int ?? stageIndex) + phaseOffset
+            finishedStages.removeAll { $0.index == index }
             let warn = event["warn"] as? Bool ?? false
-            finishedStages.append(FinishedStage(index: event["k"] as? Int ?? stageIndex, name: name, seconds: seconds, ok: event["ok"] as? Bool ?? true,
-                                                summary: event["summary"] as? String ?? "", warn: warn))
-            if warn { warnings.append(String(localized: "\(StageGuide.title(for: name)) finished without what it makes: \(event["summary"] as? String ?? "")")) }
-            if let summary = event["summary"] as? String, !summary.isEmpty { return "  \(event["name"] as? String ?? ""): \(summary)" }
+            let summary = ToolLine(event, "summary")
+            finishedStages.append(FinishedStage(index: index, name: name, seconds: seconds, ok: event["ok"] as? Bool ?? true,
+                                                summary: summary, warn: warn))
+            if warn { warnings.append(String(localized: "\(StageGuide.title(for: name)) finished without what it makes: \(summary.text)")) }
+            // The log is a transcript of what the tools wrote: their English
+            if !summary.english.isEmpty { return "  \(name.english): \(summary.english)" }
             return nil
         case "say":
             let message = event["msg"] as? String ?? ""
             let clean = message.replacingOccurrences(of: #"^\[[0-9:]+\] "#, with: "", options: .regularExpression)
-            if clean.hasPrefix("[RED] ") { failureMessage = String(clean.dropFirst(6)) }
+            // The code says the text after the time and the [RED] prefix
+            let coded = ToolMessage(json: event["msg_i18n"])
+            if clean.hasPrefix("[RED] ") { failure = ToolLine(String(clean.dropFirst(6)), coded) }
             // An engine that marks its errors with a severity in place of the [RED] prefix (nxkit's nxb: `severity: "error"`)
-            else if event["severity"] as? String == "error" { failureMessage = clean }
-            lastMessage = clean
+            else if event["severity"] as? String == "error" { failure = ToolLine(clean, coded) }
+            last = ToolLine(clean.hasPrefix("[RED] ") ? String(clean.dropFirst(6)) : clean, coded)
             return clean
         case "shaders_stale":
             return String(localized: "Shaders changed since the last build: rebuilding them.")
@@ -166,12 +212,12 @@ final class Job: Identifiable {
             state = .cancelled
         } else if status == 0 {
             state = .succeeded
-            failureMessage = nil
+            failure = nil
         } else {
             state = .failed
-            if failureMessage == nil {
-                failureMessage = lastErrorLines.last { !$0.hasPrefix("Traceback") && !$0.hasPrefix("File ") }
-                    ?? String(localized: "Exit code \(status)")
+            if failure == nil {
+                failure = ToolLine(lastErrorLines.last { !$0.hasPrefix("Traceback") && !$0.hasPrefix("File ") }
+                                   ?? String(localized: "Exit code \(status)"))
             }
         }
     }

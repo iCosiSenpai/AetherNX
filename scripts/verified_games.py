@@ -28,6 +28,9 @@ import tempfile
 import urllib.parse
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent) not in sys.path: sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tool_messages import T   # noqa: E402 (the tool's messages by code: a recommendation's why, for a front end to translate)
+
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / 'scripts' / 'verified_games.tsv'
 COLUMNS = ('title_id', 'name', 'engine', 'engine_version', 'version', 'version_number', 'main_build', 'platform', 'device', 'date', 'level', 'fps', 'errors', 'result',
@@ -351,9 +354,11 @@ def dotted(v):
 
 
 def version_match(r, number, display, build):
-    """3: the main build; 2: the version (number, display version, or a range holding it); 1: the record or the game names no version; 0: another version"""
-    if build and r['main_build'] and (build.startswith(r['main_build']) or r['main_build'].startswith(build[:len(r['main_build'])])):
-        return 3 if build[:8] == r['main_build'][:8] else 0
+    """3: the main build; 2: the version (number, display version, or a range holding it); 1: the record or the game names no version; 0: another version.
+    When both name a main build, it decides (docs/engines.md, The rule): another build is another game whatever version number either names"""
+    if build and r['main_build']:
+        mb = r['main_build']
+        return 3 if (build.startswith(mb) or mb.startswith(build)) and build[:8] == mb[:8] else 0
     if not (number or display or build) or not (r['version'] or r['version_number'] or r['main_build']): return 1
     if number and r['version_number']: return 2 if number == r['version_number'] else 0
     if display and r['version']:
@@ -431,25 +436,31 @@ def recommend(title_id, platform='mac', number='', display='', build='', offer=N
               'match': ('main build', 'version', 'title')[3 - c['key'][0]], **{k: c['record'][k] for k in ('version', 'version_number', 'main_build', 'platform', 'device',
                                                                                                           'date', 'level', 'fps', 'errors', 'result', 'by', 'source',
                                                                                                           'inherited_from')}} for c in cands]
-    asked = f'{display or (f"v{number}" if number else "")}' or 'this game'
+    # The why is a message by code (scripts/tool_messages.py): its English is the sentence it always was, and a front end says it in the player's language
+    asked = f'{display or (f"v{number}" if number else "")}' or T('recommend.this_game')
+    where = 'mac' if platform == 'mac' else 'ios'
     if best is None:
         hn_ok, hn_reason, _ = offer('horizonnative')
-        why = (f'no engine AetherNX can drive records {asked} on {"a Mac" if platform == "mac" else "an iPhone or iPad"}'
-               + (f' (records of it here: {", ".join(sorted({c["name"] for c in cands}))}, which AetherNX cannot use for it)' if cands else '')
-               + ('; the built-in HorizonNative builds it from its profile, or a provisional one, untested' if hn_ok else f'; HorizonNative cannot either: {hn_reason}'))
-        return {'engine': 'horizonnative' if hn_ok else None, 'why': why, 'record': None, 'candidates': out_c}
+        nobody = T(f'recommend.none_{where}', asked=asked)
+        fallback = T('recommend.builtin_untested') if hn_ok else T('recommend.builtin_cannot', reason=str(hn_reason))
+        why = (T('recommend.no_record_others', none=nobody, names=sorted({c['name'] for c in cands}), fallback=fallback) if cands
+               else T('recommend.no_record', none=nobody, fallback=fallback))
+        return {'engine': 'horizonnative' if hn_ok else None, 'why': why, 'record': None, 'match': None, 'candidates': out_c}
     r = best['record']
-    match = ('its main build' if best['key'][0] == 3 else f'version {r["version"] or "v" + r["version_number"]}' if best['key'][0] == 2 else 'the game (no version named)')
+    match = (T('recommend.match_build') if best['key'][0] == 3 else T('recommend.match_version', version=r['version'] or 'v' + r['version_number'])
+             if best['key'][0] == 2 else T('recommend.match_title'))
     others = [c for c in cands if c['offered'] and c is not best]
     tied = [c for c in others if c['key'] == best['key']]
-    by = f'verified by {r["inherited_from"]} with the profile HorizonNative has of it, not reproduced here' if r['inherited_from'] else r['by']
-    why = (f'{best["name"]} has the best verification of {match} on {"a Mac" if platform == "mac" else "an iPhone or iPad"}: {r["level"]}'
-           + (f' at {r["fps"]} fps' if r['fps'] else '') + f', {r["date"]}, {by} ("{r["result"]}")')
+    by = (T('recommend.by_inherited', engine=r['inherited_from']) if r['inherited_from'] else T('recommend.by_repository') if r['by'] == 'this repository'
+          else T('recommend.by_project') if r['by'] == 'source project' else r['by'])
+    level = T(f'recommend.level_{r["level"].replace(" ", "_")}') if r['level'] in RANK else r['level']
+    why = T(f'recommend.best_{where}' + ('_fps' if r['fps'] else ''), engine=best['name'], match=match, level=level, date=r['date'], by=by, result=r['result'],
+            **({'fps': r['fps']} if r['fps'] else {}))
     if best['engine'] == 'horizonnative' and tied:
         own = r['inherited_from'] and all(c['engine'] == r['inherited_from'] for c in tied)
-        why += (f'; {r["inherited_from"]}\'s own record of it ties, so the built-in engine builds it and nothing is downloaded' if own
-                else ' — tied with another engine, so the built-in engine is chosen')
-    return {'engine': best['engine'], 'why': why, 'record': {**{k: r[k] for k in COLUMNS}, 'inherited_from': r['inherited_from']}, 'candidates': out_c}
+        why = T('recommend.tie_inherited', why=why, engine=r['inherited_from']) if own else T('recommend.tie_other', why=why)
+    return {'engine': best['engine'], 'why': why, 'record': {**{k: r[k] for k in COLUMNS}, 'inherited_from': r['inherited_from']},
+            'match': ('main build', 'version', 'title')[3 - best['key'][0]], 'candidates': out_c}
 
 
 def main(argv=None):

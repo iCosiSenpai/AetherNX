@@ -8,7 +8,6 @@ struct StudioMenuBarContent: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Text("AetherNX \(UpdateCenter.currentVersion)")
@@ -28,8 +27,13 @@ struct StudioMenuBarContent: View {
         Divider()
         Button("Open AetherNX") { showWindow() }
         Button("Couch Mode") {
-            showWindow()
-            if !FullScreen.isMainWindowFullScreen { FullScreen.toggleMainWindow() }
+            if FullScreen.mainWindow == nil {
+                presentation.entersFullScreenOnAppear = true   // full screen once the window is there (G20)
+                showWindow()
+            } else {
+                showWindow()
+                if !FullScreen.isMainWindowFullScreen { FullScreen.toggleMainWindow() }
+            }
         }
         Button("Activity") {
             showWindow()
@@ -55,14 +59,14 @@ struct StudioMenuBarContent: View {
             // version is already in place (D-P5), and the engine's update is a job of its own
             Button("Update Now") {
                 model.installUpdates()
-                showPreferences()
+                showSettings()
             }
             .disabled(model.isJobBusy || updates.isChecking)
             if model.isJobBusy { Text("Available when the running job ends") }
         } else {
             Button(updates.isChecking ? "Checking for Updates…" : "Check for Updates…") {
                 model.checkForUpdates(userInitiated: true)
-                showPreferences()
+                showSettings()
             }
             .disabled(updates.phase != .idle)
         }
@@ -78,11 +82,10 @@ struct StudioMenuBarContent: View {
         openWindow(id: "main")
     }
 
-    /// Preferences at Updates, where the check and the install show their progress and their errors.
-    private func showPreferences() {
-        PreferencesPane.show(.updates)
-        NSApp.activate()
-        openSettings()
+    /// Settings at Updates, in the main window, where the check and the install show their progress and their errors.
+    private func showSettings() {
+        showWindow()
+        presentation.openSettings(.updates)
     }
 }
 

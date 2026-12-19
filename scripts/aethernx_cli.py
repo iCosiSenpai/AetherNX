@@ -45,6 +45,8 @@ from xml.parsers.expat import ExpatError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dm' / 'tools'), str(ROOT / 'dm' / 'games')]
+import messages   # dm/tools: a message's code and arguments beside its English text (docs/frontends.md, Messages in the player's language)
+from tool_messages import T   # this tool's messages, by code
 import engine_adapters   # other engines: their records, nxkit's install and build, the scan's capabilities (small, standard library only)
 import proc_group   # a tool in a process group of its own, stopped whole (dm/tools)
 
@@ -66,6 +68,11 @@ class CliError(Exception):
     pass
 
 
+def cli_text(e):
+    """An exception's text, as its Message when it was raised with one (a code and arguments for a front end beside the English)"""
+    return e.args[0] if len(e.args) == 1 and isinstance(e.args[0], str) else str(e)
+
+
 def builder():   # the packing script, imported only by the commands that read game packages (it is large)
     import build_ipa_from_nsp
     return build_ipa_from_nsp
@@ -83,6 +90,10 @@ def default_keys():
     if env: return Path(env).expanduser()
     p = Path.home() / '.switch' / 'prod.keys'
     return p if p.is_file() else None
+
+
+def keys_given(args):   # the prod.keys -k names, or None: then the scan and the build take default_keys() ($AETHERNX_KEYS, else ~/.switch/prod.keys)
+    return Path(args.keys).expanduser() if getattr(args, 'keys', None) else None
 
 
 def size_of(p):
@@ -248,9 +259,9 @@ def record_work(folder, tid, work):   # BUILD_POINTER names the build folder whe
 
 def prepare_work(folder, tid, work):   # a build folder that is not beside the game: its disk must be there, and its folder made and recorded
     if work == folder / f'{tid}_build': return
-    if not reachable(work): raise CliError(f'the build folder {work} is on {volume_of(work).name}, which is not connected: connect it, or move the build (aethernx move-build)')
+    if not reachable(work): raise CliError(T('cli.build_disk_not_connected', folder=work, disk=volume_of(work).name))
     try: work.parent.mkdir(parents=True, exist_ok=True)
-    except OSError as e: raise CliError(f'cannot make {work.parent}: {e.strerror}') from e
+    except OSError as e: raise CliError(T('cli.cannot_make_folder', folder=work.parent, reason=e.strerror)) from e
     record_work(folder, tid, work)
 
 
@@ -274,10 +285,10 @@ def package_contents(paths):
                             name = names[at:end if end >= 0 else len(names)].decode('ascii', 'replace')
                             if re.fullmatch(r'[0-9a-fA-F]{32}\.tik', name): tids.append(int(name[:16], 16))
         except OSError as e:
-            out[p] = f'cannot be read ({e.strerror})'; continue
+            out[p] = T('packages.cannot_read', reason=e.strerror); continue
         if not tids and (m := re.search(r'\[([0-9A-Fa-f]{16})\]', p.name)): tids.append(int(m[1], 16))
-        if not tids: out[p] = 'no ticket and no [title ID] in its name; a build reads its content meta with prod.keys'; continue
-        m = re.search(r'\[v(\d+)\]', p.name) or re.search(r'(?<![0-9A-Za-z])v(\d{5,}|0)(?![0-9])(?!\.\d)', p.name)   # [v327680], else a bare v327680 (versions are 0 or multiples of 65536)
+        if not tids: out[p] = T('packages.no_title_id'); continue
+        m = version_tag(p)
         v = int(m[1]) if m else 0
         out[p] = [('Application' if t & 0xFFF == 0 else 'Patch' if t & 0xFFF == 0x800 else 'AddOnContent', t, v) for t in dict.fromkeys(tids)]
     # A cartridge dump (XCI / XCZ) has no ticket, and No-Intro names ("Game (USA, Europe) (En,Ja,...).xci") carry no title ID. Beside the update or DLC of one game it is
@@ -288,23 +299,32 @@ def package_contents(paths):
     return out
 
 
+def version_tag(path):   # the version a package's name gives: [v327680], else a bare v327680 (versions are 0 or multiples of 65536); None when it gives none
+    return re.search(r'\[v(\d+)\]', path.name) or re.search(r'(?<![0-9A-Za-z])v(\d{5,}|0)(?![0-9])(?!\.\d)', path.name)
+
+
 def keyed_contents(b, keys):
-    """package_contents, and for each package it cannot name (an NSP with no ticket and no [title ID] in its name, as a base game in standard crypto is) its content metas
-    read with the player's prod.keys, as the build reads them (package_reader: nx_extract --contents), when there are keys. Without keys, or when they cannot open the
-    package, the package keeps its keyless reason, with the keys' answer after it"""
+    """package_contents, and with the player's prod.keys the content metas, as the build reads them (package_reader: nx_extract --contents), of each package it
+    cannot name (an NSP with no ticket and no [title ID] in its name, as a base game in standard crypto is) and of each update whose name gives no version (a
+    ticketed update NSP without [v<N>]: else version 0, and the scan's version and recommendation would be the base game's). Without keys, or when they cannot
+    open a package, an unnamed one keeps its keyless reason, with the keys' answer after it, and an update its keyless reading"""
     def contents_of(paths):
         out = package_contents(paths)
-        unnamed = [p for p, m in out.items() if isinstance(m, str) and not m.startswith('cannot be read')]
-        if not unnamed or not keys or not Path(keys).is_file(): return out
+        unnamed = [p for p, m in out.items() if isinstance(m, str) and getattr(m, 'code', None) != 'packages.cannot_read']
+        unversioned = [p for p, m in out.items() if not isinstance(m, str) and any(t == 'Patch' for t, _, _ in m) and not version_tag(p)]
+        if not (unnamed or unversioned) or not keys or not Path(keys).is_file(): return out
         try:
-            with b.package_reader(ROOT, str(keys), os.environ.copy()) as reader: read = reader.contents(unnamed)
+            with b.package_reader(ROOT, str(keys), os.environ.copy()) as reader: read = reader.contents([*unnamed, *unversioned])
         except b.BuildError as e:
             first = (str(e).splitlines() or [type(e).__name__])[0]
-            for p in unnamed: out[p] = f'{out[p]}; read with prod.keys: {first}'
+            if isinstance(e.args[0] if e.args else None, messages.Message) and '\n' not in e.args[0]: first = e.args[0]
+            for p in unnamed: out[p] = T('packages.with_keys', why=out[p], answer=first)
             return out
         for p in unnamed:
             m = read.get(p)
-            out[p] = m if m and not isinstance(m, str) else f'{out[p]}; read with prod.keys: {m or "no content meta"}'
+            out[p] = m if m and not isinstance(m, str) else T('packages.with_keys', why=out[p], answer=m or T('packages.no_content_meta'))
+        for p in unversioned:
+            if (m := read.get(p)) and not isinstance(m, str): out[p] = m   # what its content metas say; else its keyless reading stands
         return out
     return contents_of
 
@@ -353,7 +373,7 @@ def scan_game(folder, keys=None):
     b = builder()
     import game as profiles
     notes = []
-    b.say = lambda msg: notes.append(re.sub(r'^\[[0-9:]+\] ', '', msg))   # the packing script's messages, kept as the game's notes instead of printed
+    b.say = lambda msg: notes.append(msg if isinstance(msg, messages.Message) else re.sub(r'^\[[0-9:]+\] ', '', msg))   # the packing script's messages, kept as the game's notes instead of printed
     archives = archives_in(folder)
     kind = 'packages'
     nup_fields, nup_name, display_version = {}, '', None
@@ -366,22 +386,22 @@ def scan_game(folder, keys=None):
         elif b.package_files(folder):
             app, fam = b.scan_nsps(folder, keyed_contents(b, keys))   # without keys for what the packages tell by themselves; with the player's prod.keys for the rest
         elif invalid := b.files_with_suffix(folder, '.nup'):
-            raise CliError(f'not a readable NUP: {", ".join(p.name for p in invalid)}')
+            raise CliError(T('scan.nup_unreadable', files=[p.name for p in invalid]))
         elif archives:
             return {'id': str(folder), 'kind': 'archives', 'title_id': None, 'name': folder.name, 'folder': str(folder), 'profile': False,
-                    'archives': [file_entry(p) for p in archives], 'notes': ['The game is still in an archive: unpack it first.'],
+                    'archives': [file_entry(p) for p in archives], 'notes': [T('scan.archived')],
                     'capabilities': engine_adapters.capabilities(None, 'archives', False)}
         else:
             return None
     except (b.BuildError, b.pack_nup.Error) as e:
-        raise CliError(str(e)) from e
+        raise CliError(e.args[0] if e.args and isinstance(e.args[0], str) else str(e)) from e   # its Message, when the packing script gave one
     tid = f'{app:016X}'
     prof = profiles.by_title(app)
     base = fam['base']
     name = (prof.get('name') if prof else None) or nup_name or (re.sub(r'\s*[\[(].*$', '', base.stem).strip() if base and kind == 'packages' else folder.name)
     work = work_folder(folder, tid)
     if (p := pointer_target(folder)) and name_key(p.name) != name_key(f'{tid}_build'):
-        notes.append(f'{BUILD_POINTER} names {p}, which is not a build folder of this game ({tid}_build): ignored')
+        notes.append(T('scan.pointer_ignored', pointer=BUILD_POINTER, folder=p, expected=f'{tid}_build'))
     online = reachable(work)
     wanted = wanted_work(folder, tid)
     extracted = sorted((d.name for d in (work / 'extract').glob('v*') if (d / 'ExeFS').is_dir() and d.name[1:].isdigit()), key=lambda v: int(v[1:])) if (work / 'extract').is_dir() else []
@@ -446,36 +466,36 @@ def scan_library(roots, keys=None):
     for root in roots:
         root = root.expanduser().resolve()
         if not root.is_dir():
-            errors.append({'folder': str(root), 'message': 'not a folder'}); continue
+            errors.append({'folder': str(root), 'message': T('scan.not_a_folder')}); continue
         try:
             entries = sorted(root.iterdir())
             own = any(is_game_file(p) for p in entries) or (root / 'base').is_dir() or b.dump_folder(root)
         except OSError as e:   # one that macOS's privacy settings or its permissions keep from this process
-            errors.append({'folder': str(root), 'message': f'cannot be read ({e.strerror or e})'}); continue
+            errors.append({'folder': str(root), 'message': T('scan.cannot_read', reason=e.strerror or e)}); continue
         subdirs = [d for d in entries if d.is_dir() and not d.name.startswith('.') and not d.name.endswith(('_build', '_survey', '.app'))]
         if own and root not in seen:
             seen.add(root)
             try: g = scan_game(root, keys)
             except Exception as e:   # CliError, or an unexpected failure: reported, and the game folders in it still listed
-                why = str(e) if isinstance(e, CliError) else f'{type(e).__name__}: {e}'
+                why = cli_text(e) if isinstance(e, CliError) else f'{type(e).__name__}: {e}'
                 if not subdirs: errors.append({'folder': str(root), 'message': why}); continue
                 # Packages dropped at the top of a library of game folders: the build reads the folder with its subfolders, so it is no one game. It used to take
                 # the whole library down with it (one error, no game listed); the games in its folders are listed as always
-                errors.append({'folder': str(root), 'message': f'{why} (the game folders in it are listed on their own; its top level is no game)'})
+                errors.append({'folder': str(root), 'message': T('scan.top_is_no_game', reason=why)})
             else:
                 if g: games.append(g); continue
                 # no game at its top after all (a folder named base that is not a dump's): the folders in it are the games
         elif own: continue   # the same game folder named twice
         # an archive straight in the library folder is a game still to unpack, unless unpack already made its folder
         games += [{'id': str(a), 'kind': 'archives', 'title_id': None, 'name': re.sub(r'\s*[\[(].*$', '', archive_stem(a)).strip() or a.name, 'folder': str(root),
-                   'profile': False, 'archives': [file_entry(a)], 'notes': ['The game is still in an archive: unpack it first.'],
+                   'profile': False, 'archives': [file_entry(a)], 'notes': [T('scan.archived')],
                    'capabilities': engine_adapters.capabilities(None, 'archives', False)}
                   for a in entries if a.is_file() and is_archive(a) and not (root / archive_stem(a)).is_dir()]
         for folder in subdirs:
             if folder in seen: continue
             seen.add(folder)
             try: g = scan_game(folder, keys)
-            except CliError as e: errors.append({'folder': str(folder), 'message': str(e)}); continue
+            except CliError as e: errors.append({'folder': str(folder), 'message': cli_text(e)}); continue
             except Exception as e:   # an unexpected failure in one folder must not hide the others
                 errors.append({'folder': str(folder), 'message': f'{type(e).__name__}: {e}'}); continue
             if g: games.append(g)
@@ -485,11 +505,11 @@ def scan_library(roots, keys=None):
 
 def cmd_scan(args):
     roots = [Path(d) for d in args.folders] or default_library()
-    if not roots: raise CliError('name a library folder: ./aethernx scan ~/Games (or set AETHERNX_LIBRARY)')
+    if not roots: raise CliError(T('scan.no_library'))
     with contextlib.redirect_stdout(sys.stderr):   # nothing but the result goes to stdout
         games, errors = scan_library(roots, Path(args.keys).expanduser() if args.keys else None)
     if args.json:
-        print(json.dumps({'version': 1, 'games': games, 'errors': errors}, ensure_ascii=False, indent=1))
+        print(json.dumps(messages.annotate({'version': 1, 'games': games, 'errors': errors}), ensure_ascii=False, indent=1))
         return 0
     for g in games:
         if g['kind'] == 'archives':
@@ -526,9 +546,9 @@ def extract_archive(arc, dest):
         out.seek(0); err.seek(0)
         text = (err.read() or out.read()).decode(errors='replace').strip()
     if rc:
-        hint = '' if seven or unar or low.endswith(TAR_SUFFIXES) else ' (for RAR 5 archives: brew install sevenzip)'
-        if 'password' in text.lower() or 'Break signaled' in text: hint = ' (it is encrypted: extract it with its password, then unpack or add the folder)'   # 7-Zip's answer to a password it could not ask for
-        raise CliError(f'could not extract {arc.name}{hint}: {text[-400:]}')
+        code = 'unpack.failed' if seven or unar or low.endswith(TAR_SUFFIXES) else 'unpack.failed_rar5'
+        if 'password' in text.lower() or 'Break signaled' in text: code = 'unpack.failed_encrypted'   # 7-Zip's answer to a password it could not ask for
+        raise CliError(T(code, archive=arc.name, output=text[-400:]))
 
 
 def archive_volumes(arc):
@@ -582,13 +602,13 @@ def cmd_unpack(args):
     """Extracts the archives into a staging folder in dest, and moves what came out into dest only once every archive came out whole: a damaged archive, a full
     disk or a stop (SIGTERM, SIGHUP, an interrupt: the extractor stopped with it) leaves dest as it was. Nothing in dest is replaced (merge_into)"""
     target = Path(args.target).expanduser().resolve()
-    if not target.exists(): raise CliError(f'no such file or folder: {target}')
+    if not target.exists(): raise CliError(T('cli.no_such_path', path=target))
     if target.is_file():
-        if not is_archive(target): raise CliError(f'{target.name} is not an archive (.zip, .rar, .7z, .tar)')
+        if not is_archive(target): raise CliError(T('unpack.not_an_archive', name=target.name))
         dest, todo = Path(args.out).expanduser() if args.out else target.parent / archive_stem(target), [target]
     else:
         dest, todo = Path(args.out).expanduser() if args.out else target, archives_in(target)
-        if not todo: raise CliError(f'no archives in {target}')
+        if not todo: raise CliError(T('unpack.no_archives', folder=target))
     made = not dest.exists()
     dest.mkdir(parents=True, exist_ok=True)
     unpack_leftovers(dest)
@@ -620,7 +640,7 @@ def cmd_unpack(args):
                 packages.append(str(nup))
     # Nothing a build takes came out (an archive of something else, or one an extractor only partly opened): the archives stay, whatever --delete-archives says
     if not packages and not dumps:
-        raise CliError(f'{len(todo)} archive(s) extracted to {dest}, and no game package (.nsp, .xci, .nsz, .xcz, .nup) or dump folder is there' + (': the archives are kept' if args.delete_archives else ''))
+        raise CliError(T('unpack.no_game_kept' if args.delete_archives else 'unpack.no_game', count=len(todo), folder=dest))
     if args.delete_archives:   # every volume of a multi-part archive, not only its first
         for arc in todo:
             for part in archive_volumes(arc): part.unlink(missing_ok=True)
@@ -637,14 +657,14 @@ def work_dir_option(rest):
     ap = argparse.ArgumentParser(add_help=False, allow_abbrev=True, exit_on_error=False)
     ap.add_argument('--work-dir')
     try: known, _ = ap.parse_known_args(rest)
-    except argparse.ArgumentError as e: raise CliError('--work-dir needs a folder') from e
+    except argparse.ArgumentError as e: raise CliError(T('cli.work_dir_needs_folder')) from e
     return known.work_dir
 
 
-def with_work_dir(folder, rest):   # the build script's arguments with --work-dir when the game's build folder is not beside it (a builds folder, a recorded one)
+def with_work_dir(folder, rest, keys=None):   # the build script's arguments with --work-dir when the game's build folder is not beside it (a builds folder, a recorded one)
     if work_dir_option(rest) is not None: return rest
     with contextlib.redirect_stdout(sys.stderr):
-        try: g = scan_game(folder)
+        try: g = scan_game(folder, keys)
         except CliError: return rest   # the build script says what is wrong with the folder
     if not g or not g.get('title_id'): return rest
     work = Path(g['work_dir'])
@@ -657,11 +677,11 @@ def cmd_build(args, rest):
     if args.engine == 'nxkit': return build_with_nxkit(args, rest)
     if args.engine != 'horizonnative': return build_with_engine(args, rest, args.engine)
     folder = Path(args.folder).expanduser().resolve()
-    if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
+    if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
     keys = []
     if args.keys: keys = ['-k', str(Path(args.keys).expanduser())]
     elif (k := default_keys()) is not None: keys = ['-k', str(k)]
-    rest = with_work_dir(folder, rest)
+    rest = with_work_dir(folder, rest, keys_given(args))
     cmd = [sys.executable, str(ROOT / 'scripts' / 'build_ipa_from_nsp.py'), str(folder), *keys, *TARGETS[args.target], *rest]
     sys.stdout.flush()
     os.execv(sys.executable, cmd)
@@ -675,16 +695,16 @@ def build_with_nxkit(args, rest):
     try:
         with engine_adapters.stop_on_signals():   # a stop before nxb starts ends here as one while it runs does (nxb's run forwards them instead)
             folder = Path(args.folder).expanduser().resolve()
-            if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
-            with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
-            if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}' + (': it is still in an archive, unpack it first' if g else ''))
+            if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
+            with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
+            if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=folder))
             place = wanted_work(folder, g['title_id']).parent
-            if not reachable(place): raise CliError(f'{place} is on {volume_of(place).name}, which is not connected')
+            if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=volume_of(place).name))
             keys = Path(args.keys).expanduser() if args.keys else default_keys()
-            if keys and not keys.is_file() and g['kind'] == 'packages': raise CliError('the prod.keys that -k or AETHERNX_KEYS names is not a file')
+            if keys and not keys.is_file() and g['kind'] == 'packages': raise CliError(T('cli.keys_not_a_file'))
             return engine_adapters.build_nxkit(g, place, keys, opts, ev)
     except (CliError, engine_adapters.EngineError) as e:
-        if ev.as_json: ev.say(f'[RED] {e}')
+        if ev.as_json: ev.say(messages.wrap('[RED] ', cli_text(e)))
         print(f'aethernx: {e}', file=sys.stderr)
         return 1
     except (engine_adapters.Stopped, KeyboardInterrupt) as e:
@@ -695,11 +715,11 @@ def build_with_nxkit(args, rest):
 
 def game_for(args):   # (game folder, its scan, where an engine's app and work folder go): refused for a folder with no game or one on a disk not connected
     folder = Path(args.folder).expanduser().resolve()
-    if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
-    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
-    if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}' + (': it is still in an archive, unpack it first' if g else ''))
+    if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
+    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
+    if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=folder))
     place = wanted_work(folder, g['title_id']).parent
-    if not reachable(place): raise CliError(f'{place} is on {volume_of(place).name}, which is not connected')
+    if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=volume_of(place).name))
     return folder, g, place
 
 
@@ -719,7 +739,7 @@ def scan_main_build(g):   # the main build ID of a scanned game folder (a dump's
 
 def recommended_engine(g, platform):   # (engine id, why) of the scan's recommendation for that platform, else HorizonNative
     rec = ((g.get('capabilities') or {}).get('recommended') or {}).get(platform)
-    return (rec['engine'], rec['why']) if rec else ('horizonnative', 'no engine is recommended for this game here')
+    return (rec['engine'], rec['why']) if rec else ('horizonnative', T('cli.no_engine_recommended'))
 
 
 def build_auto(args, rest):
@@ -731,17 +751,17 @@ def build_auto(args, rest):
     try:
         _, g, _ = game_for(args)
     except CliError as e:
-        if ev.as_json: ev.say(f'[RED] {e}')
+        if ev.as_json: ev.say(messages.wrap('[RED] ', cli_text(e)))
         print(f'aethernx: {e}', file=sys.stderr); return 1
     engine, why = recommended_engine(g, target_platform(args.target))
-    ev.say(f'engine: {engine} ({why})')
+    ev.say(T('cli.engine_choice', engine=engine, why=why))
     if engine == 'horizonnative':
         args.engine = 'horizonnative'
         return cmd_build(args, rest)
     if not engine_adapters.is_installed(engine):
         if no_install:
-            msg = f'{engine} is recommended for this game and is not installed: ./aethernx engines install {engine}'
-            if ev.as_json: ev.say(f'[RED] {msg}')
+            msg = T('cli.engine_recommended_missing', engine=engine)
+            if ev.as_json: ev.say(messages.wrap('[RED] ', msg))
             print(f'aethernx: {msg}', file=sys.stderr); return 1
         code = engine_adapters.install_with_events(engine, ev)
         if code != 0: return code
@@ -759,11 +779,11 @@ def build_with_engine(args, rest, engine):
         with engine_adapters.stop_on_signals():
             _, g, place = game_for(args)
             keys = Path(args.keys).expanduser() if args.keys else default_keys()
-            if keys and not keys.is_file() and g['kind'] == 'packages': raise CliError('the prod.keys that -k or AETHERNX_KEYS names is not a file')
+            if keys and not keys.is_file() and g['kind'] == 'packages': raise CliError(T('cli.keys_not_a_file'))
             if (engine_adapters.record(engine) or {}).get('allowlist'): g['main_build'] = scan_main_build(g)
             return engine_sources.build(engine, g, place, keys, opts, ev, args.target)
     except (CliError, engine_adapters.EngineError) as e:
-        if ev.as_json: ev.say(f'[RED] {e}')
+        if ev.as_json: ev.say(messages.wrap('[RED] ', cli_text(e)))
         print(f'aethernx: {e}', file=sys.stderr)
         return 1
     except (engine_adapters.Stopped, KeyboardInterrupt) as e:
@@ -777,7 +797,7 @@ def build_with_engine(args, rest, engine):
 def cmd_devices(args):
     import device_install as di
     try: devices, teams = di.list_devices(), di.signing_teams()
-    except di.InstallError as e: raise CliError(str(e)) from e
+    except di.InstallError as e: raise CliError(cli_text(e)) from e
     if args.json:
         print(json.dumps({'version': 1, 'devices': devices, 'teams': teams}, ensure_ascii=False, indent=1)); return 0
     how = {'cable': 'connected by cable', 'network': 'on the network', 'none': 'not reachable now'}
@@ -794,14 +814,14 @@ def cmd_devices(args):
 def cmd_install(args, rest):
     import device_install as di
     folder = Path(args.folder).expanduser().resolve()
-    if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
+    if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
     if args.engine != 'horizonnative': return install_with_engine(args, rest, folder)
     if (given := work_dir_option(rest)) is not None:   # the build folder is the one the packing script is told to use
         work = Path(given).expanduser().resolve()
     else:
         with contextlib.redirect_stdout(sys.stderr):
-            g = scan_game(folder)
-        if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}')
+            g = scan_game(folder, keys_given(args))
+        if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
         work = Path(g['work_dir'])
         prepare_work(folder, g['title_id'], work)
         if work != folder / f"{g['title_id']}_build": rest = ['--work-dir', str(work), *rest]   # device_install hands rest to the build script
@@ -810,8 +830,8 @@ def cmd_install(args, rest):
         return di.install(folder, work, build_args=rest, keys=keys, device=args.device, team=args.team, files=args.files, icloud_container=args.icloud_container or '',
                           launch=args.launch, as_json=args.progress == 'json', api_key=args.api_key, api_key_id=args.api_key_id, api_issuer=args.api_issuer)
     except di.InstallError as e:
-        if args.progress == 'json': print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
-        raise CliError(str(e)) from e
+        if args.progress == 'json': print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', cli_text(e))}), ensure_ascii=False), flush=True)
+        raise CliError(cli_text(e)) from e
 
 
 def install_with_engine(args, rest, folder):
@@ -822,27 +842,27 @@ def install_with_engine(args, rest, folder):
     import engine_sources
     as_json = args.progress == 'json'
     ev = engine_adapters.Events(as_json, n=3)
-    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
-    if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}')
+    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
+    if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
     engine = args.engine
     if engine == 'auto':
         engine, why = recommended_engine(g, 'ios')
-        ev.say(f'engine: {engine} ({why})')
+        ev.say(T('cli.engine_choice', engine=engine, why=why))
         if engine == 'horizonnative':
             args.engine = 'horizonnative'
             return cmd_install(args, rest)
     src = engine_sources.SOURCES.get(engine)
     if not src or src['adapter'] != 'nxnative':
-        raise CliError(f'{engine} makes no Xcode project that aethernx can sign and install: install on a device works with HorizonNative and the nxnative-family engines')
+        raise CliError(T('cli.engine_no_xcode_project', engine=engine))
     g['main_build'] = scan_main_build(g)
     try: engine_sources.gate(engine, g)   # a gated variant only for its title and main build, before anything is downloaded
-    except engine_adapters.EngineError as e: raise CliError(str(e)) from e
+    except engine_adapters.EngineError as e: raise CliError(cli_text(e)) from e
     if not engine_adapters.is_installed(engine):
         code = engine_adapters.install_with_events(engine, ev)
         if code != 0: return code
     place = wanted_work(folder, g['title_id']).parent
     checkout = engine_sources.payload(engine)
-    if checkout is None: raise CliError(f'{engine} is not installed: ./aethernx engines install {engine}')
+    if checkout is None: raise CliError(T('cli.engine_not_installed', engine=engine))
     rec = engine_adapters.record(engine) or {}
     work = place / f"{g['title_id']}{rec.get('work_suffix') or '_' + engine}"
     work.mkdir(parents=True, exist_ok=True)
@@ -852,8 +872,8 @@ def install_with_engine(args, rest, folder):
                           icloud_container=args.icloud_container or '', launch=args.launch, as_json=as_json, api_key=args.api_key, api_key_id=args.api_key_id,
                           api_issuer=args.api_issuer, script=checkout / 'scripts' / 'build_ipa_from_nsp.py', environ=engine_sources.run_env(engine))
     except di.InstallError as e:
-        if as_json: print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
-        raise CliError(str(e)) from e
+        if as_json: print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', cli_text(e))}), ensure_ascii=False), flush=True)
+        raise CliError(cli_text(e)) from e
 
 
 # ---- move-build ----
@@ -862,7 +882,7 @@ class MoveReport:   # move-build's events: --progress json as the build script w
     def __init__(self, as_json, n):
         self.as_json, self.n, self.k, self.name, self.t0, self.last = as_json, n, 0, '', time.time(), 0.0
 
-    def emit(self, ev, **fields): print(json.dumps({'ev': ev, 't': round(time.time(), 3), **fields}, ensure_ascii=False), flush=True)
+    def emit(self, ev, **fields): print(json.dumps(messages.annotate({'ev': ev, 't': round(time.time(), 3), **fields}), ensure_ascii=False), flush=True)   # <field>_i18n beside each Message
 
     def say(self, msg):
         if self.as_json: self.emit('say', msg=msg)
@@ -997,7 +1017,8 @@ def copy_bundle(src, dst, on_bytes):
             rc = g.finish()
         if rc or g.stragglers:
             err.seek(0, os.SEEK_END); err.seek(max(0, err.tell() - 4096))
-            raise CliError(f'ditto could not copy {src.name}: {err.read().decode(errors="replace").strip()[-300:] or f"exit code {rc}"}')
+            said = err.read().decode(errors='replace').strip()[-300:]
+            raise CliError(T('move.ditto_failed', name=src.name, reason=said) if said else T('move.ditto_exit', name=src.name, status=str(rc)))
     total = tree_bytes(dst)
     if total > seen: on_bytes(total - seen)
 
@@ -1031,61 +1052,60 @@ def cmd_move_build(args):
     copy is removed and the original stays as it was"""
     rep = MoveReport(args.progress == 'json', 3)
     folder = Path(args.folder).expanduser().resolve()
-    if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
+    if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
     with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
-    if not g or not g.get('title_id'): raise CliError(f'no game in {folder}')
+    if not g or not g.get('title_id'): raise CliError(T('cli.no_game', folder=folder))
     tid, src = g['title_id'], Path(g['work_dir'])
-    if not g['work_reachable']: raise CliError(f'the build of {g["name"]} is on {volume_of(src).name}, which is not connected')
-    if not src.is_dir(): raise CliError(f'{g["name"]} has no build to move yet: its next build goes to {wanted_work(folder, tid)}')
+    if not g['work_reachable']: raise CliError(T('move.not_connected', game=g['name'], disk=volume_of(src).name))
+    if not src.is_dir(): raise CliError(T('move.nothing_yet', game=g['name'], folder=wanted_work(folder, tid)))
     if args.here: dst = folder / f'{tid}_build'
     else:
         root = Path(args.to).expanduser().absolute() if args.to else builds_root()
-        if not root: raise CliError('no builds folder: give --to <folder> (or set AETHERNX_BUILDS), or --here to move the build back beside the game')
+        if not root: raise CliError(T('move.no_builds_folder'))
         dst = wanted_work(folder, tid, root)
     if dst == src:
-        rep.say(f'the build of {g["name"]} is in {dst} already'); return 0
-    if not reachable(dst): raise CliError(f'{volume_of(dst).name} is not connected')
+        rep.say(T('move.there_already', game=g['name'], folder=dst)); return 0
+    if not reachable(dst): raise CliError(T('move.disk_not_connected', disk=volume_of(dst).name))
     # The apps and IPAs built from this game: a library folder can hold IPAs of other games beside its packages (the scan lists every one there)
     beside = [Path(a) for a in g['mac_apps'] if Path(a).parent == src.parent] + [Path(a) for a in g['ipas'] if Path(a).parent == src.parent and ipa_title(a) == tid]
     moves = [(src, dst)] + [(a, dst.parent / a.name) for a in beside]
     for a, b in moves:
-        if b.exists() or b.is_symlink(): raise CliError(f'{b} is there already: remove it, or move the build somewhere else')
+        if b.exists() or b.is_symlink(): raise CliError(T('move.in_the_way', path=b))
     for a in beside:
-        if a.suffix == '.app' and processes_inside(a): raise CliError(f'{a.name} is open: quit it, then move the build')
+        if a.suffix == '.app' and processes_inside(a): raise CliError(T('move.app_open', app=a.name))
     listings = {a: tree_listing(a) for a, _ in moves}
     total = sum(v for lst in listings.values() for v in lst.values() if isinstance(v, int))
     base = dst.parent
     while not base.exists(): base = base.parent
     free = shutil.disk_usage(base).free
-    if free < total + (1 << 30): raise CliError(f'{volume_of(dst).name} has {free / 1e9:.1f} GB free; the build and its apps need {total / 1e9:.1f} GB')
+    if free < total + (1 << 30): raise CliError(T('move.no_room', disk=volume_of(dst).name, free_bytes=free, need_bytes=total))
     new_parent = not dst.parent.exists()
     dst.parent.mkdir(parents=True, exist_ok=True)
     links = sum(1 for lst in listings.values() for v in lst.values() if isinstance(v, str) and v.startswith('link:'))
     if links and not keeps_links(dst.parent):
         if new_parent:
             with contextlib.suppress(OSError): dst.parent.rmdir()
-        raise CliError(f'{volume_of(dst).name} does not keep symbolic links reliably (a network share), and the build has {links}: choose a folder on a drive')
+        raise CliError(T('move.no_links', disk=volume_of(dst).name, links=links))
     made = []
-    where = 'beside the game' if args.here else f'to {dst.parent}'
     try:
         with engine_adapters.stop_on_signals():   # SIGTERM (a front end's cancel) and SIGHUP stop it as an interrupt does: the copy goes, the original stays
-            rep.stage(f'copy the build {where}', step=f'{total / 1e9:.1f} GB')
+            rep.stage(T('move.stage_copy_beside') if args.here else T('move.stage_copy_to', folder=dst.parent), step=T('move.size', size_bytes=total))
             done = 0
             def on_bytes(n):
                 nonlocal done
-                done += n; rep.progress(done, total, 'copying')
+                done += n; rep.progress(done, total, T('move.copying'))
             for a, b in moves:
                 made.append(b)
                 (copy_bundle if a.suffix == '.app' else copy_tree)(a, b, on_bytes)
-            rep.progress(total, total, 'copied', force=True)
-            rep.end(True, f'{total / 1e9:.1f} GB')
-            rep.stage('check the copy', step='every file and its size')
+            rep.progress(total, total, T('move.copied'), force=True)
+            rep.end(True, T('move.size', size_bytes=total))
+            rep.stage(T('move.stage_check'), step=T('move.step_check'))
             for a, b in moves:
                 got = tree_listing(b)
                 if got != listings[a]:
                     diff = sorted(set(got.items()) ^ set(listings[a].items()))[:3]
-                    raise CliError(f'the copy of {a.name} differs from the original ({", ".join(f"{k}: {v}" for k, v in diff)}); the original is unchanged')
-            rep.end(True, f'{sum(len(lst) for lst in listings.values()):,} items match')
+                    raise CliError(T('move.differs', name=a.name, diff=', '.join(f'{k}: {v}' for k, v in diff)))
+            rep.end(True, T('move.items_match', count=sum(len(lst) for lst in listings.values())))
     except BaseException as e:
         with signals_held():   # by now no copying process is left (copy_bundle and copy_tree end theirs first)
             for b in made:
@@ -1094,9 +1114,9 @@ def cmd_move_build(args):
                     else: b.unlink()
             if new_parent:
                 with contextlib.suppress(OSError): dst.parent.rmdir()   # the game's folder on that disk, made for this move and empty again
-        if isinstance(e, OSError): raise CliError(f'the copy to {volume_of(dst).name} stopped ({e.strerror or e}); the original is unchanged') from e
+        if isinstance(e, OSError): raise CliError(T('move.copy_stopped', disk=volume_of(dst).name, reason=e.strerror or e)) from e
         raise
-    rep.stage('remove the original')
+    rep.stage(T('move.stage_remove'))
     record_work(folder, tid, dst)   # from here the scan finds the copy, whatever the removal leaves
     left = []
     for a, _ in moves:
@@ -1106,9 +1126,9 @@ def cmd_move_build(args):
         except OSError as e: left.append(f'{a} ({e.strerror})')
     if not left and src.parent != folder:
         with contextlib.suppress(OSError): src.parent.rmdir()   # the game's folder on the disk it left, empty now
-    rep.end(not left, 'removed' if not left else f'not all removed: {"; ".join(left)}')
-    if left: rep.say(f'[RED] the build is now in {dst}, but these could not be removed: {"; ".join(left)}'); return 1
-    rep.say(f'the build of {g["name"]} is now in {dst}')
+    rep.end(not left, T('move.removed') if not left else T('move.not_all_removed', paths='; '.join(left)))
+    if left: rep.say(messages.wrap('[RED] ', T('move.moved_with_leftovers', folder=dst, paths='; '.join(left)))); return 1
+    rep.say(T('move.moved', game=g['name'], folder=dst))
     return 0
 
 
@@ -1178,10 +1198,6 @@ def remove_emptied(folders, stops):   # the folders that moves left empty (but f
     return removed
 
 
-def plural(n, word, words=None):
-    return f'{n} {word}' if n == 1 else f'{n} {words or word + "s"}'
-
-
 def folder_name(name):   # "The Legend of Zelda: Tears of the Kingdom" → "The Legend of Zelda - Tears of the Kingdom", a name any disk takes
     return safe_name(re.sub(r'\s*:\s+', ' - ', name))
 
@@ -1199,14 +1215,14 @@ def gather_plan(paths, into, copy=False):
         p = Path(raw).expanduser().resolve()
         if p.is_dir(): found += b.package_files(p)
         elif p.is_file() and p.suffix.lower() in PACKAGE_SUFFIXES: found.append(p)
-        elif p.is_file() and p.suffix.lower() == '.nup': unknown.append({'path': str(p), 'reason': 'nup', 'why': 'a Switch 2 NUP holds the whole game already'})
-        elif p.is_file(): unknown.append({'path': str(p), 'reason': 'not-a-package', 'why': 'not a game package (.nsp, .xci, .nsz or .xcz)'})
-        else: unknown.append({'path': str(p), 'reason': 'missing', 'why': 'not there'})
+        elif p.is_file() and p.suffix.lower() == '.nup': unknown.append({'path': str(p), 'reason': 'nup', 'why': T('gather.why_nup')})
+        elif p.is_file(): unknown.append({'path': str(p), 'reason': 'not-a-package', 'why': T('gather.why_not_a_package')})
+        else: unknown.append({'path': str(p), 'reason': 'missing', 'why': T('gather.why_missing')})
     games = {}
     for p, m in package_contents(list(dict.fromkeys(found))).items():
         if isinstance(m, str): unknown.append({'path': str(p), 'reason': 'unreadable' if m.startswith('cannot be read') else 'no-title-id', 'why': m}); continue
         apps = {app_of(t) for _, t, _ in m}
-        if len(apps) > 1: unknown.append({'path': str(p), 'reason': 'two-games', 'why': 'it holds parts of more than one game'}); continue
+        if len(apps) > 1: unknown.append({'path': str(p), 'reason': 'two-games', 'why': T('gather.why_two_games')}); continue
         kinds = [kind for kind, _, _ in m]
         kind = 'base' if 'Application' in kinds else 'update' if 'Patch' in kinds else 'dlc'
         games.setdefault(apps.pop(), []).append((p, kind, max(v for _, _, v in m)))
@@ -1231,7 +1247,7 @@ def gather_plan(paths, into, copy=False):
     out, claimed = [], set()   # claimed: the destinations a move or copy of this plan takes, as the disk compares names (two packages of one name: the second waits)
     for app, parts in sorted(games.items(), key=lambda kv: kv[0]):
         if into_game is not None and app != into_game:
-            unknown += [{'path': str(p), 'reason': 'other-game', 'why': f"another game's, and {into} is the folder of one game"} for p, _, _ in parts]
+            unknown += [{'path': str(p), 'reason': 'other-game', 'why': T('gather.why_other_game', folder=into)} for p, _, _ in parts]
             continue
         prof = profiles.by_title(app)
         base = next((p for p, kind, _ in parts if kind == 'base'), None)
@@ -1267,10 +1283,10 @@ def cmd_gather(args):
     paths = [Path(x).expanduser().resolve() for x in args.paths]
     if args.into: into = Path(args.into).expanduser().resolve()
     elif len(paths) == 1 and paths[0].is_dir(): into = paths[0]
-    else: raise CliError('name the library folder to gather into: --into <folder>')
+    else: raise CliError(T('gather.no_into'))
     with contextlib.redirect_stdout(sys.stderr): plan = gather_plan(paths, into, args.copy)
     if args.dry_run:
-        if args.json: print(json.dumps(plan, ensure_ascii=False, indent=1)); return 0
+        if args.json: print(json.dumps(messages.annotate(plan), ensure_ascii=False, indent=1)); return 0
         for g in plan['games']:
             print(f"{g['name']} [{g['title_id']}] → {g['folder']}{' (new)' if g['new_folder'] else ''}")
             for r in g['parts']: print(f"  {r['action']:8} {r['kind']:6} {r['name']}")
@@ -1281,29 +1297,29 @@ def cmd_gather(args):
     copying = sum(size for _, _, action, size in todo if action == 'copy')
     if copying:
         free = shutil.disk_usage(next(x for x in [into, *into.parents] if x.exists())).free
-        if free < copying + (1 << 30): raise CliError(f'{into} has {free / 1e9:.1f} GB free; the copies need {copying / 1e9:.1f} GB')
-    for u in plan['unknown']: rep.say(f'left as it is, not recognized: {u["path"]} ({u["why"]})')
+        if free < copying + (1 << 30): raise CliError(T('gather.no_room', folder=into, free_bytes=free, need_bytes=copying))
+    for u in plan['unknown']: rep.say(T('gather.left_unknown', path=u['path'], why=u['why']))
     for g in plan['games']:
         for r in g['parts']:
-            if r['action'] == 'conflict': rep.say(f'[RED] left as it is: {r["path"]} ({g["folder"]} has another file of that name; keep one of the two, and the library lists that folder again)')
+            if r['action'] == 'conflict': rep.say(messages.wrap('[RED] ', T('gather.left_conflict', path=r['path'], folder=g['folder'])))
     partial, emptied, dropped, left = None, set(), 0, set()   # left: rows a file that appeared since the plan kept from their place
     def leave(src, dst, why):
-        left.add(dst); rep.say(f'[RED] left as it is: {src} ({why})')
+        left.add(dst); rep.say(messages.wrap('[RED] ', T('gather.left', path=src, why=why)))
     try:
         with engine_adapters.stop_on_signals():   # SIGTERM and SIGHUP stop it as an interrupt does: the partial file goes, what was moved stays moved
             moves, copies = (sum(1 for _, _, action, _ in todo if action == a) for a in ('move', 'copy'))
-            rep.stage('gather the packages', step=f'{moves} to move, {copies} to copy ({copying / 1e9:.1f} GB)')
+            rep.stage(T('gather.stage_gather'), step=T('gather.step_plan', moves=moves, copies=copies, size_bytes=copying))
             done = 0
             for src, dst, action, size in todo:
                 if action == 'drop':   # a second copy of a package in its game's folder: removed only once every byte is seen to be the same, and never the file itself
-                    if same_place(src, dst): leave(src, dst, 'it is the file in the game\'s folder')
+                    if same_place(src, dst): leave(src, dst, T('gather.why_itself'))
                     elif same_file(src, dst, whole=True): src.unlink(); emptied.add(src.parent); dropped += 1
-                    else: leave(src, dst, f'it is not the same file as {dst}')
+                    else: leave(src, dst, T('gather.why_not_same', path=dst))
                     continue
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 if action == 'move':
                     try: rename_no_replace(src, dst); emptied.add(src.parent)   # the same disk: a new name, nothing copied, nothing replaced
-                    except FileExistsError: leave(src, dst, f'{dst} appeared meanwhile'); continue
+                    except FileExistsError: leave(src, dst, T('gather.why_appeared', path=dst)); continue
                     except OSError as e:
                         if e.errno != errno.EXDEV: raise
                         action = 'copy'   # a folder on another disk mounted inside this one
@@ -1311,34 +1327,36 @@ def cmd_gather(args):
                     partial = dst.with_name(dst.name + '.partial')
                     with open(src, 'rb') as fi, open(partial, 'wb') as fo:
                         while chunk := fi.read(8 << 20):
-                            fo.write(chunk); done += len(chunk); rep.progress(done, copying, f'copying {src.name}')
-                    if partial.stat().st_size != src.stat().st_size: raise CliError(f'the copy of {src.name} is not the size of the original; the original is unchanged')
+                            fo.write(chunk); done += len(chunk); rep.progress(done, copying, T('gather.step_copying', name=src.name))
+                    if partial.stat().st_size != src.stat().st_size: raise CliError(T('gather.wrong_size', name=src.name))
                     shutil.copystat(src, partial)
                     try: rename_no_replace(partial, dst)
-                    except FileExistsError: partial.unlink(); leave(src, dst, f'{dst} appeared meanwhile')
+                    except FileExistsError: partial.unlink(); leave(src, dst, T('gather.why_appeared', path=dst))
                     partial = None
-            rep.end(True, plural(len(todo) - dropped - len(left), 'package') + (f', {plural(dropped, "second copy", "second copies")} removed' if dropped else ''))
+            packages = T('gather.packages', count=len(todo) - dropped - len(left))
+            rep.end(True, T('gather.packages_dropped', packages=packages, dropped=T('gather.second_copies_removed', count=dropped)) if dropped else packages)
     except BaseException as e:
         if partial:
             with signals_held(), contextlib.suppress(OSError): partial.unlink()
-        if isinstance(e, OSError): raise CliError(f'gathering stopped ({e.strerror or e}); what was moved is in its game\'s folder, the rest is where it was') from e
+        if isinstance(e, OSError): raise CliError(T('gather.stopped', reason=e.strerror or e)) from e
         raise
     # The second check: every package is in its game's folder at its size, and each game's folder holds that game alone
-    rep.stage('check every game folder')
+    rep.stage(T('gather.stage_check'))
     wrong = [f'{dst.name} ({dst.stat().st_size if dst.exists() else "missing"})' for _, dst, _, size in todo
              if dst not in left and (not dst.is_file() or dst.stat().st_size != size)]
     b = builder()
     mixed = sorted({g['folder'] for g in plan['games'] if apps_in(b, Path(g['folder']))[0] - {int(g['title_id'], 16)}})
-    rep.end(not wrong and not mixed, 'every package in place' if not wrong and not mixed else '')
-    if wrong: raise CliError(f'not in place after gathering: {", ".join(wrong)}')
-    if mixed: raise CliError(f'these folders hold more than one game: {", ".join(mixed)}')
+    rep.end(not wrong and not mixed, T('gather.all_in_place') if not wrong and not mixed else '')
+    if wrong: raise CliError(T('gather.not_in_place', items=wrong))
+    if mixed: raise CliError(T('gather.mixed', folders=mixed))
     with contextlib.suppress(OSError):
         loose = [x.name for x in sorted(into.iterdir()) if is_game_file(x)]
         if loose and len(apps_in(b, into)[0]) > 1:   # the packages gather left there (not recognized, or with a name taken): the scan reads that top as one game
-            rep.say(f'[RED] the top of {into} still holds {", ".join(loose)}: the library lists the games in its folders, and these on their own folder only')
+            rep.say(messages.wrap('[RED] ', T('gather.loose_left', folder=into, files=loose)))
     removed = remove_emptied(emptied, {into, *(p for p in paths if p.is_dir())})
-    rep.say(f'{plural(len(plan["games"]), "game")} in {into}, {plural(len(todo) - dropped - len(left), "package")} gathered'
-            + (f', {plural(len(removed), "empty folder")} removed' if removed else ''))
+    games, gathered = T('gather.games', count=len(plan['games'])), T('gather.packages_gathered', count=len(todo) - dropped - len(left))
+    rep.say(T('gather.done_emptied', games=games, folder=into, packages=gathered, folders=T('gather.empty_folders_removed', count=len(removed))) if removed
+            else T('gather.done', games=games, folder=into, packages=gathered))
     return 0
 
 
@@ -1373,9 +1391,9 @@ def demangle(names):
 def extracted_exefs(folder):
     with contextlib.redirect_stdout(sys.stderr):
         g = scan_game(folder)
-    if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}')
+    if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
     if not g['extracted_versions']:
-        raise CliError(f'{g["name"]} has no extracted files yet: build it once (extracted files are kept by default), then run this again')
+        raise CliError(T('decomp.not_extracted', game=g['name']))
     ver = g['extracted_versions'][-1]
     return g, ver, Path(g['work_dir']) / 'extract' / ver / 'ExeFS'
 
@@ -1412,7 +1430,7 @@ def cmd_decomp_init(args):
         (out / 'functions' / f'{path.name}.tsv').write_text('\n'.join(rows) + '\n')
         modules.append({'module': path.name, 'build_id': mod.build_id[:16].hex(), 'text_size': text_size, 'rodata_size': ro_size, 'data_size': data_size,
                         'bss_size': mod.bss, 'functions': len(fns), 'symbols': len(dyn), 'imports': sum(1 for _, d, _ in dyn if not d)})
-    if not modules: raise CliError(f'no NSO modules in {exefs}')
+    if not modules: raise CliError(T('decomp.no_modules', folder=exefs))
     (out / 'CMakeLists.txt').write_text(
         'cmake_minimum_required(VERSION 3.22)\n'
         f'project(decomp_{g["title_id"]} LANGUAGES CXX)\n'
@@ -1438,12 +1456,12 @@ def cmd_decomp_init(args):
 
 def cmd_lift(args):
     gen = ROOT / 'vendor' / 'nxrt' / 'tools' / 'gen.py'
-    if not gen.is_file(): raise CliError('nxrt is not checked out: git submodule update --init --depth 1 vendor/nxrt')
+    if not gen.is_file(): raise CliError(T('decomp.no_nxrt'))
     try: import unicorn  # noqa: F401  # pyright: ignore[reportMissingImports]  # optional: nxrt resolves jump tables with it
-    except ImportError: raise CliError(f'nxrt needs the unicorn package: {sys.executable} -m pip install unicorn (or ./aethernx setup --tools)') from None
+    except ImportError: raise CliError(T('decomp.no_unicorn', python=sys.executable)) from None
     g, _, exefs = extracted_exefs(Path(args.folder).expanduser().resolve())
     nso_path = exefs / args.module
-    if not nso_path.is_file(): raise CliError(f'no module {args.module} in {exefs}')
+    if not nso_path.is_file(): raise CliError(T('decomp.no_module', module=args.module, folder=exefs))
     out = Path(g['work_dir']) / 'decomp' / 'lifted' / args.module
     out.mkdir(parents=True, exist_ok=True)
     base = '0x7000000000' if args.module == 'rtld' else '0x7100000000'
@@ -1451,7 +1469,7 @@ def cmd_lift(args):
     if args.limit: cmd += ['--limit', str(args.limit)]
     env = dict(os.environ, PYTHONPATH=str(gen.parent))
     r = subprocess.run(cmd, env=env, stdout=sys.stderr if args.json else None)
-    if r.returncode: raise CliError(f'nxrt stopped with exit code {r.returncode}')
+    if r.returncode: raise CliError(T('decomp.nxrt_exit', status=str(r.returncode)))
     files = len(list(out.glob('*.c')))
     if args.json: print(json.dumps({'module': args.module, 'folder': str(out), 'files': files}))
     else: print(f'{g["name"]}: {args.module} → {files} C files in {out}')
@@ -1484,7 +1502,7 @@ def cmd_report(args):
 # ---- setup ----
 
 def cmd_setup(args):
-    if sys.version_info < (3, 12): raise CliError(f'Python 3.12 or later is needed, this is {platform.python_version()} ({sys.executable})')
+    if sys.version_info < (3, 12): raise CliError(T('setup.python_too_old', version=platform.python_version(), path=sys.executable))
     venv = ROOT / '.venv'
     py = venv / 'bin' / 'python3'
     if not py.exists():
@@ -1492,7 +1510,7 @@ def cmd_setup(args):
         subprocess.run([sys.executable, '-m', 'venv', str(venv)], check=True)
     pkgs = ['-r', str(ROOT / 'scripts' / 'requirements.txt')] + (['-r', str(ROOT / 'scripts' / 'requirements-tools.txt')] if args.tools else [])   # pinned: the versions the tools are tested with
     r = subprocess.run([str(py), '-m', 'pip', 'install', '--disable-pip-version-check', *pkgs])
-    if r.returncode: raise CliError('pip could not install the packages (see above)')
+    if r.returncode: raise CliError(T('setup.pip_failed'))
     # The second check: pip's "installed" is not "works". A download cut off, or a package built for another Python or CPU, is found and then fails at its first
     # import, which a build reaches only after it has unpacked the whole game. Each module is imported in the new environment; one that fails is installed again
     # from scratch, once, and checked again
@@ -1502,7 +1520,7 @@ def cmd_setup(args):
         specs = [s for s in (pinned_requirement(name) for name in broken) if s]
         if specs: subprocess.run([str(py), '-m', 'pip', 'install', '--disable-pip-version-check', '--force-reinstall', '--no-deps', *specs])
         broken = broken_modules(py)
-    if broken: raise CliError('installed, but these do not import: ' + '; '.join(f'{name} ({why})' for name, why in broken.items()))
+    if broken: raise CliError(T('setup.broken', modules='; '.join(f'{name} ({why})' for name, why in broken.items())))
     print(f'Python packages ready in {venv}, and each one imports. Run ./aethernx doctor to check the rest.')
     return 0
 
@@ -1604,74 +1622,77 @@ def doctor():
 
     code, out = run_out(['xcodebuild', '-version'])
     xcode = out.splitlines()[0] if code == 0 and out else ''
-    check('xcode', 'Xcode', 'Xcode', code == 0, xcode or out[-200:], 'install Xcode 27.3 from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app',
+    xc, tools, py, devices = T('doctor.group_xcode'), T('doctor.group_tools'), T('doctor.group_python'), T('doctor.group_devices')
+    select = 'sudo xcode-select -s /Applications/Xcode.app'
+    check('xcode', xc, 'Xcode', code == 0, xcode or out[-200:], T('doctor.fix_xcode', version='27.3', command=select),
           install='open:macappstore://apps.apple.com/app/id497799835')
     _, selected = run_out(['xcode-select', '-p'])
-    check('xcode-select', 'Xcode', "Xcode's command-line tools selected", '.app/' in selected, selected or 'none',
-          'sudo xcode-select -s /Applications/Xcode.app (in Terminal: it asks for your password)')
+    check('xcode-select', xc, T('doctor.name_xcode_select'), '.app/' in selected, selected or T('doctor.detail_none'), T('doctor.fix_xcode_select', command=select))
     if code == 0:
         lcode, lout = run_out(['xcodebuild', '-checkFirstLaunchStatus'], timeout=60)
-        check('xcode-license', 'Xcode', 'Xcode license and first launch', lcode == 0, '', 'open Xcode once and accept its license (or, in Terminal: sudo xcodebuild -runFirstLaunch)')
-    check('metal-toolchain', 'Xcode', 'Metal toolchain', run_out(['xcrun', '-sdk', 'macosx', 'metal', '--version'])[0] == 0, '', 'xcodebuild -downloadComponent MetalToolchain',
-          install='run:xcodebuild -downloadComponent MetalToolchain')
+        check('xcode-license', xc, T('doctor.name_xcode_license'), lcode == 0, '', T('doctor.fix_xcode_license', command='sudo xcodebuild -runFirstLaunch'))
+    check('metal-toolchain', xc, T('doctor.name_metal_toolchain'), run_out(['xcrun', '-sdk', 'macosx', 'metal', '--version'])[0] == 0, '',
+          'xcodebuild -downloadComponent MetalToolchain', install='run:xcodebuild -downloadComponent MetalToolchain')
     # The Metal compiler the shaders were tested with (dmsh_chain.lock): another one stops an NVN game's build before its shader steps, so "ready" must not be said without it.
     # own_compilers.py's own stop message is the fix: it names the Xcode to install and --allow-other-metal (DM_ALLOW_OTHER_METAL=1 here passes the check, as it passes the build)
     if code == 0:
         mcode, mout = run_out([sys.executable, str(ROOT / 'dm' / 'gfx' / 'tools' / 'own_compilers.py'), '--check-metal'], timeout=60)
-        check('metal-compiler', 'Xcode', "Metal compiler of the tested shaders (NVN games)", mcode == 0, '', '' if mcode == 0 else mout[-600:] or 'python3 dm/gfx/tools/own_compilers.py --check-metal failed')
-    check('ios-sdk', 'Xcode', 'iOS SDK (iPhone and iPad builds)', run_out(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'])[0] == 0, '', 'Xcode → Settings → Components → iOS',
+        check('metal-compiler', xc, T('doctor.name_metal_compiler'), mcode == 0, '',
+              '' if mcode == 0 else mout[-600:] or T('doctor.fix_metal_compiler', command='python3 dm/gfx/tools/own_compilers.py --check-metal'))
+    check('ios-sdk', xc, T('doctor.name_ios_sdk'), run_out(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'])[0] == 0, '', T('doctor.fix_ios_sdk'),
           required=False, install='run:xcodebuild -downloadPlatform iOS')
     gcode, gout = run_out(['git', '--version'])
-    check('git', 'Tools', 'Git', gcode == 0, gout if gcode == 0 else 'not found', 'install Xcode (it brings Git), or: xcode-select --install')
-    check('homebrew', 'Tools', 'Homebrew', brew, brew or 'not found', 'install it from https://brew.sh (one command in Terminal; it asks for your password)',
-          required=False, install='open:https://brew.sh')
+    not_found = T('doctor.detail_not_found')
+    check('git', tools, 'Git', gcode == 0, gout if gcode == 0 else not_found, T('doctor.fix_git', command='xcode-select --install'))
+    check('homebrew', tools, 'Homebrew', brew, brew or not_found, T('doctor.fix_homebrew', url='https://brew.sh'), required=False, install='open:https://brew.sh')
 
     pip = f'{sys.executable} -m pip install' if not (ROOT / '.venv').exists() else f'{ROOT}/.venv/bin/pip install'
-    check('python', 'Python', f'Python {platform.python_version()}', sys.version_info >= (3, 12), sys.executable, 'brew install python, then ./aethernx setup', install=via_brew('python'))
+    check('python', py, f'Python {platform.python_version()}', sys.version_info >= (3, 12), sys.executable, T('doctor.fix_python', command='brew install python', setup='./aethernx setup'),
+          install=via_brew('python'))
     rosetta = run_out(['sysctl', '-n', 'sysctl.proc_translated'])[1] == '1'
-    check('python-arm64', 'Python', 'Native arm64 Python', not rosetta, platform.machine(), 'use an Apple-silicon Python (/opt/homebrew/bin/python3), not an Intel one')
+    check('python-arm64', py, T('doctor.name_python_arm64'), not rosetta, platform.machine(), T('doctor.fix_python_arm64', path='/opt/homebrew/bin/python3'))
     for mod, label, key in (('lz4.block', 'lz4', 'lz4'), ('fontTools', 'fonttools', 'fonttools')):
-        check(key, 'Python', label, imports(mod), '', f'./aethernx setup (or {pip} {label})', install='run:./aethernx setup')
-    cap, cap_version = None, 'missing'
+        check(key, py, label, imports(mod), '', T('doctor.fix_setup_or', setup='./aethernx setup', command=f'{pip} {label}'), install='run:./aethernx setup')
+    cap, cap_version = None, T('doctor.detail_missing')
     if imports('capstone'):
         import capstone
         cap, cap_version = capstone.cs_version()[0], capstone.__version__
-    check('capstone', 'Python', 'capstone 5', cap == 5, cap_version, f'{pip} "capstone>=5,<6"', install='run:./aethernx setup')
-    check('zstd-python', 'Python', 'zstd', imports('compression.zstd') or imports('backports.zstd'), '', f'{pip} backports.zstd', install='run:./aethernx setup')
-    check('nsz', 'Python', 'nsz (for .nsz / .xcz packages)', importable('nsz') or shutil.which('nsz'), '', f'{pip} nsz', required=False, install='run:./aethernx setup')
-    check('zbic', 'Python', 'zbic', imports('zbic'), '', f'{pip} zbic', install='run:./aethernx setup')
+    check('capstone', py, 'capstone 5', cap == 5, cap_version, f'{pip} "capstone>=5,<6"', install='run:./aethernx setup')
+    check('zstd-python', py, 'zstd', imports('compression.zstd') or imports('backports.zstd'), '', f'{pip} backports.zstd', install='run:./aethernx setup')
+    check('nsz', py, T('doctor.name_nsz'), importable('nsz') or shutil.which('nsz'), '', f'{pip} nsz', required=False, install='run:./aethernx setup')
+    check('zbic', py, 'zbic', imports('zbic'), '', f'{pip} zbic', install='run:./aethernx setup')
 
     for key, tool, formula, cask, req in (('dotnet', 'dotnet', 'dotnet-sdk', True, True), ('zstd', 'zstd', 'zstd', False, True), ('glslang', 'glslangValidator', 'glslang', False, True),
                                           ('xcodegen', 'xcodegen', 'xcodegen', False, False)):
         found = shutil.which(tool)
-        check(key, 'Tools', tool, found, found or 'not found', f'brew install {"--cask " if cask else ""}{formula}', required=req, install=via_brew(formula, cask))
+        check(key, tools, tool, found, found or not_found, f'brew install {"--cask " if cask else ""}{formula}', required=req, install=via_brew(formula, cask))
     arch = shutil.which('7zz') or shutil.which('7z') or shutil.which('unar')
-    check('archives', 'Tools', '7-Zip or unar (RAR 5 archives)', arch, arch or 'zip and tar archives still work', 'brew install sevenzip', required=False, install=via_brew('sevenzip'))
+    check('archives', tools, T('doctor.name_archives'), arch, arch or T('doctor.detail_zip_tar_work'), 'brew install sevenzip', required=False, install=via_brew('sevenzip'))
 
     afc = shutil.which('afcclient')
-    check('afcclient', 'iPhone and iPad', 'afcclient (libimobiledevice)', afc, afc or 'not found: large games are copied inside the app at every install',
+    check('afcclient', devices, 'afcclient (libimobiledevice)', afc, afc or T('doctor.detail_afc_missing'),
           'brew install libimobiledevice', required=False, install=via_brew('libimobiledevice'))
     _, idents = run_out(['/usr/bin/security', 'find-identity', '-v', '-p', 'codesigning'])
     dev = re.findall(r'"((?:Apple Development|iPhone Developer)[^"]*)"', idents)
-    check('signing', 'iPhone and iPad', 'Apple Development certificate', dev, f'{len(set(dev))} found' if dev else 'none on this Mac',
-          'sign in with your Apple ID in Xcode › Settings › Accounts, then Manage Certificates › + › Apple Development', required=False)
+    check('signing', devices, T('doctor.name_signing'), dev, T('doctor.detail_certificates', count=len(set(dev))) if dev else T('doctor.detail_no_certificate'),
+          T('doctor.fix_signing'), required=False)
 
     keys = default_keys()
-    check('keys', 'Keys', 'prod.keys', keys and keys.is_file(), str(keys) if keys else 'not in ~/.switch/prod.keys',
-          'put your prod.keys in ~/.switch/prod.keys, set AETHERNX_KEYS, or pass -k (Studio: Settings → Keys)', required=False)
+    check('keys', T('doctor.group_keys'), 'prod.keys', keys and keys.is_file(), str(keys) if keys else T('doctor.detail_no_keys'), T('doctor.fix_keys'), required=False)
 
-    for sub, use in (('nxrt', 'lift'), ('nnheaders', 'decomp-init headers'), ('sead', 'decomp-init headers')):
+    developer = T('doctor.group_developer')
+    for sub, name in (('nxrt', 'doctor.name_vendor_lift'), ('nnheaders', 'doctor.name_vendor_headers'), ('sead', 'doctor.name_vendor_headers')):
         present = any((ROOT / 'vendor' / sub).iterdir()) if (ROOT / 'vendor' / sub).is_dir() else False
-        check(sub, 'Developer tools', f'vendor/{sub} ({use})', present, '', f'git submodule update --init --depth 1 vendor/{sub}', required=False,
+        check(sub, developer, T(name, name=sub), present, '', f'git submodule update --init --depth 1 vendor/{sub}', required=False,
               install=f'run:git submodule update --init --depth 1 vendor/{sub}')
-    check('unicorn', 'Developer tools', 'unicorn (lift)', importable('unicorn'), '', './aethernx setup --tools', required=False, install='run:./aethernx setup --tools')
+    check('unicorn', developer, T('doctor.name_unicorn'), importable('unicorn'), '', './aethernx setup --tools', required=False, install='run:./aethernx setup --tools')
     return {'version': VERSION, 'ok': all(c['ok'] for c in checks if c['required']), 'checks': checks}
 
 
 def cmd_doctor(args):
     rep = doctor()
     if args.json:
-        print(json.dumps(rep, indent=1)); return 0 if rep['ok'] else 1
+        print(json.dumps(messages.annotate(rep), indent=1)); return 0 if rep['ok'] else 1
     group = None
     for c in rep['checks']:
         if c['group'] != group:
@@ -1792,8 +1813,13 @@ def main(argv=None):
         return {'devices': cmd_devices, 'report': cmd_report, 'scan': cmd_scan, 'unpack': cmd_unpack, 'decomp-init': cmd_decomp_init, 'lift': cmd_lift, 'setup': cmd_setup,
                 'doctor': cmd_doctor, 'studio': cmd_studio, 'move-build': cmd_move_build, 'gather': cmd_gather, 'engines': engine_adapters.cmd_engines}[args.cmd](args)
     except CliError as e:
-        if args.cmd in ('move-build', 'gather') and args.progress == 'json': print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
+        msg = cli_text(e)
+        if args.cmd in ('move-build', 'gather') and args.progress == 'json':
+            print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', msg)}), ensure_ascii=False), flush=True)
         print(f'aethernx: {e}', file=sys.stderr)
+        # A front end that runs a command without --progress json reads why it stopped from stderr: with AETHERNX_JSON_ERRORS=1, one more line, a JSON object
+        # {"ev": "error", "msg", "msg_i18n"} (docs/frontends.md, Messages in the player's language)
+        if os.environ.get('AETHERNX_JSON_ERRORS') == '1': print(json.dumps(messages.annotate({'ev': 'error', 'msg': msg}), ensure_ascii=False), file=sys.stderr)
         return 1
     except (engine_adapters.Stopped, KeyboardInterrupt) as e:   # as the build script: 143 for SIGTERM, 129 for SIGHUP, 130 for an interrupt (docs/frontends.md)
         signum = int(getattr(e, 'signum', signal.SIGINT))

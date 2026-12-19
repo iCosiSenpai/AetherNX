@@ -18,6 +18,9 @@ struct ActionContext: Equatable, Sendable {
     var usesEngineApp = false
     var engineApp: String?
     var noEngine: String?
+    /// Another engine than the built-in one makes an iPhone and iPad app of this game here (a Switch 2 game the recommendation or the
+    /// game's choice gives one to): the built-in engine makes Switch 2 games for the Mac only.
+    var mobileEngine = false
 }
 
 /// Why a game cannot go ahead at this destination yet, and what fixes it.
@@ -52,7 +55,7 @@ enum GameAction: Equatable, Sendable {
     case unavailable(ActionBlocker)
 
     static func derive(for game: Game, at destination: Destination, context: ActionContext) -> GameAction {
-        if destination.isMobile, game.isSwitch2 { return .unavailable(.switch2MobileUnsupported) }
+        if destination.isMobile, game.isSwitch2, !context.mobileEngine { return .unavailable(.switch2MobileUnsupported) }
         if destination.owns(context.runningTarget) { return .showProgress(queued: false) }
         if context.queuedTargets.contains(where: destination.owns) { return .showProgress(queued: true) }
         if destination == .mac {
@@ -133,13 +136,13 @@ extension ActionBlocker {
     var explanation: String {
         switch self {
         case .engineMissing:
-            String(localized: "AetherNX needs its engine folder to prepare games. Choose it or download it in Preferences → Engines.")
+            String(localized: "AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library.")
         case .keysMissing:
-            String(localized: "This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Preferences → Library.")
+            String(localized: "This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Settings › Library.")
         case .archive:
             String(localized: "This game is still in an archive. Unpack it into a game folder, then prepare it.")
         case .diskOffline(let name):
-            String(localized: "The game's build folder is on \(name), which is not connected. Connect it, or move the build back to this Mac in Details → Builds.")
+            String(localized: "The game's build folder is on \(name), which is not connected. Connect it, or move the build back to this Mac with Move Build, in Details › Builds.")
         case .switch2MobileUnsupported:
             String(localized: "Switch 2 games run on the Mac only. Choose Mac as the destination to prepare and play it.")
         case .noEngine(let reason):
