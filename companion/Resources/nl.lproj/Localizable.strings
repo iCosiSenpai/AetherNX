@@ -44,7 +44,7 @@
 "Here, choose iCloud Drive › AetherNX. Each game you built or installed from the Mac has a folder there." = "Kies hier iCloud Drive › AetherNX. Elke game die je vanaf de Mac hebt gebouwd of geïnstalleerd, heeft daar een map.";
 "Higher mods win when two change the same file. The Mac app uses them from its next start, once AetherNX on the Mac has read this list; the iPhone and iPad app at Play, when this folder is its Cloud saves." = "Hogere mods winnen als twee hetzelfde bestand wijzigen. De Mac-app gebruikt ze vanaf de volgende start, zodra AetherNX op de Mac deze lijst heeft gelezen; de iPhone- en iPad-app bij ‘Speel’, als deze map daar als Cloudsavegames is ingesteld.";
 "Identifying the game version" = "Gameversie bepalen";
-"In each game's app, choose that game's folder in Cloud saves, so the save goes through it." = "Kies in de app van elke game de map van die game bij Cloudsavegames, zodat de savegame daarlangs gaat.";
+"In each game's app, choose that game's folder in Cloud saves, so the save goes through it." = "Kies in de app van elke game de map van die game bij Cloudsavegames, zodat de savegame via die map loopt.";
 "In iCloud" = "In iCloud";
 "In iCloud now" = "Nu in iCloud";
 "Install from the Mac" = "Installeer vanaf de Mac";
@@ -69,12 +69,12 @@
 "Mods" = "Mods";
 "No Games Here Yet" = "Nog geen games hier";
 "No Mac found yet." = "Nog geen Mac gevonden.";
-"No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Geen cheatbestanden. Zet Atmosphère-cheatbestanden, genoemd naar de build-ID van de game (<build-ID>.txt), in de map Cheats van deze game.";
+"No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Geen cheatbestanden. Zet Atmosphère-cheatbestanden, genoemd naar de build-ID van de game (<build ID>.txt), in de map Cheats van deze game.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "Geen game.json hier: AetherNX op de Mac schrijft het bij de volgende bibliotheekscan, met de naam, versie en afbeelding van de game.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "Geen mods. Voeg ze toe op de Mac (pagina van de game → Mods → Voeg toe…), of zet de map van een mod, met daarin een map romfs, in Mods met de Bestanden-app.";
 "No romfs folder inside: not a mod the engine can use." = "Geen romfs-map erin: geen mod die de engine kan gebruiken.";
 "No cloud save" = "Geen cloudsavegame";
-"No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "Nog geen savegame in de cloud. De game stuurt er een na de volgende keer opslaan, zodra de map voor cloudsavegames ervan de map van deze game is.";
+"No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "Nog geen savegame in de cloud. De game stuurt er een na het volgende bewaren, zodra de map voor cloudsavegames ervan de map van deze game is.";
 "Not described" = "Geen beschrijving";
 "Not looking for a Mac" = "Er wordt niet naar een Mac gezocht";
 "Not paired" = "Niet gekoppeld";
@@ -107,9 +107,9 @@
 "Restored from a backup %@" = "Teruggezet uit een reservekopie op %@";
 "Coming from iCloud…" = "Onderweg vanuit iCloud…";
 "Running on the Mac" = "Bezig op de Mac";
-"Saved %@ on %@ (%@)" = "Opgeslagen op %@ op een %@ (%@)";
+"Saved %@ on %@ (%@)" = "Bewaard op %@ op een %@ (%@)";
 "Saves" = "Savegames";
-"Share" = "Delen";
+"Share" = "Deel";
 "Signing for your device" = "Ondertekenen voor je apparaat";
 "Starting…" = "Starten…";
 "Step %lld of %lld: %@" = "Stap %lld van %lld: %@";
@@ -118,10 +118,10 @@
 "The Mac could not start the install: AetherNX on the Mac says why." = "De Mac kon de installatie niet starten: AetherNX op de Mac vertelt waarom.";
 "The Mac did not answer." = "De Mac heeft niet geantwoord.";
 "The Mac did not answer: %@" = "De Mac heeft niet geantwoord: %@";
-"The Mac did not take this device now. It may be showing a pairing code to another device: try again in a moment, and pair again if it goes on." = "De Mac heeft dit apparaat nu niet geaccepteerd. Misschien toont hij een koppelcode aan een ander apparaat: probeer het zo opnieuw, en koppel opnieuw als het zo blijft.";
+"The Mac did not take this device now. It may be showing a pairing code to another device: try again in a moment, and pair again if it goes on." = "De Mac heeft dit apparaat nu niet geaccepteerd. Misschien toont hij een koppelcode aan een ander apparaat: probeer het zo dadelijk opnieuw, en koppel opnieuw als het blijft gebeuren.";
 "The Mac does not see this device: connect it with a cable, or unlock it on the same network." = "De Mac ziet dit apparaat niet: sluit het aan met een kabel, of ontgrendel het op hetzelfde netwerk.";
 "The Mac is showing another request: answer it there first." = "De Mac toont een ander verzoek: beantwoord dat daar eerst.";
-"No one answered on the Mac in time. Ask again when someone is at the Mac." = "Niemand heeft op tijd geantwoord op de Mac. Vraag het opnieuw als er iemand bij de Mac is.";
+"No one answered on the Mac in time. Ask again when someone is at the Mac." = "Niemand heeft op de Mac op tijd geantwoord. Vraag het opnieuw als er iemand bij de Mac is.";
 "The Mac started the install." = "De Mac heeft de installatie gestart.";
 "The Mac's library does not have this game." = "De bibliotheek van de Mac heeft deze game niet.";
 "The backup could not be read: it may not be on this device yet." = "De reservekopie kon niet worden gelezen: misschien staat die nog niet op dit apparaat.";
@@ -136,7 +136,7 @@
 "The restored save could not be written to the game's folder." = "De teruggezette savegame kon niet naar de map van de game worden geschreven.";
 "The save could not be copied: it may not be on this device yet." = "De savegame kon niet worden gekopieerd: misschien staat die nog niet op dit apparaat.";
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "De savegame in iCloud kon niet eerst naar Backups worden gekopieerd (misschien staat die nog niet op dit apparaat): er is niets gewijzigd.";
-"The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "De savegame in iCloud wordt vervangen door deze, opgeslagen op %@. Een kopie van de vervangen savegame blijft in Backups. Elk apparaat neemt de teruggezette savegame over bij de volgende start van de game en bewaart zijn eigen savegame bij zijn reservekopieën; een apparaat met voortgang die het nog niet heeft verstuurd, vraagt welke je wilt spelen.";
+"The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "De savegame in iCloud wordt vervangen door deze, bewaard op %@. Een kopie van de vervangen savegame blijft in Backups. Elk apparaat neemt de teruggezette savegame over bij de volgende start van de game en bewaart zijn eigen savegame in zijn reservekopieën; een apparaat met voortgang die het nog niet heeft verstuurd, vraagt welke je wilt spelen.";
 "This Game Is Gone" = "Deze game is verdwenen";
 "This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "Deze Mac toont nu geen code. Open op de Mac AetherNX → Apparaten en kies ‘Koppel een iPhone of iPad’.";
 "This device is no longer paired with the Mac. Pair it again." = "Dit apparaat is niet meer gekoppeld aan de Mac. Koppel het opnieuw.";
@@ -156,5 +156,5 @@
 "iOS did not let the app remember this folder. Choose it again, or another one." = "iOS liet de app deze map niet onthouden. Kies hem opnieuw, of een andere.";
 "iOS does not let AetherNX use the local network. Turn it on in Settings › Privacy & Security › Local Network." = "iOS laat AetherNX het lokale netwerk niet gebruiken. Zet het aan in Instellingen › Privacy en beveiliging › Lokaal netwerk.";
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync is aanwezig, maar het is geen savegame die de engine heeft geschreven.";
-"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Open op %@ AetherNX → Apparaten en kies ‘Koppel een iPhone of iPad’. Typ de code die wordt getoond: die is twee minuten geldig.";
+"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Op %@: open AetherNX → Apparaten en kies ‘Koppel een iPhone of iPad’. Typ de code die wordt getoond: die is twee minuten geldig.";
 "That code did not work. Check the code on the Mac and type it again." = "Die code werkte niet. Controleer de code op de Mac en typ hem opnieuw.";

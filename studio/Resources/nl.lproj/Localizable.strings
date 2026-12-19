@@ -1,9 +1,9 @@
 /* AetherNX Studio, Dutch. Keys are the English text in the Swift sources. */
 
-"%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@ (%@), beheerd door AetherNX.\n\n• De savegame wordt gesynchroniseerd via de map %@ hier (kies deze map op de iPhone of iPad in Cloudsavegames van de game).\n• Mods: één map per mod in Mods, met daarin een romfs-map (de bestanden die de mod vervangt). Zet ze aan en uit en kies hun volgorde op de pagina van de game in AetherNX.\n• Cheats: Atmosphère-cheatbestanden (<build-ID>.txt) in Cheats. Zet afzonderlijke cheats aan en uit tijdens het spelen, via het menu Cheats van de game.";
+"%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@ (%@), beheerd door AetherNX.\n\n• De savegame wordt gesynchroniseerd via de map %@ hier (kies deze map op de iPhone of iPad in Cloudsavegames van de game).\n• Mods: één map per mod in Mods, met daarin een romfs-map (de bestanden die de mod vervangt). Zet ze aan en uit en kies hun volgorde op de pagina van de game in AetherNX.\n• Cheats: Atmosphère-cheatbestanden (<build ID>.txt) in Cheats. Zet afzonderlijke cheats aan en uit tijdens het spelen, via het menu Cheats van de game.";
 "%@ (the library's setting)" = "%@ (de instelling van de bibliotheek)";
 "%@ already exists. Move it away or choose it as the AetherNX folder." = "%@ bestaat al. Verplaats het of kies het als AetherNX-map.";
-"%@ asked for it through AetherNX Companion. It is the same install as the Install button's." = "%@ heeft erom gevraagd via AetherNX Companion. Het is dezelfde installatie als die van de knop Installeer.";
+"%@ asked for it through AetherNX Companion. It is the same install as the Install button's." = "%@ heeft erom gevraagd via AetherNX Companion. Het is dezelfde installatie als die van de knop ‘Installeer’.";
 "%@ asked for it. Open AetherNX to answer." = "%@ heeft erom gevraagd. Open AetherNX om te antwoorden.";
 "%@ Asks to Install %@…" = "%@ vraagt om %@ te installeren…";
 "%@ finished without what it makes: %@" = "%@ is afgerond zonder het verwachte resultaat: %@";
@@ -15,7 +15,7 @@
 "%@ is a Switch 2 game: it builds and plays on the Mac only." = "%@ is een Switch 2-game: die wordt alleen op de Mac gebouwd en gespeeld.";
 "%@ is not available on this Mac: check that its cloud service is signed in and syncing, then try again." = "%@ is niet beschikbaar op deze Mac: controleer of de clouddienst ervan is ingelogd en synchroniseert, en probeer het dan opnieuw.";
 "%@ is not connected" = "%@ is niet verbonden";
-"%@ is not connected now: connect it with a cable, or unlock it on the same network, then install again." = "%@ is nu niet verbonden: sluit het aan met een kabel of ontgrendel het op hetzelfde netwerk, en installeer dan opnieuw.";
+"%@ is not connected now: connect it with a cable, or unlock it on the same network, then install again." = "%@ is nu niet verbonden: sluit hem aan met een kabel of ontgrendel hem op hetzelfde netwerk, en installeer dan opnieuw.";
 "%@ is not in the library any more: its queued build is skipped." = "%@ staat niet meer in de bibliotheek: de build in de wachtrij wordt overgeslagen.";
 "%@ is on %@" = "%@ staat op %@";
 "%@ is on %@." = "%@ staat op %@.";
@@ -143,15 +143,15 @@
 "An env.txt of this game sets DM_SAVED_CHOICES=0: the game starts with its tested defaults and leaves these choices unused." = "Een env.txt van deze game stelt DM_SAVED_CHOICES=0 in: de game start met de geteste standaardwaarden en gebruikt deze keuzes niet.";
 "An iCloud container your team owns gives the installed games automatic iCloud saves. Without one, choose a folder in each game's Cloud saves on the device." = "Met een iCloud-container van je team krijgen de geïnstalleerde games automatische iCloud-savegames. Zonder container kies je op het apparaat een map in Cloudsavegames van elke game.";
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "De naam van een iCloud-container begint met ‘iCloud.’, zoals in de lijst met identifiers op de Apple Developer-site.";
-"An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Een installatie waar een gekoppeld apparaat om vraagt, wacht op jouw OK op deze Mac, tenzij ‘Installeert zonder te vragen’ voor dat apparaat aan staat.";
-"An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "Een installatie waar het om vraagt, wacht op jouw OK op deze Mac, totdat je er ‘Sta altijd toe’ voor kiest.";
-"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Een installatie waar dit apparaat om vraagt, start zonder jouw OK op deze Mac, maar alleen op de iPhone of iPad die je hebt toegestaan (die uit de melding die je hebt beantwoord).";
-"An Intel Python runs under Rosetta and is several times slower at the long steps." = "Een Intel-Python draait onder Rosetta en is bij de lange stappen een aantal keer trager.";
+"An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Een installatie waar een gekoppeld apparaat om vraagt, wacht op je akkoord op deze Mac, tenzij ‘Installeer zonder te vragen’ voor dat apparaat aan staat.";
+"An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "Een installatie waar het om vraagt, wacht op je akkoord op deze Mac, totdat je er ‘Sta altijd toe’ voor kiest.";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Een installatie waar dit apparaat om vraagt, start zonder je akkoord op deze Mac, maar alleen op de iPhone of iPad die je hebt toegestaan (die uit de melding die je hebt beantwoord).";
+"An Intel Python runs under Rosetta and is several times slower at the long steps." = "Een Intel-Python draait onder Rosetta en is bij de lange stappen meerdere keren trager.";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "Een niet-ondertekende IPA met de game erin, om te installeren met een sideloadtool.";
 "An update is ready" = "Er is een update klaar";
 "an Xcode project" = "een Xcode-project";
 "An Xcode project, to sign and install with your developer account." = "Een Xcode-project, om te ondertekenen en te installeren met je ontwikkelaarsaccount.";
-"Another file has its name there" = "Daar heeft een ander bestand die naam";
+"Another file has its name there" = "Daar staat al een ander bestand met die naam";
 "Another job is running: the report can start when it ends." = "Er loopt een andere taak: het rapport kan starten als die klaar is.";
 "Another job is running: the tools can start when it ends." = "Er loopt een andere taak: de tools kunnen starten als die klaar is.";
 "Another removal is under way: wait for it to end." = "Er loopt al een andere verwijdering: wacht tot die klaar is.";
@@ -267,7 +267,7 @@
 "Compressed packages (.nsz, .xcz) are turned into plain ones, once: the next builds reuse them." = "Gecomprimeerde pakketten (.nsz, .xcz) worden één keer omgezet in gewone pakketten: de volgende builds gebruiken die opnieuw.";
 "Compresses and decompresses the game data and the caches quickly." = "Comprimeert en decomprimeert de gamegegevens en de caches snel.";
 "Confirm your e-mail address on nextendo.network to play online." = "Bevestig je e-mailadres op nextendo.network om online te spelen.";
-"Connect %@ to install it again." = "Verbind %@ om het opnieuw te installeren.";
+"Connect %@ to install it again." = "Verbind %@ om hem opnieuw te installeren.";
 "Connect the build disk to remove the selected items." = "Sluit de buildschijf aan om de geselecteerde onderdelen te verwijderen.";
 "Connect the disk to build the games whose build is there, and to play their Mac apps." = "Sluit de schijf aan om de games te bouwen waarvan de build daar staat, en om hun Mac-apps te spelen.";
 "Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "Sluit de iPhone of iPad aan met een kabel, ontgrendel hem en kies ‘Vertrouw’; later kan hij ook op hetzelfde netwerk zijn. Zet op het apparaat Ontwikkelaarsmodus aan in Instellingen › Privacy en beveiliging.";
@@ -300,9 +300,9 @@
 "Delete Permanently…" = "Verwijder definitief…";
 "Delete saved data of %@?" = "Bewaarde gegevens van %@ verwijderen?";
 "Delete Saved Data…" = "Verwijder bewaarde gegevens…";
-"Delete Stored Artwork…" = "Verwijder bewaarde artwork…";
-"Delete the stored artwork and download it again?" = "Bewaarde artwork verwijderen en opnieuw downloaden?";
-"Delete the stored artwork?" = "Bewaarde artwork verwijderen?";
+"Delete Stored Artwork…" = "Verwijder bewaard artwork…";
+"Delete the stored artwork and download it again?" = "Bewaard artwork verwijderen en opnieuw downloaden?";
+"Delete the stored artwork?" = "Bewaard artwork verwijderen?";
 "Deletes this device's key on this Mac: it has to pair again before it connects" = "Verwijdert de sleutel van dit apparaat op deze Mac: het moet opnieuw koppelen voordat het verbinding maakt";
 "Deleting %@ of %@…" = "%@ van %@ verwijderen…";
 "Destination" = "Bestemming";
@@ -415,7 +415,7 @@
 "iCloud saves" = "iCloud-savegames";
 "Identifying the game version" = "Gameversie bepalen";
 "In a folder on another disk" = "In een map op een andere schijf";
-"In AetherNX Companion on the device, open Mac, choose %@ and type this code. The device and this Mac must be on the same network." = "Open in AetherNX Companion op het apparaat Mac, kies %@ en typ deze code. Het apparaat en deze Mac moeten op hetzelfde netwerk zijn.";
+"In AetherNX Companion on the device, open Mac, choose %@ and type this code. The device and this Mac must be on the same network." = "Open in AetherNX Companion op het apparaat ‘Mac’, kies %@ en typ deze code. Het apparaat en deze Mac moeten op hetzelfde netwerk zijn.";
 "In iPhone and iPad builds and installs." = "Bij builds en installaties voor iPhone en iPad.";
 "In Progress" = "Bezig";
 "In progress, the remaining time is not known" = "Bezig, resterende tijd onbekend";
@@ -457,11 +457,11 @@
 "It belongs to another game than the folder it is in." = "Het hoort bij een andere game dan de map waarin het staat.";
 "It holds parts of two games." = "Het bevat delen van twee games.";
 "Its %@ build is the one on this Mac." = "Op deze Mac staat de build met %@.";
-"Its disk, %@, is not connected." = "De schijf ervan, %@, is niet aangesloten.";
-"Its file changes are used; its code patches (exefs) are not." = "De bestandswijzigingen ervan worden gebruikt; de codepatches (exefs) niet.";
+"Its disk, %@, is not connected." = "De schijf (%@) is niet aangesloten.";
+"Its file changes are used; its code patches (exefs) are not." = "De bestandswijzigingen worden gebruikt; de codepatches (exefs) niet.";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "Het pad van de map bevat een dubbele punt (:), die de game-app niet aankan: geef de map een andere naam.";
 "Its folder: %@" = "De map: %@";
-"Its free space could not be read." = "De vrije ruimte ervan kon niet worden gelezen.";
+"Its free space could not be read." = "De vrije ruimte kon niet worden gelezen.";
 "Its game could not be told from the file." = "Uit het bestand valt niet op te maken bij welke game het hoort.";
 "Keep extracted game files" = "Bewaar uitgepakte gamebestanden";
 "Keep the Existing Files" = "Behoud de bestaande bestanden";
@@ -493,13 +493,13 @@
 "Mac App" = "Mac-app";
 "Mac Apps" = "Mac-apps";
 "Mac only" = "Alleen Mac";
-"macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOS staat AetherNX niet toe berichten te tonen. Sta ze toe in Systeeminstellingen › Berichtgeving › AetherNX.";
+"macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOS staat AetherNX niet toe meldingen te tonen. Sta ze toe in Systeeminstellingen › Berichtgeving › AetherNX.";
 "Made" = "Gemaakt";
 "Made with Back Up Now" = "Gemaakt met ‘Maak nu reservekopie’";
 "Make" = "Maak";
 "Make a bug report" = "Maak een bugrapport";
 "Make Bug Report…" = "Maak bugrapport…";
-"Make this the device that Install puts games on" = "Maak dit het apparaat waarop ‘Installeer’ games zet";
+"Make this the device that Install puts games on" = "Kies dit apparaat als het apparaat waarop ‘Installeer’ games zet";
 "Making a bug report" = "Bugrapport maken";
 "Making function tables" = "Functietabellen maken";
 "Making the Mac app" = "Mac-app maken";
@@ -547,7 +547,7 @@
 "Nextendo does not accept AetherNX right now (%@)." = "Nextendo accepteert AetherNX op dit moment niet (%@).";
 "Nextendo does not allow online play for this account right now." = "Nextendo staat online spelen voor dit account op dit moment niet toe.";
 "Nextendo ended this sign-in. Sign in again." = "Nextendo heeft deze aanmelding beëindigd. Log opnieuw in.";
-"Nextendo lists this game, but its online play is paused right now: the game starts offline." = "Nextendo vermeldt deze game, maar online spelen is ervoor op dit moment gepauzeerd: de game start offline.";
+"Nextendo lists this game, but its online play is paused right now: the game starts offline." = "Nextendo vermeldt deze game, maar online spelen is voor deze game op dit moment gepauzeerd: de game start offline.";
 "Nextendo Network does not list this game, so it starts offline, as always." = "Nextendo Network vermeldt deze game niet, dus hij start offline, zoals altijd.";
 "Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online, without its mods and cheats; the others start offline." = "Nextendo Network is een gratis onlinedienst die door de community wordt beheerd, niet door Nintendo. Zolang dit uit staat, neemt AetherNX voor zijn games geen contact op met een onlinedienst. Als het aan staat, start een game die Nextendo in zijn versie accepteert met je account, zodat hij online kan, zonder zijn mods en cheats; de andere starten offline.";
 "Nextendo Network is not answering right now. Try again later." = "Nextendo Network reageert op dit moment niet. Probeer het later opnieuw.";
@@ -760,7 +760,7 @@
 "Show Activity" = "Toon Activiteit";
 "Show AetherNX in the menu bar" = "Toon AetherNX in de menubalk";
 "Show Again" = "Toon opnieuw";
-"Show All %lld" = "Toon alle %lld";
+"Show All %lld" = "Toon alle %lld reservekopieën";
 "Show All Again" = "Toon alles opnieuw";
 "Show Build Folder" = "Toon buildmap";
 "Show developer tools" = "Toon ontwikkelaarstools";
@@ -889,7 +889,7 @@
 "The live link is off" = "De live-verbinding staat uit";
 "the Mac app" = "de Mac-app";
 "The Mac app and the IPAs built from the game." = "De Mac-app en de IPA's die van de game zijn gebouwd.";
-"The Mac build tells whether the game plays local wireless: its Play Options then have a Local wireless switch." = "De Mac-build laat zien of de game lokaal draadloos speelt: de Speelopties ervan hebben dan een schakelaar Lokaal draadloos.";
+"The Mac build tells whether the game plays local wireless: its Play Options then have a Local wireless switch." = "De Mac-build laat zien of de game lokaal draadloos speelt: de Speelopties hebben dan een schakelaar Lokaal draadloos.";
 "The main module translated to C by nxrt's static recompiler. Needs the unicorn package." = "De hoofdmodule, door de statische recompiler van nxrt naar C vertaald. Vereist het pakket unicorn.";
 "The mod “%@” was not moved to the Trash: %@" = "De mod ‘%@’ is niet naar de prullenmand verplaatst: %@";
 "The next build of the game is much faster. They take about as much space as the game." = "De volgende build van de game is veel sneller. Ze nemen ongeveer evenveel ruimte in als de game.";
@@ -923,7 +923,7 @@
 "There is no engine folder yet: choose or download it in Library." = "Er is nog geen enginemap: kies of download die in Bibliotheek.";
 "There is no save to back up yet." = "Er is nog geen savegame om een reservekopie van te maken.";
 "There is no save to export yet." = "Er is nog geen savegame om te exporteren.";
-"There is still not enough room: %@ free of about %@ needed." = "Er is nog steeds niet genoeg ruimte: %@ vrij van ongeveer %@ nodig.";
+"There is still not enough room: %@ free of about %@ needed." = "Er is nog steeds niet genoeg ruimte: %@ vrij, terwijl ongeveer %@ nodig is.";
 "This account can play online." = "Dit account kan online spelen.";
 "This account is online on another device right now." = "Dit account is op dit moment online op een ander apparaat.";
 "This build of the Mac app has no options to offer: it starts as it is. A new Mac build adds them." = "Deze build van de Mac-app heeft geen opties te bieden: hij start zoals hij is. Een nieuwe Mac-build voegt ze toe.";
@@ -932,14 +932,14 @@
 "This does not look like prod.keys: it has no header_key." = "Dit lijkt geen prod.keys: er staat geen header_key in.";
 "This folder follows no remote branch (branch %@), so Update Now cannot bring it up to date: update it from Terminal with git." = "Deze map volgt geen remote branch (branch %@), dus ‘Werk nu bij’ kan hem niet bijwerken: werk hem bij vanuit Terminal met git.";
 "This folder has changes of its own (branch %@): update it from Terminal with git." = "Deze map heeft eigen wijzigingen (branch %@): werk hem bij vanuit Terminal met git.";
-"This game does not use local wireless." = "Deze game gebruikt geen lokaal draadloos.";
+"This game does not use local wireless." = "Deze game speelt niet lokaal draadloos.";
 "This game is no longer in your library." = "Deze game staat niet meer in je bibliotheek.";
 "This game is still in an archive. Unpack it into a game folder, then prepare it." = "Deze game zit nog in een archief. Pak het uit in een gamemap en bereid de game dan voor.";
 "This game's env.txt sets DM_SAVE_SYNC=%@, which wins over this choice." = "De env.txt van deze game stelt DM_SAVE_SYNC=%@ in, wat voorgaat op deze keuze.";
 "This library is open read-only: nothing is removed." = "Deze bibliotheek is alleen-lezen geopend: er wordt niets verwijderd.";
 "This list is newer than this version of AetherNX: an option of a kind it does not know is shown, not changed." = "Deze lijst is nieuwer dan deze versie van AetherNX: een optie van een soort die het niet kent, wordt getoond, niet gewijzigd.";
 "this Mac" = "deze Mac";
-"This Mac deletes the key it made for %@, so that key no longer opens a connection here, even if the device keeps it. The other devices keep their own keys and stay paired. %@ connects again only after it pairs with a new code. An install it asked for that waits for your OK is declined." = "Deze Mac verwijdert de sleutel die hij voor %@ heeft gemaakt, zodat die sleutel hier geen verbinding meer opent, ook als het apparaat hem bewaart. De andere apparaten houden hun eigen sleutels en blijven gekoppeld. %@ maakt pas weer verbinding nadat het met een nieuwe code is gekoppeld. Een installatie waar het om vroeg en die op jouw OK wacht, wordt geweigerd.";
+"This Mac deletes the key it made for %@, so that key no longer opens a connection here, even if the device keeps it. The other devices keep their own keys and stay paired. %@ connects again only after it pairs with a new code. An install it asked for that waits for your OK is declined." = "Deze Mac verwijdert de sleutel die hij voor %@ heeft gemaakt, zodat die sleutel hier geen verbinding meer opent, ook als het apparaat hem bewaart. De andere apparaten houden hun eigen sleutels en blijven gekoppeld. %@ maakt pas weer verbinding nadat het met een nieuwe code is gekoppeld. Een installatie die het heeft aangevraagd en op je akkoord wacht, wordt geweigerd.";
 "This Mac's save, kept by a cloud sync before it replaced it" = "De savegame van deze Mac, bewaard door een cloudsynchronisatie voordat die hem verving";
 "This Mac's save, set aside by a restore" = "De savegame van deze Mac, opzijgezet bij het terugzetten";
 "This Nextendo account is suspended." = "Dit Nextendo-account is opgeschort.";
@@ -959,7 +959,7 @@
 "Try Again" = "Probeer opnieuw";
 "Turn it on to let AetherNX Companion on your iPhone or iPad find this Mac on the local network, follow its builds and installs as they run, and ask for an install. A device pairs once, with a code shown here." = "Zet dit aan zodat AetherNX Companion op je iPhone of iPad deze Mac op het lokale netwerk kan vinden, builds en installaties kan volgen terwijl ze lopen en om een installatie kan vragen. Een apparaat koppelt één keer, met een code die hier wordt getoond.";
 "Turn Off for This Game" = "Zet uit voor deze game";
-"Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "Zet op het apparaat Ontwikkelaarsmodus aan: Instellingen › Privacy en beveiliging › Ontwikkelaarsmodus (het apparaat start opnieuw op).";
+"Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "Zet Ontwikkelaarsmodus aan op het apparaat: Instellingen › Privacy en beveiliging › Ontwikkelaarsmodus (het apparaat start opnieuw op).";
 "Unpack" = "Pak uit";
 "Unpack Archive…" = "Pak archief uit…";
 "Unpack the archive and build the game first." = "Pak het archief uit en bouw eerst de game.";
@@ -996,7 +996,7 @@
 "What the game wrote while it last ran; the run before it is kept beside it." = "Wat de game schreef toen hij voor het laatst draaide; de keer daarvoor wordt ernaast bewaard.";
 "What the install wrote is in Activity, in the main window." = "Wat de installatie heeft geschreven, staat in Activiteit, in het hoofdvenster.";
 "What's New in %@" = "Nieuw in %@";
-"When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "Als een build of installatie klaar is terwijl AetherNX op de achtergrond staat, en als AetherNX Companion om een installatie vraagt. macOS vraagt één keer of ze zijn toegestaan als je dit aanzet.";
+"When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "Als een build of installatie klaar is terwijl AetherNX op de achtergrond staat, en als AetherNX Companion om een installatie vraagt. macOS vraagt één keer of je ze wilt toestaan als je dit aanzet.";
 "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so." = "Als de basisgame, updates en DLC van een game op verschillende plekken staan, toont AetherNX hoe het ze in één map per game samenbrengt, en verplaatst het niets voordat jij dat zegt.";
 "Where you play: each game's button prepares and plays for this destination" = "Waar je speelt: de knop van elke game bereidt voor en speelt voor deze bestemming";
 "While the game is open or its build runs, nothing of it can be removed." = "Zolang de game open is of de build ervan loopt, kan er niets van worden verwijderd.";
@@ -1039,7 +1039,7 @@
 "Full-window artwork, made for a controller" = "Artwork over het hele venster, gemaakt voor een controller";
 "Home" = "Home";
 "In use" = "In gebruik";
-"No games match these filters." = "Geen games komen overeen met deze filters.";
+"No games match these filters." = "Geen games voldoen aan deze filters.";
 "No theme chosen yet: %@ is shown." = "Nog geen thema gekozen: %@ wordt getoond.";
 "Only Favorites" = "Alleen favorieten";
 "Only Games for This Destination" = "Alleen games voor deze bestemming";
@@ -1053,7 +1053,7 @@
 "Your library as a list, beside the game's card" = "Je bibliotheek als lijst, naast de kaart van de game";
 "Choose a look" = "Kies een uiterlijk";
 "Name on the profile" = "Naam op het profiel";
-"The themes that show a profile show this name and its initials. Empty: your Mac account's name. It stays on this Mac." = "De thema's die een profiel tonen, tonen deze naam en de initialen ervan. Leeg: de naam van je Mac-account. Blijft op deze Mac.";
+"The themes that show a profile show this name and its initials. Empty: your Mac account's name. It stays on this Mac." = "De thema's die een profiel tonen, tonen deze naam en de initialen. Leeg: de naam van je Mac-account. Blijft op deze Mac.";
 "Your Mac account's name" = "De naam van je Mac-account";
 /* Four themes (2026-12-18): the themes' own strings */
 "Continue Playing" = "Speel verder";
@@ -1062,7 +1062,7 @@
 "More" = "Meer";
 "No favorites yet" = "Nog geen favorieten";
 "See All" = "Toon alles";
-"See All Recents" = "Toon alle recente";
+"See All Recents" = "Toon alle recente games";
 "Selects the game" = "Selecteert de game";
 "Show Sidebar" = "Toon navigatiekolom";
 "Sidebar" = "Navigatiekolom";
@@ -1141,17 +1141,17 @@
 "AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library." = "AetherNX heeft zijn enginemap nodig om games voor te bereiden. Kies of download die in Instellingen › Bibliotheek.";
 "This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Settings › Library." = "Deze game is een pakket (NSP of XCI), waarvoor de sleutels van je eigen console nodig zijn om het uit te pakken. Kies je prod.keys-bestand in Instellingen › Bibliotheek.";
 "Needs your prod.keys (Settings › Library)." = "Vereist je prod.keys (Instellingen › Bibliotheek).";
-"First-run setup" = "Configuratie bij eerste start";
-"Run Setup Again…" = "Voer configuratie opnieuw uit…";
+"First-run setup" = "Eerste configuratie";
+"Run Setup Again…" = "Configureer opnieuw…";
 "Setup" = "Configuratie";
 "App language" = "Taal van de app";
 "Follows macOS" = "Volgt macOS";
 "Language & Region…" = "Taal en regio…";
-"AetherNX speaks the language macOS gives it: change it for AetherNX alone in System Settings › General › Language & Region › Applications. Updates checks for a new version at launch." = "AetherNX spreekt de taal die macOS het geeft: wijzig die alleen voor AetherNX in Systeeminstellingen › Algemeen › Taal en regio › Apps. ‘Updates’ zoekt bij het starten naar een nieuwe versie.";
+"AetherNX speaks the language macOS gives it: change it for AetherNX alone in System Settings › General › Language & Region › Applications. Updates checks for a new version at launch." = "AetherNX spreekt de taal die macOS het geeft: wijzig die alleen voor AetherNX in Systeeminstellingen › Algemeen › Taal en regio › Apps. Updates zoekt bij het starten naar een nieuwe versie.";
 "Game language" = "Taal van games";
 "A hidden game is left out of Home, the library's pages and search. Its files, builds and saves stay where they are, and it comes back with Show Again." = "Een verborgen game wordt weggelaten uit Home, de bibliotheekpagina's en de zoekresultaten. De bestanden, builds en savegames blijven waar ze zijn, en de game komt terug met ‘Toon opnieuw’.";
-"Games whose build is in another folder and can move back beside the game: %lld. Move each one with Move Build, in its Details under Builds." = "Games waarvan de build in een andere map staat en terug kan naast de game: %lld. Verplaats ze één voor één met ‘Verplaats build’, in de Details ervan onder Builds.";
-"Games whose build is still elsewhere and can move to this folder: %lld. Move each one with Move Build, in its Details under Builds." = "Games waarvan de build nog elders staat en naar deze map kan: %lld. Verplaats ze één voor één met ‘Verplaats build’, in de Details ervan onder Builds.";
+"Games whose build is in another folder and can move back beside the game: %lld. Move each one with Move Build, in its Details under Builds." = "Games waarvan de build in een andere map staat en terug kan naast de game: %lld. Verplaats ze één voor één met ‘Verplaats build’, in hun Details onder Builds.";
+"Games whose build is still elsewhere and can move to this folder: %lld. Move each one with Move Build, in its Details under Builds." = "Games waarvan de build nog elders staat en naar deze map kan: %lld. Verplaats ze één voor één met ‘Verplaats build’, in hun Details onder Builds.";
 "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings › iPhone & iPad." = "Bouwt de game, ondertekent hem met je Apple-team en installeert hem op het apparaat dat is gekozen in Instellingen › iPhone en iPad.";
 "%@ starts offline: sign in with Nextendo in Settings › Online to play it online." = "%@ start offline: log in met Nextendo in Instellingen › Online om online te spelen.";
 "Online Settings…" = "Online-instellingen…";
@@ -1173,7 +1173,7 @@
 "A hidden game stays on disk with its builds and saves. Show them all again, or one by one in Settings › Library." = "Een verborgen game blijft op de schijf staan met zijn builds en savegames. Toon ze allemaal weer, of één voor één in Instellingen › Bibliotheek.";
 "Add a game with its heart, with ⌘D, or with Y on a controller." = "Voeg een game toe met zijn hartje, met ⌘D of met Y op een controller.";
 "Clear the filters to see every game again." = "Wis de filters om weer alle games te zien.";
-"The library could not be read again: the games listed are those of the last read." = "De bibliotheek kon niet opnieuw worden gelezen: de vermelde games zijn die van de laatste keer lezen.";
+"The library could not be read again: the games listed are those of the last read." = "De bibliotheek kon niet opnieuw worden gelezen: de getoonde games zijn die van de laatste geslaagde keer.";
 /* GUI mandate (2026-12-19): menus and a controller */
 "Filter" = "Filter";
 /* GUI mandate (2026-12-19): open panels with a short message and a note */
@@ -1274,7 +1274,7 @@
 /* GUI mandate (2026-12-19): the setup says Settings */
 "Shows the setup of the first launch again, each step from what is set now: nothing is erased. Help › Setup Assistant… does the same." = "Toont de configuratie van de eerste start opnieuw, elke stap vanaf wat nu is ingesteld: er wordt niets gewist. Help › Configuratie-assistent… doet hetzelfde.";
 "Here is how AetherNX is set up. Everything can be changed later in Settings." = "Zo is AetherNX ingesteld. Alles kan later worden gewijzigd in Instellingen.";
-"Here is how AetherNX is set up. What is left for later is one click away, here or in Settings." = "Zo is AetherNX ingesteld. Wat voor later is bewaard, is één klik verwijderd, hier of in Instellingen.";
+"Here is how AetherNX is set up. What is left for later is one click away, here or in Settings." = "Zo is AetherNX ingesteld. Wat je voor later hebt bewaard, ligt één klik verderop, hier of in Instellingen.";
 "Off unless you turn it on. You can change it later in Settings › General." = "Uit tenzij je het aanzet. Je kunt het later wijzigen in Instellingen › Algemeen.";
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "Bij het starten vraagt AetherNX GitHub om de nieuwste release, en vraagt de enginemap zijn Git-remote op GitHub om nieuwe wijzigingen. Je kunt dit uitzetten in Instellingen › Updates.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Uit tot je het aanzet in Instellingen › Online. Dan logt AetherNX je in bij Nextendo, en maken de games die je online speelt er verbinding mee.";
@@ -1296,7 +1296,7 @@
 "AetherNX first downloads %@ from %@, checks it and installs it, then builds the game with it." = "AetherNX downloadt eerst %@ van %@, controleert en installeert hem, en bouwt dan de game ermee.";
 "AetherNX first downloads %@ from its official repository, checks it and installs it, then builds the game with it." = "AetherNX downloadt eerst %@ van de officiële repository, controleert en installeert hem, en bouwt dan de game ermee.";
 "AetherNX only checks whether these are on this Mac: it reads nothing in them and runs nothing of them." = "AetherNX controleert alleen of deze op deze Mac staan: het leest er niets in en voert er niets van uit.";
-"An nxkit release you downloaded yourself, with its SHA256SUMS and SHA256SUMS.sig, installs with the same checks." = "Een nxkit-release die je zelf hebt gedownload, met de SHA256SUMS en SHA256SUMS.sig ervan, wordt met dezelfde controles geïnstalleerd.";
+"An nxkit release you downloaded yourself, with its SHA256SUMS and SHA256SUMS.sig, installs with the same checks." = "Een nxkit-release die je zelf hebt gedownload, met de SHA256SUMS en SHA256SUMS.sig, wordt met dezelfde controles geïnstalleerd.";
 "Automatic (%@)" = "Automatisch (%@)";
 "Building %@ with %@ first downloads about %@ from %@. AetherNX checks it before installing it, then builds the game." = "Om %@ met %@ te bouwen, wordt eerst ongeveer %@ gedownload van %@. AetherNX controleert de engine voordat hij wordt geïnstalleerd, en bouwt dan de game.";
 "Built in" = "Ingebouwd";
@@ -1316,7 +1316,7 @@
 "Downloaded from, and checked by" = "Gedownload van, en gecontroleerd met";
 "Downloading %@" = "%@ downloaden";
 "Downloads it from its official repository, checks it and installs it" = "Downloadt hem van de officiële repository, controleert en installeert hem";
-"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "Elke engine komt uit zijn officiële repository op GitHub en wordt gecontroleerd voordat hij wordt geïnstalleerd: de handtekening van de uitgever als die er is, anders de checksums die in AetherNX zijn vastgezet, anders de vastgezette commit. De rapportages ervan worden uitgezet voordat hij draait. Er wordt niets over jou of je games verstuurd.";
+"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "Elke engine komt uit zijn officiële repository op GitHub en wordt gecontroleerd voordat hij wordt geïnstalleerd: de handtekening van de uitgever als die er is, anders de checksums die in AetherNX zijn vastgezet, anders de vastgezette commit. De rapporten worden uitgezet voordat hij draait. Er wordt niets over jou of je games verstuurd.";
 "Each with the reason it was left out." = "Elk met de reden waarom het is weggelaten.";
 "Each with the reason it was left out. AetherNX also never suggests, links or downloads the %lld repositories on its blocklist." = "Elk met de reden waarom het is weggelaten. AetherNX stelt de %lld repository's op zijn blokkeerlijst ook nooit voor, linkt er nooit naar en downloadt ze nooit.";
 "Engine for iPhone and iPad" = "Engine voor iPhone en iPad";
@@ -1328,10 +1328,10 @@
 "Every file matched its check, %@." = "Elk bestand kwam overeen met de controle, %@.";
 "Evidence" = "Bewijs";
 "Excluded" = "Uitgesloten";
-"Files written before it runs" = "Bestanden die worden geschreven voordat hij draait";
+"Files written before it runs" = "Vooraf geschreven bestanden";
 "First frame drawn" = "Eerste frame getekend";
 "For each game version AetherNX recommends the engine with the best recorded verification, and HorizonNative on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "Voor elke gameversie raadt AetherNX de engine aan met de best geregistreerde verificatie, en bij gelijke stand HorizonNative. Als een game een engine nodig heeft die deze Mac niet heeft, wordt die bij het voorbereiden eerst gedownload van de officiële repository, gecontroleerd en geïnstalleerd. Er hoeft nu niets te worden geïnstalleerd.";
-"For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another." = "Voor elke gameversie raadt AetherNX de engine aan met de best geregistreerde verificatie ervan, en bij gelijke stand de ingebouwde engine. Als je een game voorbereidt waarvan deze Mac de engine niet heeft, downloadt AetherNX die eerst van de officiële repository, controleert en installeert hem. Details › Engine van een game zegt waarom, en laat je een andere kiezen.";
+"For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another." = "Voor elke gameversie raadt AetherNX de engine aan met de best geregistreerde verificatie van die versie, en bij gelijke stand de ingebouwde engine. Als je een game voorbereidt waarvan deze Mac de engine niet heeft, downloadt AetherNX die eerst van de officiële repository, controleert en installeert hem. Details › Engine van een game zegt waarom, en laat je een andere kiezen.";
 "Found on this Mac" = "Gevonden op deze Mac";
 "From %@, checked before it is installed." = "Van %@, gecontroleerd voordat hij wordt geïnstalleerd.";
 "From the engine's official repository on GitHub, over HTTPS only. Nothing of it runs before it is checked." = "Van de officiële repository van de engine op GitHub, alleen via HTTPS. Er wordt niets van uitgevoerd voordat hij is gecontroleerd.";
@@ -1343,7 +1343,7 @@
 "Installed, %@" = "Geïnstalleerd, %@";
 "It has the best recorded verification of this version." = "Hij heeft de best geregistreerde verificatie van deze versie.";
 "Its HorizonNative build is the one on this Mac." = "Op deze Mac staat de build met HorizonNative.";
-"Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again." = "De gedownloade bestanden ervan worden van deze Mac verwijderd. De apps die ermee zijn gebouwd en hun savegames blijven, en hij kan opnieuw worden geïnstalleerd.";
+"Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again." = "De gedownloade bestanden worden van deze Mac verwijderd. De apps die ermee zijn gebouwd en hun savegames blijven, en hij kan opnieuw worden geïnstalleerd.";
 "Its publisher's signature where there is one, else the checksums pinned in AetherNX or the hashes of its pinned commit. A copy that fails a check is never installed." = "De handtekening van de uitgever als die er is, anders de checksums die in AetherNX zijn vastgezet of de hashes van de vastgezette commit. Een kopie die een controle niet doorstaat, wordt nooit geïnstalleerd.";
 "Launched" = "Gestart";
 "License" = "Licentie";
@@ -1367,18 +1367,18 @@
 "Remove %@?" = "%@ verwijderen?";
 "Remove…" = "Verwijder…";
 "Removing %@" = "%@ verwijderen";
-"Reports and how they are switched off" = "Rapportages en hoe ze worden uitgezet";
-"Set for every run" = "Ingesteld bij elke uitvoering";
+"Reports and how they are switched off" = "Rapporten en hoe ze worden uitgezet";
+"Set for every run" = "Altijd ingesteld";
 "Show the engines" = "Toon de engines";
 "Source" = "Bron";
 "Status" = "Status";
 "Switch 2 games run on the Mac only." = "Switch 2-games draaien alleen op de Mac.";
 "The check failed at %@: %@" = "De controle is mislukt bij %@: %@";
-"The checked copy goes into a folder of its own, version by version, and its reports are switched off before it first runs." = "De gecontroleerde kopie gaat versie voor versie naar een eigen map, en de rapportages ervan worden uitgezet voordat hij voor het eerst draait.";
+"The checked copy goes into a folder of its own, version by version, and its reports are switched off before it first runs." = "De gecontroleerde kopie gaat versie voor versie naar een eigen map, en de rapporten worden uitgezet voordat hij voor het eerst draait.";
 "The record" = "De registratie";
 "The records are the engines' own, read from their projects at the revisions AetherNX names; only the records of this repository are AetherNX's own verification. A recommended engine is untested on this Mac until you play the game with it." = "De registraties zijn die van de engines zelf, gelezen uit hun projecten bij de revisies die AetherNX noemt; alleen de registraties van deze repository zijn verificaties van AetherNX zelf. Een aanbevolen engine is ongetest op deze Mac tot je de game ermee speelt.";
-"The release's signature by nxkit's own key, then every file against its checksum. A copy that fails a check is never installed." = "De handtekening van de release met de eigen sleutel van nxkit, en dan elk bestand tegen de checksum ervan. Een kopie die een controle niet doorstaat, wordt nooit geïnstalleerd.";
-"This game plays with its %@ build. Choose %@ above to build it with that engine." = "Deze game speelt met zijn build met %@. Kies hierboven %@ om hem met die engine te bouwen.";
+"The release's signature by nxkit's own key, then every file against its checksum. A copy that fails a check is never installed." = "De handtekening van de release met de eigen sleutel van nxkit, en dan elk bestand tegen de bijbehorende checksum. Een kopie die een controle niet doorstaat, wordt nooit geïnstalleerd.";
+"This game plays with its %@ build. Choose %@ above to build it with that engine." = "Deze game speelt met zijn build van %@. Kies hierboven %@ om hem met die engine te bouwen.";
 "Update to %@" = "Werk bij naar %@";
 "What it needs" = "Wat hij nodig heeft";
 "With a controller, left and right change the engine for the destination chosen in the window." = "Met een controller wijzigen links en rechts de engine voor de bestemming die in het venster is gekozen.";
