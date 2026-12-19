@@ -163,7 +163,7 @@ private struct ConsoleStrip: View {
     var select: (Game) -> Void
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
     @State private var position = ScrollPosition(x: 0)
     /// Where the row is scrolled, as the scroll view reports it: kept out of SwiftUI's state, so scrolling does not redraw the strip.
     @State private var scrolled = ConsoleScrollOffset()
@@ -210,7 +210,8 @@ private struct ConsoleStrip: View {
                 .padding(.horizontal, Self.overhang)
                 .padding(.top, Self.above)
                 .padding(.bottom, Self.below)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: selectedID)
+                // The selected cover grows and the ring moves on with the theme's spring (a slight overshoot)
+                .animation(motion.standard, value: selectedID)
             }
             .scrollIndicators(.never)
             .scrollPosition($position)
@@ -232,6 +233,8 @@ private struct ConsoleStrip: View {
         return Button { select(game) } label: {
             ConsoleCover(game: game, side: side)
                 .overlay { if selected { ConsoleSelectionRing(focused: focused) } }
+                // The focused cover glows white (the selection outside the covers' focus keeps its size and a faint outline only)
+                .shadow(color: .white.opacity(selected && focused ? 0.25 : 0), radius: 18)
                 .contentShape(RoundedRectangle(cornerRadius: ConsoleStyle.coverRadius, style: .circular))
         }
         .buttonStyle(ConsoleButtonStyle(kind: .bare))
@@ -260,8 +263,8 @@ private struct ConsoleStrip: View {
         if right + 2 * Self.overhang > target + width { target = right + 2 * Self.overhang - width }
         target = min(max(0, target), max(0, content - width))
         guard abs(target - offset) > 0.5 else { return }
-        if animated && !reduceMotion {
-            withAnimation(.easeOut(duration: 0.2)) { position.scrollTo(x: target) }
+        if animated, let scroll = motion.standard {
+            withAnimation(scroll) { position.scrollTo(x: target) }
         } else {
             position.scrollTo(x: target)
         }

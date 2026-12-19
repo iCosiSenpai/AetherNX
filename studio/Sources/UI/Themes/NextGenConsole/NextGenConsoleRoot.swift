@@ -41,6 +41,9 @@ struct NextGenConsoleRoot: View {
     @State private var focus = ConsoleFocus()
     /// The window's width as last laid out: the grid's columns, for a direction read outside a draw.
     @State private var width: CGFloat = 1440
+    @Environment(MotionGate.self) private var gate
+    /// Where the one focus ring travels: between covers, tabs and the stage's buttons.
+    @Namespace private var focusSpace
 
     var body: some View {
         GeometryReader { proxy in
@@ -49,11 +52,16 @@ struct NextGenConsoleRoot: View {
             let featured = ThemeLibrary.featured(model: model, selection: selection)
             ZStack(alignment: .topLeading) {
                 ConsoleBackdrop(game: featured, veil: route == .home || featured == nil ? 0 : route.showsGames ? 0.45 : 0.7)
-                page(route: route, featured: featured, metrics: metrics)
+                // A grid or a page comes in from 96 % as the one it replaces grows away (the theme's page move)
+                MotionStack(key: route) { route in
+                    page(route: route, featured: ThemeLibrary.featured(model: model, selection: selection), metrics: metrics)
+                }
                 ConsoleNav(width: proxy.size.width, focused: focus.zone == .nav ? focus.navItem : nil) { activateNav($0) }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             .clipped()
+            // The focus ring flies to where the focus goes, with the theme's slight overshoot
+            .animation(motion.standard, value: focus)
         }
         .ignoresSafeArea()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -61,7 +69,12 @@ struct NextGenConsoleRoot: View {
         .themeWindow(trafficLights: ConsoleStyle.trafficLights)
         .themeNavigator(presentation) { input in handle(input) }
         .onChange(of: selection.route) { _, _ in focus.zone = .content }
+        .environment(\.consoleFocusSpace, focusSpace)
+        .themeMotion(.nextGenConsole)
     }
+
+    /// The theme's tokens as the gate allows them (the root reads its own: the environment it sets is for the views inside).
+    private var motion: ThemeMotion { ThemeMotion.tokens(for: .nextGenConsole).resolved(for: gate.level) }
 
     @ViewBuilder
     private func page(route: StudioRoute, featured: Game?, metrics: ConsoleMetrics) -> some View {

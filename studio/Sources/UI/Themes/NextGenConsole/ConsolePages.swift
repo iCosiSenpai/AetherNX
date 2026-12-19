@@ -13,7 +13,9 @@ struct ConsoleGridPage: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    /// The cover the outline (and, with the focus on the covers, the focus ring) is on: it follows the selection with the theme's spring.
+    @State private var ringID: Game.ID?
 
     /// The smallest cover; the columns are as many as fit, and the covers share the spare width.
     static let minimumTile: CGFloat = 140
@@ -130,7 +132,8 @@ struct ConsoleGridPage: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(tile), spacing: ConsoleStyle.coverGap, alignment: .topLeading), count: columns),
                               alignment: .leading, spacing: Self.rowGap) {
                         ForEach(games) { game in
-                            ConsoleGridTile(game: game, side: tile, selected: game.id == selection.selectedID, focused: focused, homonym: homonyms[game.id]) {
+                            ConsoleGridTile(game: game, side: tile, selected: game.id == selection.selectedID, ringed: game.id == (ringID ?? selection.selectedID),
+                                            focused: focused, homonym: homonyms[game.id]) {
                                 select(game)
                             }
                             .id(game.id)
@@ -157,11 +160,12 @@ struct ConsoleGridPage: View {
             }
             .onChange(of: zone) { _, zone in
                 guard zone == .status else { return }
-                if reduceMotion { proxy.scrollTo(Self.statusID) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.statusID) } }
+                withAnimation(motion.standard) { proxy.scrollTo(Self.statusID) }
             }
             .onChange(of: selection.selectedID) { _, id in
+                withAnimation(motion.standard) { ringID = id }
                 guard let id, games.contains(where: { $0.id == id }) else { return }
-                if reduceMotion { proxy.scrollTo(id) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+                withAnimation(motion.standard) { proxy.scrollTo(id) }
             }
             .onAppear {
                 if let id = selection.selectedID, games.contains(where: { $0.id == id }) { proxy.scrollTo(id) }
@@ -194,6 +198,8 @@ private struct ConsoleGridTile: View {
     let game: Game
     let side: CGFloat
     let selected: Bool
+    /// The outline is on this cover now (it follows the selection in a short animation).
+    let ringed: Bool
     let focused: Bool
     let homonym: String?
     var select: () -> Void
@@ -203,7 +209,8 @@ private struct ConsoleGridTile: View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 10) {
                 ConsoleCover(game: game, side: side)
-                    .overlay { if selected { ConsoleSelectionRing(focused: focused) } }
+                    .overlay { if ringed { ConsoleSelectionRing(focused: focused) } }
+                    .shadow(color: .white.opacity(ringed && focused ? 0.25 : 0), radius: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: game.name)
                         .font(ThemeFont.system(14, weight: selected ? 650 : 500))

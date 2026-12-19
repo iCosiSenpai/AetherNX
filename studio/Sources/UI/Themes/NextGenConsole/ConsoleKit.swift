@@ -1,3 +1,5 @@
+import AppKit
+import QuartzCore
 import SwiftUI
 
 // Next-Gen Console's own pieces: its palette and measures (board 2, the `.b` rules of the boards' page, at 1440 × 920), the picture
@@ -136,7 +138,8 @@ struct ConsoleFadingArtwork: View {
     let path: String?
     var position: UnitPoint = .center
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
     @State private var shown: Loaded?
     @State private var below: Loaded?
 
@@ -160,13 +163,12 @@ struct ConsoleFadingArtwork: View {
         }
     }
 
+    /// The picture where CSS `cover` puts it, in a layer the window server moves: a slow Ken Burns and a faint light now and then while
+    /// the gate lets the theme's ambient motion run (it settles a minute after the last input, and stops when the window is not seen).
     private func placed(_ image: CGImage, in size: CGSize) -> some View {
         let frame = ArtworkImage(path: nil, mode: .cover, position: position).place(CGSize(width: image.width, height: image.height), in: size)
-        return Image(decorative: image, scale: 1)
-            .resizable()
-            .interpolation(.high)
-            .frame(width: frame.width, height: frame.height)
-            .offset(x: frame.minX, y: frame.minY)
+        return ConsoleKenBurns(image: image, frame: frame, moves: motion.ambient == .kenBurns, running: gate.themeAmbientRuns)
+            .frame(width: size.width, height: size.height)
     }
 
     private func load(pixels: Int) async {
@@ -185,8 +187,8 @@ struct ConsoleFadingArtwork: View {
             return
         }
         let next = Loaded(key: key, path: path, image: decoded)
-        // The same picture at another size (a resize), the first picture, or Reduce Motion: no dissolve
-        guard let current = shown, current.path != path, !reduceMotion else {
+        // The same picture at another size (a resize), the first picture, or no motion: no dissolve
+        guard let current = shown, current.path != path, motion.quick != nil else {
             below = nil
             shown = next
             return
@@ -213,7 +215,8 @@ private struct ConsoleButtonBody: View {
     let kind: ConsoleButtonStyle.Kind
     let configuration: ButtonStyle.Configuration
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var hovering = false
@@ -232,9 +235,10 @@ private struct ConsoleButtonBody: View {
             .contentShape(kind == .bare ? AnyShape(Rectangle()) : AnyShape(Capsule(style: .circular)))
             .brightness(hovering && isEnabled ? 0.06 : 0)
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.8 : 1)
-            .scaleEffect(configuration.isPressed && !reduceMotion && kind != .bare ? 0.97 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
-            .onHover { hovering = $0 }
+            .scaleEffect(configuration.isPressed && gate.level == .full && kind != .bare ? 0.97 : 1)
+            .animation(motion.quick, value: configuration.isPressed)
+            .sensoryFeedback(.alignment, trigger: configuration.isPressed) { _, pressed in pressed && kind != .bare }
+            .onHover { inside in withAnimation(motion.quick) { hovering = inside } }
     }
 }
 
@@ -246,6 +250,7 @@ struct ConsoleFocusRing: ViewModifier {
     /// The shape's corner radius; nil: a capsule.
     var cornerRadius: CGFloat?
     var inset: CGFloat = ConsoleStyle.ringOffset + ConsoleStyle.ringWidth
+    @Environment(\.consoleFocusSpace) private var space
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -258,10 +263,23 @@ struct ConsoleFocusRing: ViewModifier {
                     }
                 }
                 .padding(-inset)
+                .consoleTravellingRing(space)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
         }
+    }
+}
+
+extension EnvironmentValues {
+    /// Next-Gen Console's focus ring is one ring: it travels from the item it left to the one it reaches (covers, tabs, stage buttons).
+    @Entry var consoleFocusSpace: Namespace.ID?
+}
+
+extension View {
+    /// The focus ring's flight between items, in the root's space (the root animates focus changes with the theme's standard spring).
+    @ViewBuilder func consoleTravellingRing(_ space: Namespace.ID?) -> some View {
+        if let space { matchedGeometryEffect(id: "consoleFocus", in: space) } else { self }
     }
 }
 
@@ -368,14 +386,24 @@ struct ConsoleCoverPlaceholder: View {
 /// elsewhere, so the selection still shows.
 struct ConsoleSelectionRing: View {
     var focused: Bool
+    @Environment(\.consoleFocusSpace) private var space
 
     var body: some View {
         let inset = ConsoleStyle.ringOffset + ConsoleStyle.ringWidth
-        RoundedRectangle(cornerRadius: 20 + inset, style: .circular)
-            .strokeBorder(Color.white.opacity(focused ? 1 : 0.4), lineWidth: ConsoleStyle.ringWidth)
-            .padding(-inset)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        let shape = RoundedRectangle(cornerRadius: 20 + inset, style: .circular)
+        ZStack {
+            if focused {
+                // The focus ring itself, travelling here from where the focus was
+                shape.strokeBorder(Color.white, lineWidth: ConsoleStyle.ringWidth)
+                    .padding(-inset)
+                    .consoleTravellingRing(space)
+            } else {
+                shape.strokeBorder(Color.white.opacity(0.4), lineWidth: ConsoleStyle.ringWidth)
+                    .padding(-inset)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -504,5 +532,78 @@ private struct ConsoleLegendEntry: View {
                 .overlay { Capsule(style: .circular).strokeBorder(Color.white.opacity(0.6), lineWidth: 1.5) }
                 .accessibilityHidden(true)
         }
+    }
+}
+
+// MARK: Ken Burns
+
+/// The backdrop's picture in a Core Animation layer: placed as `frame` says, scaled 1 ↔ 1.05 over 30 s with a faint band of light across it
+/// every 12 s, all played by the window server at 15–30 frames a second (no app CPU). `running` false holds it where it is; `moves` false
+/// (reduced or no motion) draws it still.
+struct ConsoleKenBurns: NSViewRepresentable {
+    let image: CGImage
+    let frame: CGRect
+    let moves: Bool
+    let running: Bool
+
+    func makeNSView(context: Context) -> KenBurnsView { KenBurnsView() }
+
+    func updateNSView(_ view: KenBurnsView, context: Context) {
+        view.scene = KenBurnsView.Scene(image: image, frame: frame, moves: moves)
+        view.running = running && moves
+    }
+}
+
+final class KenBurnsView: AmbientLayerView {
+    struct Scene: Equatable {
+        var image: CGImage
+        var frame: CGRect
+        var moves: Bool
+
+        static func == (lhs: Scene, rhs: Scene) -> Bool { lhs.image === rhs.image && lhs.frame == rhs.frame && lhs.moves == rhs.moves }
+    }
+
+    var scene: Scene? {
+        didSet { if scene != oldValue { rebuild() } }
+    }
+
+    override func build(in root: CALayer, size: CGSize, now: CFTimeInterval) {
+        guard let scene else { return }
+        let picture = CALayer()
+        picture.contents = scene.image
+        picture.contentsGravity = .resize
+        picture.minificationFilter = .trilinear
+        picture.frame = scene.frame
+        root.addSublayer(picture)
+        guard scene.moves else { return }
+        // The scale around the picture's own centre, slow enough to be felt rather than seen
+        let drift = CABasicAnimation(keyPath: "transform.scale")
+        drift.fromValue = 1.0
+        drift.toValue = 1.05
+        drift.duration = 30
+        drift.autoreverses = true
+        drift.repeatCount = .infinity
+        drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        drift.beginTime = now
+        drift.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        picture.add(drift, forKey: "kenBurns")
+        // A faint band of light crossing in 2.5 s, every 12 s
+        let band = CAGradientLayer()
+        band.colors = [NSColor.white.withAlphaComponent(0).cgColor, NSColor.white.withAlphaComponent(0.07).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
+        band.startPoint = CGPoint(x: 0, y: 0.5)
+        band.endPoint = CGPoint(x: 1, y: 0.5)
+        band.bounds = CGRect(x: 0, y: 0, width: size.width * 0.35, height: size.height * 1.6)
+        band.position = CGPoint(x: -size.width * 0.3, y: size.height / 2)
+        band.setAffineTransform(CGAffineTransform(rotationAngle: 0.25))
+        let sweep = CAKeyframeAnimation(keyPath: "position.x")
+        sweep.values = [-size.width * 0.3, size.width * 1.3, size.width * 1.3]
+        sweep.keyTimes = [0, NSNumber(value: 2.5 / 12), 1]
+        sweep.timingFunctions = [CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .linear)]
+        sweep.duration = 12
+        sweep.repeatCount = .infinity
+        sweep.beginTime = now + 4
+        sweep.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        band.add(sweep, forKey: "sweep")
+        root.addSublayer(band)
     }
 }
