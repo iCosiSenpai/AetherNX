@@ -104,11 +104,22 @@ class ScanCapabilities(unittest.TestCase):
             ios = caps['recommended']['ios']   # nxnative's 1.0.1 record, main 5441af3c, is the build HorizonNative's profile names
             self.assertEqual((ios['engine'], ios['inherited_from'], ios['install']), ('horizonnative', 'nxnative', None))
             self.assertIsNone(mac['inherited_from'])   # its own record
+            # What a front end shows beside why (additive): the record's version, rate, author and match, and the other engines' best records
+            self.assertEqual((mac['version'], mac['fps'], mac['by'], mac['match']), ('1.0.1', '59.4', 'this repository', 'version'))   # no main build read here
+            self.assertEqual(len({c['engine'] for c in mac['candidates']}), len(mac['candidates']))   # one per engine
+            self.assertEqual(mac['candidates'][0]['engine'], 'horizonnative')
+            nxn = next(c for c in mac['candidates'] if c['engine'] == 'nxnative')
+            self.assertEqual((nxn['offered'], nxn['installed'], nxn['level'], nxn['by'], nxn['fps'], nxn['inherited_from']), (True, False, 'gameplay', 'source project', None, None))
+            self.assertEqual(set(nxn), {'engine', 'name', 'offered', 'reason', 'installed', 'match', 'version', 'level', 'fps', 'date', 'by', 'inherited_from'})
+            self.assertEqual(ios['by'], 'source project')
             oot = ea.capabilities('0400486024DEC000', 'dump', True, nup=True, version=131072, main_build=lambda: ('e0f3ccfaf50065ae4ea01eb5aeb13b1a', 'nso'))
             self.assertEqual(oot['recommended']['mac']['install'], ['engines', 'install', oot['recommended']['mac']['engine']])
             self.assertFalse(oot['recommended']['mac']['installed'])
             self.assertTrue(re.match(r'[a-z0-9-]+$', oot['recommended']['ios']['engine']))
             self.assertEqual(ea.capabilities(None, 'archives', False)['recommended'], {'mac': None, 'ios': None})
+            # A title no engine AetherNX drives records: HorizonNative from its profile, untested, with nothing matched
+            none = ea.capabilities('0100000000990000', 'packages', False, version=0)['recommended']['mac']
+            self.assertEqual((none['engine'], none['match'], none['level'], none['fps'], none['candidates']), ('horizonnative', None, None, None, []))
 
 
 if __name__ == '__main__':

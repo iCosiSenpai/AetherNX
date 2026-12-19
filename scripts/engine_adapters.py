@@ -1386,7 +1386,7 @@ def engine_records():
         if s:
             r['get'] = f'{es.repo_url(s)}/releases' if s['kind'] == 'release' else f'{es.repo_url(s)}/tree/{s["revision"]}'
             r['download'] = {'repo': s['repo'], 'kind': s['kind'], 'verify': s['verify'], 'version': s.get('default') or s['revision'],
-                             'command': ['engines', 'install', r['id']], 'telemetry': s.get('telemetry', {})}
+                             'command': ['engines', 'install', r['id']], 'telemetry': s.get('telemetry', {}), 'size': s.get('size')}
             r.setdefault('adapter', s['adapter'])
         if r['id'] == 'horizonnative':
             r['source']['revision'] = checkout_head(ROOT)   # this checkout's commit, when it is one
@@ -1519,6 +1519,17 @@ def recommend_for(title_id, platform='mac', gen=None, number='', display='', bui
     return r
 
 
+def candidates_of(cands):
+    """The candidates of a recommendation for the scan: each engine's best record (the list is ranked best first), with what a front end shows of it"""
+    out, seen = [], set()
+    for c in cands:
+        if c['engine'] in seen: continue
+        seen.add(c['engine'])
+        out.append({k: c.get(k) or (False if k in ('offered', 'installed') else None)
+                    for k in ('engine', 'name', 'offered', 'reason', 'installed', 'match', 'version', 'level', 'fps', 'date', 'by', 'inherited_from')})
+    return out
+
+
 def capabilities(title_id, kind, has_profile, nup=False, main_build=None, version=None, display_version=None):
     """{generation, generation_source, engines: {id: {mac, ios, reason}}, recommended: {mac, ios}} for one game of the scan: every installed engine, and the
     engine recommended for each platform (recommend_for) with why. main_build: a callable giving (main build ID, where it was read), called only when an
@@ -1578,10 +1589,14 @@ def capabilities(title_id, kind, has_profile, nup=False, main_build=None, versio
     build = build_of()[0] if named else None
     for where in ('mac', 'ios'):
         r = recommend_for(title_id, where, gen, str(version) if version is not None else '', display_version or '', build or '', kind, nup)
+        rec = r['record'] or {}
         recommended[where] = None if r['engine'] is None else {'engine': r['engine'], 'name': r['name'], 'installed': r['installed'], 'why': r['why'],
-                                                                   'level': (r['record'] or {}).get('level'), 'date': (r['record'] or {}).get('date'),
-                                                                   'source': (r['record'] or {}).get('source'), 'install': r['install'],
-                                                                   'inherited_from': (r['record'] or {}).get('inherited_from') or None}
+                                                                   'level': rec.get('level'), 'date': rec.get('date'), 'source': rec.get('source'), 'install': r['install'],
+                                                                   'inherited_from': rec.get('inherited_from') or None,
+                                                                   # what a front end shows beside why: the record's version, measured rate and author, how it
+                                                                   # matched this folder, and the other engines' best records (one per engine, best first)
+                                                                   'version': rec.get('version') or None, 'fps': rec.get('fps') or None, 'by': rec.get('by') or None,
+                                                                   'match': r.get('match'), 'candidates': candidates_of(r['candidates'])}
     return {'generation': gen, 'generation_source': source, 'engines': engines, 'recommended': recommended}
 
 
