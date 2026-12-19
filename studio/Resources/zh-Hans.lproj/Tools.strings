@@ -14,7 +14,7 @@
 "cli.no_engine_recommended" = "此处没有为此游戏推荐的引擎";
 "cli.engine_recommended_missing" = "{engine} 是此游戏的推荐引擎，但尚未安装：./aethernx engines install {engine}";
 "cli.engine_not_installed" = "{engine} 尚未安装：./aethernx engines install {engine}";
-"cli.engine_no_xcode_project" = "{engine} 不会生成 aethernx 可签名和安装的 Xcode 项目：在设备上安装适用于 HorizonNative 和 nxnative 系列引擎";
+"cli.engine_no_xcode_project" = "{engine} 不会生成 aethernx 可签名并安装的 Xcode 项目：安装到设备的功能支持 HorizonNative 和 nxnative 系列引擎";
 "scan.no_library" = "请指定资料库文件夹：./aethernx scan ~/Games（或设置 AETHERNX_LIBRARY）";
 "scan.not_a_folder" = "不是文件夹";
 "scan.cannot_read" = "无法读取（{reason}）";
@@ -26,7 +26,7 @@
 "unpack.no_archives" = "{folder} 中没有压缩包";
 "unpack.failed" = "无法解压 {archive}：{output}";
 "unpack.failed_rar5" = "无法解压 {archive}（RAR 5 压缩包需要：brew install sevenzip）：{output}";
-"unpack.failed_encrypted" = "无法解压 {archive}（它已加密：请用其密码解压，然后解压或添加所得的文件夹）：{output}";
+"unpack.failed_encrypted" = "无法解压 {archive}（已加密：请先用其密码自行解压，然后对所得的文件夹执行解压或添加）：{output}";
 "move.not_connected" = "{game} 的构建位于 {disk}，该磁盘未连接";
 "move.nothing_yet" = "{game} 还没有可移动的构建：其下一次构建将存放到 {folder}";
 "move.no_builds_folder" = "没有构建文件夹：请指定 --to <文件夹>（或设置 AETHERNX_BUILDS），或使用 --here 将构建移回游戏旁边";
@@ -44,9 +44,9 @@
 "move.copying" = "正在拷贝";
 /* A step of copying a build to another disk, once it is done */
 "move.copied" = "已拷贝";
-"move.stage_check" = "检查拷贝";
+"move.stage_check" = "检查副本";
 "move.step_check" = "每个文件及其大小";
-"move.differs" = "{name} 的拷贝与原件不同（{diff}）；原件未更改";
+"move.differs" = "{name} 的副本与原件不同（{diff}）；原件未更改";
 "move.copy_stopped" = "拷贝到 {disk} 的操作已停止（{reason}）；原件未更改";
 "move.stage_remove" = "移除原件";
 "move.removed" = "已移除";
@@ -75,7 +75,7 @@
 "gather.stage_gather" = "汇集游戏包";
 "gather.step_plan" = "{moves} 个待移动，{copies} 个待拷贝（{size_bytes}）";
 "gather.step_copying" = "正在拷贝 {name}";
-"gather.wrong_size" = "{name} 的拷贝与原件大小不同；原件未更改";
+"gather.wrong_size" = "{name} 的副本与原件大小不同；原件未更改";
 /* packages: "3 packages"; dropped: "1 second copy removed" */
 "gather.packages_dropped" = "{packages}，{dropped}";
 "gather.stopped" = "汇集已停止（{reason}）；已移动的内容在其游戏文件夹中，其余内容保持原位";
@@ -135,7 +135,7 @@
 "doctor.fix_python_arm64" = "使用 Apple 芯片版 Python（{path}），而非 Intel 版";
 "doctor.fix_setup_or" = "{setup}（或 {command}）";
 "doctor.fix_signing" = "在 Xcode › Settings › Accounts 中用你的 Apple 账户登录，然后选择 Manage Certificates › + › Apple Development";
-"doctor.fix_keys" = "将 prod.keys 放到 ~/.switch/prod.keys，设置 AETHERNX_KEYS，或传入 -k（Studio：设置 → 密钥）";
+"doctor.fix_keys" = "将 prod.keys 放到 ~/.switch/prod.keys，设置 AETHERNX_KEYS，或传入 -k（Studio：“设置”→“密钥”）";
 "engines.switch2_mac_only" = "AetherNX 只能将 Switch 2 游戏构建为 Mac App";
 "engines.archived" = "游戏仍在压缩包中：请先解压";
 "engines.nxkit_no_dumps" = "nxkit 不读取转储文件夹：它使用 prod.keys 从游戏包构建，或从 Switch 2 NUP 构建";
@@ -148,7 +148,7 @@
 "engines.needs_macos" = "它需要 macOS {need} 或更高版本；这台 Mac 为 {here}";
 /* engine: an engine's name; reason: why it cannot make the game */
 "engines.named" = "{engine}：{reason}";
-"engines.not_driven" = "由 AetherNX 不驱动的项目记录（scripts/verified_games.tsv 列出其来源）";
+"engines.not_driven" = "记录来自 AetherNX 不驱动的项目（scripts/verified_games.tsv 列出其来源）";
 "engines.shown" = "{engine} 仅显示，从不驱动：{reason}";
 "engines.excluded" = "{engine} 已排除：{reason}";
 "engines.no_adapter" = "aethernx 没有适用于它的适配器";
@@ -160,10 +160,10 @@
 "engines.devices_only" = "{engine} 仅适用于 {devices} 设备";
 "engines.ports_only" = "{engine} 只移植了它列出的 {count} 款游戏，不包括此游戏";
 "engines.titles_only" = "{engine} 仅为 {titles} 制作";
-"engines.builds_only" = "{engine} 仅适用于 main 构建 {builds}；此游戏为 {build}";
+"engines.builds_only" = "{engine} 仅适用于 main 构建 ID {builds}；此游戏为 {build}";
 "engines.no_build_named" = "{engine} 在其检出中未指定此游戏的任何构建";
-"engines.build_unknown" = "{engine} 仅适用于 main 构建 {builds}，而此文件夹的 main 构建在构建前无法确定（需从转储文件夹或提取结果中读取）";
-"engines.folder_build" = "{engine} 仅适用于 main 构建 {builds}；此文件夹包含 {build}（{where}）";
+"engines.build_unknown" = "{engine} 仅适用于 main 构建 ID {builds}，而此文件夹的 main 构建 ID在构建前无法确定（需从转储文件夹或提取结果中读取）";
+"engines.folder_build" = "{engine} 仅适用于 main 构建 ID {builds}；此文件夹包含 {build}（{where}）";
 "engines.variant_needs_macos" = "{engine} 需要 macOS {version} 或更高版本";
 "engines.made_for_build" = "为此构建制作（{where}）";
 "engines.install_nxkit" = "./aethernx engines install nxkit 会从 {url} 下载发行版本 {version} 并检查其签名；对于你已下载的发行版本：./aethernx engines install nxkit <文件夹>";
@@ -217,22 +217,22 @@
 "engines.tree_unsafe" = "提交 {revision} 中的 {path} 将通过链接、覆盖另一个文件或在引擎文件夹之外写入：aethernx 不会安装它";
 "engines.git_refs_failed" = "git 无法读取 {repo} 的分支和标签：{error}";
 "engines.commit_not_on_repo" = "提交 {revision} 不在 {repo} 的任何分支或标签上：aethernx 只安装引擎官方仓库的提交（GitHub 也会通过该仓库提供其分叉的提交）";
-"engines.latest_not_a_version" = "{repo} 的最新版本标签为 {tag}，它没有指明 aethernx 可以安装的版本：请用 --version 指定其版本";
+"engines.latest_not_a_version" = "{repo} 的最新发行版本标签为 {tag}，该标签未指明 aethernx 可以安装的版本：请用 --version 指定其版本";
 "engines.no_digest" = "GitHub 没有提供 {name} {version} 的摘要：未在 AetherNX 中固定的版本，只有在 {sums} 与 GitHub 的摘要一致时才会安装（固定的版本是 {default}）";
 "engines.timed_out" = "{tool} 未在 {seconds} 秒内完成（{name}）";
 "engines.no_listing" = "{folder} 中没有 aethernx-tree.tsv（提交 {revision} 的清单）：请重新安装 {engine}";
 "engines.not_of_commit" = "{folder} 中的 {path} 不是提交 {revision} 的文件，其忽略规则也未列出它：请重新安装 {engine}";
 "engines.prewarm_url" = "尽管 DM_PREWARM_UPLOAD_URL 已设为空，{app} 仍带有预热上传 URL（{url}）：它会发送数据，已被移除";
 "engines.reason_lasrecomp" = "其发行版本没有校验和文件或签名：此处为 0.6.4 固定的 GitHub 摘要是唯一的检查；其设置在它自己的窗口中进行";
-"engines.reason_skywardrecomp" = "在 Mac 上为实验性；仅为 1.0.0 本体游戏提供，其他引擎均未记录该版本";
+"engines.reason_skywardrecomp" = "在 Mac 上为实验性；仅为 1.0.0 版游戏本体提供，其他引擎均未记录该版本";
 "engines.reason_sf2recomp" = "其 Title ID 未说明，因此无法与任何游戏文件夹匹配；仅按需安装，并按其自身说明运行";
 "engines.reason_napple" = "其构建需要主机固件，而 AetherNX 从不索取或处理固件；自 2026-11-14 起停滞，且只有部分结果";
-"engines.reason_nxnative_app" = "一个完整的前端，自带捆绑引擎和自动更新（gui/README.md）。其 Application Support 文件夹也被所有 nxnative 系列 App 使用";
+"engines.reason_nxnative_app" = "一个完整的前端，自带引擎和自动更新（gui/README.md）。所有 nxnative 系列 App 也使用其 Application Support 文件夹";
 "engines.reason_s2arm" = "其控制接口驱动它自己的 GUI（launchers/macos/s2armctl.py:104-124），其 iPhone 输出是在手机上重新签名的容器 App";
 "engines.reason_hermit" = "其固定版本每 5 分钟就被 CI 移动一次，且 App 每次打开都会拉取 main（AGENTS.md:16、app/ARCHITECTURE.md:31）：驱动它会运行未固定的远程代码";
 "engines.reason_d2r_mobile" = "进度以日志文本呈现；仓库中有源自游戏的表格和来源不明的补丁（docs/DERIVED.md:23-39）";
 "engines.reason_nx2apple" = "一个基于多个引擎的独立前端，此处研究其行为";
-"engines.reason_nx_port_studio" = "一个自带引擎快照的 studio";
+"engines.reason_nx_port_studio" = "一个自带引擎快照的 Studio 类 App";
 "engines.reason_lumanx" = "其 worker 导入 nxnative 的内部模块，而非使用其命令行（Worker/build.py:241-270）";
 "engines.reason_nx_play" = "一个基于玩家自己的 nxnative 克隆的前端；其按游戏建立的 nxnative 链接保持不变";
 "engines.reason_cartouche" = "捆绑了 nxnative，并默认开启其预热收件箱和自己的使用情况报告（一个开关可同时关闭两者）；AGPL";
@@ -247,7 +247,7 @@
 "engines.reason_nxrt" = "一个用于已重新编译游戏的库：尚未发布任何游戏 App，自 2026-10-29 起无变更。其 --describe/--status/--setup 协议可能在游戏 App 发布后成为适配器";
 "engines.reason_nathsou_nx" = "只有 LICENSE-LASRecomp，因此作者自己的修改没有许可证；没有机器可读的接口约定";
 "engines.reason_metalnx" = "任何检出都会将自己标记为已固定（install_nsp.py:15-17, 376-379），有工具通过 curl | tar 获取（:225-230），且它会写入引擎不读取的设置键（LauncherApp.swift:413-436）";
-"engines.reason_nxnative_easy_builder" = "根目录为 GPL-3.0 许可证，未经询问就安装前提组件（MacSetup.cs:49-100），下载徽章位于 GitHub 以外的主机";
+"engines.reason_nxnative_easy_builder" = "根目录为 GPL-3.0 许可证，未经询问就安装必备组件（MacSetup.cs:49-100），下载徽章位于 GitHub 以外的主机";
 "engines.reason_tvport" = "tvOS 是一种新的输出，需要使用玩家自己的 Xcode 团队安装，AetherNX 只会在玩家要求时这样做：仅供研究，目前不作为引擎";
 "engines.reason_ac_recomp" = "自 2026-10-22 起停滞，仅有一个无校验和的预发布版本，使用 MoltenVK";
 "engines.reason_recompia" = "Community Achievements 共享默认开启，数据会发送到第三方服务器，且其启动器的更新检查无法关闭（PRIVACY.md:12,24,33）";
@@ -259,7 +259,7 @@
 "engines.blocked_wekwaka_tomodachi_life_ios" = "疑似诱饵：创建于游戏发布之前，README 将用户引向 GitHub 以外的网站，并要求用 Windows PC 制作 iPhone 移植版，已禁用 Issues";
 "engines.blocked_slavich33_nxnative" = "其发行版本 drs-mac-1.0.3 发布了一款已构建的商业游戏（DeepRockGalacticSurvivor-mac-1.0.3.zip，797 MB）";
 "engines.blocked_ryriem_acnh_ios_nxnative" = "提交了游戏的 ExeFS（main、sdk、subsdk0、rtld、main.npdm、control.nacp）；其 CI 会读取 PROD_KEYS 机密";
-"engines.blocked_vastrilliant_lor_nx" = "其 CI 会下载游戏包并读取 PROD_KEYS 机密，还会发布源自游戏的 IPA 和着色器归档";
+"engines.blocked_vastrilliant_lor_nx" = "其 CI 会下载游戏包并读取 PROD_KEYS 机密，还会发布源自游戏的 IPA 和着色器压缩包";
 "engines.blocked_devzer0d4y_p4g_ios" = "发布了一个 IPA，其 README 自称其中包含重新编译的游戏代码";
 "engines.blocked_littckerqiu_witchspringr_ios" = "一个公开的数据发行版本，包含用游戏文件制作的压缩包";
 "engines.blocked_eyasbzour_nxnative_online" = "其 CI 会接收密钥和游戏文件";
@@ -284,7 +284,7 @@
 "recommend.no_record_others" = "{none}（此处有其记录的引擎：{names}，但 AetherNX 无法将其用于此游戏）；{fallback}";
 "recommend.builtin_untested" = "内置的 HorizonNative 会根据其配置文件或临时配置文件构建它，未经测试";
 "recommend.builtin_cannot" = "HorizonNative 也无法构建：{reason}";
-"recommend.match_build" = "其 main 构建";
+"recommend.match_build" = "其 main 构建 ID";
 "recommend.match_version" = "版本 {version}";
 "recommend.match_title" = "该游戏（未指定版本）";
 "recommend.by_inherited" = "由 {engine} 使用 HorizonNative 为其准备的配置文件验证，未在此处复现";
@@ -312,7 +312,7 @@
 "install.step_linking" = "正在链接";
 "install.step_copying_files" = "正在将游戏文件拷贝到 App 中";
 /* A step of signing: Xcode makes the provisioning profile */
-"install.step_provisioning" = "正在预置";
+"install.step_provisioning" = "正在创建描述文件";
 "install.step_signing" = "正在签名";
 "install.no_devicectl" = "devicectl 无法列出设备（Xcode 15 或更高版本附带此工具）";
 "install.no_devicectl_said" = "devicectl 无法列出设备：{error}（Xcode 15 或更高版本附带此工具）";
@@ -329,7 +329,7 @@
 "install.api_key_alone" = "--api-key-id 和 --api-issuer 需与 --api-key <AuthKey_….p8> 一起使用";
 "install.no_api_key_file" = "API 密钥文件不存在：{path}";
 "install.api_key_id" = "请用 --api-key-id 指定密钥 ID：{name} 的名称中不含该 ID（AuthKey_<ID>.p8）";
-"install.api_issuer" = "请用 --api-issuer 指定 API 密钥的 Issuer ID（App Store Connect › 用户和访问 › 集成），或设置 AETHERNX_ASC_ISSUER";
+"install.api_issuer" = "请用 --api-issuer 指定 API 密钥的 Issuer ID（App Store Connect ›“用户和访问”›“集成”），或设置 AETHERNX_ASC_ISSUER";
 "install.schemes" = "Xcode 项目有 {count} 个 scheme，而不是一个：{project}（请重新准备游戏）";
 "install.files_on_device" = "设备上已有此游戏的文件：仅拷贝 App";
 "install.files_stay" = "游戏文件会保留在设备上（通过线缆拷贝一次）：之后的安装只拷贝 App";
@@ -339,7 +339,7 @@
 "install.installing_network" = "正在安装到 {device}（{model}，{os}；通过网络），由团队 {team} 签名";
 "install.no_project" = "构建未在 {project} 留下 Xcode 项目";
 "install.other_team_bundle" = "{bundle_id} 已注册到另一个团队：将以 {other} 签名";
-"install.note_no_icloud" = "签名时未包含 iCloud 容器（此团队无法使用）：请改为在 App 中选择云存档文件夹（云存档）";
+"install.note_no_icloud" = "签名时未包含 iCloud 容器（此团队无法使用）：请改为在 App 中选择云存档文件夹（“云存档”）";
 "install.no_icloud" = "此团队无法使用 iCloud 容器签名：将不带该容器签名";
 "install.note_no_memory" = "签名时未包含 Increased Memory Limit（此团队的描述文件无法包含）：大型游戏可能会因内存不足被 iOS 关闭";
 "install.no_memory" = "团队的预置描述文件无法包含 Increased Memory Limit：将不带该权限签名（大型游戏可能会内存不足）";
