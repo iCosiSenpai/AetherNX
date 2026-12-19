@@ -60,48 +60,50 @@ def mng_home():   # MacNativeGames' folder, shared by its launcher and games (it
 # pinned: the SHA-256 of the catalogued version's assets, read from the release's checksum file and GitHub's API on 2026-12-19, which agreed. unpack: zip, dmg,
 # tar. adapter: how a game is built (nxkit, nxnative, bowshot, recomp, open, none). telemetry: env for every run, files written before any run, and what was
 # found, with where.
+# size: bytes of the catalogued version's download as GitHub listed them on 2026-12-19 (a release: the assets install fetches; a git engine: the blobs
+# of its pinned tree, before git compresses them), so a front end can say how large a download is before it starts.
 
 NXNATIVE_FAMILY_NOTE = ("nxnative's packing writes the prewarm inbox's upload URL (dm/services/prewarm-inbox/endpoint.txt) into each app unless "
                         "DM_PREWARM_UPLOAD_URL is set: builds run with it set and empty, and the checkout's scripts must honour it")
 
 SOURCES = {
-    'nxkit': {'repo': 'v0lumehi/nxkit', 'kind': 'release', 'verify': 'nxkit', 'default': '0.18.4', 'tag': 'v{v}',
+    'nxkit': {'repo': 'v0lumehi/nxkit', 'size': 13146602, 'kind': 'release', 'verify': 'nxkit', 'default': '0.18.4', 'tag': 'v{v}',
               'assets': ['nxb-v{v}-macos-arm64.zip', 'SHA256SUMS', 'SHA256SUMS.sig'],
               'pinned': {'0.18.4': {'nxb-v0.18.4-macos-arm64.zip': 'd176a74ff8fdca54ff08f73a95516371064d7b55ea406567695947fd3aa78072',
                                     'SHA256SUMS': '1a9e5febfb80e249095120951447cf3d0e1f53f7847cecc1699664e232c37198'}},
               'adapter': 'nxkit', 'telemetry': {'env': {}, 'files': [], 'note': 'none found in its README at v0.18.4'}},
-    'd2r-metal': {'repo': 'PowerBeef/d2r-metal', 'kind': 'release', 'verify': 'ed25519-manifest', 'default': '2.1.0', 'tag': 'v{v}',
+    'd2r-metal': {'repo': 'PowerBeef/d2r-metal', 'size': 5245150, 'kind': 'release', 'verify': 'ed25519-manifest', 'default': '2.1.0', 'tag': 'v{v}',
                   'manifest': 'manifest.json', 'keys': ['JZye1bCazr0+vl8CNhlJAJorsMJROp2mDHUZcViR1m8='], 'team': 'FK2D8X36G2', 'unpack': 'zip',
                   'pinned': {'2.1.0': {'manifest.json': 'ecf8113e4731a22ec62dcc8d9e84663b399560f06e26d133bfe5bce06e72b8b4',
                                        'D2R-Metal-Launcher-2.1.0.zip': 'f5f53b3fd95412c7419096d2e247710a6c4429bf275758df91703f76a6294acb'}},
                   'adapter': 'open', 'telemetry': {'env': {}, 'files': [], 'note': 'none found; its launcher checks GitHub for a newer release'}},
-    'retri': {'repo': 'peiikai/ReTri', 'kind': 'release', 'verify': 'sparkle', 'default': '0.2.2', 'tag': 'v{v}', 'appcast': 'appcast-macOS.xml',
+    'retri': {'repo': 'peiikai/ReTri', 'size': 76794679, 'kind': 'release', 'verify': 'sparkle', 'default': '0.2.2', 'tag': 'v{v}', 'appcast': 'appcast-macOS.xml',
               'asset': 'ReTri-v{v}-macOS.dmg', 'key_hex': '2db21a65c7efd6b29bb2593bac3dc9006616181a99f26417c88e497dee9418cc', 'unpack': 'dmg',
               'pinned': {'0.2.2': {'ReTri-v0.2.2-macOS.dmg': 'c11779cc2bf2cef1425c7117ff4fb94b5529f2a3c9ae121682b6ed7736fae3e4'}},
               'adapter': 'recomp', 'prepare': ['--prepare', '--new-data-dir', '{data}', '--game-files', '{folder}'], 'play': ['--new-data-dir', '{data}'],
               'telemetry': {'env': {'LARECOMP_NO_UPDATE_CHECK': '1'}, 'files': [], 'note': 'an update check at launch (Sparkle), off with LARECOMP_NO_UPDATE_CHECK'}},
-    'bowshot': {'repo': 'xBritik/Bowshot', 'kind': 'release', 'verify': 'sha256', 'default': '0.3.1', 'tag': 'v{v}', 'asset': 'Bowshot-{v}-macOS-arm64.zip',
+    'bowshot': {'repo': 'xBritik/Bowshot', 'size': 18824517, 'kind': 'release', 'verify': 'sha256', 'default': '0.3.1', 'tag': 'v{v}', 'asset': 'Bowshot-{v}-macOS-arm64.zip',
                 'sums': 'SHA256SUMS.txt', 'unpack': 'zip',
                 'pinned': {'0.3.1': {'Bowshot-0.3.1-macOS-arm64.zip': 'ca1c92dce7a2226509e706f892d383c792d97eb934ff152352ddbe168565ca78'}},
                 'adapter': 'bowshot', 'script': 'Contents/Resources/engine/scripts/bowshot_build.sh',
                 'telemetry': {'env': {'DM_UPDATE_CHECK': '0', **PREWARM}, 'files': [], 'note': 'no prewarm inbox in its engine; its update check is off with DM_UPDATE_CHECK=0'}},
-    'nativenavi': {'repo': 'SailorSnoW/nativenavi', 'kind': 'release', 'verify': 'sha256', 'default': '0.1.0', 'tag': 'v{v}', 'asset': 'NativeNavi-{v}-arm64.dmg',
+    'nativenavi': {'repo': 'SailorSnoW/nativenavi', 'size': 19902181, 'kind': 'release', 'verify': 'sha256', 'default': '0.1.0', 'tag': 'v{v}', 'asset': 'NativeNavi-{v}-arm64.dmg',
                    'sums': 'NativeNavi-{v}-arm64.dmg.sha256', 'unpack': 'dmg',
                    'pinned': {'0.1.0': {'NativeNavi-0.1.0-arm64.dmg': '2b79b90cc8ef0a28043d2be788652f4b3143314493c4d11a7014c08e8a48639a'}},
                    'adapter': 'open', 'telemetry': {'env': {}, 'files': [], 'note': 'none found; no prewarm inbox in the source it carries'}},
-    'skywardrecomp': {'repo': 'Ramasanjaya22/SkywardRecomp', 'kind': 'release', 'verify': 'sha256', 'default': '0.9.0', 'tag': 'v{v}',
+    'skywardrecomp': {'repo': 'Ramasanjaya22/SkywardRecomp', 'size': 104770633, 'kind': 'release', 'verify': 'sha256', 'default': '0.9.0', 'tag': 'v{v}',
                       'asset': 'SkywardRecomp-v{v}-macOS.dmg', 'sums': 'SHA256SUMS', 'unpack': 'dmg',
                       'pinned': {'0.9.0': {'SkywardRecomp-v0.9.0-macOS.dmg': 'b929638f12beb24b27ab56b5ffe38594878cc30304e755d9bbbc59d928ed6471'}},
                       'adapter': 'recomp', 'prepare': ['--prepare', '--game={input}', '--keys={keys}'], 'play': ['--play'], 'data_env': 'LARECOMP_DATA_ROOT',
                       'telemetry': {'env': {'LARECOMP_NO_UPDATE_CHECK': '1'}, 'files': [], 'note': 'an update check, off with LARECOMP_NO_UPDATE_CHECK (its recomplauncher.json)'}},
-    'lasrecomp': {'repo': 'peiikai/LASRecomp', 'kind': 'release', 'verify': 'digest', 'default': '0.6.4', 'tag': 'v{v}', 'asset': 'LAS.Recomp-v{v}-macOS.dmg', 'unpack': 'dmg',
+    'lasrecomp': {'repo': 'peiikai/LASRecomp', 'size': 107313602, 'kind': 'release', 'verify': 'digest', 'default': '0.6.4', 'tag': 'v{v}', 'asset': 'LAS.Recomp-v{v}-macOS.dmg', 'unpack': 'dmg',
                   'pinned': {'0.6.4': {'LAS.Recomp-v0.6.4-macOS.dmg': '21de2d0d90d83ed20b8b2b297c53bd8b4ebd38776074bd161c925b206846d334'}},
                   'adapter': 'open', 'telemetry': {'env': {'LARECOMP_NO_UPDATE_CHECK': '1'}, 'files': [], 'note': 'an update check, off with LARECOMP_NO_UPDATE_CHECK'}},
-    'sf2recomp': {'repo': 'bipinkrish/sf2recomp', 'kind': 'release', 'verify': 'sha256', 'default': '0.2.0', 'tag': 'v{v}', 'asset': 'sf2recomp-{v}-macos-arm64.tar.gz',
+    'sf2recomp': {'repo': 'bipinkrish/sf2recomp', 'size': 188963504, 'kind': 'release', 'verify': 'sha256', 'default': '0.2.0', 'tag': 'v{v}', 'asset': 'sf2recomp-{v}-macos-arm64.tar.gz',
                   'sums': 'sf2recomp-{v}-macos-arm64.tar.gz.sha256', 'unpack': 'tar',
                   'pinned': {'0.2.0': {'sf2recomp-0.2.0-macos-arm64.tar.gz': 'e1531784011dca34022135680d98e0a379584392d8e3367699e665e778c8a58f'}},
                   'adapter': 'none', 'telemetry': {'env': {}, 'files': [], 'note': 'none seen'}},
-    'macnativegames': {'repo': 'ly05010419/MacNativeGames', 'kind': 'release', 'verify': 'sha256', 'default': '1.2.8', 'tag': 'launcher-v{v}', 'prerelease': True,
+    'macnativegames': {'repo': 'ly05010419/MacNativeGames', 'size': 294608042, 'kind': 'release', 'verify': 'sha256', 'default': '1.2.8', 'tag': 'launcher-v{v}', 'prerelease': True,
                        'asset': 'MNG-Launcher-{v}-macOS-arm64.zip', 'sums': 'MNG-Launcher-{v}-macOS-arm64.zip.sha256', 'unpack': 'zip',
                        'pinned': {'1.2.8': {'MNG-Launcher-1.2.8-macOS-arm64.zip': '4d3ae6ed638c5888c14246f8fb30b97ce82f727d0c3b5064b538d94e0b19baf0'}},
                        'adapter': 'open',
@@ -114,13 +116,13 @@ SOURCES = {
 }
 
 GIT_ENGINES: dict[str, dict] = {   # the nxnative family: no engine releases, a commit pinned by its full SHA
-    'nxnative': {'repo': 'seedds/nxnative', 'revision': '173427ead3b09caa643dca88b713a108c2ac99ea', 'date': '2026-12-19'},
-    'nx18': {'repo': 'kencalx/NX18', 'revision': '7037a21b7f878054ae5b5ffaaae270fc4e96e777', 'tag': 'X2.0.3', 'date': '2026-12-15'},
-    'kid-with-sword-remake': {'repo': 'cheemu21/kid-with-sword-remake', 'revision': 'ecc592a4c46704ac9fe9ea169ab6620cff9ccdc4', 'tag': 'l10.5', 'date': '2026-12-01'},
-    'no-lag-kart': {'repo': 'kingbumi31/no-lag-kart', 'revision': '033cbe594bf8e0553320bc1dc343869921b541d2', 'date': '2026-11-15'},
-    'hooklink-engine': {'repo': 'dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0', 'date': '2026-12-07'},
-    'nxnative-nobc': {'repo': 'mianmuhammadse/nxnative-nobc', 'revision': 'f46dd8aab3248afd95086b936586be7ae2af2655', 'date': '2026-12-13'},
-    'tonton-gamebox': {'repo': 'widmonstertony/nxnative', 'revision': 'b0a10bdb83a8cca199ee2fc87cfae3f8f9b0a553', 'date': '2026-12-17'},
+    'nxnative': {'repo': 'seedds/nxnative', 'revision': '173427ead3b09caa643dca88b713a108c2ac99ea', 'size': 162184067, 'date': '2026-12-19'},
+    'nx18': {'repo': 'kencalx/NX18', 'revision': '7037a21b7f878054ae5b5ffaaae270fc4e96e777', 'size': 906562348, 'tag': 'X2.0.3', 'date': '2026-12-15'},
+    'kid-with-sword-remake': {'repo': 'cheemu21/kid-with-sword-remake', 'revision': 'ecc592a4c46704ac9fe9ea169ab6620cff9ccdc4', 'size': 726379930, 'tag': 'l10.5', 'date': '2026-12-01'},
+    'no-lag-kart': {'repo': 'kingbumi31/no-lag-kart', 'revision': '033cbe594bf8e0553320bc1dc343869921b541d2', 'size': 686910428, 'date': '2026-11-15'},
+    'hooklink-engine': {'repo': 'dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0', 'size': 154393771, 'date': '2026-12-07'},
+    'nxnative-nobc': {'repo': 'mianmuhammadse/nxnative-nobc', 'revision': 'f46dd8aab3248afd95086b936586be7ae2af2655', 'size': 152134042, 'date': '2026-12-13'},
+    'tonton-gamebox': {'repo': 'widmonstertony/nxnative', 'revision': 'b0a10bdb83a8cca199ee2fc87cfae3f8f9b0a553', 'size': 174422658, 'date': '2026-12-17'},
 }
 for _g in GIT_ENGINES.values():
     _g.update(kind='git', verify='git', adapter='nxnative', telemetry={'env': dict(PREWARM), 'files': [], 'note': NXNATIVE_FAMILY_NOTE})

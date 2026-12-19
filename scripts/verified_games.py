@@ -437,7 +437,7 @@ def recommend(title_id, platform='mac', number='', display='', build='', offer=N
         why = (f'no engine AetherNX can drive records {asked} on {"a Mac" if platform == "mac" else "an iPhone or iPad"}'
                + (f' (records of it here: {", ".join(sorted({c["name"] for c in cands}))}, which AetherNX cannot use for it)' if cands else '')
                + ('; the built-in HorizonNative builds it from its profile, or a provisional one, untested' if hn_ok else f'; HorizonNative cannot either: {hn_reason}'))
-        return {'engine': 'horizonnative' if hn_ok else None, 'why': why, 'record': None, 'candidates': out_c}
+        return {'engine': 'horizonnative' if hn_ok else None, 'why': why, 'record': None, 'match': None, 'candidates': out_c}
     r = best['record']
     match = ('its main build' if best['key'][0] == 3 else f'version {r["version"] or "v" + r["version_number"]}' if best['key'][0] == 2 else 'the game (no version named)')
     others = [c for c in cands if c['offered'] and c is not best]
@@ -449,7 +449,8 @@ def recommend(title_id, platform='mac', number='', display='', build='', offer=N
         own = r['inherited_from'] and all(c['engine'] == r['inherited_from'] for c in tied)
         why += (f'; {r["inherited_from"]}\'s own record of it ties, so the built-in engine builds it and nothing is downloaded' if own
                 else ' — tied with another engine, so the built-in engine is chosen')
-    return {'engine': best['engine'], 'why': why, 'record': {**{k: r[k] for k in COLUMNS}, 'inherited_from': r['inherited_from']}, 'candidates': out_c}
+    return {'engine': best['engine'], 'why': why, 'record': {**{k: r[k] for k in COLUMNS}, 'inherited_from': r['inherited_from']},
+            'match': ('main build', 'version', 'title')[3 - best['key'][0]], 'candidates': out_c}
 
 
 def main(argv=None):

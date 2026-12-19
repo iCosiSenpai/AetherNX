@@ -626,6 +626,8 @@ class Registry(Base):
             if r['id'] in es.SOURCES:
                 self.assertEqual((r['download']['repo'], r['download']['verify']), (es.SOURCES[r['id']]['repo'], es.SOURCES[r['id']]['verify']))
                 self.assertTrue(r['get'].startswith('https://github.com/') and r['telemetry'] and isinstance(r['download']['telemetry']['env'], dict))
+                # how large the catalogued version's download is, so a front end can say so before it starts
+                self.assertTrue(isinstance(r['download']['size'], int) and 1 << 20 < r['download']['size'] < es.LARGEST, r['id'])
         self.assertEqual(d['blocklist'], ea.BLOCKLIST)
         self.assertTrue(all(not ea.blocked(r['source']['url']) for r in d['engines']))
 

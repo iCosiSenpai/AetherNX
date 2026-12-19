@@ -120,6 +120,29 @@ enum StageGuide {
             return Entry(title: String(localized: "Copying the game files to the device"),
                          detail: String(localized: "The game data goes to the app's own folder on the device, once: later installs of the app keep it there."))
         }
+        // An engine's install (`aethernx engines install`, and a build that installs its engine first): "download <engine> <version>",
+        // "verify <engine> <version>" or "verify the nxkit release", "install <engine> <version>"
+        if starts("verify the nxkit release") {
+            return Entry(title: String(localized: "Checking the nxkit release"),
+                         detail: String(localized: "The release's signature by nxkit's own key, then every file against its checksum. A copy that fails a check is never installed."))
+        }
+        let words = stage.split(separator: " ").map(String.init)
+        if words.count >= 2 {
+            let engine = words[1]
+            switch words[0].lowercased() {
+            case "download":
+                return Entry(title: String(localized: "Downloading \(engine)"),
+                             detail: String(localized: "From the engine's official repository on GitHub, over HTTPS only. Nothing of it runs before it is checked."))
+            case "verify":
+                return Entry(title: String(localized: "Checking \(engine)"),
+                             detail: String(localized: "Its publisher's signature where there is one, else the checksums pinned in AetherNX or the hashes of its pinned commit. A copy that fails a check is never installed."))
+            case "install":
+                return Entry(title: String(localized: "Installing \(engine)"),
+                             detail: String(localized: "The checked copy goes into a folder of its own, version by version, and its reports are switched off before it first runs."))
+            default:
+                break
+            }
+        }
         return nil
     }
 

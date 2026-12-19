@@ -94,9 +94,147 @@ struct GameCapabilities: Decodable, Hashable {
         var apps: [String]?
     }
 
+    /// The engine with the best recorded verification of the folder's newest version on one platform (`capabilities.recommended`,
+    /// docs/engines.md, Recommending an engine): HorizonNative on a tie, and HorizonNative from its profile, untested, when no engine
+    /// AetherNX drives has a record of it. Every field but the engine may be missing (a scan older than it); a field this app cannot read is nil.
+    struct Recommendation: Decodable, Hashable {
+        /// One engine's best record of that version and platform, ranked best first.
+        struct Candidate: Decodable, Hashable {
+            var engine: String
+            var name: String?
+            /// It can make this game here (its outputs, inputs, allowlist, the macOS it needs); else `reason` says why not.
+            var offered: Bool
+            var reason: String?
+            var installed: Bool
+            /// "main build", "version" or "title": how its record matched this folder.
+            var match: String?
+            var version: String?
+            var level: String?
+            var fps: String?
+            var date: String?
+            var by: String?
+            var inheritedFrom: String?
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                engine = try c.decode(String.self, forKey: .engine)
+                name = c.lossyString(.name)
+                offered = (try? c.decodeIfPresent(Bool.self, forKey: .offered)) ?? false
+                reason = c.lossyString(.reason)
+                installed = (try? c.decodeIfPresent(Bool.self, forKey: .installed)) ?? false
+                match = c.lossyString(.match)
+                version = c.lossyString(.version)
+                level = c.lossyString(.level)
+                fps = c.lossyString(.fps)
+                date = c.lossyString(.date)
+                by = c.lossyString(.by)
+                inheritedFrom = c.lossyString(.inheritedFrom)
+            }
+
+            private enum CodingKeys: String, CodingKey { case engine, name, offered, reason, installed, match, version, level, fps, date, by, inheritedFrom }
+        }
+
+        var engine: String
+        var name: String?
+        var installed: Bool
+        /// The command's own sentence (English), with the record's words in it.
+        var why: String?
+        /// The winning record's evidence level and date; nil when no engine has a record of this version (HorizonNative, untested).
+        var level: String?
+        var date: String?
+        var source: String?
+        /// The `aethernx` arguments that install it; nil when it is installed or built in.
+        var install: [String]?
+        /// "nxnative" when HorizonNative is recommended on a record of nxnative's that its profile covers: verified by nxnative, not here.
+        var inheritedFrom: String?
+        var version: String?
+        var fps: String?
+        var by: String?
+        var match: String?
+        var candidates: [Candidate]
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            engine = try c.decode(String.self, forKey: .engine)
+            name = c.lossyString(.name)
+            installed = (try? c.decodeIfPresent(Bool.self, forKey: .installed)) ?? false
+            why = c.lossyString(.why)
+            level = c.lossyString(.level)
+            date = c.lossyString(.date)
+            source = c.lossyString(.source)
+            install = try? c.decodeIfPresent([String].self, forKey: .install)
+            inheritedFrom = c.lossyString(.inheritedFrom)
+            version = c.lossyString(.version)
+            fps = c.lossyString(.fps)
+            by = c.lossyString(.by)
+            match = c.lossyString(.match)
+            // One candidate this app cannot read leaves out that one only
+            candidates = ((try? c.decodeIfPresent([LossyCandidate].self, forKey: .candidates)) ?? nil)?.compactMap(\.candidate) ?? []
+        }
+
+        private struct LossyCandidate: Decodable {
+            let candidate: Candidate?
+            init(from decoder: Decoder) throws { candidate = try? Candidate(from: decoder) }
+        }
+
+        private enum CodingKeys: String, CodingKey { case engine, name, installed, why, level, date, source, install, inheritedFrom, version, fps, by, match, candidates }
+
+        /// The other engines' best records, one per engine, the recommended engine left out.
+        var others: [Candidate] { candidates.filter { $0.engine != engine } }
+        /// Verified by nxnative, with the profile HorizonNative shares with it: the record is nxnative's, never AetherNX's own.
+        var isInherited: Bool { !(inheritedFrom ?? "").isEmpty }
+    }
+
+    struct Recommended: Decodable, Hashable {
+        var mac: Recommendation?
+        var ios: Recommendation?
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            mac = try? c.decodeIfPresent(Recommendation.self, forKey: .mac)
+            ios = try? c.decodeIfPresent(Recommendation.self, forKey: .ios)
+        }
+
+        init(mac: Recommendation?, ios: Recommendation?) {
+            self.mac = mac
+            self.ios = ios
+        }
+
+        private enum CodingKeys: String, CodingKey { case mac, ios }
+    }
+
     var generation: Int?
     var generationSource: String?
     var engines: [String: Support]
+    /// Nil from a scan older than the recommendation: the engines are then chosen as before it (EngineResolver).
+    var recommended: Recommended?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generation = try? c.decodeIfPresent(Int.self, forKey: .generation)
+        generationSource = try? c.decodeIfPresent(String.self, forKey: .generationSource)
+        engines = try c.decodeIfPresent([String: Support].self, forKey: .engines) ?? [:]
+        // A recommendation this app cannot read is left out, never the engines' support with it
+        recommended = try? c.decodeIfPresent(Recommended.self, forKey: .recommended)
+    }
+
+    private enum CodingKeys: String, CodingKey { case generation, generationSource, engines, recommended }
+
+    /// The recommendation for a destination: the Mac's, or the iPhone and iPad's (one IPA for both).
+    func recommendation(for destination: Destination) -> Recommendation? {
+        destination == .mac ? recommended?.mac : recommended?.ios
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A string field read whatever JSON gives (a number such as a frame rate written as one, kept as JSON writes it), nil when it is
+    /// missing, null or empty.
+    func lossyString(_ key: Key) -> String? {
+        if let text = try? decodeIfPresent(String.self, forKey: key) { return text.isEmpty ? nil : text }
+        if let number = try? decodeIfPresent(Int.self, forKey: key) { return String(number) }
+        if let number = try? decodeIfPresent(Double.self, forKey: key) { return String(number) }
+        return nil
+    }
 }
 
 struct Game: Decodable, Hashable, Identifiable {

@@ -95,6 +95,14 @@ private struct JobPanel: View {
                     .foregroundStyle(palette.secondary)
                     .accessibilityLabel(job.isRunning ? Text("Elapsed time") : Text("Started"))
             }
+            // The engine a build installs first, where from and how large: said before the download
+            if let notice = job.notice {
+                Label { Text(verbatim: notice).fixedSize(horizontal: false, vertical: true) } icon: {
+                    Image(systemName: "arrow.down.circle").foregroundStyle(palette.accent)
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(palette.secondary)
+            }
             switch job.state {
             case .running:
                 running

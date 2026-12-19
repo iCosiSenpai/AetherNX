@@ -1,35 +1,66 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Engines: what `aethernx engines --json` reports, grouped by what Studio can do with each (build with it, only detect it, or
-/// leave it out), with the reason and how far its claims were checked; and the nxkit install from a release the person downloaded.
+/// Settings › Engines: every engine of `aethernx engines --json` with its state on this Mac. The built-in engine; the engines AetherNX
+/// downloads from their official repositories, each with Install (or Update to the catalogued version), Check, Remove and its folder, through
+/// the job system so Activity and the row show the real progress; then the projects that were studied or found here and are not driven, and
+/// those left out, each with why. A blocklisted repository is never listed. Each row says what the engine makes, its license, how far its
+/// claims were checked and by whom, and what it would send and how that is switched off.
 struct PreferencesEnginesPane: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let records = model.engines.records
+        let downloadable = records.filter { !$0.isBuiltIn && $0.isDownloadable }
         Form {
             Section {
-                ForEach(records.filter { $0.build != nil }) { EngineRow(record: $0) }
-                if let nxkit = model.engines.record("nxkit"), !nxkit.isUsable {
-                    Button("Install nxkit from a Downloaded Release…") { chooseRelease() }
-                        .disabled(!model.canStartJob)
-                    if let get = nxkit.get, let url = URL(string: get) { Link("nxkit releases", destination: url) }
+                PreferenceNote(.info, "For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another.")
+                if !model.canStartJob, model.engine != nil {
+                    PreferenceNote(.working, "A job is running: installs, checks and removals wait until it ends.")
                 }
-            } header: {
-                Text("Engines AetherNX can build with")
-            } footer: {
-                Text("Automatic keeps the engine of a build that works, else uses the built-in engine, and says why in a game's Details. No engine covers every game.")
             }
             Section {
-                ForEach(records.filter { $0.build == nil && $0.verdict != "c" }) { EngineRow(record: $0) }
+                ForEach(records.filter(\.isBuiltIn)) { EngineCatalogRow(record: $0) }
+            } header: {
+                Text("Built in")
+            }
+            if !downloadable.isEmpty {
+                Section {
+                    ForEach(downloadable) { EngineCatalogRow(record: $0) }
+                } header: {
+                    Text("Engines AetherNX downloads")
+                } footer: {
+                    Text("Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games.")
+                }
+            }
+            Section {
+                ForEach(records.filter { !$0.isBuiltIn && !$0.isDownloadable && $0.verdict != "c" }) { EngineCatalogRow(record: $0) }
             } header: {
                 Text("Found or studied, not driven by AetherNX")
+            } footer: {
+                Text("AetherNX only checks whether these are on this Mac: it reads nothing in them and runs nothing of them.")
             }
             Section {
-                ForEach(records.filter { $0.verdict == "c" }) { EngineRow(record: $0) }
+                ForEach(records.filter { $0.verdict == "c" }) { EngineCatalogRow(record: $0) }
             } header: {
                 Text("Left out")
+            } footer: {
+                if model.engines.blocklisted > 0 {
+                    Text("Each with the reason it was left out. AetherNX also never suggests, links or downloads the \(model.engines.blocklisted) repositories on its blocklist.")
+                } else {
+                    Text("Each with the reason it was left out.")
+                }
+            }
+            if let nxkit = model.engines.record("nxkit"), !nxkit.isUsable {
+                Section {
+                    HStack {
+                        Text("An nxkit release you downloaded yourself, with its SHA256SUMS and SHA256SUMS.sig, installs with the same checks.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 12)
+                        Button("Install from a Download…") { chooseRelease() }
+                            .disabled(!model.canStartJob)
+                    }
+                }
             }
             if let error = model.engines.error {
                 Section { PreferenceNote(.warning, verbatim: Redaction.redact(error)) }
@@ -48,74 +79,206 @@ struct PreferencesEnginesPane: View {
     }
 }
 
-private struct EngineRow: View {
+/// One engine: its name and state, what it makes, its license and evidence; its actions; the progress of a job running for it; the last check;
+/// and, under Details, its reports and how they are switched off, what it needs, where it comes from and its folder.
+private struct EngineCatalogRow: View {
     let record: EngineRecord
+    @Environment(AppModel.self) private var model
     @Environment(\.studioPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            // The words as one element; Details stays a control of its own (G29: a combined row swallowed it)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
-                    Text(verbatim: EngineWords.role(record.role)).font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(verbatim: EngineWords.status(record.status)).font(.caption).foregroundStyle(record.isUsable ? palette.ok : palette.secondary)
+        let job = model.engineJob(record.id)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 12) {
+                // The words as one element; the buttons and Details stay controls of their own (G29: a combined row swallowed them)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
+                        EngineStateBadge(text: EngineWords.statusTitle(record), ok: record.isUsable)
+                    }
+                    Text(verbatim: summary).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
+                    if let evidence = record.evidence {
+                        Text(verbatim: EngineWords.evidence(evidence)).font(.caption2).foregroundStyle(palette.secondary)
+                    }
                 }
-                if let evidence = record.evidence {
-                    Text("Checked so far: \(EngineWords.level(evidence.level))").font(.caption2).foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 8)
+                if job == nil { actions }
+            }
+            if let job { progress(job) }
+            if let verification = model.engines.verifications[record.id] { verificationNote(verification) }
+            // Why it cannot be used, or was left out, in the command's words
+            if ["unsupported here", "wrong revision", "deferred", "excluded"].contains(record.status), let reason = record.reason {
+                Text(verbatim: reason).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let verdict = EngineWords.verdictNote(record) {
+                Text(verbatim: verdict).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            details
+        }
+    }
+
+    /// "engine for many games · Mac, iPhone and iPad · license MIT"
+    private var summary: String {
+        [EngineWords.role(record.role), EngineWords.platforms(record), record.license.map { String(localized: "license \($0)") }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        if record.isDownloadable {
+            HStack(spacing: 8) {
+                if !record.isInstalled {
+                    if let size = record.download?.size {
+                        Text(verbatim: EngineWords.size(size)).font(.caption).foregroundStyle(palette.secondary).monospacedDigit()
+                    }
+                    Button("Install") { model.installEngine(record.id) }
+                        .help(Text("Downloads it from its official repository, checks it and installs it"))
+                } else {
+                    if record.hasUpdate, let version = record.download?.version {
+                        Button("Update to \(EngineRecord.shortVersion(version))") { model.installEngine(record.id) }
+                    }
+                    Button("Check") { model.verifyEngine(record.id) }
+                        .help(Text("Checks its installed files again against what was checked at its install"))
+                    Button("Remove…", role: .destructive) { model.confirmUninstallEngine(record.id) }
                 }
             }
-            .accessibilityElement(children: .combine)
-            // What the engines command says about it, in its own words (English), with its links and commands: copyable, under Details
-            if let reason = record.reason, !reason.isEmpty {
-                DisclosureGroup {
-                    Text(verbatim: reason + (record.evidence?.by.map { "\n(\($0))" } ?? ""))
-                        .font(.caption).foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                } label: {
-                    Text("Details").font(.caption)
+            .controlSize(.small)
+            .disabled(!model.canStartJob)
+        }
+    }
+
+    private func progress(_ job: Job) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let fraction = job.fraction, job.stageFraction != nil {
+                ProgressView(value: fraction)
+                    .accessibilityValue(Text(fraction.formatted(.percent.precision(.fractionLength(0)))))
+            } else {
+                ProgressView().progressViewStyle(.linear).accessibilityLabel(Text("In progress, the remaining time is not known"))
+            }
+            HStack(spacing: 10) {
+                Text(verbatim: job.stageCount > 0 ? StageGuide.title(for: job.stageName) : job.title)
+                if let count = job.count, count.unit == "B", let total = count.total {
+                    Text("\(Int64(count.done).formatted(.byteCount(style: .file))) of \(Int64(total).formatted(.byteCount(style: .file)))").monospacedDigit()
                 }
+                Spacer()
+                Button("Stop", role: .destructive) { job.cancel() }.controlSize(.small)
+            }
+            .font(.caption)
+            .foregroundStyle(palette.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func verificationNote(_ verification: EngineVerification) -> some View {
+        if let failed = verification.failed {
+            PreferenceNote(.problem, text: Text("The check failed at \(failed.key): \(failed.detail ?? "")"))
+        } else if verification.ok {
+            PreferenceNote(.ok, text: Text("Every file matched its check, \(verification.date.formatted(date: .omitted, time: .shortened))."))
+        }
+    }
+
+    /// What the engines command says about it, in its own words (English), with its links: copyable, under Details.
+    @ViewBuilder
+    private var details: some View {
+        let lines = detailLines
+        if !lines.isEmpty || record.installed?.folder != nil || !(record.found ?? []).isEmpty {
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(line.label).font(.caption.weight(.semibold))
+                            Text(verbatim: line.text).font(.caption).foregroundStyle(palette.secondary).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    ForEach(record.found ?? [], id: \.self) { path in
+                        HStack {
+                            PreferencePath(path).font(.caption)
+                            Spacer()
+                            Button("Show in Finder") { Finder.reveal(path) }.controlSize(.small)
+                        }
+                    }
+                    if record.isInstalled, let folder = record.installed?.folder {
+                        HStack {
+                            Text("Folder").font(.caption.weight(.semibold))
+                            PreferencePath(folder).font(.caption).foregroundStyle(palette.secondary)
+                            Spacer()
+                            Button("Show in Finder") { Finder.reveal(folder) }.controlSize(.small)
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            } label: {
+                Text("Details").font(.caption)
             }
         }
+    }
+
+    private struct Line {
+        let label: LocalizedStringKey
+        let text: String
+    }
+
+    private var detailLines: [Line] {
+        var lines: [Line] = []
+        if let reason = record.reason, !reason.isEmpty { lines.append(Line(label: "Status", text: reason)) }
+        if let telemetry = record.telemetry ?? record.download?.telemetry?.note { lines.append(Line(label: "Reports and how they are switched off", text: telemetry)) }
+        if let env = record.download?.telemetry?.env, !env.isEmpty {
+            lines.append(Line(label: "Set for every run", text: env.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "  ")))
+        }
+        if let files = record.download?.telemetry?.files, !files.isEmpty { lines.append(Line(label: "Files written before it runs", text: files.joined(separator: "\n"))) }
+        if let requirements = record.requirements, !requirements.isEmpty { lines.append(Line(label: "What it needs", text: requirements.joined(separator: "\n"))) }
+        if let note = record.licenseNote { lines.append(Line(label: "License", text: note)) }
+        if let download = record.download {
+            var from = EngineWords.repository(download)
+            if let version = download.version { from += " @ " + EngineRecord.shortVersion(version) }
+            if let verify = download.verify { from += " (\(verify))" }
+            lines.append(Line(label: "Downloaded from, and checked by", text: from))
+        } else if let url = record.source?.url {
+            lines.append(Line(label: "Source", text: [url, record.source?.tag, record.source?.revision.map(EngineRecord.shortVersion)].compactMap { $0 }.joined(separator: " · ")))
+        }
+        if let versions = record.installed?.versions, !versions.isEmpty {
+            lines.append(Line(label: "Installed versions", text: versions.map(EngineRecord.shortVersion).joined(separator: ", ")))
+        }
+        if let evidence = record.evidence, let note = evidence.note { lines.append(Line(label: "Evidence", text: note)) }
+        return lines
     }
 }
 
-/// The kinds `aethernx engines --json` reports, in the app's language; anything else as the command wrote it.
-enum EngineWords {
-    static func role(_ role: String) -> String {
-        switch role {
-        case "built-in": String(localized: "built in")
-        case "generalist engine": String(localized: "engine for many games")
-        case "variant": String(localized: "variant for one game")
-        case "front end": String(localized: "front end")
-        case "port": String(localized: "port of one game")
-        default: role
+extension EngineWords {
+    /// An engine's state on this Mac, at the start of a badge.
+    static func statusTitle(_ record: EngineRecord) -> String {
+        switch record.status {
+        case "built-in": return String(localized: "Built in")
+        case "installed":
+            if let version = record.installedVersion { return String(localized: "Installed, \(EngineRecord.shortVersion(version))") }
+            return String(localized: "Installed")
+        case "not installed": return String(localized: "Not installed")
+        case "deferred": return String(localized: "Deferred")
+        case "detected": return String(localized: "Found on this Mac")
+        case "not detected": return String(localized: "Not on this Mac")
+        case "excluded": return String(localized: "Excluded")
+        case "unsupported here": return String(localized: "Cannot run on this Mac")
+        case "wrong revision": return String(localized: "Wrong revision")
+        default: return record.status
         }
     }
 
-    static func status(_ status: String) -> String {
-        switch status {
-        case "built-in": String(localized: "built in")
-        case "installed": String(localized: "installed")
-        case "not installed": String(localized: "not installed")
-        case "deferred": String(localized: "deferred")
-        case "not detected": String(localized: "not detected")
-        case "detected": String(localized: "detected")
-        case "excluded": String(localized: "excluded")
-        default: status
+    /// What its verdict means for the player, where it is not a plain engine for any game.
+    static func verdictNote(_ record: EngineRecord) -> String? {
+        switch record.verdict {
+        case "a-gated": String(localized: "Offered only for the games and builds it was made for, on the devices it asks for.")
+        case "a-deferred" where record.isDownloadable: String(localized: "Not recommended yet: it waits on its maturity or a decision. It can still be installed on request.")
+        default: nil
         }
     }
 
-    static func level(_ level: String) -> String {
-        switch level {
-        case "declared": String(localized: "declared by its authors")
-        case "compiled": String(localized: "compiled")
-        case "launched": String(localized: "launched")
-        case "first frame": String(localized: "first frame drawn")
-        case "gameplay": String(localized: "gameplay")
-        default: level
+    /// "Checked so far: gameplay, its project's own claim".
+    static func evidence(_ evidence: EngineRecord.Evidence) -> String {
+        switch evidence.by {
+        case "this repository": String(localized: "Checked so far: \(level(evidence.level)), by AetherNX")
+        case "source project": String(localized: "Checked so far: \(level(evidence.level)), its project's own claim")
+        default: String(localized: "Checked so far: \(level(evidence.level))")
         }
     }
 }
