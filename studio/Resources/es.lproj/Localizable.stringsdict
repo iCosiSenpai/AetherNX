@@ -1,5 +1,361 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<dict/>
+<dict>
+	<key>%lld C files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld archivos C</string>
+			<key>one</key>
+			<string>%lld archivo C</string>
+			<key>other</key>
+			<string>%lld archivos C</string>
+		</dict>
+	</dict>
+	<key>%lld backups, newest first.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@backups@</string>
+		<key>backups</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld copias de seguridad, la más reciente primero.</string>
+			<key>one</key>
+			<string>%lld copia de seguridad.</string>
+			<key>other</key>
+			<string>%lld copias de seguridad, la más reciente primero.</string>
+		</dict>
+	</dict>
+	<key>%lld cheats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@cheats@</string>
+		<key>cheats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld trucos</string>
+			<key>one</key>
+			<string>%lld truco</string>
+			<key>other</key>
+			<string>%lld trucos</string>
+		</dict>
+	</dict>
+	<key>%lld cheats in %lld files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@cheats@ en %#@files@</string>
+		<key>cheats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld trucos</string>
+			<key>one</key>
+			<string>%lld truco</string>
+			<key>other</key>
+			<string>%lld trucos</string>
+		</dict>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld archivos</string>
+			<key>one</key>
+			<string>%lld archivo</string>
+			<key>other</key>
+			<string>%lld archivos</string>
+		</dict>
+	</dict>
+	<key>%lld compressed packages (.nsz / .xcz): the first build converts them once.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@packages@</string>
+		<key>packages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld paquetes comprimidos (.nsz / .xcz): la primera compilación los convierte una sola vez.</string>
+			<key>one</key>
+			<string>%lld paquete comprimido (.nsz / .xcz): la primera compilación lo convierte una sola vez.</string>
+			<key>other</key>
+			<string>%lld paquetes comprimidos (.nsz / .xcz): la primera compilación los convierte una sola vez.</string>
+		</dict>
+	</dict>
+	<key>%lld games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld juegos</string>
+			<key>one</key>
+			<string>%lld juego</string>
+			<key>other</key>
+			<string>%lld juegos</string>
+		</dict>
+	</dict>
+	<key>%lld items of %@ are deleted now, without going to the Trash. This cannot be undone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld elementos de %2$@ se eliminan ahora, sin pasar por la Papelera. Esta acción no se puede deshacer.</string>
+			<key>one</key>
+			<string>%1$lld elemento de %2$@ se elimina ahora, sin pasar por la Papelera. Esta acción no se puede deshacer.</string>
+			<key>other</key>
+			<string>%1$lld elementos de %2$@ se eliminan ahora, sin pasar por la Papelera. Esta acción no se puede deshacer.</string>
+		</dict>
+	</dict>
+	<key>%lld keys, including header_key</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@keys@</string>
+		<key>keys</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld claves, incluida header_key</string>
+			<key>one</key>
+			<string>%lld clave, incluida header_key</string>
+			<key>other</key>
+			<string>%lld claves, incluida header_key</string>
+		</dict>
+	</dict>
+	<key>%lld mods added to %@: on at its next start.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@mods@</string>
+		<key>mods</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld mods añadidos a %2$@: activos en su próximo inicio.</string>
+			<key>one</key>
+			<string>%1$lld mod añadido a %2$@: activo en su próximo inicio.</string>
+			<key>other</key>
+			<string>%1$lld mods añadidos a %2$@: activos en su próximo inicio.</string>
+		</dict>
+	</dict>
+	<key>%lld of %lld on</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@on@</string>
+		<key>on</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%1$lld de %2$lld activos</string>
+			<key>one</key>
+			<string>%1$lld de %2$lld activo</string>
+			<key>other</key>
+			<string>%1$lld de %2$lld activos</string>
+		</dict>
+	</dict>
+	<key>%lld options of the list could not be read and are not shown.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@options@</string>
+		<key>options</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld opciones de la lista no se han podido leer y no se muestran.</string>
+			<key>one</key>
+			<string>%lld opción de la lista no se ha podido leer y no se muestra.</string>
+			<key>other</key>
+			<string>%lld opciones de la lista no se han podido leer y no se muestran.</string>
+		</dict>
+	</dict>
+	<key>%lld running or waiting</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@jobs@</string>
+		<key>jobs</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld en curso o en espera</string>
+			<key>one</key>
+			<string>%lld en curso o en espera</string>
+			<key>other</key>
+			<string>%lld en curso o en espera</string>
+		</dict>
+	</dict>
+	<key>%lld steps finished</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@steps@</string>
+		<key>steps</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>%lld pasos completados</string>
+			<key>one</key>
+			<string>%lld paso completado</string>
+			<key>other</key>
+			<string>%lld pasos completados</string>
+		</dict>
+	</dict>
+	<key>Cloud saves: %lld games now sync through %@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Partidas en la nube: %1$lld juegos se sincronizan ahora a través de %2$@.</string>
+			<key>one</key>
+			<string>Partidas en la nube: %1$lld juego se sincroniza ahora a través de %2$@.</string>
+			<key>other</key>
+			<string>Partidas en la nube: %1$lld juegos se sincronizan ahora a través de %2$@.</string>
+		</dict>
+	</dict>
+	<key>Cloud saves: off for %lld games that followed the library's setting.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@games@</string>
+		<key>games</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Partidas en la nube: desactivadas para %lld juegos que seguían el ajuste de la biblioteca.</string>
+			<key>one</key>
+			<string>Partidas en la nube: desactivadas para %lld juego que seguía el ajuste de la biblioteca.</string>
+			<key>other</key>
+			<string>Partidas en la nube: desactivadas para %lld juegos que seguían el ajuste de la biblioteca.</string>
+		</dict>
+	</dict>
+	<key>Exported %lld files to %@, checked against the save.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Se han exportado %1$lld archivos a %2$@, comprobados con la partida guardada.</string>
+			<key>one</key>
+			<string>Se ha exportado %1$lld archivo a %2$@, comprobado con la partida guardada.</string>
+			<key>other</key>
+			<string>Se han exportado %1$lld archivos a %2$@, comprobados con la partida guardada.</string>
+		</dict>
+	</dict>
+	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@folders@</string>
+		<key>folders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Carpetas no reconocidas como juegos: %1$lld. La primera dice: %2$@</string>
+			<key>one</key>
+			<string>Una carpeta no se reconoce como juego. Dice: %2$@</string>
+			<key>other</key>
+			<string>Carpetas no reconocidas como juegos: %1$lld. La primera dice: %2$@</string>
+		</dict>
+	</dict>
+	<key>Replace %lld cheat files?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>¿Sustituir %lld archivos de trucos?</string>
+			<key>one</key>
+			<string>¿Sustituir %lld archivo de trucos?</string>
+			<key>other</key>
+			<string>¿Sustituir %lld archivos de trucos?</string>
+		</dict>
+	</dict>
+	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@users@</string>
+		<key>users</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>many</key>
+			<string>Esta partida guardada tiene %lld usuarios locales más en este Mac. Las partidas en la nube solo llevan la partida del primer usuario; las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
+			<key>one</key>
+			<string>Esta partida guardada tiene %lld usuario local más en este Mac. Las partidas en la nube solo llevan la partida del primer usuario; las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
+			<key>other</key>
+			<string>Esta partida guardada tiene %lld usuarios locales más en este Mac. Las partidas en la nube solo llevan la partida del primer usuario; las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
+		</dict>
+	</dict>
+</dict>
 </plist>
