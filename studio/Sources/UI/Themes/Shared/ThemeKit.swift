@@ -71,11 +71,6 @@ enum ThemeFont {
     static func georgia(_ size: CGFloat) -> Font {
         NSFont(name: "Georgia", size: size) != nil ? .custom("Georgia", fixedSize: size) : .system(size: size, design: .serif)
     }
-
-    /// A Japanese Mincho at bold, for Neo Japanese's vertical title: Hiragino Mincho ProN W6, else the system's.
-    static func mincho(_ size: CGFloat) -> Font {
-        NSFont(name: "HiraMinProN-W6", size: size) != nil ? .custom("HiraMinProN-W6", fixedSize: size) : .system(size: size, weight: .bold, design: .serif)
-    }
 }
 
 // MARK: Pictures
@@ -125,7 +120,7 @@ struct ArtworkImage: View {
 
     /// The decoded size: the picture's longer side as drawn, in pixels (a cover of a square picture in a wide frame is as wide as tall).
     private func pixelSize(for size: CGSize) -> Int {
-        let side = mode == .cover ? max(size.width, size.height) : max(size.width, size.height)
+        let side = max(size.width, size.height)
         return Int((side * displayScale).rounded(.up))
     }
 

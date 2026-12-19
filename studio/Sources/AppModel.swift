@@ -10,7 +10,6 @@ enum Pref {
     static let libraryFolders = "libraryFolders"
     static let buildsFolder = "buildsFolder"
     static let keysPath = "keysPath"
-    static let defaultTarget = "defaultTarget"
     static let language = "language"
     static let keepExtracted = "keepExtracted"
     static let pipelineArchive = "pipelineArchive"
@@ -48,7 +47,6 @@ enum Pref {
             keepExtracted: true,
             pipelineArchive: true,
             showFPS: false,
-            defaultTarget: BuildTarget.mac.rawValue,
             downloadArtwork: true,
             notifyBuilds: true,
             checkUpdatesAtLaunch: true,

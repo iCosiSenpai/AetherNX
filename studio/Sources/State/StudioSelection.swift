@@ -27,18 +27,12 @@ struct GalleryOptions: Codable, Equatable, Sendable {
         var id: String { rawValue }
     }
 
-    enum Density: String, Codable, CaseIterable, Identifiable, Sendable {
-        case comfortable, compact
-        var id: String { rawValue }
-    }
-
     var generation: Generation = .all
     var status: Status = .all
     /// Only games this destination can run (Switch 2 games are left out on iPhone and iPad).
     var compatibleOnly = false
     var favoritesOnly = false
     var sort: Sort = .title
-    var density: Density = .comfortable
 
     var isFiltering: Bool { generation != .all || status != .all || compatibleOnly || favoritesOnly }
 

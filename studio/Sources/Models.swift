@@ -302,15 +302,6 @@ enum BuildTarget: String, CaseIterable, Identifiable {
         case .xcode: String(localized: "Preparing Xcode project")
         }
     }
-
-    /// The value of Pref.defaultTarget that makes the Build button ask each time, from the list of targets, what to make.
-    static let askEachTime = "ask"
-
-    /// What Settings says under its choice of what the Build button makes.
-    static func buttonDetail(_ setting: String) -> LocalizedStringKey {
-        if setting == askEachTime { return "The Build button opens the list of what it can make, and you choose each time." }
-        return (BuildTarget(rawValue: setting) ?? .mac).detail
-    }
 }
 
 /// Languages the packing script accepts for `--language`.
