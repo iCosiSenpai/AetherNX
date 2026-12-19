@@ -322,10 +322,83 @@ final class AppModel {
     /// signature, the checksums and the manifest before anything is copied (docs/engines.md).
     func installNxkit(from url: URL) {
         guard let engine, canStartJob else { return }
-        startJob(Job(title: String(localized: "Installing nxkit"), gameID: nil, target: nil), executable: engine.appending(path: "aethernx"),
+        let job = Job(title: String(localized: "Installing nxkit"), gameID: nil, target: nil)
+        job.engineID = "nxkit"
+        startJob(job, executable: engine.appending(path: "aethernx"),
                  arguments: ["engines", "install", "nxkit", url.path, "--progress", "json"], directory: engine) { [weak self] _ in
             self?.engines.load(engine: self?.engine)
         }
+    }
+
+    /// Downloads an engine from its official repository, checks it and installs it (`aethernx engines install <engine>`, docs/engines.md):
+    /// the version the catalog pins, which is also how an installed engine is brought to that version. Nothing that failed a check, and
+    /// nothing stopped, becomes an installed engine. `then` runs once it ended, with whether it did.
+    /// `game` and `target`: the build it is installed for, whose page shows its progress (EngineInstallPlan).
+    func installEngine(_ id: String, for game: Game? = nil, target: BuildTarget? = nil, then: (@MainActor (Bool) -> Void)? = nil) {
+        guard let engine, canStartJob else { return }
+        let name = engines.shortName(id)
+        let job = Job(title: String(localized: "Installing \(name)"), gameID: game?.id, target: target)
+        job.engineID = id
+        if game != nil {
+            job.notice = EngineWords.installFirst(name: name, download: engines.record(id)?.download)
+        } else {
+            job.notice = engines.record(id)?.download.map { download in
+                download.size.map { String(localized: "About \(EngineWords.size($0)) from \(EngineWords.repository(download)), checked before it is installed.") }
+                    ?? String(localized: "From \(EngineWords.repository(download)), checked before it is installed.")
+            }
+        }
+        if let notice = job.notice { log(notice, kind: .info) }
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "install", id, "--progress", "json"], directory: engine) { [weak self] ok in
+            guard let self else { return }
+            engines.load(engine: self.engine) { then?(ok) }   // what comes next reads the catalog with the engine in it
+        }
+    }
+
+    /// Checks an installed engine again in place (`aethernx engines verify <engine> --json`): its files against the digests or the commit
+    /// recorded at its install. The result stays on its row in Settings › Engines.
+    func verifyEngine(_ id: String) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Checking \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        job.keepsOutput = true
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "verify", id, "--json"], directory: engine) { [weak self, weak job] _ in
+            guard let self, let job else { return }
+            // Exit 1 is a check that failed, with its JSON all the same
+            if let result = try? JSONDecoder.snakeCase.decode(EngineVerification.self, from: Data(job.output.joined(separator: "\n").utf8)) {
+                engines.setVerification(result)
+                if let failed = result.failed {
+                    log(String(localized: "\(engines.shortName(id)) did not pass its check (\(failed.key)): \(failed.detail ?? "")"), kind: .error)
+                } else {
+                    log(String(localized: "\(engines.shortName(id)) passed every check."), kind: .info)
+                }
+            }
+        }
+    }
+
+    /// Asks, then removes an installed engine (`aethernx engines uninstall <engine> --json`): its version folders. The apps built with it
+    /// and their saves stay.
+    func confirmUninstallEngine(_ id: String) {
+        guard canStartJob else { return }
+        let name = engines.shortName(id)
+        confirmation = Confirmation(title: String(localized: "Remove \(name)?"),
+                                    message: String(localized: "Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again."),
+                                    actionTitle: String(localized: "Remove")) { [weak self] in self?.uninstallEngine(id) }
+    }
+
+    private func uninstallEngine(_ id: String) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Removing \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        job.keepsOutput = true
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "uninstall", id, "--json"], directory: engine) { [weak self] _ in
+            self?.engines.load(engine: self?.engine)
+        }
+    }
+
+    /// The job running for an engine of Settings › Engines (an install, a check, a removal, or a build that installs it first).
+    func engineJob(_ id: String) -> Job? {
+        guard let job, job.isRunning, job.engineID == id else { return nil }
+        return job
     }
 
     func setEngine(_ url: URL) {
@@ -679,13 +752,43 @@ final class AppModel {
 
     // MARK: Jobs
 
+    /// The engine a build installs before it starts, when this Mac does not have it: the recommended one (`engine` is `auto`), or the one
+    /// chosen for the game. Nil when the build's engine is there (or built in).
+    struct EngineInstallPlan: Equatable {
+        var engine: String
+        var name: String
+        var download: EngineRecord.Download?
+        /// From this size up the build asks before it downloads; below it, it says so in one line.
+        var isLarge: Bool { (download?.size ?? 0) >= EngineWords.largeDownload }
+    }
+
+    func engineInstallPlan(for game: Game, target: BuildTarget, engine engineID: String?) -> EngineInstallPlan? {
+        guard let engineID, engineID != EngineRecord.builtIn else { return nil }
+        if engineID == EngineResolver.followRecommendation {
+            guard let recommendation = game.capabilities?.recommendation(for: target == .mac ? .mac : .iPhone), recommendation.engine != EngineRecord.builtIn,
+                  !recommendation.installed, engines.record(recommendation.engine)?.isUsable != true else { return nil }
+            return EngineInstallPlan(engine: recommendation.engine, name: engines.shortName(recommendation.engine, fallback: recommendation.name),
+                                     download: engines.record(recommendation.engine)?.download)
+        }
+        guard let record = engines.record(engineID), !record.isUsable, record.isDownloadable else { return nil }
+        return EngineInstallPlan(engine: engineID, name: EngineWords.shortName(record.name), download: record.download)
+    }
+
     /// `udid` names the device an install goes to, in place of the one of Settings › iPhone & iPad (an install a companion asked for).
-    /// `engine`: another engine than the built-in one (`aethernx build --engine <id>`, docs/engines.md); Mac apps only.
-    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
+    /// `engine`: nil for the built-in engine; `auto` for the engine the scan recommends for the game's version (`aethernx build --engine auto`,
+    /// which installs it first when it is missing); else another engine (`--engine <id>`, docs/engines.md), installed first when it is not.
+    /// `afterInstall`: the engine was just installed for this build; it is not installed again.
+    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false) {
         guard let engine, game.isBuildable, removingGameID != game.id else { return }
-        guard engineID == nil || target == .mac else {
-            errorMessage = String(localized: "\(engines.record(engineID ?? "")?.name ?? engineID ?? "") makes Mac apps only.")
-            return
+        if let engineID, engineID != EngineResolver.followRecommendation, target != .mac, let record = engines.record(engineID), !record.isBuiltIn {
+            if target == .device, !record.installsOnDevices {
+                errorMessage = String(localized: "\(record.name) makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game.")
+                return
+            }
+            if !record.makesIPAs {
+                errorMessage = String(localized: "\(record.name) makes Mac apps only.")
+                return
+            }
         }
         guard target == .mac || !game.isSwitch2 else {
             errorMessage = String(localized: "\(game.name) is a Switch 2 game: it builds and plays on the Mac only.")
@@ -703,7 +806,7 @@ final class AppModel {
             devices.refresh(engine: engine) { [weak self] in
                 guard let self else { return }
                 pendingDeviceBuild = nil
-                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid) }
+                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid, engine: engineID) }
                 startNextQueued()
             }
             return
@@ -741,10 +844,20 @@ final class AppModel {
             }
             return
         }
-        startBuild(game, target: target, onDevice: udid, engine: engineID)
+        // A large engine download is asked about first; a smaller one is said in one line when the job starts
+        if !afterInstall, let plan = engineInstallPlan(for: game, target: target, engine: engineID), plan.isLarge, let download = plan.download, let size = download.size {
+            confirmation = Confirmation(
+                title: String(localized: "Download \(plan.name) first?"),
+                message: String(localized: "Building \(game.name) with \(plan.name) first downloads about \(EngineWords.size(size)) from \(EngineWords.repository(download)). AetherNX checks it before installing it, then builds the game."),
+                actionTitle: String(localized: "Download and Build")) { [weak self] in
+                self?.startBuild(game, target: target, onDevice: udid, engine: engineID)
+            }
+            return
+        }
+        startBuild(game, target: target, onDevice: udid, engine: engineID, afterInstall: afterInstall)
     }
 
-    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil) {
+    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false) {
         guard canStartJob, let engine else { return }
         let defaults = UserDefaults.standard
         var install: InstallOptions?
@@ -774,6 +887,15 @@ final class AppModel {
             environment = Self.signingEnvironment(keyPath: defaults.string(forKey: Pref.ascKeyPath) ?? "", keyID: defaults.string(forKey: Pref.ascKeyID) ?? "",
                                                   issuer: defaults.string(forKey: Pref.ascIssuer) ?? "")
         }
+        let plan = afterInstall ? nil : engineInstallPlan(for: game, target: target, engine: engineID)
+        // An engine chosen for the game and not on this Mac: its install, then the build (`--engine auto` does both in one run)
+        if let plan, engineID != EngineResolver.followRecommendation {
+            installEngine(plan.engine, for: game, target: target) { [weak self] ok in
+                guard ok, let self, let current = self.games.first(where: { $0.id == game.id }) else { return }
+                self.build(current, target: target, onDevice: udid, engine: engineID, afterInstall: true)
+            }
+            return
+        }
         guard let args = Self.buildArguments(folder: game.folder, target: target, keys: game.requiresKeys && keys.isUsable ? keys.path : nil,
                                              keepExtracted: defaults.bool(forKey: Pref.keepExtracted), language: defaults.string(forKey: Pref.language),
                                              pipelineArchive: defaults.bool(forKey: Pref.pipelineArchive), showFPS: defaults.bool(forKey: Pref.showFPS),
@@ -784,6 +906,12 @@ final class AppModel {
         }
         let job = Job(title: target == .device ? String(localized: "Installing on \(deviceName)") : target.jobTitle, gameID: game.id, target: target)
         job.retry = { [weak self] in self?.build(game, target: target, onDevice: udid, engine: engineID) }
+        if let plan {   // the recommended engine, installed first in the same run: its stages, then the build's
+            job.engineID = plan.engine
+            job.phaseCount = 2
+            job.notice = EngineWords.installFirst(name: plan.name, download: plan.download)
+            log(job.notice ?? "", kind: .info)
+        }
         if defaults.bool(forKey: Pref.notifyBuilds) { Notifier.requestPermission() }
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: args, directory: engine, environment: environment) { [weak self] ok in
             guard let self else { return }
@@ -1339,6 +1467,19 @@ extension AppModel {
     nonisolated static func buildArguments(folder: String, target: BuildTarget, keys: String?, keepExtracted: Bool, language: String?, pipelineArchive: Bool, showFPS: Bool,
                                            macSigningIdentity: String?, extra: String, install: InstallOptions? = nil, engine: String? = nil) -> [String]? {
         guard let extraWords = splitArguments(extra) else { return nil }
+        if let engine, !engine.isEmpty, engine != EngineRecord.builtIn {
+            // Another engine, or the recommended one (`auto`, docs/engines.md): its own build, output and work folder; the built-in engine's
+            // options stay out, since an engine refuses an option it does not know
+            let keyWords = keys.map { ["-k", $0] } ?? []
+            if target == .device {
+                guard let install else { return nil }
+                var args = ["install", folder, "--engine", engine, "--progress", "json", "--device", install.device, "--team", install.team, "--files", install.files]
+                if install.launch { args.append("--launch") }
+                if !install.iCloudContainer.isEmpty { args += ["--icloud-container", install.iCloudContainer] }
+                return args + keyWords + extraWords
+            }
+            return ["build", folder] + (target == .mac ? [] : ["--target", target.rawValue]) + ["--engine", engine, "--progress", "json"] + keyWords + extraWords
+        }
         var args: [String]
         if target == .device {
             // `./aethernx install` builds the game's Xcode project itself, from the extracted files it keeps, then signs and installs it
@@ -1356,10 +1497,6 @@ extension AppModel {
         if let language, !language.isEmpty { args += ["--language", language] }
         if !pipelineArchive { args += ["--gpu", "none"] }
         if target == .ios || target == .iosSlim || target == .device { args.append(showFPS ? "--show-fps" : "--no-show-fps") }
-        if target == .mac, let engine, !engine.isEmpty, engine != EngineRecord.builtIn {
-            // Another engine (docs/engines.md): its own build, output app and work folder; the built-in engine's options stay out
-            return ["build", folder, "--engine", engine, "--progress", "json"] + (keys.map { ["-k", $0] } ?? []) + extraWords
-        }
         if target == .mac, let macSigningIdentity, !macSigningIdentity.isEmpty { args += ["--mac-sign", macSigningIdentity] }
         return args + extraWords
     }

@@ -84,7 +84,7 @@ final class StudioPresentation {
         let record = model.playLog.record(for: game)
         let now = now()
         let engineID = engine(for: game).engine
-        let engineName = engineID.map { id in model.engines.record(id)?.name ?? (id == EngineRecord.builtIn ? "HorizonNative" : id) }
+        let engineName = engineID.map { id in model.engines.name(id, fallback: game.capabilities?.recommendation(for: selection.destination)?.name) }
         return GameFacts(title: game.name,
                          franchise: extra.franchise,
                          subtitle: extra.subtitle,
@@ -183,9 +183,20 @@ final class StudioPresentation {
 
     // MARK: What a game's button does
 
-    /// The engine for this game at this destination, and why (EngineResolver over the engines this Mac can use).
+    /// The engine for this game at this destination, and why (EngineResolver over the scan's recommendation and the engines this Mac can use).
     func engine(for game: Game, at destination: Destination? = nil) -> EngineResolver.Choice {
-        EngineResolver.resolve(game, at: destination ?? selection.destination, chosen: selection.chosenEngine(for: game), usable: model.engines.usable)
+        let destination = destination ?? selection.destination
+        return EngineResolver.resolve(game, at: destination, chosen: selection.chosenEngine(for: game, at: destination), usable: model.engines.usable)
+    }
+
+    /// The engine for the window's destination one step along Details › Engine's choices (Automatic first), stopping at the ends: a
+    /// controller's left and right there.
+    func stepEngine(for game: Game, by step: Int) {
+        let destination = selection.destination
+        let ids = [EngineResolver.automatic] + EngineOptions.options(for: game, at: destination, catalog: model.engines.records).map(\.id)
+        let current = ids.firstIndex(of: selection.chosenEngine(for: game, at: destination) ?? EngineResolver.automatic) ?? 0
+        let next = min(max(current + step, 0), ids.count - 1)
+        if next != current { selection.setEngine(ids[next], for: game, at: destination) }
     }
 
     func context(for game: Game, at destination: Destination? = nil) -> ActionContext {
@@ -212,7 +223,16 @@ final class StudioPresentation {
     }
 
     func status(for game: Game) -> String {
-        action(for: game).status(progress: progress(for: game))
+        let action = action(for: game)
+        // Said before anything is downloaded: Prepare gets the engine first (EngineResolver.Choice.needsInstall)
+        if case .prepare(let target) = action {
+            let choice = engine(for: game)
+            if choice.needsInstall, let id = choice.engine {
+                let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: selection.destination)?.name)
+                return target == .mac ? String(localized: "Not prepared for Mac · gets \(name) first") : String(localized: "Not prepared for iPhone and iPad · gets \(name) first")
+            }
+        }
+        return action.status(progress: progress(for: game))
     }
 
     func perform(_ action: GameAction, for game: Game) {
@@ -220,8 +240,8 @@ final class StudioPresentation {
         case .play, .playing:
             model.play(game, app: engine(for: game).app)
         case .prepare(let target):
-            let engine = engine(for: game).engine
-            startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+            let engine = engine(for: game).buildEngine
+            startJob(for: game) { model.build(game, target: target, engine: engine) }
         case .exportIPA(let path):
             exportIPA(at: path, of: game)
         case .showProgress:

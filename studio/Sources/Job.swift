@@ -34,10 +34,25 @@ final class Job: Identifiable {
     let title: String
     let gameID: Game.ID?
     let target: BuildTarget?
+    /// The engine this job installs, checks or removes (Settings › Engines shows its progress on that engine's row), or installs first for a build.
+    var engineID: String?
+    /// One line said before anything is downloaded: the engine a build installs first, where from and how large (Activity shows it under the title).
+    var notice: String?
+    /// How many runs of stages the job's events give: 2 for a build that installs its engine first (the install's stages, then the build's, whose
+    /// counter starts again), else 1. The overall progress spans them.
+    var phaseCount = 1
+    /// The command prints one JSON document (`engines verify`, `engines uninstall`): its lines are kept for the caller, not written to the log.
+    @ObservationIgnored var keepsOutput = false
+    @ObservationIgnored private(set) var output: [String] = []
     let started = Date()
     var state: State = .running
     private(set) var stageIndex = 0
     private(set) var stageCount = 0
+    /// Which run of stages the events are in (0 first): a stage whose number goes back after the last one ended starts the next.
+    private(set) var phase = 0
+    /// The finished stages of the earlier runs, so each finished stage keeps its own number.
+    private var phaseOffset = 0
+    private var stageEnded = false
     private(set) var stageName = ""
     private(set) var stepName = ""
     private(set) var stageFraction: Double?
@@ -66,11 +81,13 @@ final class Job: Identifiable {
 
     var isRunning: Bool { state == .running }
 
-    /// Overall progress from the stage counter; nil while it is unknown.
+    /// Overall progress from the stage counter, over every run of stages the job expects; nil while it is unknown.
     var fraction: Double? {
         guard stageCount > 0, stageIndex > 0 else { return nil }
         let done = Double(stageIndex - 1) + (stageFraction ?? 0)
-        return min(max(done / Double(stageCount), 0), 1)
+        let inPhase = min(max(done / Double(stageCount), 0), 1)
+        let phases = Double(max(phaseCount, phase + 1))
+        return min((Double(phase) + inPhase) / phases, 1)
     }
 
     var stageLabel: String {
@@ -94,6 +111,10 @@ final class Job: Identifiable {
             if lastErrorLines.count > 20 { lastErrorLines.removeFirst() }
             return trimmed
         }
+        if keepsOutput {
+            output.append(line)
+            return nil
+        }
         guard trimmed.hasPrefix("{"),
               let data = trimmed.data(using: .utf8),
               let event = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -103,6 +124,12 @@ final class Job: Identifiable {
         }
         switch kind {
         case "stage":
+            // The engine's install ended and the build's stages start again from 1 (`build --engine auto`, docs/engines.md)
+            if let k = event["k"] as? Int, stageIndex > 0, stageEnded, k <= stageIndex {
+                phaseOffset += stageCount
+                phase += 1
+            }
+            stageEnded = false
             stageIndex = event["k"] as? Int ?? stageIndex
             stageCount = event["n"] as? Int ?? stageCount
             stageName = event["name"] as? String ?? ""
@@ -128,11 +155,13 @@ final class Job: Identifiable {
             return nil
         case "stage_end":
             stageFraction = 1
+            stageEnded = true
             let name = event["name"] as? String ?? stageName
             let seconds = (event["elapsed"] as? Double) ?? (event["elapsed"] as? Int).map(Double.init) ?? Date().timeIntervalSince(stageStarted)
-            finishedStages.removeAll { $0.index == (event["k"] as? Int ?? stageIndex) }
+            let index = (event["k"] as? Int ?? stageIndex) + phaseOffset
+            finishedStages.removeAll { $0.index == index }
             let warn = event["warn"] as? Bool ?? false
-            finishedStages.append(FinishedStage(index: event["k"] as? Int ?? stageIndex, name: name, seconds: seconds, ok: event["ok"] as? Bool ?? true,
+            finishedStages.append(FinishedStage(index: index, name: name, seconds: seconds, ok: event["ok"] as? Bool ?? true,
                                                 summary: event["summary"] as? String ?? "", warn: warn))
             if warn { warnings.append(String(localized: "\(StageGuide.title(for: name)) finished without what it makes: \(event["summary"] as? String ?? "")")) }
             if let summary = event["summary"] as? String, !summary.isEmpty { return "  \(event["name"] as? String ?? ""): \(summary)" }

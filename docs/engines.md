@@ -108,6 +108,8 @@ prints `{"schema": 1, "title_id", "platform", "version_number", "display_version
 
 **`./aethernx build <game folder> --engine auto`** builds with the engine the scan recommends for the target's platform. When that engine is not installed, it is installed first (its three stages, then the build's own, whose `k` and `n` start again); `--no-install` refuses instead, with a last `say` naming `./aethernx engines install <engine>`. `./aethernx install <game folder> --engine auto` does the same for an iPhone or iPad, with an nxnative-family engine (the only ones whose Xcode project the install signs) or HorizonNative. Both write `say` `engine: <id> (<why>)` first.
 
+AetherNX Studio reads the scan's recommendation: a game's Details › Engine shows it for the Mac and for iPhone and iPad, with its evidence, version match, measured rate, date and author ("verified by nxnative" for an inherited record), the other engines' records and a per-game choice. Its primary action builds with `--engine auto` when the recommended engine is not HorizonNative, says in one line which engine it downloads first, from where and how large (`download.size`), and asks first only for a download of 500 MB or more. A build that is already there keeps playing with its engine. Settings › Engines installs, checks and removes each engine through these commands.
+
 ## Building with a downloaded engine
 
 ```sh

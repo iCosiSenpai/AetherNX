@@ -278,6 +278,10 @@ struct StudioRootView: View {
             let all = DetailsSection.allCases
             let index = all.firstIndex(of: presentation.detailsSection) ?? 0
             presentation.detailsSection = all[min(max(index + (event == .down ? 1 : -1), 0), all.count - 1)]
+        case (.left, .details(let id)), (.right, .details(let id)), (.left, .detailsSection(let id, _)), (.right, .detailsSection(let id, _)):
+            // Details › Engine: left and right change the engine for the window's destination
+            guard presentation.detailsSection == .engine, let game = model.games.first(where: { $0.id == id }) else { return }
+            presentation.stepEngine(for: game, by: event == .right ? 1 : -1)
         case (.up, .search), (.down, .search):
             presentation.moveSearchHighlight(event == .down ? 1 : -1)
         case (.primary, .search):

@@ -33,6 +33,7 @@ struct GameDetailsSheet: View {
                         switch section {
                         case .overview: OverviewSection(game: game)
                         case .builds: BuildsSection(game: game)
+                        case .engine: EngineDetails(game: game)
                         case .playOptions: PlayOptionsDetails(game: game)
                         case .saves: SavesDetails(game: game)
                         case .extras: ExtrasDetails(game: game)
@@ -110,13 +111,14 @@ private struct DetailsSectionList: View {
 }
 
 enum DetailsSection: String, CaseIterable, Identifiable {
-    case overview, builds, playOptions, saves, extras, online, storage, advanced
+    case overview, builds, engine, playOptions, saves, extras, online, storage, advanced
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
         case .overview: "Overview"
         case .builds: "Builds"
+        case .engine: "Engine"
         case .playOptions: "Play Options"
         case .saves: "Saves"
         case .extras: "Mods and Cheats"
@@ -130,6 +132,7 @@ enum DetailsSection: String, CaseIterable, Identifiable {
         switch self {
         case .overview: "info.circle"
         case .builds: "hammer"
+        case .engine: "cube"
         case .playOptions: "slider.horizontal.3"
         case .saves: "externaldrive"
         case .extras: "puzzlepiece.extension"
@@ -225,6 +228,7 @@ private struct OverviewSection: View {
                         Text(verbatim: action.status(progress: presentation.progress(for: game)))
                         if case .unavailable(let blocker) = action { Text(verbatim: blocker.explanation).font(.caption).foregroundStyle(.secondary) }
                         if case .resolve(let blocker) = action { Text(verbatim: blocker.explanation).font(.caption).foregroundStyle(.secondary) }
+                        if let line = engineLine(destination) { Text(verbatim: line).font(.caption).foregroundStyle(.secondary) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     Spacer()
@@ -288,6 +292,17 @@ private struct OverviewSection: View {
         }
     }
 
+    /// The engine that builds or plays the game there: "Engine: nxnative, downloaded first".
+    private func engineLine(_ destination: Destination) -> String? {
+        guard !(destination.isMobile && game.isSwitch2) else { return nil }
+        let choice = presentation.engine(for: game, at: destination)
+        guard let id = choice.engine else { return nil }
+        let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: destination)?.name)
+        if choice.needsInstall { return String(localized: "Engine: \(name), downloaded first") }
+        if choice.basis == .recommended { return String(localized: "Engine: \(name), recommended for this version") }
+        return String(localized: "Engine: \(name)")
+    }
+
     private var versionText: String {
         if let version = game.displayVersion { return version }
         if let update = game.latestUpdate { return "v\(update.version)" }
@@ -312,7 +327,7 @@ private struct BuildsSection: View {
     let game: Game
 
     var body: some View {
-        EngineChoiceGroup(game: game)
+        EngineSummaryGroup(game: game)
         if game.kind == .archives {
             DetailsGroup(title: "Archive") {
                 Text("Unpack the archive into a game folder before building.").font(.system(size: 13))
@@ -330,8 +345,8 @@ private struct BuildsSection: View {
                     }
                     Spacer()
                     Button(target.commandTitle) {
-                        let engine = target == .mac ? presentation.engine(for: game, at: .mac).engine : nil
-                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine == EngineRecord.builtIn ? nil : engine) }
+                        let engine = presentation.engine(for: game, at: target == .mac ? .mac : .iPhone).buildEngine
+                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine) }
                     }
                     .disabled(unavailableReason(target) != nil || !model.canQueueBuild || !game.isBuildable)
                 }
@@ -391,47 +406,35 @@ private struct BuildsSection: View {
     }
 }
 
-/// Which engine makes and plays the Mac app: Automatic (with the reason the resolver gives) or one of the engines this Mac can use.
-/// A choice is kept for this game only; a build already there keeps its engine under Automatic.
-private struct EngineChoiceGroup: View {
+/// The engines that make the builds below, in a line each, and the way to Details › Engine, where they are chosen and explained.
+private struct EngineSummaryGroup: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(StudioSelection.self) private var selection
     let game: Game
 
     var body: some View {
-        let choice = presentation.engine(for: game, at: .mac)
-        let usable = model.engines.usable
         DetailsGroup(title: "Engine") {
-            let chosen = selection.chosenEngine(for: game)
-            Picker(selection: Binding(get: { chosen ?? EngineResolver.automatic },
-                                      set: { selection.setEngine($0, for: game) })) {
-                Text("Automatic").tag(EngineResolver.automatic)
-                ForEach(usable) { engine in Text(verbatim: engine.name).tag(engine.id) }
-                // A chosen engine this Mac can no longer use stays named, with why, instead of a blank picker (G22)
-                if let chosen, !usable.contains(where: { $0.id == chosen }) {
-                    Divider()
-                    Text("\(model.engines.record(chosen)?.name ?? chosen): not usable on this Mac now").tag(chosen)
+            ForEach(game.isSwitch2 ? [Destination.mac] : [Destination.mac, .iPhone]) { destination in
+                HStack(alignment: .firstTextBaseline) {
+                    if destination == .mac { Text("Mac app").frame(width: 150, alignment: .leading) } else { Text("iPhone and iPad").frame(width: 150, alignment: .leading) }
+                    Text(verbatim: line(destination)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
-            } label: {
-                Text("Mac app made by")
+                .font(.system(size: 13))
+                .accessibilityElement(children: .combine)
             }
-            .fixedSize()
-            .disabled(usable.count < 2 && selection.chosenEngine(for: game) == nil)
-            Text(verbatim: [choice.engine.flatMap { model.engines.record($0)?.name }, choice.reason].compactMap { $0 }.joined(separator: ": "))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let id = choice.engine, let record = model.engines.record(id), !record.isBuiltIn {
-                Text("\(record.name) has not been tried with this game on this Mac: its claims are checked as far as \(EngineWords.level(record.evidence?.level ?? "declared")).")
-                    .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
-            }
-            if usable.count < 2 {
-                HStack {
-                    Text("Other engines appear here once installed in Settings › Engines.").font(.caption).foregroundStyle(.secondary)
-                    Spacer(minLength: 8)
-                    Button("Engines…") { presentation.openSettings(.engines) }.controlSize(.small)
-                }
+            HStack {
+                Spacer()
+                Button("Choose Engine…") { presentation.detailsSection = .engine }
             }
         }
+    }
+
+    private func line(_ destination: Destination) -> String {
+        let choice = presentation.engine(for: game, at: destination)
+        guard let id = choice.engine else { return choice.reason }
+        let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: destination)?.name)
+        return choice.needsInstall ? String(localized: "\(name), downloaded first") : name
     }
 }
 
