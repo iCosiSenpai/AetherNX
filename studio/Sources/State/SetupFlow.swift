@@ -114,12 +114,6 @@ final class SetupFlow {
     /// A step the rail lets the person jump to: any at a walk again, the visited ones at a first run.
     func canJump(to target: SetupStep) -> Bool { mode != .firstRun || visited.contains(target) }
 
-    /// Sets which way the next change travels. Called before `go(to:)`, in an update of its own, so the content that leaves takes it.
-    func aim(at target: SetupStep) {
-        let way = target < step ? -1 : 1
-        if way != direction { direction = way }
-    }
-
     func go(to target: SetupStep) {
         guard target != step else { return }
         direction = target < step ? -1 : 1

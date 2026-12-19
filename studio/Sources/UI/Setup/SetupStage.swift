@@ -60,7 +60,6 @@ struct SetupSkin: Equatable {
         }
     }
 
-    var theme: StudioTheme? { if case .theme(let theme) = kind { theme } else { nil } }
     var secondaryText: Color { text.opacity(0.68) }
 }
 
