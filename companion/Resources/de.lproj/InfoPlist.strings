@@ -1,1 +1,3 @@
-/* German: a draft, not shipped until "de" is in the app's CFBundleLocalizations. The keys are the keys of it.lproj/InfoPlist.strings; python3 dm/tools/i18n_status.py --language de lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */
+/* AetherNX Companion, German: what iOS shows when it asks for the local network. */
+
+"NSLocalNetworkUsageDescription" = "AetherNX findet AetherNX auf deinem Mac im lokalen Netzwerk, um seinen Builds und Installationen zu folgen und eine Installation anzufordern.";
