@@ -234,6 +234,7 @@
 "Choose the team that signs the apps." = "Elige el equipo que firma las apps.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Elige tu clave API de App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Elige tu archivo prod.keys, o la carpeta que lo contiene.";
+"Game packages need the engine first: add them again once it is in place." = "Los paquetes de juegos necesitan primero el motor: vuelve a añadirlos cuando esté listo.";
 "There is no prod.keys in “%@”." = "No hay ningún prod.keys en “%@”.";
 "Choose…" = "Elegir…";
 "Chosen for this game." = "Elegido para este juego.";
@@ -516,7 +517,8 @@
 "Move to Trash…" = "Trasladar a la Papelera…";
 "Move Up" = "Subir";
 "Moved" = "Movido";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "Traslada los archivos del juego%@ a la Papelera, y AetherNX olvida el juego.";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "Traslada los archivos del juego (%@) a la Papelera, y AetherNX olvida el juego.";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "Traslada los archivos del juego a la Papelera, y AetherNX olvida el juego.";
 "Moving %@ of %@ to the Trash…" = "Trasladando %@ de %@ a la Papelera…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "Mover en el mismo disco es instantáneo y no necesita espacio adicional. Una copia conserva los originales.";
 "Moving the build of %@ to %@" = "Moviendo la compilación de %1$@ a %2$@";
@@ -806,7 +808,8 @@
 "The app's list of options could not be read: %@" = "No se ha podido leer la lista de opciones de la app: %@";
 "The base game, updates and DLC, or the archive or dump they came in." = "El juego base, las actualizaciones y los DLC, o el archivo comprimido o el volcado en que venían.";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "Se eliminan la carpeta de compilación y las apps compiladas. Las partidas guardadas, el registro y los archivos del juego se quedan; la próxima compilación empieza desde cero.";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "La carpeta de compilación y las apps compiladas%@. Las partidas guardadas, el registro y los archivos del juego se quedan.";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "La carpeta de compilación y las apps compiladas (%@). Las partidas guardadas, el registro y los archivos del juego se quedan.";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "La carpeta de compilación y las apps compiladas. Las partidas guardadas, el registro y los archivos del juego se quedan.";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "La carpeta de compilación y la app para Mac pasan a su nuevo disco, archivo por archivo. Los originales se quedan hasta que se comprueba la copia.";
 "The build folder's disk is not connected." = "El disco de la carpeta de compilación no está conectado.";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "La compilación de %1$@ está en %2$@, que no está conectado. Conéctalo y vuelve a compilar.";
@@ -853,7 +856,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "Los módulos ARM64 del juego se reescriben para las reglas de memoria y procesos de Apple: el núcleo de hacer nativo el juego.";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "Los datos del juego van a una única imagen RomFS, que la app lee rápido y que se copia a un dispositivo de una sola pieza.";
 "The game's files go to the Trash, and AetherNX forgets the game." = "Los archivos del juego van a la Papelera y AetherNX olvida el juego.";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "Los archivos del juego, la compilación, las apps, las partidas guardadas, el registro y los ajustes en este Mac%@, en un solo paso, con una copia previa de la partida guardada. Las partidas guardadas en iCloud se quedan.";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "Los archivos del juego, la compilación, las apps, las partidas guardadas, el registro y los ajustes en este Mac (%@), en un solo paso, con una copia previa de la partida guardada. Las partidas guardadas en iCloud se quedan.";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "Los archivos del juego, la compilación, las apps, las partidas guardadas, el registro y los ajustes en este Mac, en un solo paso, con una copia previa de la partida guardada. Las partidas guardadas en iCloud se quedan.";
 "The game's files: %@" = "Los archivos del juego: %@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "La carpeta del juego en iCloud Drive: sus partidas guardadas y los mods y trucos que se guardan ahí. Se elimina de todos los dispositivos.";
 "The game's log, its caches and the choices made in its launcher." = "El registro del juego, sus cachés y lo que se eligió en su lanzador.";
@@ -894,7 +898,8 @@
 "The save of %@ is now the one from %@." = "La partida guardada de %1$@ es ahora la del %2$@.";
 "The save was not exported, so nothing was removed: %@" = "La partida guardada no se ha exportado, así que no se ha eliminado nada: %@";
 "The save was not exported: %@" = "La partida guardada no se ha exportado: %@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador%@. Tú eliges cuáles; al principio no hay ninguno marcado.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador (%@). Tú eliges cuáles; al principio no hay ninguno marcado.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador. Tú eliges cuáles; al principio no hay ninguno marcado.";
 "The setup check did not run: %@" = "La comprobación de la configuración no se ha ejecutado: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "La traducción de shaders ha cambiado: los shaders de cada juego se vuelven a traducir en su próxima compilación, que esa vez tarda más.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "Los shaders se prueban con una versión del compilador de Metal de Apple: otra podría dar imágenes incorrectas, así que la compilación la comprueba.";

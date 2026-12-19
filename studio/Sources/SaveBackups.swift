@@ -52,6 +52,12 @@ enum SaveBackups {
 
     static func folder(saveDir: String) -> String { (saveDir as NSString).appendingPathComponent("save-backups") }
 
+    /// A cloud sync of the save was cut off (its note `save.pull` waits for the game's next start, which puts the save back): the save folder is not
+    /// copied, exported or replaced until then.
+    static func syncInterrupted(saveDir: String) -> Bool {
+        FileManager.default.fileExists(atPath: (saveDir as NSString).appendingPathComponent("save.pull"))
+    }
+
     /// "2026-11-13 21.40.05": the engine's stamp (backup_dir), local time.
     static let stamp: DateFormatter = {
         let f = DateFormatter()
@@ -100,6 +106,7 @@ enum SaveBackups {
     @discardableResult
     static func backUp(saveDir: String, now: Date = .now) throws -> String {
         guard hasSave(saveDir: saveDir) else { throw Failure.noSave }
+        guard !syncInterrupted(saveDir: saveDir) else { throw Failure.interruptedSync }   // the folder holds the engine's way back: copy nothing of a half-synced save
         let path = try newFolder(saveDir: saveDir, kind: .manual, now: now)
         do {
             for name in parts(saveDir: saveDir) {
@@ -123,7 +130,7 @@ enum SaveBackups {
     @discardableResult
     static func restore(_ backup: Backup, saveDir: String, now: Date = .now) throws -> String? {
         let fm = FileManager.default
-        guard !fm.fileExists(atPath: (saveDir as NSString).appendingPathComponent("save.pull")) else { throw Failure.interruptedSync }
+        guard !syncInterrupted(saveDir: saveDir) else { throw Failure.interruptedSync }
         let incoming = parts(saveDir: backup.path)
         guard incoming.contains(where: { folders.contains($0) }) else { throw Failure.nothingInBackup }
         let withUsers = incoming.contains(where: isUserPart)

@@ -239,6 +239,7 @@
 "Choose the team that signs the apps." = "Appに署名するチームを選択してください。";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect APIキー（AuthKey_….p8）を選択してください。";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keysファイル、またはそれが入っているフォルダを選択してください。";
+"Game packages need the engine first: add them again once it is in place." = "ゲームパッケージにはまずエンジンが必要です。エンジンの準備ができたら、もう一度追加してください。";
 "There is no prod.keys in “%@”." = "「%@」にprod.keysがありません。";
 "Choose…" = "選択…";
 "Chosen for this game." = "このゲーム用に選択されています。";
@@ -521,7 +522,8 @@
 "Move to Trash…" = "ゴミ箱に入れる…";
 "Move Up" = "上へ移動";
 "Moved" = "移動済み";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "ゲームのファイル%@をゴミ箱に入れ、AetherNXからゲームを消去します。";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "ゲームのファイル（%@）をゴミ箱に入れ、AetherNXからゲームを消去します。";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "ゲームのファイルをゴミ箱に入れ、AetherNXからゲームを消去します。";
 "Moving %@ of %@ to the Trash…" = "%2$@の%1$@をゴミ箱に移動中…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "同じディスク上での移動はすぐに完了し、追加の容量も必要ありません。コピーの場合は元のファイルが残ります。";
 "Moving the build of %@ to %@" = "%@のビルドを%@に移動中";
@@ -811,7 +813,8 @@
 "The app's list of options could not be read: %@" = "Appのオプションのリストを読み込めませんでした：%@";
 "The base game, updates and DLC, or the archive or dump they came in." = "本編、アップデート、DLC、またはそれらが含まれていたアーカイブやダンプ。";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "ビルドフォルダとビルド済みのAppが削除されます。セーブデータ、ログ、ゲームファイルは残ります。次回のビルドは最初からやり直しになります。";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "ビルドフォルダとビルド済みのApp%@。セーブデータ、ログ、ゲームファイルは残ります。";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "ビルドフォルダとビルド済みのApp（%@）。セーブデータ、ログ、ゲームファイルは残ります。";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "ビルドフォルダとビルド済みのApp。セーブデータ、ログ、ゲームファイルは残ります。";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "ビルドフォルダとMac Appを、1ファイルずつ新しいディスクに移動します。コピーが確認されるまで、元のファイルは残ります。";
 "The build folder's disk is not connected." = "ビルドフォルダのディスクが接続されていません。";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "%@のビルドは%@にありますが、接続されていません。接続してから、もう一度ビルドしてください。";
@@ -858,7 +861,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "ゲームのARM64モジュールを、Appleのメモリとプロセスのルールに合わせて書き換えます。ゲームをネイティブ化する上での中心となる処理です。";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "ゲームのデータを1つのRomFSイメージにまとめます。Appはこれを高速に読み込むことができ、デバイスにも一度にコピーできます。";
 "The game's files go to the Trash, and AetherNX forgets the game." = "ゲームのファイルがゴミ箱に入れられ、AetherNXからゲームが消去されます。";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "このMac上のゲームのファイル、ビルド、App、セーブデータ、ログ、設定%@を、最初にセーブデータのコピーを作成してから一度に削除します。iCloudセーブは残ります。";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "このMac上のゲームのファイル、ビルド、App、セーブデータ、ログ、設定（%@）を、最初にセーブデータのコピーを作成してから一度に削除します。iCloudセーブは残ります。";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "このMac上のゲームのファイル、ビルド、App、セーブデータ、ログ、設定を、最初にセーブデータのコピーを作成してから一度に削除します。iCloudセーブは残ります。";
 "The game's files: %@" = "ゲームのファイル：%@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "iCloud Drive内のゲームのフォルダ：セーブデータと、そこに保存されているModとチート。すべてのデバイスから削除されます。";
 "The game's log, its caches and the choices made in its launcher." = "ゲームのログ、キャッシュ、ランチャーで行った選択。";
@@ -899,7 +903,8 @@
 "The save of %@ is now the one from %@." = "%@のセーブデータは%@のものになりました。";
 "The save was not exported, so nothing was removed: %@" = "セーブデータが書き出されなかったため、何も削除されませんでした：%@";
 "The save was not exported: %@" = "セーブデータは書き出されませんでした：%@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定%@。削除するものを選択します。最初はどれもチェックされていません。";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定（%@）。削除するものを選択します。最初はどれもチェックされていません。";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定。削除するものを選択します。最初はどれもチェックされていません。";
 "The setup check did not run: %@" = "環境チェックを実行できませんでした：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "シェーダの変換方法が変更されました。各ゲームのシェーダは次回のビルド時に再度変換されるため、その1回だけ時間が長くかかります。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "シェーダは特定のバージョンのApple Metalコンパイラでテストされています。ほかのバージョンでは正しく描画されない可能性があるため、ビルド時に確認します。";

@@ -23,8 +23,6 @@ enum Pref {
     static let setupStep = "setupStep"
     static let setupArtwork = "setupArtwork"
     static let downloadArtwork = "downloadArtwork"
-    static let libraryFilter = "libraryFilter"
-    static let librarySort = "librarySort"
     static let notifyBuilds = "notifyBuilds"
     static let checkUpdatesAtLaunch = "checkUpdatesAtLaunch"
     static let showsMenuBarItem = "showsMenuBarItem"
@@ -84,8 +82,14 @@ struct KeysStatus: Equatable {
         return KeysStatus(path: saved, isAutomatic: false, state: check(saved))
     }
 
+    /// The most a keys file may weigh to be read: prod.keys is a few kilobytes. A file chosen or dropped by mistake (a game package) is
+    /// refused from its size, not read whole on the main thread.
+    static let maxFileSize = 1 << 20
+
     static func check(_ path: String) -> State {
         guard FileManager.default.fileExists(atPath: path) else { return .missing }
+        let size = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.intValue ?? 0
+        guard size <= maxFileSize else { return .invalid }
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return .unreadable }
         var count = 0
         var hasHeaderKey = false
@@ -203,7 +207,14 @@ final class AppModel {
     /// Parts of games to bring together, one folder per game, once the person says so (GatherPlanSheet).
     var gatherRequest: GatherRequest?
     var keys = KeysStatus.current()
-    var confirmation: Confirmation?
+    /// A question waiting for an answer. The build queue waits while one is up (a queued build may have raised it), and goes on once it
+    /// is answered either way.
+    var confirmation: Confirmation? {
+        didSet {
+            guard confirmation == nil, oldValue != nil else { return }
+            Task { @MainActor [weak self] in self?.startNextQueued() }   // after the answer's own action ran
+        }
+    }
     var errorMessage: String? {
         didSet { if errorMessage == nil { errorSettingsPane = nil } }
     }
@@ -253,7 +264,7 @@ final class AppModel {
         }
         gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
-        updates.isJobRunning = { [weak self] in self?.isJobBusy ?? false }   // an update found during a job waits for it to end
+        updates.isJobRunning = { [weak self] in (self?.isJobBusy ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
     }
 
     var selectedGame: Game? {
@@ -262,6 +273,17 @@ final class AppModel {
     }
 
     var isJobBusy: Bool { pendingDeviceBuild != nil || job?.isRunning == true }
+    /// Files being removed or copied outside a job: a game's removal, mods being added, a save being exported. Quitting and the app's own
+    /// update wait for them to end (a removal cut off by a quit left half a game, its settings and its library folder behind).
+    var isFileWorkBusy: Bool { removingGameID != nil || fileOperations > 0 }
+    private(set) var fileOperations = 0
+
+    /// Runs file work that quitting and the self-update wait for.
+    func fileWork<T: Sendable>(_ body: () async throws -> T) async rethrows -> T {
+        fileOperations += 1
+        defer { fileOperations -= 1 }
+        return try await body()
+    }
     var canStartJob: Bool { engine != nil && !isJobBusy }
     /// Build and Install: start now, or wait in the build queue behind the running job.
     var canQueueBuild: Bool { engine != nil }
@@ -276,9 +298,13 @@ final class AppModel {
         var device: String?
         /// Another engine than the built-in one (`--engine`), chosen or resolved when it was queued.
         var engine: String?
+        /// Its question (a large engine download) was answered yes while a job ran: it is not asked again when it starts.
+        var confirmed = false
     }
     private(set) var buildQueue: [QueuedBuild] = []
     private var pendingDeviceBuild: Game.ID?
+    /// A build the person said yes to waits for something first (Time Machine snapshots being removed): the queue holds until it started.
+    private var holdsQueue = false
     /// The queue waits after a job was stopped: the player stopped the work, so the next does not start by itself.
     private(set) var queuePaused = false
 
@@ -291,15 +317,36 @@ final class AppModel {
     }
 
     /// The next queued build that can start: one whose game is still in the library, and that build() accepts (keys, room, its disk). One it refuses
-    /// says why, as a Build button would, and the queue goes on.
+    /// says why, as a Build button would, in the activity log too (the alert holds one message: several refusals would show only the last), and
+    /// the queue goes on. One that asks first (a large engine download, Time Machine snapshots) stops the queue until it is answered.
     private func startNextQueued() {
-        while !queuePaused, pendingDeviceBuild == nil, job?.isRunning != true, !buildQueue.isEmpty {
+        while Self.queueMayStart(paused: queuePaused, pendingDevice: pendingDeviceBuild != nil, jobRunning: job?.isRunning == true,
+                                 asking: confirmation != nil || holdsQueue, queued: buildQueue.count) {
             let next = buildQueue.removeFirst()
             guard let game = games.first(where: { $0.id == next.gameID }) else {
                 log(String(localized: "\(next.gameName) is not in the library any more: its queued build is skipped."), kind: .error)
                 continue
             }
-            build(game, target: next.target, onDevice: next.device, engine: next.engine)
+            let before = errorMessage
+            build(game, target: next.target, onDevice: next.device, engine: next.engine, confirmed: next.confirmed)
+            if let refused = errorMessage, refused != before { log(refused, kind: .error) }
+        }
+    }
+
+    /// Whether the queue starts its next build now: not after a stop, nor while a job, a device list or a question is pending.
+    nonisolated static func queueMayStart(paused: Bool, pendingDevice: Bool, jobRunning: Bool, asking: Bool, queued: Int) -> Bool {
+        !paused && !pendingDevice && !jobRunning && !asking && queued > 0
+    }
+
+    /// A build the person said yes to: it starts now, or, when a job started meanwhile, it waits at the head of the queue and is not asked
+    /// again. Before, a yes given while a job ran was lost without a word.
+    private func startConfirmed(_ game: Game, target: BuildTarget, onDevice udid: String?, engine engineID: String?) {
+        if canStartJob {
+            startBuild(game, target: target, onDevice: udid, engine: engineID)
+        } else {
+            buildQueue.removeAll { $0.gameID == game.id && $0.target == target }
+            buildQueue.insert(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: true), at: 0)
+            log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
         }
     }
 
@@ -442,7 +489,7 @@ final class AppModel {
         startJob(Job(title: String(localized: "Downloading AetherNX"), gameID: nil, target: nil),
                  executable: URL(filePath: "/usr/bin/git"),
                  arguments: ["clone", "--depth", "1", Links.engineGit, partial.path],
-                 directory: fm.homeDirectoryForCurrentUser) { [weak self] ok in
+                 directory: fm.homeDirectoryForCurrentUser, environment: Self.gitEnvironment) { [weak self] ok in
             guard let self, ok else { try? FileManager.default.removeItem(at: partial); return }
             // The second check, a job of its own so that its failure shows in the progress card like the download's
             startJob(Job(title: String(localized: "Checking the download of AetherNX"), gameID: nil, target: nil),
@@ -690,7 +737,14 @@ final class AppModel {
     /// they gather in: by default the one folder chosen, else the first library folder, else ~/Games.
     func addGameLocations(_ urls: [URL], into: URL? = nil, selectsGames: Bool) {
         let folders = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
-        guard let engine, !urls.isEmpty else { addLibraryFolders(folders, selectsGames: selectsGames); return }
+        guard let engine, !urls.isEmpty else {
+            // With no engine yet, folders join the library (they are read once it is in place); packages need the engine's plan first
+            if folders.count != urls.count {
+                errorMessage = String(localized: "Game packages need the engine first: add them again once it is in place.")
+            }
+            addLibraryFolders(folders, selectsGames: selectsGames)
+            return
+        }
         let library = into ?? (urls.count == 1 && folders.count == 1 ? folders[0]
             : libraryFolders.first.map { URL(filePath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Games"))
         Task {
@@ -779,7 +833,8 @@ final class AppModel {
     /// `engine`: nil for the built-in engine; `auto` for the engine the scan recommends for the game's version (`aethernx build --engine auto`,
     /// which installs it first when it is missing); else another engine (`--engine <id>`, docs/engines.md), installed first when it is not.
     /// `afterInstall`: the engine was just installed for this build; it is not installed again.
-    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false) {
+    /// `confirmed`: its question was answered yes already (a queued build that asked while a job ran).
+    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false, confirmed: Bool = false) {
         guard let engine, game.isBuildable, removingGameID != game.id else { return }
         if let engineID, engineID != EngineResolver.followRecommendation, target != .mac, let record = engines.record(engineID), !record.isBuiltIn {
             if target == .device, !record.installsOnDevices {
@@ -799,7 +854,7 @@ final class AppModel {
         if target == .device && pendingDeviceBuild == game.id { return }
         if job?.isRunning == true || pendingDeviceBuild != nil {
             guard !buildQueue.contains(where: { $0.gameID == game.id && $0.target == target }) else { return }
-            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID))
+            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed))
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
             return
         }
@@ -808,7 +863,7 @@ final class AppModel {
             devices.refresh(engine: engine) { [weak self] in
                 guard let self else { return }
                 pendingDeviceBuild = nil
-                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid, engine: engineID) }
+                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid, engine: engineID, confirmed: confirmed) }
                 startNextQueued()
             }
             return
@@ -830,13 +885,18 @@ final class AppModel {
                     title: String(localized: "Free the space held by Time Machine snapshots?"),
                     message: String(localized: "The first build of \(game.name) needs about \(need) free, and the disk has \(free). macOS keeps \(space.purgeable.fileSize) more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay."),
                     actionTitle: String(localized: "Remove Snapshots and Build")) { [weak self] in
+                    self?.holdsQueue = true   // the next queued build waits for this one, which the person chose to start
                     Task {
                         guard let self else { return }
+                        defer {
+                            self.holdsQueue = false
+                            self.startNextQueued()
+                        }
                         self.log(String(localized: "Removing local Time Machine snapshots…"), kind: .info)
                         let ok = await Storage.thinLocalSnapshots()
                         let after = Storage.space(at: game.workDir ?? game.folder)?.free ?? 0
                         self.log(String(localized: "\(after.fileSize) free now."), kind: ok ? .info : .error)
-                        if after >= game.firstBuildSpace { self.startBuild(game, target: target, onDevice: udid, engine: engineID) } else {
+                        if after >= game.firstBuildSpace { self.startConfirmed(game, target: target, onDevice: udid, engine: engineID) } else {
                             self.errorMessage = String(localized: "There is still not enough room: \(after.fileSize) free of about \(need) needed.")
                         }
                     }
@@ -847,12 +907,12 @@ final class AppModel {
             return
         }
         // A large engine download is asked about first; a smaller one is said in one line when the job starts
-        if !afterInstall, let plan = engineInstallPlan(for: game, target: target, engine: engineID), plan.isLarge, let download = plan.download, let size = download.size {
+        if !afterInstall, !confirmed, let plan = engineInstallPlan(for: game, target: target, engine: engineID), plan.isLarge, let download = plan.download, let size = download.size {
             confirmation = Confirmation(
                 title: String(localized: "Download \(plan.name) first?"),
                 message: String(localized: "Building \(game.name) with \(plan.name) first downloads about \(EngineWords.size(size)) from \(EngineWords.repository(download)). AetherNX checks it before installing it, then builds the game."),
                 actionTitle: String(localized: "Download and Build")) { [weak self] in
-                self?.startBuild(game, target: target, onDevice: udid, engine: engineID)
+                self?.startConfirmed(game, target: target, onDevice: udid, engine: engineID)
             }
             return
         }
@@ -1185,8 +1245,14 @@ final class AppModel {
         }
     }
 
-    func confirmMoveToTrash(_ path: String, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
+    /// `of game`: what goes is that game's (its shader cache): the answer is checked again, since its build may have started from the queue
+    /// while the question was open.
+    func confirmMoveToTrash(_ path: String, of game: Game? = nil, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
         confirmation = Confirmation(title: title, message: message, actionTitle: String(localized: "Move to Trash")) { [weak self] in
+            if let self, let game, self.jobFor(game)?.isRunning == true || self.playLog.isRunning(game) {
+                self.errorMessage = String(localized: "While the game is open or its build runs, nothing of it can be removed.")
+                return
+            }
             NSWorkspace.shared.recycle([URL(filePath: path)]) { _, error in
                 Task { @MainActor in
                     if let error { self?.errorMessage = error.localizedDescription }
@@ -1216,8 +1282,19 @@ final class AppModel {
             return
         }
         UserDefaults.standard.set(file.path, forKey: Pref.keysPath)
-        keys = KeysStatus.current()
-        rescan()
+        refreshKeys(KeysStatus.current())
+    }
+
+    /// The keys as read again (Settings › Library, the setup's Keys step, a file chosen or dropped): the library is read again when they
+    /// became usable or stopped being, or another usable file took their place, since the scan names some packages only with them.
+    func refreshKeys(_ status: KeysStatus) {
+        let old = keys
+        keys = status
+        if Self.keysChangeNeedsScan(old: old, new: status) { rescan() }
+    }
+
+    nonisolated static func keysChangeNeedsScan(old: KeysStatus, new: KeysStatus) -> Bool {
+        old.isUsable != new.isUsable || (new.isUsable && old.path != new.path)
     }
 
     // MARK: Setup
@@ -1259,9 +1336,13 @@ final class AppModel {
         }
     }
 
-    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed).
+    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed). A walk that went through
+    /// this version's new steps, or the one the update's offer opened, counts as seen: the offer does not come straight back.
     func closeSetup() {
         guard let flow = setup, flow.mode != .firstRun || UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
+        if SetupFlow.seesNewSteps(mode: flow.mode, visited: flow.visited) {
+            UserDefaults.standard.set(SetupFlow.version, forKey: Pref.setupVersion)
+        }
         setup = nil
     }
 
@@ -1309,7 +1390,8 @@ final class AppModel {
         Task {
             var failures = await Self.discard(paths, permanently: permanently)
             // Clear cfprefsd after moving the preference files, so Trash retains their contents.
-            for domain in domains where !FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/Settings/\(domain).plist") {
+            // Only for a domain whose file went: one whose move to the Trash failed keeps its settings, as the failure says
+            for domain in Self.domainsToForget(domains, fileExists: { FileManager.default.fileExists(atPath: RemovalPlan.preferencesFile($0)) }) {
                 _ = await CommandRunner.capture(executable: URL(filePath: "/usr/bin/defaults"), arguments: ["delete", domain], directory: nil)
             }
             if failures.isEmpty && forgetsGame && ownsFolder && Self.isSafeToRemove(folder) && Self.holdsNoFiles(folder) {
@@ -1339,6 +1421,12 @@ final class AppModel {
             rescan()
         }
         return true
+    }
+
+    /// The preference domains whose cached settings are cleared after a removal: those whose file in ~/Library/Preferences is gone (moved to the
+    /// Trash or deleted). One whose file is still there was not removed, and `defaults delete` would erase it for good.
+    nonisolated static func domainsToForget(_ domains: [String], fileExists: (String) -> Bool) -> [String] {
+        domains.filter { !fileExists($0) }
     }
 
     private nonisolated static func discard(_ paths: [String], permanently: Bool) async -> [String] {

@@ -324,6 +324,8 @@ final class UpdateCenter {
 
     /// The largest archive a release may be: far over AetherNX's, far under what would fill a disk.
     nonisolated static let maxArchiveSize = 2 << 30
+    /// What a release may unpack to, all entries together: a damaged or hostile archive that inflates to more is refused before ditto runs.
+    nonisolated static let maxUnpackedSize = 4 << 30
 
     /// The archive downloaded into `folder` as a file, SHA256SUMS beside it, then `verifyDownload`. Off the main thread.
     nonisolated static func download(zip: URL, sums: URL, version: String, expectedSize: Int?, into folder: URL,
@@ -409,7 +411,7 @@ final class UpdateCenter {
     /// Whether every entry of a release archive stays in the folder it is unpacked in: a file or a folder (no link) under
     /// AetherNX.app/ or ditto's __MACOSX/, with no empty, "." or ".." part, no backslash and no leading "/".
     nonisolated static func isSafeAppArchive(_ data: Data) -> Bool {
-        guard let entries = zipEntries(data), !entries.isEmpty else { return false }
+        guard let entries = zipEntries(data, maxUnpacked: maxUnpackedSize), !entries.isEmpty else { return false }
         return entries.allSatisfy { entry in
             let type = entry.mode & 0o170000
             guard type == 0 || type == 0o100000 || type == 0o040000, !entry.name.contains("\\") else { return false }
@@ -426,11 +428,13 @@ final class UpdateCenter {
     /// must follow one another from the start of the file to the central directory, each with the name and sizes of its record,
     /// and each compressed stream must end where its record says. Zip64, encryption and methods other than stored and deflate
     /// are refused: a release is a ditto archive far under 4 GB.
-    nonisolated static func zipEntries(_ data: Data) -> [(name: String, mode: UInt16)]? {
-        data.withUnsafeBytes { zipEntries(bytes: $0) }   // a mapped file is read in place, not copied
+    /// `maxUnpacked`: the most all entries may inflate to together (the app's archive); nil for no limit (a mod, which can be gigabytes).
+    /// A task cancelled meanwhile stops the reading at the next entry, or inside a long one, with nil.
+    nonisolated static func zipEntries(_ data: Data, maxUnpacked: Int? = nil) -> [(name: String, mode: UInt16)]? {
+        data.withUnsafeBytes { zipEntries(bytes: $0, maxUnpacked: maxUnpacked) }   // a mapped file is read in place, not copied
     }
 
-    private nonisolated static func zipEntries(bytes: UnsafeRawBufferPointer) -> [(name: String, mode: UInt16)]? {
+    private nonisolated static func zipEntries(bytes: UnsafeRawBufferPointer, maxUnpacked: Int?) -> [(name: String, mode: UInt16)]? {
         func u16(_ at: Int) -> Int? { at >= 0 && at + 2 <= bytes.count ? Int(bytes[at]) | Int(bytes[at + 1]) << 8 : nil }
         func u32(_ at: Int) -> Int? { u16(at).flatMap { low in u16(at + 2).map { low | $0 << 16 } } }
         // The end record: 22 bytes, then a comment that must reach the end of the file exactly
@@ -440,13 +444,16 @@ final class UpdateCenter {
               u16(end + 4) == 0, u16(end + 6) == 0, let count = u16(end + 10), u16(end + 8) == count, count != 0xFFFF,
               let size = u32(end + 12), let start = u32(end + 16), start + size == end else { return nil }
         var entries: [(name: String, mode: UInt16)] = []
-        var record = start, local = 0
+        var record = start, local = 0, total = 0
         for _ in 0..<count {
+            guard !Task.isCancelled else { return nil }
             guard u32(record) == 0x0201_4b50, let flags = u16(record + 8), let method = u16(record + 10),
                   let packed = u32(record + 20), let unpacked = u32(record + 24), let nameLength = u16(record + 28),
                   let extraLength = u16(record + 30), let commentLength = u16(record + 32), let attributes = u32(record + 38),
                   let offset = u32(record + 42), record + 46 + nameLength + extraLength + commentLength <= end,
                   flags & 1 == 0, method == 0 || method == 8, packed != 0xFFFF_FFFF, unpacked != 0xFFFF_FFFF else { return nil }
+            total += unpacked
+            if let maxUnpacked, total > maxUnpacked { return nil }
             let name = bytes[(record + 46)..<(record + 46 + nameLength)]
             guard !name.contains(0), let text = String(bytes: name, encoding: .utf8) else { return nil }
             // Its local header comes right after the previous entry, with the same name, flags and method
@@ -490,6 +497,7 @@ final class UpdateCenter {
             stream.next_in = UnsafeMutablePointer(mutating: base + start)
             stream.avail_in = UInt32(count)
             while true {
+                if Task.isCancelled { return false }   // a Stop the Update while a large entry inflates
                 stream.next_out = output.baseAddress
                 stream.avail_out = UInt32(output.count)
                 let status = inflate(&stream, Z_NO_FLUSH)

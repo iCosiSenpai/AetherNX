@@ -239,6 +239,7 @@
 "Choose the team that signs the apps." = "Kies het team dat de apps ondertekent.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Kies je App Store Connect-API-sleutel (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Kies je prod.keys-bestand, of de map waarin het staat.";
+"Game packages need the engine first: add them again once it is in place." = "Gamepakketten hebben eerst de engine nodig: voeg ze opnieuw toe zodra die er is.";
 "There is no prod.keys in “%@”." = "Er staat geen prod.keys in ‘%@’.";
 "Choose…" = "Kies…";
 "Chosen for this game." = "Gekozen voor deze game.";
@@ -521,7 +522,8 @@
 "Move to Trash…" = "Verplaats naar prullenmand…";
 "Move Up" = "Omhoog";
 "Moved" = "Verplaatst";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "Verplaatst de gamebestanden%@ naar de prullenmand, en AetherNX vergeet de game.";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "Verplaatst de gamebestanden (%@) naar de prullenmand, en AetherNX vergeet de game.";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "Verplaatst de gamebestanden naar de prullenmand, en AetherNX vergeet de game.";
 "Moving %@ of %@ to the Trash…" = "%@ van %@ naar de prullenmand verplaatsen…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "Verplaatsen op dezelfde schijf gaat direct en kost geen extra ruimte. Een kopie behoudt de originelen.";
 "Moving the build of %@ to %@" = "Build van %@ verplaatsen naar %@";
@@ -811,7 +813,8 @@
 "The app's list of options could not be read: %@" = "De lijst met opties van de app kon niet worden gelezen: %@";
 "The base game, updates and DLC, or the archive or dump they came in." = "De basisgame, updates en DLC, of het archief of de dump waarin ze zaten.";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "De buildmap en de gebouwde apps gaan weg. De savegames, het logboek en de gamebestanden blijven; de volgende build begint helemaal opnieuw.";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "De buildmap en de gebouwde apps%@. De savegames, het logboek en de gamebestanden blijven.";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "De buildmap en de gebouwde apps (%@). De savegames, het logboek en de gamebestanden blijven.";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "De buildmap en de gebouwde apps. De savegames, het logboek en de gamebestanden blijven.";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "De buildmap en de Mac-app gaan bestand voor bestand naar hun nieuwe schijf. De originelen blijven tot de kopie is gecontroleerd.";
 "The build folder's disk is not connected." = "De schijf van de buildmap is niet aangesloten.";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "De build van %@ staat op %@, die niet is aangesloten. Sluit die aan en bouw dan opnieuw.";
@@ -858,7 +861,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "De ARM64-modules van de game worden herschreven voor de geheugen- en procesregels van Apple: de kern van het native maken van de game.";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "De gegevens van de game gaan naar één RomFS-image, die de app snel leest en die in één keer naar een apparaat wordt gekopieerd.";
 "The game's files go to the Trash, and AetherNX forgets the game." = "De gamebestanden gaan naar de prullenmand, en AetherNX vergeet de game.";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "De gamebestanden, build, apps, savegames, logboek en instellingen op deze Mac%@, in één stap, met eerst een kopie van de savegame. iCloud-savegames blijven.";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "De gamebestanden, build, apps, savegames, logboek en instellingen op deze Mac (%@), in één stap, met eerst een kopie van de savegame. iCloud-savegames blijven.";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "De gamebestanden, build, apps, savegames, logboek en instellingen op deze Mac, in één stap, met eerst een kopie van de savegame. iCloud-savegames blijven.";
 "The game's files: %@" = "De gamebestanden: %@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "De map van de game in iCloud Drive: de savegames, en de mods en cheats die daar staan. Wordt van elk apparaat verwijderd.";
 "The game's log, its caches and the choices made in its launcher." = "Het logboek van de game, de caches en de keuzes die in de launcher zijn gemaakt.";
@@ -899,7 +903,8 @@
 "The save of %@ is now the one from %@." = "De savegame van %@ is nu die van %@.";
 "The save was not exported, so nothing was removed: %@" = "De savegame is niet geëxporteerd, dus er is niets verwijderd: %@";
 "The save was not exported: %@" = "De savegame is niet geëxporteerd: %@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher%@. Jij kiest welke; eerst is niets aangevinkt.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher (%@). Jij kiest welke; eerst is niets aangevinkt.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher. Jij kiest welke; eerst is niets aangevinkt.";
 "The setup check did not run: %@" = "De configuratiecontrole is niet uitgevoerd: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "De shadervertaling is gewijzigd: de shaders van elke game worden bij de volgende build opnieuw vertaald, die daardoor één keer langer duurt.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "De shaders zijn getest met één versie van de Metal-compiler van Apple: een andere kan verkeerde beelden geven, dus de build controleert hem.";

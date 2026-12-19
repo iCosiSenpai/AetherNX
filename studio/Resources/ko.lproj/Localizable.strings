@@ -239,6 +239,7 @@
 "Choose the team that signs the apps." = "앱에 서명할 팀을 선택하세요.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect API 키(AuthKey_….p8)를 선택하세요.";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keys 파일 또는 이 파일이 있는 폴더를 선택하세요.";
+"Game packages need the engine first: add them again once it is in place." = "게임 패키지를 추가하려면 먼저 엔진이 필요해요. 엔진이 준비되면 다시 추가하세요.";
 "There is no prod.keys in “%@”." = "“%@”에 prod.keys가 없어요.";
 "Choose…" = "선택…";
 "Chosen for this game." = "이 게임에 대해 선택됨.";
@@ -521,7 +522,8 @@
 "Move to Trash…" = "휴지통으로 이동…";
 "Move Up" = "위로 이동";
 "Moved" = "이동됨";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "게임 파일%@: 휴지통으로 이동하고 AetherNX 목록에서 게임을 지워요.";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "게임 파일(%@)을 휴지통으로 이동하고 AetherNX 목록에서 게임을 지워요.";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "게임 파일을 휴지통으로 이동하고 AetherNX 목록에서 게임을 지워요.";
 "Moving %@ of %@ to the Trash…" = "%2$@의 %1$@을(를) 휴지통으로 이동 중…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "같은 디스크에서 이동하면 즉시 완료되며 추가 공간이 필요 없어요. 복사하면 원본이 유지돼요.";
 "Moving the build of %@ to %@" = "%1$@의 빌드를 %2$@(으)로 이동 중";
@@ -811,7 +813,8 @@
 "The app's list of options could not be read: %@" = "앱의 옵션 목록을 읽을 수 없었어요: %@";
 "The base game, updates and DLC, or the archive or dump they came in." = "본편, 업데이트, DLC 또는 이를 담고 있던 압축 파일이나 덤프.";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "빌드 폴더와 빌드된 앱이 제거돼요. 세이브 데이터, 로그, 게임 파일은 남으며, 다음 빌드는 처음부터 시작해요.";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "빌드 폴더와 빌드된 앱%@. 세이브 데이터, 로그, 게임 파일은 남아요.";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "빌드 폴더와 빌드된 앱(%@). 세이브 데이터, 로그, 게임 파일은 남아요.";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "빌드 폴더와 빌드된 앱. 세이브 데이터, 로그, 게임 파일은 남아요.";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "빌드 폴더와 Mac 앱을 파일 단위로 새 디스크로 옮겨요. 사본을 확인할 때까지 원본은 남아 있어요.";
 "The build folder's disk is not connected." = "빌드 폴더의 디스크가 연결되어 있지 않아요.";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "%1$@의 빌드가 연결되지 않은 %2$@에 있어요. 디스크를 연결한 다음 다시 빌드하세요.";
@@ -858,7 +861,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "게임의 ARM64 모듈을 Apple의 메모리 및 프로세스 규칙에 맞게 재작성해요. 게임을 네이티브로 만드는 핵심 과정이에요.";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "게임 데이터를 RomFS 이미지 하나로 합쳐요. 앱이 빠르게 읽을 수 있고 기기에 한 번에 복사돼요.";
 "The game's files go to the Trash, and AetherNX forgets the game." = "게임 파일이 휴지통으로 이동하며, AetherNX 목록에서 게임이 지워져요.";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "이 Mac에 있는 게임 파일, 빌드, 앱, 세이브 데이터, 로그, 설정%@. 먼저 세이브 데이터의 사본을 만든 다음 한 번에 제거해요. iCloud 세이브는 남아요.";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "이 Mac에 있는 게임 파일, 빌드, 앱, 세이브 데이터, 로그, 설정(%@). 먼저 세이브 데이터의 사본을 만든 다음 한 번에 제거해요. iCloud 세이브는 남아요.";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "이 Mac에 있는 게임 파일, 빌드, 앱, 세이브 데이터, 로그, 설정. 먼저 세이브 데이터의 사본을 만든 다음 한 번에 제거해요. iCloud 세이브는 남아요.";
 "The game's files: %@" = "게임 파일: %@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "iCloud Drive에 있는 게임 폴더: 세이브 데이터와 그 안에 보관된 모드 및 치트. 모든 기기에서 제거돼요.";
 "The game's log, its caches and the choices made in its launcher." = "게임 로그, 캐시 및 런처에서 선택한 항목.";
@@ -899,7 +903,8 @@
 "The save of %@ is now the one from %@." = "이제 %1$@의 세이브 데이터는 %2$@의 세이브 데이터예요.";
 "The save was not exported, so nothing was removed: %@" = "세이브 데이터를 내보내지 못해 아무것도 제거하지 않았어요: %@";
 "The save was not exported: %@" = "세이브 데이터를 내보내지 못했어요: %@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "세이브 데이터, iCloud 세이브, 로그, 런처 설정%@. 제거할 항목을 직접 선택하며, 처음에는 아무것도 선택되어 있지 않아요.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "세이브 데이터, iCloud 세이브, 로그, 런처 설정(%@). 제거할 항목을 직접 선택하며, 처음에는 아무것도 선택되어 있지 않아요.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "세이브 데이터, iCloud 세이브, 로그, 런처 설정. 제거할 항목을 직접 선택하며, 처음에는 아무것도 선택되어 있지 않아요.";
 "The setup check did not run: %@" = "환경 검사를 실행하지 못했어요: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "셰이더 변환 방식이 변경되었어요. 각 게임의 셰이더는 다음 빌드 때 다시 변환되므로 한 번은 시간이 더 걸려요.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "셰이더는 Apple Metal 컴파일러의 한 버전으로 테스트되었어요. 다른 버전에서는 화면이 잘못 표시될 수 있으므로 빌드에서 버전을 확인해요.";

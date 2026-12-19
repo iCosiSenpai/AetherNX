@@ -239,6 +239,7 @@
 "Choose the team that signs the apps." = "选择为 App 签名的团队。";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "选择你的 App Store Connect API 密钥（AuthKey_….p8）。";
 "Choose your prod.keys file, or the folder that holds it." = "选择你的 prod.keys 文件，或包含它的文件夹。";
+"Game packages need the engine first: add them again once it is in place." = "游戏包需要先有引擎：引擎就绪后，请再次添加它们。";
 "There is no prod.keys in “%@”." = "“%@”中没有 prod.keys。";
 "Choose…" = "选择…";
 "Chosen for this game." = "已为此游戏选择。";
@@ -521,7 +522,8 @@
 "Move to Trash…" = "移到废纸篓…";
 "Move Up" = "上移";
 "Moved" = "已移动";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "将游戏的文件%@ 移到废纸篓，AetherNX 将不再记住该游戏。";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "将游戏的文件（%@）移到废纸篓，AetherNX 将不再记住该游戏。";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "将游戏的文件移到废纸篓，AetherNX 将不再记住该游戏。";
 "Moving %@ of %@ to the Trash…" = "正在将 %2$@ 的 %1$@ 移到废纸篓…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "在同一磁盘上移动是即时的，且无需额外空间。拷贝会保留原件。";
 "Moving the build of %@ to %@" = "正在将 %@ 的构建移到 %@";
@@ -811,7 +813,8 @@
 "The app's list of options could not be read: %@" = "无法读取 App 的选项列表：%@";
 "The base game, updates and DLC, or the archive or dump they came in." = "本体游戏、更新和 DLC，或它们所在的压缩包或转储。";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "构建文件夹和已构建的 App 会被移除。存档、日志和游戏文件会保留；下次构建将从头开始。";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "构建文件夹和已构建的 App%@。存档、日志和游戏文件会保留。";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "构建文件夹和已构建的 App（%@）。存档、日志和游戏文件会保留。";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "构建文件夹和已构建的 App。存档、日志和游戏文件会保留。";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "构建文件夹和 Mac App 会逐个文件移到新磁盘。在副本检查完成之前，原件会保留。";
 "The build folder's disk is not connected." = "构建文件夹所在的磁盘未连接。";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "%@ 的构建位于未连接的 %@ 上。连接该磁盘，然后重新构建。";
@@ -858,7 +861,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "游戏的 ARM64 模块会按照 Apple 的内存和进程规则进行重写：这是让游戏原生运行的核心。";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "游戏数据会放入单个 RomFS 映像中，App 可快速读取，并可整体拷贝到设备。";
 "The game's files go to the Trash, and AetherNX forgets the game." = "游戏文件会移到废纸篓，AetherNX 将不再记住该游戏。";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "这台 Mac 上的游戏文件、构建、App、存档、日志和设置%@，一步完成，并先创建存档副本。iCloud 存档会保留。";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "这台 Mac 上的游戏文件、构建、App、存档、日志和设置（%@），一步完成，并先创建存档副本。iCloud 存档会保留。";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "这台 Mac 上的游戏文件、构建、App、存档、日志和设置，一步完成，并先创建存档副本。iCloud 存档会保留。";
 "The game's files: %@" = "游戏文件：%@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "游戏在 iCloud Drive 中的文件夹：其存档，以及其中的模组和金手指。将从所有设备中移除。";
 "The game's log, its caches and the choices made in its launcher." = "游戏的日志、缓存以及在其启动器中所做的选择。";
@@ -899,7 +903,8 @@
 "The save of %@ is now the one from %@." = "%@ 的存档现已替换为 %@ 的存档。";
 "The save was not exported, so nothing was removed: %@" = "存档未导出，因此未移除任何内容：%@";
 "The save was not exported: %@" = "存档未导出：%@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "存档、iCloud 存档、日志和启动器设置%@。由你选择要移除哪些；初始时均未勾选。";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "存档、iCloud 存档、日志和启动器设置（%@）。由你选择要移除哪些；初始时均未勾选。";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "存档、iCloud 存档、日志和启动器设置。由你选择要移除哪些；初始时均未勾选。";
 "The setup check did not run: %@" = "环境检查未运行：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "着色器转换已更改：每款游戏的着色器会在下次构建时重新转换，这一次会耗时更长。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "着色器使用 Apple Metal 编译器的某一版本测试：其他版本可能导致画面错误，因此构建会检查它。";
