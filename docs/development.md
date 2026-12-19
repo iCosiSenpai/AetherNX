@@ -267,7 +267,8 @@ also checks that every string the app shows has its Italian translation, with no
 key given twice and none left unused. The command-line tool's own tests are
 `dm/tools/tests/test_aethernx_cli.py`.
 
-The game apps are in English and Italian as well: the launcher, the in-game menu
+The game apps are in English, Italian, Spanish, and Brazilian and European
+Portuguese as well: the launcher, the in-game menu
 and the app's notices on the iPhone and iPad, the settings window and the alerts
 on the Mac. Their sources keep the English text, which is the key of its
 translation in `dm/ios/Sources/<language>.lproj`: `Localizable.strings` for the
@@ -694,7 +695,7 @@ The bundle holds what the IPA holds, with the Mac's shader libraries:
   PlugIns/<name>.bundle/     the files those links point to, each item in a signed bundle of its own (Info.plist and Contents/Resources, no executable)
   Resources/dm/              the rewritten modules and their rewriter tables, nro.tsv, the profile's shader_map.tsv, pso_manifest.tsv.gz (or pso_manifest.tsv), c1_full.tsv, cb_extent.tsv, shader_pairs.tsv and pso_pairs.tsv, font/, env.txt (--env-file)
   Resources/AppIcon.icns
-  Resources/<language>.lproj/   the launcher's texts in each language (dm/ios/Sources/<language>.lproj: en, it), which Info.plist lists in CFBundleLocalizations
+  Resources/<language>.lproj/   the launcher's texts in each language (dm/ios/Sources/<language>.lproj: en, it, es, pt-BR, pt-PT), which Info.plist lists in CFBundleLocalizations
 ```
 
 The shader pairs are what the pipeline prebuild and the hybrid pipelines read ([Hybrid pipelines](#hybrid-pipelines)), as in the IPA; a profile without `pso_pairs.tsv` gets the shader split's copy (`--pso-pairs`). An app without them builds no base: [Shader-pair tables in a Mac app](reference/shaders.md#shader-pair-tables-in-a-mac-app).
