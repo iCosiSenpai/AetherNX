@@ -134,7 +134,7 @@
 "doctor.fix_python" = "{command}, poi {setup}";
 "doctor.fix_python_arm64" = "usa un Python per Apple silicon ({path}), non uno per Intel";
 "doctor.fix_setup_or" = "{setup} (oppure {command})";
-"doctor.fix_signing" = "accedi con il tuo ID Apple in Xcode › Impostazioni › Account, poi Gestisci certificati › + › Apple Development";
+"doctor.fix_signing" = "accedi con il tuo ID Apple in Xcode › Settings › Accounts, poi Gestisci certificati › + › Apple Development";
 "doctor.fix_keys" = "metti il tuo prod.keys in ~/.switch/prod.keys, imposta AETHERNX_KEYS oppure passa -k (Studio: Impostazioni → Chiavi)";
 "engines.switch2_mac_only" = "AetherNX crea un gioco Switch 2 solo come app per Mac";
 "engines.archived" = "il gioco è ancora in un archivio: estrailo prima";
@@ -324,7 +324,7 @@
 "install.not_reachable" = "{device} è abbinato a questo Mac ma ora non è raggiungibile: collegalo con un cavo, oppure sbloccalo sulla stessa rete";
 "install.developer_mode_off" = "la Modalità sviluppatore è disattivata su {device}: attivala in Impostazioni › Privacy e sicurezza › Modalità sviluppatore (il dispositivo si riavvia), poi esegui di nuovo questo comando";
 "install.bad_team_id" = "un ID team è fatto di dieci lettere e cifre, per esempio A1B2C3D4E5: {team}";
-"install.no_certificate" = "nessun certificato di sviluppo Apple su questo Mac: accedi con il tuo ID Apple in Xcode › Impostazioni › Account e premi Gestisci certificati › + › Apple Development, oppure indica il tuo team con --team <ID team>";
+"install.no_certificate" = "nessun certificato di sviluppo Apple su questo Mac: accedi con il tuo ID Apple in Xcode › Settings › Accounts e premi Gestisci certificati › + › Apple Development, oppure indica il tuo team con --team <ID team>";
 "install.several_teams" = "su questo Mac ci sono più team di firma: scegline uno con --team ({teams})";
 "install.api_key_alone" = "--api-key-id e --api-issuer vanno usati con --api-key <AuthKey_….p8>";
 "install.no_api_key_file" = "file della chiave API inesistente: {path}";
