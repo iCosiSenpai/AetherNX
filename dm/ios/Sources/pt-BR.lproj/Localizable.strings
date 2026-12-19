@@ -63,7 +63,7 @@
 "Could not save prewarm list: %@" = "Não foi possível salvar a lista de preparação: %@";
 "DM_NICK in the environment currently overrides User 1." = "No momento, DM_NICK no ambiente substitui o nome do usuário 1.";
 "DM_SAVE_SYNC is set by an env file or at launch, so this start uses it." = "DM_SAVE_SYNC está definido por um arquivo env ou na inicialização, então esta execução o usa.";
-"Donate any amount" = "Doe qualquer valor";
+"Donate any amount" = "Doar qualquer valor";
 "Done" = "OK";
 "Downloaded file is not a valid prewarm list." = "O arquivo baixado não é uma lista de preparação válida.";
 "Downloaded list active (%@ pipelines)." = "Lista baixada ativa (%@ pipelines).";
@@ -87,7 +87,7 @@
 "Game's shape" = "Formato do jogo";
 "Hidden while a controller is connected." = "Ocultos enquanto houver um controle conectado.";
 "Hide %@" = "Ocultar %@";
-"Hold Option (⌥) while opening the app to see it again." = "Mantenha a tecla Option (⌥) pressionada ao abrir o app para vê-la de novo.";
+"Hold Option (⌥) while opening the app to see it again." = "Mantenha a tecla Option (⌥) pressionada ao abrir o app para vê-lo de novo.";
 "HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "O HorizonNative é gratuito e feito por iCosiSenpai. Uma doação ajuda a mantê-lo.";
 "Invalid name" = "Nome inválido";
 "Layout" = "Disposição";
@@ -242,16 +242,16 @@
 "The game data inside this app is missing or incomplete (Contents/Resources/romfs.img, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "Os dados do jogo dentro deste app estão ausentes ou incompletos (Contents/Resources/romfs.img, Contents/Resources/dm ou Contents/MacOS/dmhost): empacote-o de novo com build_ipa_from_nsp.py --platform mac-app.";
 "The game restarts.\nOpen the app again to continue." = "O jogo será reiniciado.\nAbra o app de novo para continuar.";
 "The name could not be saved." = "Não foi possível salvar o nome.";
-"The sign-in was closed." = "A tela de início de sessão foi fechada.";
+"The sign-in was closed." = "A página de início de sessão foi fechada.";
 "The user could not be saved." = "Não foi possível salvar o usuário.";
 "The user list could not be saved." = "Não foi possível salvar a lista de usuários.";
-"This %@ synced a save here before, but iCloud shows none now: not listed yet (often after choosing the folder again), or removed. Sending replaces any save iCloud has not shown yet." = "Este %@ já sincronizou um salvamento aqui, mas agora o iCloud não mostra nenhum: ainda não aparece na lista (acontece muito depois de escolher a pasta de novo) ou foi removido. Enviar substitui qualquer salvamento que o iCloud ainda não tenha mostrado.";
+"This %@ synced a save here before, but iCloud shows none now: not listed yet (often after choosing the folder again), or removed. Sending replaces any save iCloud has not shown yet." = "Este %@ já sincronizou um salvamento aqui, mas agora o iCloud não mostra nenhum: ainda não aparece na lista (costuma acontecer depois de escolher a pasta de novo) ou foi removido. Enviar substitui qualquer salvamento que o iCloud ainda não tenha mostrado.";
 "This %@'s: %@, %@" = "O deste %1$@: %2$@, %3$@";
 "This GPU has no MetalFX spatial scaler." = "Esta GPU não tem o escalonador espacial do MetalFX.";
 "This Game" = "Este jogo";
 "This Nextendo account is suspended." = "Esta conta Nextendo está suspensa.";
 "This account can play online." = "Esta conta pode jogar online.";
-"This account is online on another device right now." = "Esta conta está online em outro dispositivo agora.";
+"This account is online on another device right now." = "Esta conta está online em outro dispositivo no momento.";
 "This app has no title ID in its Info.plist (DMTitleID): pack it again with build_ipa_from_nsp.py --platform mac-app." = "Este app não tem um title ID no Info.plist (DMTitleID): empacote-o de novo com build_ipa_from_nsp.py --platform mac-app.";
 "This app is not registered with Nextendo, so it cannot sign in." = "Este app não está registrado na Nextendo, então não pode iniciar sessão.";
 "This app's settings list cannot be read." = "Não é possível ler a lista de ajustes deste app.";

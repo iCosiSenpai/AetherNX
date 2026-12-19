@@ -18,13 +18,13 @@
 "Building the engine" = "Compilando o motor";
 "Cancel" = "Cancelar";
 "Cheats" = "Trapaças";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "As trapaças valem para uma única versão do jogo: o nome do arquivo é o build ID dela. O jogo as lê ao iniciar; enquanto ele estiver aberto no Mac, o menu de trapaças dele as recarrega. O app para iPhone e iPad lê esta pasta quando você pressiona Jogar, se ela for a pasta de Salvamentos na nuvem dele.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "As trapaças valem para uma única versão do jogo: o nome do arquivo é o build ID dela. O jogo as lê ao iniciar; enquanto ele estiver aberto no Mac, o menu de trapaças dele as recarrega. O app para iPhone e iPad lê esta pasta quando você toca em Jogar, se ela for a pasta de Salvamentos na nuvem dele.";
 "Checking memory use" = "Verificando o uso de memória";
 "Checking the game files" = "Verificando os arquivos do jogo";
 "Choose Another Folder…" = "Escolher outra pasta…";
 "Choose the AetherNX Folder" = "Escolher a pasta AetherNX";
 "Code" = "Código";
-"Collecting shaders" = "Coletando os shaders";
+"Collecting shaders" = "Reunindo os shaders";
 "Coming from iCloud" = "Vindo do iCloud";
 "Connected" = "Conectado";
 "Connected to %@" = "Conectado a %@";
@@ -42,7 +42,7 @@
 "Forget This Library" = "Esquecer esta biblioteca";
 "From %@ · %@" = "De %@ · %@";
 "Here, choose iCloud Drive › AetherNX. Each game you built or installed from the Mac has a folder there." = "Aqui, escolha iCloud Drive › AetherNX. Cada jogo que você compilou ou instalou pelo Mac tem uma pasta lá.";
-"Higher mods win when two change the same file. The Mac app uses them from its next start, once AetherNX on the Mac has read this list; the iPhone and iPad app at Play, when this folder is its Cloud saves." = "Quando dois mods mudam o mesmo arquivo, vence o que está mais acima. O app para Mac os usa a partir da próxima inicialização, depois que o AetherNX no Mac ler esta lista; o app para iPhone e iPad, quando você pressiona Jogar, se esta pasta for a de Salvamentos na nuvem dele.";
+"Higher mods win when two change the same file. The Mac app uses them from its next start, once AetherNX on the Mac has read this list; the iPhone and iPad app at Play, when this folder is its Cloud saves." = "Quando dois mods mudam o mesmo arquivo, vence o que está mais acima. O app para Mac os usa a partir da próxima inicialização, depois que o AetherNX no Mac ler esta lista; o app para iPhone e iPad, quando você toca em Jogar, se esta pasta for a de Salvamentos na nuvem dele.";
 "Identifying the game version" = "Identificando a versão do jogo";
 "In each game's app, choose that game's folder in Cloud saves, so the save goes through it." = "No app de cada jogo, escolha a pasta desse jogo em Salvamentos na nuvem, para que o salvamento passe por ela.";
 "In iCloud" = "No iCloud";
@@ -55,8 +55,8 @@
 "It stopped with an error: AetherNX on the Mac says why." = "Parou com um erro: o AetherNX no Mac explica o motivo.";
 "It was stopped on the Mac." = "Foi interrompida no Mac.";
 "Its file changes are used; its code patches are not." = "As alterações de arquivos dele são usadas; os patches de código, não.";
-"Its folder is no longer in the library." = "A pasta dele não está mais na biblioteca.";
-"Its lines are not code: the engine skips it." = "As linhas dele não são código: o motor o ignora.";
+"Its folder is no longer in the library." = "A pasta não está mais na biblioteca.";
+"Its lines are not code: the engine skips it." = "As linhas não são código: o motor as ignora.";
 "Last on the Mac" = "Última no Mac";
 "Library" = "Biblioteca";
 "Look at a Demo Library" = "Ver uma biblioteca de demonstração";
