@@ -180,12 +180,12 @@ struct ExtrasDetails: View {
 
     private func addMods(into folder: String) {
         guard prepareFolder(folder) else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose mod folders or .zip files of them."),
+                                     detail: String(localized: "Each mod folder has a romfs folder inside. They are copied into the game's Mods folder."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.folder, .zip]
-        panel.message = String(localized: "Choose mod folders (each with a romfs folder inside) or .zip files of them. They are copied into the game's Mods folder.")
         panel.prompt = String(localized: "Add")
         Task {
             let urls = await DetailsFolderPanel.run(panel)
@@ -237,12 +237,12 @@ struct ExtrasDetails: View {
 
     private func addCheats(into folder: String) {
         guard prepareFolder(folder) else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose Atmosphère cheat files (.txt)."),
+                                     detail: String(localized: "Each one is named by the game's build ID. They are copied into the game's Cheats folder."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.plainText]
-        panel.message = String(localized: "Choose Atmosphère cheat files (.txt, named by the game's build ID). They are copied into the game's Cheats folder.")
         panel.prompt = String(localized: "Add")
         Task {
             let urls = await DetailsFolderPanel.run(panel)

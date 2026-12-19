@@ -244,12 +244,15 @@ final class StudioPresentation {
 
     /// Saves a copy of the IPA where the person chooses; the build's own stays in place for the next export or install.
     func exportIPA(at path: String, of game: Game) {
-        let panel = NSSavePanel()
+        let panel = StudioPanel.save(message: String(localized: "Save a copy of the IPA of \(game.name)."),
+                                     detail: String(localized: "To install it with a sideloading tool."))
         panel.nameFieldStringValue = URL(filePath: path).lastPathComponent
         panel.allowedContentTypes = [.init(filenameExtension: "ipa") ?? .data]
-        panel.message = String(localized: "Save a copy of the IPA of \(game.name), to install with a sideloading tool.")
         panel.prompt = String(localized: "Export")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.copyIPA(from: path, to: url) } }
+    }
+
+    private func copyIPA(from path: String, to url: URL) {
         let source = URL(filePath: path)
         Task.detached(priority: .userInitiated) {
             let fm = FileManager.default

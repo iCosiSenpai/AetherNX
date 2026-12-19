@@ -1193,5 +1193,27 @@ expect(abs(cover.width - 1115) < 0.01 && abs(cover.minY - (412 - 1115) * 0.2) < 
 let fit = ArtworkImage(path: nil, mode: .fit, position: .center).place(CGSize(width: 442, height: 577), in: CGSize(width: 600, height: 535))
 expect(abs(fit.height - 535) < 0.01 && abs(fit.width - 442 * 535 / 577) < 0.01, "fit keeps the whole picture \(fit)")
 
+// The open panel's size an older Add Games panel stored (1313 points wide): forgotten once, and only once (G01)
+let panelDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.panel")!
+panelDefaults.set("{1313, 448}", forKey: "NSNavPanelExpandedSizeForOpenMode")
+StudioPanel.forgetStoredSize(in: panelDefaults)
+expect(panelDefaults.object(forKey: "NSNavPanelExpandedSizeForOpenMode") == nil && panelDefaults.bool(forKey: StudioPanel.sizeResetKey),
+       "the stored panel size is forgotten, and the reset recorded")
+panelDefaults.set("{900, 520}", forKey: "NSNavPanelExpandedSizeForOpenMode")   // a size the person gave the panel later
+StudioPanel.forgetStoredSize(in: panelDefaults)
+expect(panelDefaults.string(forKey: "NSNavPanelExpandedSizeForOpenMode") == "{900, 520}", "a size made after the reset is the person's: kept")
+expect(!StudioPanel.sizeResetKey.contains(".") && !PreferencesPane.key.contains(".") && !ApplePremium.sidebarExpandedKey.contains("."),
+       "the new defaults keys have no dot (a dotted @AppStorage key redraws without end)")
+
+// Settings is a place of the window: Back returns where it was opened from, and the pane is kept
+let settingsDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.settings")!
+let settingsSelection = StudioSelection(defaults: settingsDefaults)
+settingsSelection.route = .favorites
+settingsSelection.route = .settings
+settingsSelection.settingsPane = .updates
+settingsSelection.leaveSettings()
+expect(settingsSelection.route == .favorites && !StudioRoute.settings.showsGames, "Back from Settings goes to the place it was opened from")
+expect(StudioSelection(defaults: settingsDefaults).settingsPane == .updates, "Settings opens at the pane it was left at")
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

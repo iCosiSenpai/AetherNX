@@ -47,6 +47,10 @@ struct AetherNXApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        StudioPanel.forgetStoredSize()   // once: the 1313-point panel size an older Add Games panel stored (G01)
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { model?.playLog.flush() }
     }

@@ -334,12 +334,11 @@ final class AppModel {
     }
 
     func chooseEngineFolder() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose the AetherNX folder (the one with the aethernx command)."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.message = String(localized: "Choose the AetherNX folder (the one with the aethernx command).")
         panel.prompt = String(localized: "Use Folder")
-        if panel.runModal() == .OK, let url = panel.url { setEngine(url) }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.setEngine(url) } }
     }
 
     /// Downloads AetherNX into a hidden folder beside ~/AetherNX, checks it (Engine.downloadCheck) and only then moves it into place: a download that is
@@ -563,14 +562,14 @@ final class AppModel {
 
     /// Settings › Library: a folder for builds and Mac apps, on another disk. Nothing changes when the panel is cancelled.
     func chooseBuildsFolder() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose a folder for builds and Mac apps, on another disk."),
+                                     detail: String(localized: "On an external drive or a network share, they take no room on this Mac. Each game gets a folder of its own in it."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose a folder for builds and Mac apps, on an external drive or a network share. Each game gets a folder of its own in it.")
         panel.prompt = String(localized: "Use Folder")
-        if panel.runModal() == .OK, let url = panel.url { buildsFolder = url.standardizedFileURL.path }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.buildsFolder = url.standardizedFileURL.path } }
     }
 
     /// `aethernx move-build`: the game's build folder and the Mac apps beside it go to the builds folder, or back beside the game when none is set.
@@ -589,50 +588,20 @@ final class AppModel {
     }
 
     func chooseLibraryFolder(selectsGames: Bool = false) {
-        let panel = NSOpenPanel()
+        // A short message (the panel sizes itself to it); the rest in the note under the file list (StudioPanel)
+        let panel = StudioPanel.open(message: String(localized: "Choose games to add: folders or packages."),
+                                     detail: String(localized: "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
+                                        + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowedContentTypes = [.folder] + Self.packageTypes
         panel.allowsMultipleSelection = true
         panel.directoryURL = libraryFolders.last.map { URL(filePath: $0).deletingLastPathComponent() }
-        // A short message: the panel sizes itself to its message, and two long lines made it as wide as the screen with its sidebar squeezed. The rest goes in an
-        // accessory of a fixed width, which wraps
-        panel.message = String(localized: "Choose games to add: folders or packages.")
-        panel.accessoryView = Self.panelNote(String(localized: "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files.")
-            + "\n" + String(localized: "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so."))
-        panel.isAccessoryViewDisclosed = true
         panel.prompt = String(localized: "Add")
-        let window = NSApp.keyWindow
-        Task {
-            let response: NSApplication.ModalResponse
-            if let window {
-                response = await panel.beginSheetModal(for: window)
-            } else {
-                response = await panel.begin()
-            }
-            if response == .OK { addGameLocations(panel.urls, selectsGames: selectsGames) }
-        }
+        StudioPanel.present(panel) { [weak self] urls in if !urls.isEmpty { self?.addGameLocations(urls, selectsGames: selectsGames) } }
     }
 
     static let packageTypes = ["nsp", "xci", "nsz", "xcz", "nup"].compactMap { UTType(filenameExtension: $0) }
-
-    /// Text under an open panel's file list, wrapped at a fixed width so the panel keeps its own size.
-    static func panelNote(_ text: String, width: CGFloat = 560) -> NSView {
-        let label = NSTextField(wrappingLabelWithString: text)
-        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        label.textColor = .secondaryLabelColor
-        label.preferredMaxLayoutWidth = width
-        label.translatesAutoresizingMaskIntoConstraints = false
-        let box = NSView()
-        box.addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16), label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
-            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 8), label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -8),
-            label.widthAnchor.constraint(equalToConstant: width),
-        ])
-        box.frame.size = box.fittingSize
-        return box
-    }
 
     /// What the person chose to add: folders, and packages from anywhere. When the parts of a game are apart (an update or a DLC in a folder beside its game's,
     /// the packages of several games loose in one folder, a package outside the library), `./aethernx gather --dry-run` says how they come together, one
@@ -939,18 +908,20 @@ final class AppModel {
 
     func chooseArchiveToUnpack() {
         guard canStartJob, let engine else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose an archive with a game's packages."),
+                                     detail: String(localized: "It is extracted into a folder next to it."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = ["zip", "rar", "7z", "tar", "gz", "tgz", "xz", "zst", "001"].compactMap { UTType(filenameExtension: $0) }
-        panel.message = String(localized: "Choose an archive with a game's packages. It is extracted into a folder next to it.")
         panel.prompt = String(localized: "Unpack")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let parent = url.deletingLastPathComponent().standardizedFileURL.path
-        startJob(Job(title: String(localized: "Unpacking \(url.lastPathComponent)"), gameID: nil, target: nil),
-                 executable: engine.appending(path: "aethernx"), arguments: ["unpack", url.path], directory: engine) { [weak self] ok in
-            guard let self, ok, !self.libraryFolders.contains(parent) else { return }
-            self.addLibraryFolder(URL(filePath: parent))
+        StudioPanel.present(panel) { [weak self] urls in
+            guard let self, let url = urls.first, self.canStartJob else { return }
+            let parent = url.deletingLastPathComponent().standardizedFileURL.path
+            self.startJob(Job(title: String(localized: "Unpacking \(url.lastPathComponent)"), gameID: nil, target: nil),
+                          executable: engine.appending(path: "aethernx"), arguments: ["unpack", url.path], directory: engine) { [weak self] ok in
+                guard let self, ok, !self.libraryFolders.contains(parent) else { return }
+                self.addLibraryFolder(URL(filePath: parent))
+            }
         }
     }
 
@@ -1062,17 +1033,19 @@ final class AppModel {
     /// the folder that holds it, and the gather finds the game's folder there by its title ID).
     func importPackagesIntoSelectedGame() {
         guard let game = selectedGame, game.requiresKeys else { return }
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose update or DLC packages for \(game.name)."),
+                                     detail: String(localized: "Or the folders they are in. AetherNX shows where they go before moving anything."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.folder] + Self.packageTypes
-        panel.message = String(localized: "Choose update or DLC packages for \(game.name), or the folders they are in. AetherNX shows where they go before moving anything.")
         panel.prompt = String(localized: "Add")
-        guard panel.runModal() == .OK else { return }
-        // A game's folder is a library folder (one game's folder added as one) or a folder in one: the gather finds it among that folder's own
-        let folder = URL(filePath: game.folder)
-        addGameLocations(panel.urls, into: libraryFolders.contains(game.folder) ? folder : folder.deletingLastPathComponent(), selectsGames: false)
+        StudioPanel.present(panel) { [weak self] urls in
+            guard let self, !urls.isEmpty else { return }
+            // A game's folder is a library folder (one game's folder added as one) or a folder in one: the gather finds it among that folder's own
+            let folder = URL(filePath: game.folder)
+            self.addGameLocations(urls, into: self.libraryFolders.contains(game.folder) ? folder : folder.deletingLastPathComponent(), selectsGames: false)
+        }
     }
 
     func confirmMoveToTrash(_ path: String, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
@@ -1089,12 +1062,14 @@ final class AppModel {
 
     /// The prod.keys file, or the folder that holds it (a keys dump keeps prod.keys and title.keys together).
     func chooseKeysFile() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose your prod.keys file, or the folder that holds it."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.showsHiddenFiles = true
-        panel.message = String(localized: "Choose your prod.keys file, or the folder that holds it.")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        StudioPanel.present(panel) { [weak self] urls in if let url = urls.first { self?.useKeys(at: url) } }
+    }
+
+    private func useKeys(at url: URL) {
         var isFolder: ObjCBool = false
         FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder)
         let file = isFolder.boolValue ? url.appending(path: "prod.keys") : url

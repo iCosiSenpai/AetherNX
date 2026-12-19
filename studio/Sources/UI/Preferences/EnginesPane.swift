@@ -39,13 +39,12 @@ struct PreferencesEnginesPane: View {
     }
 
     private func chooseRelease() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose the nxkit release you downloaded: its folder or ZIP."),
+                                     detail: String(localized: "With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowedContentTypes = [.folder, .zip]
-        panel.message = String(localized: "Choose the nxkit release folder or ZIP you downloaded, with its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied.")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        model.installNxkit(from: url)
+        StudioPanel.present(panel) { [model] urls in if let url = urls.first { model.installNxkit(from: url) } }
     }
 }
 

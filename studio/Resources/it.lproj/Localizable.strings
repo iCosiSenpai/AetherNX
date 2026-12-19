@@ -235,25 +235,16 @@
 "checking what changed since the last build" = "controllo di cosa è cambiato dall'ultima build";
 "Checking…" = "Controllo in corso…";
 "Checks and compiles the shaders of games that use Vulkan or OpenGL." = "Controlla e compila gli shader dei giochi che usano Vulkan o OpenGL.";
-"Choose a folder for builds and Mac apps, on an external drive or a network share. Each game gets a folder of its own in it." = "Scegli una cartella per le build e le app per Mac, su un disco esterno o una condivisione di rete. Ogni gioco vi avrà una sua cartella.";
 "Choose a Folder…" = "Scegli una cartella…";
 "Choose games to add: folders or packages." = "Scegli i giochi da aggiungere: cartelle o pacchetti.";
 "A game folder, a library of game folders or the game's files: Switch games as .nsp, .xci, .nsz or .xcz packages, Switch 2 games as a .nup, or a dump of the game's files." = "La cartella di un gioco, quella della libreria o i file del gioco: i giochi Switch come pacchetti .nsp, .xci, .nsz o .xcz, quelli Switch 2 come .nup, oppure un dump dei file del gioco.";
 "Choose a team" = "Scegli un team";
-"Choose an archive with a game's packages. It is extracted into a folder next to it." = "Scegli un archivio con i pacchetti di un gioco. Viene estratto in una cartella accanto.";
-"Choose Atmosphère cheat files (.txt, named by the game's build ID). They are copied into the game's Cheats folder." = "Scegli i file di trucchi Atmosphère (.txt, con il nome del build ID del gioco). Vengono copiati nella cartella Cheats del gioco.";
 "Choose Automatically" = "Scegli automaticamente";
 "Choose Engine Folder…" = "Scegli cartella del motore…";
 "Choose Google Drive…" = "Scegli Google Drive…";
-"Choose mod folders (each with a romfs folder inside) or .zip files of them. They are copied into the game's Mods folder." = "Scegli le cartelle delle mod (ognuna con una cartella romfs dentro) o i loro file .zip. Vengono copiate nella cartella Mods del gioco.";
 "Choose prod.keys…" = "Scegli prod.keys…";
 "Choose the AetherNX folder (the one with the aethernx command)." = "Scegli la cartella di AetherNX (quella con il comando aethernx).";
-"Choose the iCloud Drive folder the saves sync through: the same one the iPhone or iPad app uses in its Cloud saves." = "Scegli la cartella di iCloud Drive attraverso cui si sincronizzano i salvataggi: la stessa che l'app per iPhone o iPad usa nei suoi Salvataggi cloud.";
-"Choose the nxkit release folder or ZIP you downloaded, with its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "Scegli la cartella o lo ZIP della release di nxkit che hai scaricato, con SHA256SUMS e SHA256SUMS.sig. AetherNX controlla la firma prima di copiare qualsiasi cosa.";
 "Choose the team that signs the apps." = "Scegli il team che firma le app.";
-"Choose update or DLC packages for %@, or the folders they are in. AetherNX shows where they go before moving anything." = "Scegli i pacchetti di aggiornamento o DLC per %@, o le cartelle in cui stanno. AetherNX ti mostra dove vanno prima di spostare qualcosa.";
-"Choose where the copy of the save goes before it is removed. AetherNX makes a folder there named after the game and today's date." = "Scegli dove va la copia del salvataggio prima che venga rimosso. AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
-"Choose where the copy of the save goes. AetherNX makes a folder there named after the game and today's date." = "Scegli dove va la copia del salvataggio. AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Scegli la tua chiave API di App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Scegli il tuo file prod.keys, o la cartella che lo contiene.";
 "There is no prod.keys in “%@”." = "In “%@” non c’è un file prod.keys.";
@@ -760,7 +751,6 @@
 "Runs the shader translator of this engine version." = "Esegue il traduttore degli shader di questa versione del motore.";
 "Same file there: left as it is" = "Lì c'è già lo stesso file: resta com'è";
 "Same file there: this copy is removed" = "Lì c'è già lo stesso file: questa copia viene rimossa";
-"Save a copy of the IPA of %@, to install with a sideloading tool." = "Salva una copia dell'IPA di %@, da installare con uno strumento di sideload.";
 "Saves" = "Salvataggi";
 "Saves a copy of the IPA" = "Salva una copia dell'IPA";
 "Saves and game data" = "Salvataggi e dati del gioco";
@@ -1214,3 +1204,24 @@
 
 /* GUI mandate (2026-12-19): menus and a controller */
 "Filter" = "Filtro";
+
+/* GUI mandate (2026-12-19): open panels with a short message and a note */
+"Choose update or DLC packages for %@." = "Scegli i pacchetti di aggiornamento o DLC per %@.";
+"Or the folders they are in. AetherNX shows where they go before moving anything." = "Oppure le cartelle in cui stanno. AetherNX ti mostra dove vanno prima di spostare qualcosa.";
+"Choose a folder for builds and Mac apps, on another disk." = "Scegli una cartella per le build e le app per Mac, su un altro disco.";
+"On an external drive or a network share, they take no room on this Mac. Each game gets a folder of its own in it." = "Su un disco esterno o una condivisione di rete non occupano spazio su questo Mac. Ogni gioco vi avrà una sua cartella.";
+"Choose an archive with a game's packages." = "Scegli un archivio con i pacchetti di un gioco.";
+"It is extracted into a folder next to it." = "Viene estratto in una cartella accanto.";
+"Choose the nxkit release you downloaded: its folder or ZIP." = "Scegli la release di nxkit che hai scaricato: la cartella o lo ZIP.";
+"With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "Con SHA256SUMS e SHA256SUMS.sig. AetherNX controlla la firma prima di copiare qualsiasi cosa.";
+"Choose mod folders or .zip files of them." = "Scegli le cartelle delle mod o i loro file .zip.";
+"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "Ogni cartella di mod ha dentro una cartella romfs. Vengono copiate nella cartella Mods del gioco.";
+"Choose Atmosphère cheat files (.txt)." = "Scegli i file di trucchi Atmosphère (.txt).";
+"Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "Ognuno ha il nome del build ID del gioco. Vengono copiati nella cartella Cheats del gioco.";
+"Choose the folder the saves sync through." = "Scegli la cartella attraverso cui si sincronizzano i salvataggi.";
+"The same one the iPhone or iPad app uses in its Cloud saves." = "La stessa che l'app per iPhone o iPad usa nei suoi Salvataggi cloud.";
+"Choose where the copy of the save goes." = "Scegli dove va la copia del salvataggio.";
+"AetherNX makes a folder there named after the game and today's date." = "AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
+"Choose where the copy of the save goes before it is removed." = "Scegli dove va la copia del salvataggio prima che venga rimosso.";
+"Save a copy of the IPA of %@." = "Salva una copia dell'IPA di %@.";
+"To install it with a sideloading tool." = "Da installare con uno strumento di sideload.";

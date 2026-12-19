@@ -236,14 +236,13 @@ struct PreferencesDevicesPane: View {
     }
 
     private func chooseKey() {
-        let panel = NSOpenPanel()
+        let panel = StudioPanel.open(message: String(localized: "Choose your App Store Connect API key (AuthKey_….p8)."))
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.showsHiddenFiles = true
         panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".appstoreconnect/private_keys")
-        panel.message = String(localized: "Choose your App Store Connect API key (AuthKey_….p8).")
-        if panel.runModal() == .OK, let url = panel.url { keyPath = url.path(percentEncoded: false) }
+        StudioPanel.present(panel) { urls in if let url = urls.first { keyPath = url.path(percentEncoded: false) } }
     }
 
     // MARK: iCloud

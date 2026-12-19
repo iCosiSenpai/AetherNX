@@ -219,6 +219,37 @@ class StudioTests(unittest.TestCase):
                                      '-o', str(Path(tmp) / 'snapshots')], capture_output=True, text=True, timeout=300)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_panel_messages_are_one_short_line(self):
+        """An open panel draws its message on one line and widens itself to it: a long message made the Add Games panel wider than the
+        window (G01). Every panel goes through StudioPanel, and its message, in English and in Italian, is one line of at most
+        StudioPanel.maxMessageLength characters with each argument as 24 characters; the rest goes in its detail note."""
+        sources = STUDIO / 'Sources'
+        raw = [f for f in sources.rglob('*.swift') if re.search(r'\bpanel\.message\s*=|NSOpenPanel\(\)|NSSavePanel\(\)', f.read_text()) and f.name != 'StudioPanels.swift']
+        self.assertEqual(raw, [], 'panels made without StudioPanel (their message is not checked)')
+        sites = set()
+        for f in sources.rglob('*.swift'):
+            lines = f.read_text().split('\n')
+            for i, line in enumerate(lines, 1):
+                if re.search(r'(StudioPanel\.(open|save)|chooseFolder)\(\s*message:', line):
+                    sites.add((f.name, i))
+                elif re.search(r'chooseFolder\(\s*$', line):   # the message on the next line
+                    sites.add((f.name, i + 1))
+        keys = []
+        for data in self.strings.glob('*.stringsdata'):
+            d = json.loads(data.read_text())
+            for entries in d['tables'].values():
+                for e in entries:
+                    if (Path(d['source']).name, e['location']['startingLine']) in sites:
+                        keys.append(e['key'])
+        self.assertGreaterEqual(len(keys), 12, 'the panel messages were found')
+        italian = json.loads(subprocess.run(['plutil', '-convert', 'json', '-o', '-', str(STUDIO / 'Resources/it.lproj/Localizable.strings')],
+                                            capture_output=True, text=True, check=True).stdout)
+        limit = int(re.search(r'maxMessageLength = (\d+)', (sources / 'UI/System/StudioPanels.swift').read_text()).group(1))
+        filled = lambda text: re.sub(r'%(\d+\$)?(@|lld|ld|d)', 'x' * 24, text)
+        long = [f'{text!r} ({len(filled(text))})' for key in keys for text in (key, italian.get(key, key))
+                if '\n' in text or len(filled(text)) > limit]
+        self.assertEqual(long, [], f'panel messages longer than one line of {limit} characters')
+
     def test_every_string_has_its_italian(self):
         # A key with no Italian shows in English; a key given twice shows only its later translation (the Settings tab "Building" read "In compilazione",
         # the status of a running build); a key nothing uses is one a source change left behind

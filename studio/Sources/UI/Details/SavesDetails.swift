@@ -169,7 +169,8 @@ struct SavesDetails: View {
             let start = current.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
                 ?? (FileManager.default.fileExists(atPath: CloudSaves.aetherFolder()) ? CloudSaves.aetherFolder() : nil)
             guard let url = await DetailsFolderPanel.chooseFolder(
-                message: String(localized: "Choose the iCloud Drive folder the saves sync through: the same one the iPhone or iPad app uses in its Cloud saves."),
+                message: String(localized: "Choose the folder the saves sync through."),
+                detail: String(localized: "The same one the iPhone or iPad app uses in its Cloud saves."),
                 prompt: String(localized: "Use Folder"), startingAt: start) else { return }
             change(.folder(url.path), domain: domain)
         }
@@ -307,7 +308,8 @@ struct SavesDetails: View {
         let name = game.name
         Task {
             guard let parent = await DetailsFolderPanel.chooseFolder(
-                message: String(localized: "Choose where the copy of the save goes. AetherNX makes a folder there named after the game and today's date."),
+                message: String(localized: "Choose where the copy of the save goes."),
+                detail: String(localized: "AetherNX makes a folder there named after the game and today's date."),
                 prompt: String(localized: "Export Here")) else { return }
             exporting = true
             exportNote = nil
@@ -600,23 +602,19 @@ struct DetailsItemRow<Trailing: View>: View {
 /// Open panels for the Details sections: a sheet of the front window (the Details sheet, or a sheet over it), else app-modal.
 @MainActor
 enum DetailsFolderPanel {
-    static func chooseFolder(message: String, prompt: String, startingAt start: String? = nil) async -> URL? {
-        let panel = NSOpenPanel()
+    static func chooseFolder(message: String, detail: String? = nil, prompt: String, startingAt start: String? = nil) async -> URL? {
+        let panel = StudioPanel.open(message: message, detail: detail)
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.message = message
         panel.prompt = prompt
         if let start { panel.directoryURL = URL(filePath: start, directoryHint: .isDirectory) }
         return await run(panel).first
     }
 
     static func run(_ panel: NSOpenPanel) async -> [URL] {
-        guard let window = NSApp.keyWindow else { return panel.runModal() == .OK ? panel.urls : [] }
-        return await withCheckedContinuation { continuation in
-            panel.beginSheetModal(for: window) { response in continuation.resume(returning: response == .OK ? panel.urls : []) }
-        }
+        await StudioPanel.run(panel)
     }
 }
 

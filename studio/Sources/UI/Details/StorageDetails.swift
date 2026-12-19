@@ -476,7 +476,8 @@ struct RemovalPlanSheet: View {
             defer { working = false }
             if exportsSave, let dir = game.saveDir {
                 guard let parent = await DetailsFolderPanel.chooseFolder(
-                    message: String(localized: "Choose where the copy of the save goes before it is removed. AetherNX makes a folder there named after the game and today's date."),
+                    message: String(localized: "Choose where the copy of the save goes before it is removed."),
+                    detail: String(localized: "AetherNX makes a folder there named after the game and today's date."),
                     prompt: String(localized: "Export Here")) else { return }
                 do {
                     let copy = try await SaveExport.run(saveDir: dir, gameName: game.name, into: parent)
