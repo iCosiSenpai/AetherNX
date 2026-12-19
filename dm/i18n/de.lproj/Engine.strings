@@ -133,7 +133,7 @@
 "build.tools_missing" = "Tools nicht gefunden: {tools}";
 "build.metal_missing" = "der Metal-Compiler läuft nicht ({error}): installiere ihn mit xcodebuild -downloadComponent MetalToolchain";
 "build.command_line_tools" = "der ausgewählte Entwicklerordner gehört zu den Command Line Tools ({folder}), die kein iOS SDK haben: wähle Xcode mit sudo xcode-select -s /Applications/Xcode.app";
-"build.no_ios_sdk" = "das iOS SDK ist nicht installiert: installiere die iOS-Plattform in Xcode → Einstellungen → Komponenten oder mit xcodebuild -downloadPlatform iOS";
+"build.no_ios_sdk" = "das iOS SDK ist nicht installiert: installiere die iOS-Plattform in Xcode → Settings → Components oder mit xcodebuild -downloadPlatform iOS";
 "build.glslang_missing" = "glslangValidator nicht gefunden (brew install glslang): es kompiliert die GLSL-Shader eines OpenGL-Spiels";
 "build.intel_mac" = "dieser Schritt startet das Spiel im Mac-Host, der den eigenen arm64-Code des Spiels nativ ausführt: er braucht einen Mac mit Apple Silicon, und dieser Mac hat einen Intel-Prozessor";
 /* gb: a whole number of gigabytes */

@@ -128,13 +128,13 @@
 "doctor.fix_xcode_select" = "{command} (im Terminal: es fragt nach deinem Passwort)";
 "doctor.fix_xcode_license" = "öffne Xcode einmal und akzeptiere die Lizenz (oder im Terminal: {command})";
 "doctor.fix_metal_compiler" = "{command} fehlgeschlagen";
-"doctor.fix_ios_sdk" = "Xcode → Einstellungen → Komponenten → iOS";
+"doctor.fix_ios_sdk" = "Xcode → Settings → Components → iOS";
 "doctor.fix_git" = "installiere Xcode (es bringt Git mit) oder: {command}";
 "doctor.fix_homebrew" = "installiere es von {url} (ein Befehl im Terminal; er fragt nach deinem Passwort)";
 "doctor.fix_python" = "{command}, dann {setup}";
 "doctor.fix_python_arm64" = "verwende ein Python für Apple Silicon ({path}), keins für Intel";
 "doctor.fix_setup_or" = "{setup} (oder {command})";
-"doctor.fix_signing" = "melde dich in Xcode › Einstellungen › Accounts mit deiner Apple-ID an, dann Zertifikate verwalten › + › Apple Development";
+"doctor.fix_signing" = "melde dich in Xcode › Settings › Accounts mit deiner Apple-ID an, dann Manage Certificates › + › Apple Development";
 "doctor.fix_keys" = "lege deine prod.keys in ~/.switch/prod.keys ab, setze AETHERNX_KEYS oder gib -k an (Studio: Einstellungen → Schlüssel)";
 "engines.switch2_mac_only" = "AetherNX erstellt ein Switch-2-Spiel nur als Mac-App";
 "engines.archived" = "das Spiel ist noch in einem Archiv: entpacke es zuerst";
@@ -324,7 +324,7 @@
 "install.not_reachable" = "{device} ist mit diesem Mac gekoppelt, aber gerade nicht erreichbar: verbinde es mit einem Kabel oder entsperre es im selben Netzwerk";
 "install.developer_mode_off" = "der Entwicklermodus ist auf {device} deaktiviert: aktiviere ihn unter Einstellungen › Datenschutz & Sicherheit › Entwicklermodus (das Telefon startet neu), dann führe dies erneut aus";
 "install.bad_team_id" = "eine Team-ID besteht aus zehn Buchstaben und Ziffern, etwa A1B2C3D4E5: {team}";
-"install.no_certificate" = "kein Apple-Entwicklungszertifikat auf diesem Mac: melde dich in Xcode › Einstellungen › Accounts mit deiner Apple-ID an und klicke auf Manage Certificates › + › Apple Development, oder gib dein Team mit --team <Team-ID> an";
+"install.no_certificate" = "kein Apple-Entwicklungszertifikat auf diesem Mac: melde dich in Xcode › Settings › Accounts mit deiner Apple-ID an und klicke auf Manage Certificates › + › Apple Development, oder gib dein Team mit --team <Team-ID> an";
 "install.several_teams" = "mehrere Signierteams auf diesem Mac: wähle eines mit --team ({teams})";
 "install.api_key_alone" = "--api-key-id und --api-issuer gehören zu --api-key <AuthKey_….p8>";
 "install.no_api_key_file" = "API-Schlüsseldatei nicht vorhanden: {path}";
