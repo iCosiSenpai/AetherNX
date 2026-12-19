@@ -32,7 +32,7 @@ struct AetherNXApp: App {
         .defaultSize(width: 1280, height: 860)
         .windowResizability(.contentMinSize)
         .commands {
-            StudioCommands(model: model, selection: selection, presentation: presentation)
+            StudioCommands(model: model, selection: selection, presentation: presentation, motion: motion)
         }
 
         MenuBarExtra(isInserted: $showsMenuBarItem) {
@@ -59,25 +59,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model, let job = model.job, job.isRunning else { return .terminateNow }
-        // The updater quits to open the new version, which is already in place: that quit is not cancelled (D-P5)
-        if !model.updates.isInstalling {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
-            alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
-            alert.addButton(withTitle: String(localized: "Stop and Quit"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        guard let model else { return .terminateNow }
+        let job = model.job.flatMap { $0.isRunning ? $0 : nil }
+        guard job != nil || model.isFileWorkBusy else { return .terminateNow }
+        if let job {
+            // The updater quits to open the new version, which is already in place: that quit is not cancelled (D-P5)
+            if !model.updates.isInstalling {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
+                alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
+                alert.addButton(withTitle: String(localized: "Stop and Quit"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
+                guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+            }
+            job.cancel()
         }
-        // Quit once the job has stopped (its tools close their stage and end their own children), or after the kill delay at most:
-        // quitting at once left the build's tools running without their parent
-        job.cancel()
+        // Quit once the job has stopped (its tools close their stage and end their own children), or after the kill delay at most: quitting at
+        // once left the build's tools running without their parent. A removal or a copy under way is finished first, however long it takes:
+        // cut off, it left half a game, its settings and its library folder behind
         let deadline = Date().addingTimeInterval(CommandRunner.killDelay + 2)
         Task { @MainActor in
-            while job.isRunning, Date() < deadline { try? await Task.sleep(for: .milliseconds(200)) }
+            while Self.waitsBeforeQuitting(jobRunning: job?.isRunning == true, beforeDeadline: Date() < deadline, fileWork: model.isFileWorkBusy) {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// Whether a quit that was asked for still waits: for a job until it stopped or the kill delay passed, for file work until it ended.
+    nonisolated static func waitsBeforeQuitting(jobRunning: Bool, beforeDeadline: Bool, fileWork: Bool) -> Bool {
+        (jobRunning && beforeDeadline) || fileWork
     }
 }
 
@@ -86,6 +98,7 @@ struct StudioCommands: Commands {
     let model: AppModel
     let selection: StudioSelection
     let presentation: StudioPresentation
+    let motion: MotionGate
     @Environment(\.openWindow) private var openWindow
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @AppStorage(ApplePremium.sidebarCollapsedKey) private var sidebarCollapsed = false
@@ -97,13 +110,15 @@ struct StudioCommands: Commands {
                 model.checkForUpdates(userInitiated: true)
                 showSettings(.updates)
             }
-            .disabled(model.updates.phase != .idle || model.isUpdatingEngine)   // not while a check or an install runs (G42)
+            // Not while a check or an install runs (G42), nor before the first run's setup ends: it would start before the disclosure (D-6)
+            .disabled(model.updates.phase != .idle || model.isUpdatingEngine || isFirstRun)
         }
 
         // Settings is a page of the main window, drawn by the theme: ⌘, opens it there (the window is opened again if it was closed)
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { showSettings(nil) }
                 .keyboardShortcut(",")
+                .disabled(isFirstRun)
         }
 
         CommandGroup(replacing: .newItem) {
@@ -159,6 +174,7 @@ struct StudioCommands: Commands {
                 }
                 Divider()
                 Button("Appearance Settings…") { showSettings(.appearance) }
+                    .disabled(isFirstRun)
             }
             Divider()
             ForEach([StudioRoute.home, .library, .favorites, .recents]) { route in
@@ -258,10 +274,11 @@ struct StudioCommands: Commands {
         CommandGroup(replacing: .help) {
             Button("Setup Assistant…") {
                 openWindow(id: "main")
-                withAnimation(.easeInOut(duration: 0.3)) { model.runSetupAgain() }
+                withAnimation(motion.animation(.easeInOut(duration: 0.3))) { model.runSetupAgain() }
             }
             .disabled(model.setup != nil)
             Button("Requirements…") { showSettings(.requirements) }
+                .disabled(isFirstRun)
             Button("Make Bug Report…") { if let game = model.selectedGame { model.makeBugReport(game) } }
                 .disabled(model.selectedGame?.isExtracted != true || !model.canStartJob)
             Divider()
@@ -270,6 +287,9 @@ struct StudioCommands: Commands {
             Link("Release Notes", destination: Links.releases)
         }
     }
+
+    /// The first run's setup is on screen: Settings is a page under it, which it cannot show yet (a walk again closes for it instead).
+    private var isFirstRun: Bool { model.setup?.mode == .firstRun }
 
     /// The main window in front, at Settings (at `pane`, or where Settings was left).
     private func showSettings(_ pane: PreferencesPane?) {

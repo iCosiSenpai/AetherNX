@@ -1183,12 +1183,21 @@ final class ArtworkAnswers: @unchecked Sendable {
 }
 await artworkChecks()
 
-// N5: a phone set to install without asking does so on itself only: of its kind and with its name; any other device is asked at the Mac
-let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "Jane's iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
-expect(CompanionHost.isAskingDevice(ownPhone, name: "jane’s iphone".replacingOccurrences(of: "’", with: "'"), kind: "iPhone"), "the asking device itself, its name in any case")
-expect(!CompanionHost.isAskingDevice(ownPhone, name: "iPhone", kind: "iPhone"), "a request that names only the kind (iOS gives apps \"iPhone\") is asked")
-expect(!CompanionHost.isAskingDevice(ownPhone, name: "Jane's iPhone", kind: "iPad") && !CompanionHost.isAskingDevice(ownPhone, name: nil, kind: "iPhone"),
-       "as is one of another kind, or with no name")
+// N5, then M3 of the apps audit of 2026-12-19: a phone set to install without asking does so only on the device the person allowed for it, by
+// its UDID. Its name decides nothing: iOS gives an app "iPhone", and a second device may be called "iPhone" too
+let ownPhone = AppleDevice(udid: "U1", identifier: "iPhone17,1", name: "iPhone", model: "iPhone", kind: "iPhone", os: "26.0", connection: "network", paired: true)
+var otherPhone = ownPhone
+otherPhone.udid = "U2"
+var allowedPhone = PairedPhone(id: "P1", name: "Jane's iPhone", token: "t", paired: Date(), installsWithoutAsking: true, key: Data(repeating: 1, count: 32), keyID: "k",
+                               installDevice: "U1")
+expect(allowedPhone.autoInstalls(on: ownPhone.udid) && !allowedPhone.autoInstalls(on: otherPhone.udid),
+       "two devices both named \"iPhone\": only the one allowed installs without asking")
+expect(CompanionHost.device(named: "iPhone", kind: "iPhone", approved: "U1", chosen: otherPhone, among: [otherPhone, ownPhone])?.udid == "U1",
+       "the request of a phone with a device allowed goes to that device, not to the one chosen in Settings")
+expect(CompanionHost.device(named: "iPhone", kind: "iPad", approved: "U1", chosen: nil, among: [otherPhone, ownPhone]) == nil,
+       "an iPad's request never goes to the iPhone allowed for another request")
+allowedPhone.installDevice = nil
+expect(!allowedPhone.autoInstalls(on: ownPhone.udid), "turned on in Settings with no device allowed yet: asked at the Mac once")
 
 // N8: the updater takes a release signed with the publisher's Developer ID Application certificate and notarized; the requirement compiles, as csreq reads it too
 var compiledRequirement: SecRequirement?
@@ -1401,6 +1410,7 @@ for (what, visible, miniaturized, active, game, level) in [("occluded or ordered
 }
 expect(MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true) && !MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: false)
        && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and input in the last minute")
+expect(!MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true, covered: true), "and holds while the setup's stage covers the theme")
 let lastInput = ContinuousClock.now
 expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(59))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(60))),
        "a theme's ambient motion settles to a still frame a minute after the last input")
@@ -1464,6 +1474,141 @@ expect(SetupFlow(mode: .newSteps, defaults: setupDefaults).step == SetupFlow.fir
        "after an update, the offer opens at the first new step")
 for key in [Pref.setupStep, Pref.setupArtwork, Pref.downloadArtwork] { setupDefaults.removeObject(forKey: key) }
 CFPreferencesAppSynchronize(setupDomain as CFString)
+
+// MARK: The apps audit of 2026-12-19 (plan-context/research/mandate-2026-12-19/audit-apps.md)
+
+// M1: a queued build that asks first stops the queue until it is answered
+expect(AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: false, asking: false, queued: 2), "the queue starts its next build")
+expect(!AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: false, asking: true, queued: 2),
+       "a question on screen (a large engine download, Time Machine snapshots) holds the queue: the next build does not take its place")
+expect(!AppModel.queueMayStart(paused: true, pendingDevice: false, jobRunning: false, asking: false, queued: 1)
+       && !AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: true, asking: false, queued: 1)
+       && !AppModel.queueMayStart(paused: false, pendingDevice: true, jobRunning: false, asking: false, queued: 1)
+       && !AppModel.queueMayStart(paused: false, pendingDevice: false, jobRunning: false, asking: false, queued: 0), "nor after a stop, during a job or a device list, or with nothing queued")
+expect(AppModel.QueuedBuild(gameID: "g", gameName: "G", target: .mac).confirmed == false, "a queued build asks its questions when it starts, unless it was answered")
+
+// M2: quitting waits for a removal or a copy to end, and for a job only until the kill delay
+expect(AppDelegate.waitsBeforeQuitting(jobRunning: false, beforeDeadline: false, fileWork: true), "a removal under way is finished before AetherNX quits, however long")
+expect(AppDelegate.waitsBeforeQuitting(jobRunning: true, beforeDeadline: true, fileWork: false) && !AppDelegate.waitsBeforeQuitting(jobRunning: true, beforeDeadline: false, fileWork: false),
+       "a stopped job is waited for until the kill delay")
+expect(!AppDelegate.waitsBeforeQuitting(jobRunning: false, beforeDeadline: true, fileWork: false), "nothing running: it quits")
+
+// M4: a mod is copied under a hidden name and renamed into place; a copy that fails leaves nothing
+let m4Root = "\(root)/mods-m4"
+let m4Mods = "\(m4Root)/Mods"
+try? fm.removeItem(atPath: m4Root)
+put("\(m4Root)/src/GoodMod/romfs/Data/a.bin", "a")
+put("\(m4Root)/src/BadMod/romfs/Data/a.bin", "a")
+put("\(m4Root)/src/BadMod/romfs/Data/b.bin", "b")
+try? fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: "\(m4Root)/src/BadMod/romfs/Data/b.bin")   // unreadable: the copy fails half-way
+let m4Failures = ModInstaller.install([URL(filePath: "\(m4Root)/src/GoodMod"), URL(filePath: "\(m4Root)/src/BadMod")], into: m4Mods)
+let m4Left = ((try? fm.contentsOfDirectory(atPath: m4Mods)) ?? []).sorted()
+expect(m4Failures.count == 1 && m4Left == ["GoodMod"], "a mod that copies is in place, one that fails half-way leaves no folder, visible or partial \(m4Left)")
+expect(ModInstaller.partialFolder(for: URL(filePath: "/x/Mods/Big Mod")).lastPathComponent == ".Big Mod.partial", "the copy's hidden name, which the mods list skips")
+try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: "\(m4Root)/src/BadMod/romfs/Data/b.bin")
+try? fm.removeItem(atPath: m4Root)
+
+// M5: the stage covers the theme until the hand-off; Increase Contrast and Reduce Transparency are taken
+expect(SetupStage.veil(handingOff: false) == 1 && SetupStage.veil(handingOff: true) == 0, "no theme ghosting behind the setup: the stage is opaque until the hand-off")
+for skin in [SetupSkin.aether] + StudioTheme.allCases.map(SetupSkin.theme) {
+    let contrasted = skin.adjusted(contrast: .increased, reduceTransparency: false)
+    let solid = skin.adjusted(contrast: .standard, reduceTransparency: true)
+    expect(contrasted.secondaryOpacity > skin.secondaryOpacity && contrasted.line != skin.line && contrasted.card != skin.card,
+           "\(skin.kind): Increase Contrast makes secondary text, hairlines and cards stronger")
+    expect(solid.card != skin.card && solid.secondaryOpacity == skin.secondaryOpacity, "\(skin.kind): Reduce Transparency makes the cards solid")
+    expect(skin.adjusted(contrast: .standard, reduceTransparency: false) == skin, "\(skin.kind): neither setting, the skin as it is")
+}
+
+// Setup step changes within budget: every part of a change fits one short window (spec §3.1)
+for kind in [SetupSkin.Kind.aether] + StudioTheme.allCases.map(SetupSkin.Kind.theme) {
+    for direction in [1, -1] {
+        let entrance = SetupStage.entrance(kind, direction: direction)
+        expect(entrance.duration <= SetupStage.changeWindow && entrance.stagger == 0,
+               "\(kind) \(direction > 0 ? "forward" : "back"): the parts arrive together within \(SetupStage.changeWindow) s")
+    }
+}
+expect(SetupStage.entrance(.aether, direction: 1).duration > SetupStage.entrance(.aether, direction: -1).duration, "forward arrives a little slower than back")
+
+// L7: VoiceOver hears the new step
+expect(SetupStage.announcement(.engine) == "Step 3 of 9: Engine" && SetupStage.announcement(.done) == "Step 9 of 9: Done", "a step change is announced: \(SetupStage.announcement(.engine))")
+
+// L5: a walk through the new steps counts as seen, so the offer does not come straight back
+expect(SetupFlow.seesNewSteps(mode: .newSteps, visited: [.engine]) && SetupFlow.seesNewSteps(mode: .again, visited: [.welcome, .network, .engine])
+       && !SetupFlow.seesNewSteps(mode: .again, visited: [.welcome]) && !SetupFlow.seesNewSteps(mode: .firstRun, visited: Set(SetupStep.allCases)),
+       "the offer's walk, or a walk again that reached the new steps, marks them seen")
+
+// B7: the cached settings of a removed game app are cleared only for the domains whose file went
+expect(RemovalPlan.preferencesFile("io.example.game", home: URL(filePath: "/Users/someone")) == "/Users/someone/Library/Preferences/io.example.game.plist",
+       "a domain's file is in ~/Library/Preferences")
+expect(AppModel.domainsToForget(["moved", "kept"], fileExists: { $0 == "kept" }) == ["moved"],
+       "a domain whose move to the Trash failed keeps its settings: defaults delete is not run for it")
+
+// L3: the library is read again when the keys change in a way the scan sees
+let noKeys = KeysStatus(path: "", isAutomatic: true, state: .notSet)
+let goodKeys = KeysStatus(path: "/k/prod.keys", isAutomatic: true, state: .ok(count: 100))
+expect(AppModel.keysChangeNeedsScan(old: noKeys, new: goodKeys) && AppModel.keysChangeNeedsScan(old: goodKeys, new: noKeys)
+       && AppModel.keysChangeNeedsScan(old: goodKeys, new: KeysStatus(path: "/other/prod.keys", isAutomatic: false, state: .ok(count: 100))),
+       "keys that became usable, stopped being, or another file: the library is read again")
+expect(!AppModel.keysChangeNeedsScan(old: goodKeys, new: goodKeys) && !AppModel.keysChangeNeedsScan(old: noKeys, new: KeysStatus(path: "/x", isAutomatic: false, state: .missing)),
+       "nothing the scan sees changed: no new scan")
+
+// B6: a keys file is read only when it is small enough to be one
+let bigKeys = "\(root)/big.keys"
+fm.createFile(atPath: bigKeys, contents: Data(("header_key = " + String(repeating: "0", count: 64) + "\n").utf8) + Data(count: KeysStatus.maxFileSize))
+expect(KeysStatus.check(bigKeys) == .invalid, "a file of more than a megabyte (a package dropped by mistake) is refused without reading it")
+try? fm.removeItem(atPath: bigKeys)
+
+// L4: a team ID typed wrong signs with no team, not with another
+expect(DeviceCenter.team(chosen: "ABC", among: [SigningTeam(id: "A1B2C3D4E5", name: "Me", identity: "x")]) == nil,
+       "a mistyped team ID is refused, not replaced by the only team")
+
+// B2: no backup or export of a save whose cloud sync was cut off
+let cutSave = "\(root)/sb-cut"
+put("\(cutSave)/save/slot.bin", "v1")
+try? fm.createDirectory(atPath: "\(cutSave)/save.pull", withIntermediateDirectories: true)
+expect((try? SaveBackups.backUp(saveDir: cutSave)) == nil, "Back Up Now waits for the game's next start after a cut-off sync")
+try? fm.createDirectory(atPath: "\(root)/sb-cut-export", withIntermediateDirectories: true)
+expect((try? SaveExport.export(saveDir: cutSave, gameName: "Cut", into: URL(filePath: "\(root)/sb-cut-export"))) == nil
+       && ((try? fm.contentsOfDirectory(atPath: "\(root)/sb-cut-export")) ?? ["?"]).isEmpty, "as does Export a Copy (and so Delete Saved Data's copy first)")
+try? fm.removeItem(atPath: cutSave)
+
+// B3: the app's archive has a ceiling on what it unpacks to, mods have none
+if let release = try? Data(contentsOf: URL(filePath: "\(root)/archives/good-ditto.zip")) {
+    expect(UpdateCenter.zipEntries(release) != nil && UpdateCenter.zipEntries(release, maxUnpacked: 16) == nil,
+           "an archive that unpacks to more than its ceiling is refused before ditto runs")
+}
+
+// The two ambients a theme has only when asked for (spec §4): Apple Premium's banner light, Luxury Gaming's gold dust
+let bothAmbients: Set<ThemeMotion.Ambient> = [.bannerLight, .goldDust]
+expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).ambient == .bannerLight
+       && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).ambient == .goldDust
+       && ThemeMotion.tokens(for: .neoJapanese, optional: bothAmbients).ambient == nil
+       && ThemeMotion.tokens(for: .nextGenConsole, optional: bothAmbients).ambient == .kenBurns, "each theme takes only its own ambient: Neo Japanese's paper stays still")
+expect(ThemeMotion.tokens(for: .applePremium).ambient == nil && ThemeMotion.tokens(for: .luxuryGaming).ambient == nil, "both are off unless turned on")
+for level in [MotionGate.Level.reduced, .off] {
+    expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).resolved(for: level).ambient == nil
+           && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).resolved(for: level).ambient == nil, "and nothing runs with motion \(level.stored)")
+}
+let ambientDomain = "\(checkPreferences)/studio-check.ambient"
+let ambientDefaults = UserDefaults(suiteName: ambientDomain)!
+ambientDefaults.set(true, forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
+expect(ThemeMotion.Ambient.chosen(in: ambientDefaults) == [.goldDust], "the switches of Settings › Appearance")
+expect(ThemeMotion.Ambient.allCases.compactMap(\.preferenceKey).allSatisfy { !$0.contains(".") } && ThemeMotion.Ambient.kenBurns.preferenceKey == nil,
+       "their keys have no dot; Console's Ken Burns has no switch of its own")
+ambientDefaults.removeObject(forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
+CFPreferencesAppSynchronize(ambientDomain as CFString)
+
+// Nit: the window's selection is kept under keys with no dot, the dotted ones of earlier versions moved once
+let selectionDomain = "\(checkPreferences)/studio-check.selection"
+let selectionDefaults = UserDefaults(suiteName: selectionDomain)!
+selectionDefaults.set(["0100AAAA00000000"], forKey: "studio.favorites")
+selectionDefaults.set("0100BBBB00000000", forKey: "studio.selectedGame")
+let migrated = StudioSelection(defaults: selectionDefaults)
+expect(migrated.favorites == ["0100AAAA00000000"] && migrated.selectedID == "0100BBBB00000000" && selectionDefaults.object(forKey: "studio.favorites") == nil,
+       "the favorites and the selection of an earlier version are kept, under their new keys")
+expect(StudioSelection.Keys.renamed.allSatisfy { !$0.1.contains(".") }, "no key of the selection has a dot (@AppStorage would loop on it)")
+for (old, new) in StudioSelection.Keys.renamed { selectionDefaults.removeObject(forKey: old); selectionDefaults.removeObject(forKey: new) }
+CFPreferencesAppSynchronize(selectionDomain as CFString)
 
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

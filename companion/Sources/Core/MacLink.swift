@@ -101,6 +101,8 @@ final class MacLink {
     private(set) var job: BuildProgress?
     /// The answers to this device's install requests, by title ID.
     private(set) var answers: [String: Answer] = [:]
+    /// The Mac page is open: a device that never paired looks for Macs only then (the app coming back to the front looks again).
+    @ObservationIgnored var pageIsOpen = false
 
     /// A job that was running here ended: for a notification.
     @ObservationIgnored var onJobEnded: ((BuildProgress) -> Void)?
@@ -193,8 +195,21 @@ final class MacLink {
         macs = []
         connectedMac = nil
         status = .off
+        problem = nil   // a stopped link has none now: the next start finds out again (a denied local network, allowed in Settings meanwhile)
         if case .working = pairing { pairing = .idle }
+        forgetPendingAnswers()
     }
+
+    /// The connection that would have carried the Mac's answer is gone: a request still waiting ("sent", "asked") no longer holds its game's
+    /// Install from the Mac. An answer that comes later on a new connection is still shown (`requests` keeps which game it is for).
+    private func forgetPendingAnswers() {
+        answers = answers.filter { !Self.isPending($0.value) }
+    }
+
+    nonisolated static func isPending(_ answer: Answer) -> Bool { answer.state == "sent" || answer.state == "asked" }
+
+    /// Whether the app coming to the front looks for Macs: a device that paired always; one that never did only with its Mac page open.
+    nonisolated static func looksWhenActive(paired: Bool, pageOpen: Bool) -> Bool { paired || pageOpen }
 
     private func dropChannels() {
         let old = [channel, pairingChannel]
@@ -340,6 +355,7 @@ final class MacLink {
             case "hello":
                 failures = 0
                 problem = nil
+                forgetPendingAnswers()   // a new connection: what waited on the old one is not waited for any more
                 let name = line.name ?? pairing.name
                 connectedMac = pairing.mac
                 connectingMac = nil
@@ -394,6 +410,7 @@ final class MacLink {
         let wasConnected = isConnected
         connectedMac = nil
         connectingMac = nil
+        forgetPendingAnswers()
         status = isLooking ? .looking : .off
         guard failures < Self.maxFailures else { return }   // refused: the Mac said why
         failures += 1

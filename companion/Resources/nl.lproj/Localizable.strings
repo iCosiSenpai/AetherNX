@@ -18,7 +18,7 @@
 "Building the engine" = "Engine bouwen";
 "Cancel" = "Annuleer";
 "Cheats" = "Cheats";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Cheats passen bij één versie van de game: de naam van het bestand is de build-ID ervan. De game leest ze bij het starten; terwijl de game draait, laad je ze opnieuw via het cheatmenu van de game. De iPhone- en iPad-app leest deze map bij ‘Speel’, als dit de map voor cloudsavegames ervan is.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Cheats passen bij één versie van de game: de naam van het bestand is de build-ID ervan. De game leest ze bij het starten; terwijl de game op de Mac draait, laad je ze opnieuw via het cheatmenu van de game. De iPhone- en iPad-app leest deze map bij ‘Speel’, als dit de map voor cloudsavegames ervan is.";
 "Checking memory use" = "Geheugengebruik controleren";
 "Checking the game files" = "Gamebestanden controleren";
 "Choose Another Folder…" = "Kies een andere map…";
@@ -109,6 +109,7 @@
 "Running on the Mac" = "Bezig op de Mac";
 "Saved %@ on %@ (%@)" = "Opgeslagen op %@ op een %@ (%@)";
 "Saves" = "Savegames";
+"Share" = "Delen";
 "Signing for your device" = "Ondertekenen voor je apparaat";
 "Starting…" = "Starten…";
 "Step %lld of %lld: %@" = "Stap %lld van %lld: %@";

@@ -73,7 +73,7 @@ struct SetupKeysStep: View {
         .onChange(of: model.keys.state) { _, state in roll(to: state, moves: true) }
         .task {
             // The file may have changed since the app read it (a dump copied in meanwhile)
-            model.keys = await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value
+            model.refreshKeys(await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value)
         }
     }
 

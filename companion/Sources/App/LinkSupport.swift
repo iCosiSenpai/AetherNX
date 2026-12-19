@@ -29,14 +29,23 @@ final class KeychainPairingStore: PairingStore {
         return (try? JSONDecoder().decode([MacPairing].self, from: data)) ?? []
     }
 
+    /// Replaces the item in place (or adds it the first time): a delete before the add lost every pairing when the add then failed.
     func save(_ pairings: [MacPairing]) {
-        SecItemDelete(query as CFDictionary)
         unsaved = nil
-        guard !pairings.isEmpty, let data = try? JSONEncoder().encode(pairings) else { return }
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        if SecItemAdd(item as CFDictionary, nil) != errSecSuccess { unsaved = pairings }
+        guard !pairings.isEmpty else {
+            SecItemDelete(query as CFDictionary)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(pairings) else {
+            unsaved = pairings
+            return
+        }
+        let values: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        var status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(values) { _, new in new } as CFDictionary, nil)
+        }
+        if status != errSecSuccess { unsaved = pairings }
     }
 }
 
@@ -63,18 +72,21 @@ extension MacLink {
     }
 
     /// The app came to the front. A device that paired looks for its Mac; one that never did looks only while its Mac page is open, so iOS asks
-    /// for the local network when the person goes there and not at the first launch.
+    /// for the local network when the person goes there and not at the first launch. Coming back from Settings with the page open (the local
+    /// network just allowed) looks again.
     func appBecameActive() {
-        guard !Self.isScripted, !pairings.isEmpty else { return }
+        guard !Self.isScripted, Self.looksWhenActive(paired: !pairings.isEmpty, pageOpen: pageIsOpen) else { return }
         start()
     }
 
     func pageOpened() {
+        pageIsOpen = true
         guard !Self.isScripted else { return }
         start()
     }
 
     func pageClosed() {
+        pageIsOpen = false
         clearPairing()
         if !Self.isScripted, pairings.isEmpty { stop() }
     }

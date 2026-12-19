@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion 現在會為每部裝置提供各自的金鑰：%@ 必須重新配對。";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion：%1$@ 要求在 %3$@ 上安裝 %2$@。";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion：%@ 已與這部 Mac 配對。";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion：%@ 只有在安裝到自己上時才不需詢問，而此要求並未將其指定為 %@：因此在此詢問。";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion：%1$@ 只有在你允許的裝置上才不需詢問即可安裝，而不是 %2$@：因此在此詢問。";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion：無人及時回應 %@ 安裝 %@ 的要求；未安裝任何內容。";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion：無法讀取連結的檔案。它已保留為 %@，每部裝置都必須重新配對。";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion：無法寫入連結的檔案（%@）。現在配對的裝置在 AetherNX 重新啟動後必須重新配對。";
@@ -136,6 +136,7 @@
 "Also forgets the preferences of %@." = "同時忘記 %@ 的偏好設定。";
 "Also on the network" = "網路上的其他裝置";
 "Always Allow %@" = "一律允許 %@";
+"Ambient Motion" = "環境動態效果";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 金鑰（AuthKey_….p8 及其 Issuer ID）無需在 Xcode 中使用 Apple 帳號即可簽署。安裝作業只會在其環境中取得金鑰檔案的位置與 Issuer ID，因此兩者都不會寫入活動記錄。AetherNX 絕不會顯示金鑰本身。";
 "An empty save folder." = "空的存檔檔案夾。";
 "An engine update is available" = "有可用的引擎更新";
@@ -144,7 +145,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloud 容器的名稱以「iCloud.」開頭，與 Apple Developer 網站的識別碼列表相同。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "已配對裝置要求的安裝會等待你在這部 Mac 上同意，除非該裝置開啟了「不詢問即安裝」。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "它要求的安裝會等待你在這部 Mac 上同意，直到你為它選擇「一律允許」。";
-"An install this device asks for starts at once, without your OK on this Mac" = "此裝置要求的安裝會立即開始，無需你在這部 Mac 上同意";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "此裝置要求的安裝無需你在這部 Mac 上同意即會開始，但僅限於你允許的 iPhone 或 iPad（即你回應的提示中的那部）。";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Intel 版 Python 透過 Rosetta 執行，在耗時的步驟中會慢上好幾倍。";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "內含遊戲的未簽署 IPA，可用側載工具安裝。";
 "An update is ready" = "更新已就緒";
@@ -157,6 +158,7 @@
 "Any State" = "任何狀態";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect API 金鑰";
+"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：首頁橫幅上不時有一道光緩緩劃過。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apple 的開發者 App：它會編譯引擎與 Metal 著色器，並簽署和安裝 iPhone 與 iPad App。可從 App Store 免費取得。";
 "Apps are signed by %@ (%@)." = "App 由 %@（%@）簽署。";
 "Apps are signed by team %@." = "App 由團隊 %@ 簽署。";
@@ -171,6 +173,7 @@
 "Back" = "返回";
 "Back Up Now" = "立即備份";
 "Backups" = "備份";
+"Banner light" = "橫幅光效";
 "Base game" = "本體遊戲";
 "Before the first build" = "首次建置前";
 "Beside each game" = "在每款遊戲旁";
@@ -239,6 +242,10 @@
 "Choose the team that signs the apps." = "選擇簽署 App 的團隊。";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "選擇你的 App Store Connect API 金鑰（AuthKey_….p8）。";
 "Choose your prod.keys file, or the folder that holds it." = "選擇你的 prod.keys 檔案，或存放它的檔案夾。";
+"Game packages need the engine first: add them again once it is in place." = "遊戲封包需要先有引擎：引擎就緒後，請再次加入它們。";
+"Gold dust" = "金色微塵";
+"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：幾點金色微粒在遊戲卡片後方飄動。";
+"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "預設關閉，開啟後才會出現。只有在「動態效果」為「完整」且視窗可見時才會動，一分鐘沒有操作後便會靜止。";
 "There is no prod.keys in “%@”." = "「%@」中沒有 prod.keys。";
 "Choose…" = "選擇…";
 "Chosen for this game." = "已為此遊戲選擇。";
@@ -521,7 +528,8 @@
 "Move to Trash…" = "丟到垃圾桶…";
 "Move Up" = "上移";
 "Moved" = "已搬移";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "將遊戲的檔案%@丟到垃圾桶，AetherNX 會忘記此遊戲。";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "將遊戲的檔案（%@）丟到垃圾桶，AetherNX 會忘記此遊戲。";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "將遊戲的檔案丟到垃圾桶，AetherNX 會忘記此遊戲。";
 "Moving %@ of %@ to the Trash…" = "正在將 %2$@ 的 %1$@ 丟到垃圾桶…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "在同一磁碟上搬移可立即完成，且不需要額外空間。拷貝則會保留原始檔案。";
 "Moving the build of %@ to %@" = "正在將 %@ 的建置搬移到 %@";
@@ -811,7 +819,8 @@
 "The app's list of options could not be read: %@" = "無法讀取 App 的選項列表：%@";
 "The base game, updates and DLC, or the archive or dump they came in." = "本體遊戲、更新和 DLC，或它們所在的壓縮檔或傾印。";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "建置檔案夾與已建置的 App 會被移除。存檔、記錄與遊戲檔案會保留；下次建置會從頭開始。";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "建置檔案夾與已建置的 App%@。存檔、記錄與遊戲檔案會保留。";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "建置檔案夾與已建置的 App（%@）。存檔、記錄與遊戲檔案會保留。";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "建置檔案夾與已建置的 App。存檔、記錄與遊戲檔案會保留。";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "建置檔案夾與 Mac App 會逐一檔案搬到新磁碟。在複本檢查完成前，原始檔案會保留。";
 "The build folder's disk is not connected." = "建置檔案夾所在的磁碟未連接。";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "%@ 的建置位於 %@，但該磁碟未連接。請連接後再重新建置。";
@@ -847,7 +856,7 @@
 "The file is not there any more." = "檔案已不存在。";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "檔案已變更或無法重新讀取，因此未搬移任何內容。請重新加入。";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "顯示計畫後檔案已有變更。以下是新的計畫：尚未搬移任何內容。";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次建置需要其磁碟上約 %@ 的可用空間，而目前只有 %@。請釋放一些空間，例如在不再遊玩的遊戲的「危險區域」中清理，或將遊戲搬移到空間較大的磁碟。";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次建置需要其磁碟上約 %@ 的可用空間，而目前只有 %@。請釋放一些空間，例如在不再遊玩的遊戲的「儲存空間與移除」中清理，或將遊戲搬移到空間較大的磁碟。";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@ 的首次建置需要約 %@ 的可用空間，而磁碟只有 %@。macOS 在過去 24 小時內刪除之檔案的本機時光機快照中另外保留了 %@。移除這些快照可立即釋放空間；其他磁碟上的備份會保留。";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "%@ 檔案夾會被丟到垃圾桶。遊戲下次啟動時將不再使用它；它會留在垃圾桶中，直到你清空垃圾桶。";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "完整的環境檢查隨引擎提供：請下載引擎，或選擇你已有的檔案夾。";
@@ -858,7 +867,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "遊戲的 ARM64 模組會依 Apple 的記憶體與程序規則改寫：這是讓遊戲原生執行的核心。";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "遊戲資料會放進單一 RomFS 映像，App 可快速讀取，也能完整拷貝到裝置。";
 "The game's files go to the Trash, and AetherNX forgets the game." = "遊戲的檔案會被丟到垃圾桶，AetherNX 會忘記此遊戲。";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "這部 Mac 上的遊戲檔案、建置、App、存檔、記錄與設定%@，一次完成，並會先建立存檔的複本。iCloud 存檔會保留。";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "這部 Mac 上的遊戲檔案、建置、App、存檔、記錄與設定（%@），一次完成，並會先建立存檔的複本。iCloud 存檔會保留。";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "這部 Mac 上的遊戲檔案、建置、App、存檔、記錄與設定，一次完成，並會先建立存檔的複本。iCloud 存檔會保留。";
 "The game's files: %@" = "遊戲的檔案：%@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "遊戲在 iCloud Drive 中的檔案夾：其存檔，以及存放在該處的模組與金手指。會從所有裝置上移除。";
 "The game's log, its caches and the choices made in its launcher." = "遊戲的記錄、快取，以及在其啟動器中所做的選擇。";
@@ -899,7 +909,8 @@
 "The save of %@ is now the one from %@." = "%@ 的存檔現在是 %@ 的版本。";
 "The save was not exported, so nothing was removed: %@" = "未輸出存檔，因此未移除任何內容：%@";
 "The save was not exported: %@" = "未輸出存檔：%@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "存檔、iCloud 存檔、記錄與啟動器設定%@。由你選擇要移除哪些；一開始都不會勾選。";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "存檔、iCloud 存檔、記錄與啟動器設定（%@）。由你選擇要移除哪些；一開始都不會勾選。";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "存檔、iCloud 存檔、記錄與啟動器設定。由你選擇要移除哪些；一開始都不會勾選。";
 "The setup check did not run: %@" = "環境檢查未執行：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "著色器轉換已變更：每款遊戲的著色器會在下次建置時重新轉換，該次建置會比較久。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "著色器是以特定版本的 Apple Metal 編譯器測試：其他版本可能產生錯誤的畫面，因此建置時會檢查版本。";
@@ -957,7 +968,6 @@
 "Unpacking %@" = "正在解壓縮 %@";
 "Up to date" = "已是最新版本";
 "Update" = "更新";
-"Update check" = "更新檢查";
 "Update notice" = "更新通知";
 "Update Now" = "立即更新";
 "Update v%lld" = "更新 v%lld";
@@ -1269,7 +1279,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "啟動時，AetherNX 會向 GitHub 查詢其最新版本，引擎檔案夾也會向其在 GitHub 上的 Git 遠端查詢新的變更。你可以在「設定」›「更新」中關閉此功能。";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "在你於「設定」›「線上」中開啟前，會保持關閉。開啟後，AetherNX 會讓你登入 Nextendo，你在線上遊玩的遊戲會連線到該服務。";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "在你於「設定」›「Companion」中開啟前，會保持關閉。開啟後，你配對的 iPhone 或 iPad 就能在區域網路上找到這部 Mac。";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "瀏覽同一資料庫的四種方式。你隨時可以在「設定」›「外觀」或「顯示方式」→「主題」中更改。";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "瀏覽同一資料庫的四種方式。你隨時可以在「設定」›「外觀」或「顯示方式」›「主題」中更改。";
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@，%@ fps";
 "%@ did not pass its check (%@): %@" = "%@ 未通過檢查（%@）：%@";

@@ -102,9 +102,12 @@ final class DeviceCenter {
     }
 
     /// The team that signs: the one chosen (a team ID typed in counts too: Xcode may know a team this Mac has no certificate for yet), else the only one.
+    /// A team ID typed wrong signs with none: the build is refused with Settings › iPhone & iPad, where the mistake shows, instead of quietly
+    /// signing with another team.
     nonisolated static func team(chosen: String, among teams: [SigningTeam]) -> String? {
         let typed = chosen.trimmingCharacters(in: .whitespaces).uppercased()
         if typed.count == 10, typed.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) { return typed }
+        guard typed.isEmpty else { return nil }
         return teams.count == 1 ? teams[0].id : nil
     }
 

@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion geeft nu elk apparaat een eigen sleutel: %@ moet opnieuw koppelen.";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion: %@ vraagt om %@ te installeren op %@.";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion: %@ is gekoppeld aan deze Mac.";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion: %@ installeert alleen op zichzelf zonder te vragen, en het verzoek noemt het niet als %@: daarom wordt het hier gevraagd.";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion: %@ installeert alleen zonder te vragen op het apparaat waarvoor je het hebt toegestaan, niet op %@: daarom wordt het hier gevraagd.";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion: niemand heeft op tijd gereageerd op het verzoek van %@ om %@ te installeren; er is niets geïnstalleerd.";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion: het bestand van de verbinding kon niet worden gelezen. Het is bewaard als %@, en elk apparaat moet opnieuw koppelen.";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion: het bestand van de verbinding kon niet worden geschreven (%@). Een apparaat dat je nu koppelt, moet opnieuw koppelen nadat AetherNX opnieuw is gestart.";
@@ -136,6 +136,7 @@
 "Also forgets the preferences of %@." = "Vergeet ook de voorkeuren van %@.";
 "Also on the network" = "Ook op het netwerk";
 "Always Allow %@" = "Sta %@ altijd toe";
+"Ambient Motion" = "Achtergrondbeweging";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Een App Store Connect-API-sleutel (AuthKey_….p8, met de uitgever-ID) ondertekent zonder Apple ID in Xcode. De installatie krijgt de locatie van het sleutelbestand en de uitgever-ID alleen in haar eigen omgeving, zodat geen van beide in het activiteitenlogboek komt. AetherNX toont de sleutel zelf nooit.";
 "An empty save folder." = "Een lege savegamemap.";
 "An engine update is available" = "Er is een engine-update beschikbaar";
@@ -144,7 +145,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "De naam van een iCloud-container begint met ‘iCloud.’, zoals in de lijst met identifiers op de Apple Developer-site.";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Een installatie waar een gekoppeld apparaat om vraagt, wacht op jouw OK op deze Mac, tenzij ‘Installeert zonder te vragen’ voor dat apparaat aan staat.";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "Een installatie waar het om vraagt, wacht op jouw OK op deze Mac, totdat je er ‘Sta altijd toe’ voor kiest.";
-"An install this device asks for starts at once, without your OK on this Mac" = "Een installatie waar dit apparaat om vraagt, start meteen, zonder jouw OK op deze Mac";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Een installatie waar dit apparaat om vraagt, start zonder jouw OK op deze Mac, maar alleen op de iPhone of iPad die je hebt toegestaan (die uit de melding die je hebt beantwoord).";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Een Intel-Python draait onder Rosetta en is bij de lange stappen een aantal keer trager.";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "Een niet-ondertekende IPA met de game erin, om te installeren met een sideloadtool.";
 "An update is ready" = "Er is een update klaar";
@@ -157,6 +158,7 @@
 "Any State" = "Elke status";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect-API-sleutel";
+"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: af en toe trekt er langzaam een licht over de Home-banner.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "De ontwikkelaarsapp van Apple: compileert de engine en de Metal-shaders, en ondertekent en installeert de iPhone- en iPad-apps. Gratis in de App Store.";
 "Apps are signed by %@ (%@)." = "Apps worden ondertekend door %@ (%@).";
 "Apps are signed by team %@." = "Apps worden ondertekend door team %@.";
@@ -171,6 +173,7 @@
 "Back" = "Terug";
 "Back Up Now" = "Maak nu reservekopie";
 "Backups" = "Reservekopieën";
+"Banner light" = "Licht over de banner";
 "Base game" = "Basisgame";
 "Before the first build" = "Vóór de eerste build";
 "Beside each game" = "Naast elke game";
@@ -239,6 +242,10 @@
 "Choose the team that signs the apps." = "Kies het team dat de apps ondertekent.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Kies je App Store Connect-API-sleutel (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Kies je prod.keys-bestand, of de map waarin het staat.";
+"Game packages need the engine first: add them again once it is in place." = "Gamepakketten hebben eerst de engine nodig: voeg ze opnieuw toe zodra die er is.";
+"Gold dust" = "Goudstof";
+"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: een paar gouden spikkels zweven achter de kaart van de game.";
+"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Uit tot je ze aanzet. Ze bewegen alleen met Beweging op Volledig, zolang het venster te zien is, en komen tot rust na een minuut zonder invoer.";
 "There is no prod.keys in “%@”." = "Er staat geen prod.keys in ‘%@’.";
 "Choose…" = "Kies…";
 "Chosen for this game." = "Gekozen voor deze game.";
@@ -521,7 +528,8 @@
 "Move to Trash…" = "Verplaats naar prullenmand…";
 "Move Up" = "Omhoog";
 "Moved" = "Verplaatst";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "Verplaatst de gamebestanden%@ naar de prullenmand, en AetherNX vergeet de game.";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "Verplaatst de gamebestanden (%@) naar de prullenmand, en AetherNX vergeet de game.";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "Verplaatst de gamebestanden naar de prullenmand, en AetherNX vergeet de game.";
 "Moving %@ of %@ to the Trash…" = "%@ van %@ naar de prullenmand verplaatsen…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "Verplaatsen op dezelfde schijf gaat direct en kost geen extra ruimte. Een kopie behoudt de originelen.";
 "Moving the build of %@ to %@" = "Build van %@ verplaatsen naar %@";
@@ -811,7 +819,8 @@
 "The app's list of options could not be read: %@" = "De lijst met opties van de app kon niet worden gelezen: %@";
 "The base game, updates and DLC, or the archive or dump they came in." = "De basisgame, updates en DLC, of het archief of de dump waarin ze zaten.";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "De buildmap en de gebouwde apps gaan weg. De savegames, het logboek en de gamebestanden blijven; de volgende build begint helemaal opnieuw.";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "De buildmap en de gebouwde apps%@. De savegames, het logboek en de gamebestanden blijven.";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "De buildmap en de gebouwde apps (%@). De savegames, het logboek en de gamebestanden blijven.";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "De buildmap en de gebouwde apps. De savegames, het logboek en de gamebestanden blijven.";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "De buildmap en de Mac-app gaan bestand voor bestand naar hun nieuwe schijf. De originelen blijven tot de kopie is gecontroleerd.";
 "The build folder's disk is not connected." = "De schijf van de buildmap is niet aangesloten.";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "De build van %@ staat op %@, die niet is aangesloten. Sluit die aan en bouw dan opnieuw.";
@@ -847,7 +856,7 @@
 "The file is not there any more." = "Het bestand is er niet meer.";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "De bestanden zijn gewijzigd of konden niet opnieuw worden gelezen, dus er is niets verplaatst. Voeg ze opnieuw toe.";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "De bestanden zijn gewijzigd sinds het plan werd getoond. Hier is het nieuwe plan: er is nog niets verplaatst.";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "De eerste build van %@ heeft ongeveer %@ vrije ruimte op de schijf nodig, en er is %@. Maak wat ruimte vrij, bijvoorbeeld in Opslag en verwijdering van een game die je niet meer speelt, of verplaats de game naar een schijf met meer ruimte.";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "De eerste build van %@ heeft ongeveer %@ vrije ruimte op de schijf nodig, en er is %@. Maak wat ruimte vrij, bijvoorbeeld in Opslag en verwijdering van een game die je niet meer speelt, of verplaats de game naar een schijf met meer ruimte.";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "De eerste build van %@ heeft ongeveer %@ vrije ruimte nodig, en de schijf heeft %@. macOS bewaart nog %@ in lokale Time Machine-snapshots van bestanden die in de afgelopen 24 uur zijn verwijderd. Als je die snapshots verwijdert, komt die ruimte nu vrij; reservekopieën op andere schijven blijven.";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "De map %@ gaat naar de prullenmand. De game gebruikt hem vanaf de volgende start niet meer; hij blijft in de prullenmand tot je die leegmaakt.";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "De volledige configuratiecontrole komt met de engine: download hem, of kies de map die je al hebt.";
@@ -858,7 +867,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "De ARM64-modules van de game worden herschreven voor de geheugen- en procesregels van Apple: de kern van het native maken van de game.";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "De gegevens van de game gaan naar één RomFS-image, die de app snel leest en die in één keer naar een apparaat wordt gekopieerd.";
 "The game's files go to the Trash, and AetherNX forgets the game." = "De gamebestanden gaan naar de prullenmand, en AetherNX vergeet de game.";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "De gamebestanden, build, apps, savegames, logboek en instellingen op deze Mac%@, in één stap, met eerst een kopie van de savegame. iCloud-savegames blijven.";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "De gamebestanden, build, apps, savegames, logboek en instellingen op deze Mac (%@), in één stap, met eerst een kopie van de savegame. iCloud-savegames blijven.";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "De gamebestanden, build, apps, savegames, logboek en instellingen op deze Mac, in één stap, met eerst een kopie van de savegame. iCloud-savegames blijven.";
 "The game's files: %@" = "De gamebestanden: %@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "De map van de game in iCloud Drive: de savegames, en de mods en cheats die daar staan. Wordt van elk apparaat verwijderd.";
 "The game's log, its caches and the choices made in its launcher." = "Het logboek van de game, de caches en de keuzes die in de launcher zijn gemaakt.";
@@ -899,7 +909,8 @@
 "The save of %@ is now the one from %@." = "De savegame van %@ is nu die van %@.";
 "The save was not exported, so nothing was removed: %@" = "De savegame is niet geëxporteerd, dus er is niets verwijderd: %@";
 "The save was not exported: %@" = "De savegame is niet geëxporteerd: %@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher%@. Jij kiest welke; eerst is niets aangevinkt.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher (%@). Jij kiest welke; eerst is niets aangevinkt.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher. Jij kiest welke; eerst is niets aangevinkt.";
 "The setup check did not run: %@" = "De configuratiecontrole is niet uitgevoerd: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "De shadervertaling is gewijzigd: de shaders van elke game worden bij de volgende build opnieuw vertaald, die daardoor één keer langer duurt.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "De shaders zijn getest met één versie van de Metal-compiler van Apple: een andere kan verkeerde beelden geven, dus de build controleert hem.";
@@ -957,7 +968,6 @@
 "Unpacking %@" = "%@ uitpakken";
 "Up to date" = "Bijgewerkt";
 "Update" = "Update";
-"Update check" = "Updatecontrole";
 "Update notice" = "Updatemelding";
 "Update Now" = "Werk nu bij";
 "Update v%lld" = "Update v%lld";
@@ -1269,7 +1279,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "Bij het starten vraagt AetherNX GitHub om de nieuwste release, en vraagt de enginemap zijn Git-remote op GitHub om nieuwe wijzigingen. Je kunt dit uitzetten in Instellingen › Updates.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Uit tot je het aanzet in Instellingen › Online. Dan logt AetherNX je in bij Nextendo, en maken de games die je online speelt er verbinding mee.";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Uit tot je het aanzet in Instellingen › Companion. Dan kan de iPhone of iPad die je koppelt deze Mac vinden op je lokale netwerk.";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "Vier manieren om door dezelfde bibliotheek te gaan. Je kunt dit altijd wijzigen in Instellingen › Weergave of Weergave → Thema.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "Vier manieren om door dezelfde bibliotheek te gaan. Je kunt dit altijd wijzigen in Instellingen › Weergave of Weergave › Thema.";
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@ bij %@ fps";
 "%@ did not pass its check (%@): %@" = "%@ heeft de controle niet doorstaan (%@): %@";

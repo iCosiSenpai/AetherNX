@@ -314,7 +314,7 @@ struct SavesDetails: View {
             exporting = true
             exportNote = nil
             do {
-                let result = try await SaveExport.run(saveDir: dir, gameName: name, into: parent)
+                let result = try await model.fileWork { try await SaveExport.run(saveDir: dir, gameName: name, into: parent) }   // quitting waits for it
                 exportNote = .done(folder: result.folder.path, files: result.files)
                 model.log(String(localized: "The save of \(name) is exported to \(Redaction.redact(result.folder.path))."), kind: .info)
             } catch {
@@ -522,6 +522,9 @@ enum SaveExport {
         let fm = FileManager.default
         let parts = parts(saveDir: saveDir)
         guard !parts.isEmpty, SaveBackups.hasSave(saveDir: saveDir) else { throw Failure.noSave }
+        // A save half-way through a cut-off sync: a copy of it would be neither the old save nor the new, and an export before Delete Saved Data
+        // would let that delete the folder holding the engine's way back
+        guard !SaveBackups.syncInterrupted(saveDir: saveDir) else { throw SaveBackups.Failure.interruptedSync }
         let base = "\(CloudFolders.folderName(gameName)) \(SaveBackups.stamp.string(from: now))"
         var target = parent.appending(path: base, directoryHint: .isDirectory)
         var k = 2

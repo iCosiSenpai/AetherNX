@@ -60,7 +60,7 @@ private struct SetupRule: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .scaleEffect(x: drawn ? 1 : 0, anchor: .leading)
                 .onAppear {
-                    if entrance != nil { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { drawn = true } } else { drawn = true }
+                    if entrance != nil { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: SetupStage.changeWindow)) { drawn = true } } else { drawn = true }
                 }
                 .accessibilityHidden(true)
         }
@@ -179,6 +179,7 @@ struct SetupSwitchStyle: ToggleStyle {
 struct SetupSmallButtonStyle: ButtonStyle {
     @Environment(\.setupSkin) private var skin
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(MotionGate.self) private var gate
     var prominent = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -193,7 +194,7 @@ struct SetupSmallButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(gate.animation(.easeOut(duration: 0.12), reduced: .easeOut(duration: 0.12)), value: configuration.isPressed)
     }
 }
 

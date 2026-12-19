@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companionはデバイスごとに固有のキーを使用するようになりました。%@をもう一度ペアリングする必要があります。";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion：%@が、%@を%@にインストールするよう要求しています。";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion：%@はこのMacとペアリングされています。";
-"AetherNX Companion: %@ installs without asking on itself only, and the request does not name it as %@: it is asked here." = "AetherNX Companion：%@が確認なしでインストールできるのは自分自身だけですが、この要求ではそれが%@として指定されていません。そのため、ここで確認します。";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion：%1$@が確認なしでインストールできるのは許可したデバイスだけで、%2$@ではありません。そのため、ここで確認します。";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion：%@による%@のインストール要求に時間内に応答がなかったため、何もインストールされませんでした。";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion：接続ファイルを読み込めませんでした。%@として保持されます。各デバイスをもう一度ペアリングする必要があります。";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion：接続ファイルを書き込めませんでした（%@）。今ペアリングしたデバイスは、AetherNXの再起動後にもう一度ペアリングする必要があります。";
@@ -136,6 +136,7 @@
 "Also forgets the preferences of %@." = "%@の環境設定も消去します。";
 "Also on the network" = "ネットワーク上のその他";
 "Always Allow %@" = "%@を常に許可";
+"Ambient Motion" = "アンビエントモーション";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect APIキー（AuthKey_….p8とIssuer ID）を使うと、XcodeにAppleアカウントを登録しなくても署名できます。インストール処理は、キーファイルの場所とIssuer IDを環境変数としてのみ受け取るため、どちらもアクティビティログには書き込まれません。AetherNXがキー自体を表示することはありません。";
 "An empty save folder." = "空のセーブデータフォルダ。";
 "An engine update is available" = "エンジンのアップデートが利用可能です";
@@ -144,7 +145,7 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloudコンテナの名前は、Apple Developerサイトの識別子リストにあるように「iCloud.」で始まります。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "ペアリング済みのデバイスから要求されたインストールは、そのデバイスで「確認なしでインストール」がオンになっていない限り、このMacで承認されるまで待機します。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "「常に許可」を選択するまでは、このデバイスから要求されたインストールはこのMacでの承認を待ちます。";
-"An install this device asks for starts at once, without your OK on this Mac" = "このデバイスから要求されたインストールは、このMacで承認しなくてもすぐに開始されます";
+"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "このデバイスから要求されたインストールは、このMacで承認しなくても開始されますが、許可したiPhoneまたはiPad（応答した通知のデバイス）に限られます。";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Intel版のPythonはRosettaで動作するため、時間のかかるステップで数倍遅くなります。";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "ゲームを含む未署名のIPAです。サイドロードツールでインストールします。";
 "An update is ready" = "アップデートの準備ができました";
@@ -157,6 +158,7 @@
 "Any State" = "すべての状態";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect APIキー";
+"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：ときどき、ゆっくりとした光がホームのバナーを横切ります。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Appleのデベロッパ向けAppです。エンジンとMetalシェーダをコンパイルし、iPhoneとiPadのAppに署名してインストールします。App Storeから無料で入手できます。";
 "Apps are signed by %@ (%@)." = "Appは%@（%@）によって署名されます。";
 "Apps are signed by team %@." = "Appはチーム%@によって署名されます。";
@@ -171,6 +173,7 @@
 "Back" = "戻る";
 "Back Up Now" = "今すぐバックアップ";
 "Backups" = "バックアップ";
+"Banner light" = "バナーの光";
 "Base game" = "本編";
 "Before the first build" = "最初のビルドの前";
 "Beside each game" = "各ゲームの隣";
@@ -239,6 +242,10 @@
 "Choose the team that signs the apps." = "Appに署名するチームを選択してください。";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect APIキー（AuthKey_….p8）を選択してください。";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keysファイル、またはそれが入っているフォルダを選択してください。";
+"Game packages need the engine first: add them again once it is in place." = "ゲームパッケージにはまずエンジンが必要です。エンジンの準備ができたら、もう一度追加してください。";
+"Gold dust" = "金の粒子";
+"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：ゲームのカードの後ろに、金色の粒がいくつか漂います。";
+"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "オンにするまではオフです。「モーション」が「フル」で、ウインドウが表示されているときだけ動き、1分間操作がないと止まります。";
 "There is no prod.keys in “%@”." = "「%@」にprod.keysがありません。";
 "Choose…" = "選択…";
 "Chosen for this game." = "このゲーム用に選択されています。";
@@ -521,7 +528,8 @@
 "Move to Trash…" = "ゴミ箱に入れる…";
 "Move Up" = "上へ移動";
 "Moved" = "移動済み";
-"Moves the game's files%@ to the Trash, and AetherNX forgets the game." = "ゲームのファイル%@をゴミ箱に入れ、AetherNXからゲームを消去します。";
+"Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "ゲームのファイル（%@）をゴミ箱に入れ、AetherNXからゲームを消去します。";
+"Moves the game's files to the Trash, and AetherNX forgets the game." = "ゲームのファイルをゴミ箱に入れ、AetherNXからゲームを消去します。";
 "Moving %@ of %@ to the Trash…" = "%2$@の%1$@をゴミ箱に移動中…";
 "Moving on the same disk is instant and needs no extra space. A copy keeps the originals." = "同じディスク上での移動はすぐに完了し、追加の容量も必要ありません。コピーの場合は元のファイルが残ります。";
 "Moving the build of %@ to %@" = "%@のビルドを%@に移動中";
@@ -811,7 +819,8 @@
 "The app's list of options could not be read: %@" = "Appのオプションのリストを読み込めませんでした：%@";
 "The base game, updates and DLC, or the archive or dump they came in." = "本編、アップデート、DLC、またはそれらが含まれていたアーカイブやダンプ。";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "ビルドフォルダとビルド済みのAppが削除されます。セーブデータ、ログ、ゲームファイルは残ります。次回のビルドは最初からやり直しになります。";
-"The build folder and the built apps%@. The saves, the log and the game's files stay." = "ビルドフォルダとビルド済みのApp%@。セーブデータ、ログ、ゲームファイルは残ります。";
+"The build folder and the built apps (%@). The saves, the log and the game's files stay." = "ビルドフォルダとビルド済みのApp（%@）。セーブデータ、ログ、ゲームファイルは残ります。";
+"The build folder and the built apps. The saves, the log and the game's files stay." = "ビルドフォルダとビルド済みのApp。セーブデータ、ログ、ゲームファイルは残ります。";
 "The build folder and the Mac app go to their new disk, file by file. The originals stay until the copy is checked." = "ビルドフォルダとMac Appを、1ファイルずつ新しいディスクに移動します。コピーが確認されるまで、元のファイルは残ります。";
 "The build folder's disk is not connected." = "ビルドフォルダのディスクが接続されていません。";
 "The build of %@ is on %@, which is not connected. Connect it, then build again." = "%@のビルドは%@にありますが、接続されていません。接続してから、もう一度ビルドしてください。";
@@ -847,7 +856,7 @@
 "The file is not there any more." = "ファイルがもうありません。";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "ファイルが変更されたか再度読み込めなかったため、何も移動されませんでした。もう一度追加してください。";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "計画を表示したあとでファイルが変更されました。新しい計画は次のとおりです。まだ何も移動していません。";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "%@の最初のビルドには、ディスクに約%@の空き容量が必要ですが、空きは%@です。もうプレイしないゲームの「ストレージと削除」などで空き容量を増やすか、より容量の大きいディスクにゲームを移動してください。";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@の最初のビルドには、ディスクに約%@の空き容量が必要ですが、空きは%@です。もうプレイしないゲームの「ストレージと削除」などで空き容量を増やすか、より容量の大きいディスクにゲームを移動してください。";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@の最初のビルドには約%@の空き容量が必要ですが、ディスクの空きは%@です。macOSは、過去24時間以内に削除されたファイルのTime Machineローカルスナップショットに、さらに%@を保持しています。これらのスナップショットを削除するとすぐに解放されます。ほかのディスク上のバックアップは残ります。";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "フォルダ%@はゴミ箱に入れられます。ゲームは次回の起動時からこのフォルダを使用しなくなります。フォルダはゴミ箱を空にするまでゴミ箱に残ります。";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "完全な環境チェックはエンジンに含まれています。エンジンをダウンロードするか、すでにあるフォルダを選択してください。";
@@ -858,7 +867,8 @@
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "ゲームのARM64モジュールを、Appleのメモリとプロセスのルールに合わせて書き換えます。ゲームをネイティブ化する上での中心となる処理です。";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "ゲームのデータを1つのRomFSイメージにまとめます。Appはこれを高速に読み込むことができ、デバイスにも一度にコピーできます。";
 "The game's files go to the Trash, and AetherNX forgets the game." = "ゲームのファイルがゴミ箱に入れられ、AetherNXからゲームが消去されます。";
-"The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "このMac上のゲームのファイル、ビルド、App、セーブデータ、ログ、設定%@を、最初にセーブデータのコピーを作成してから一度に削除します。iCloudセーブは残ります。";
+"The game's files, build, apps, saves, log and settings on this Mac (%@), in one step, with a copy of the save first. iCloud saves stay." = "このMac上のゲームのファイル、ビルド、App、セーブデータ、ログ、設定（%@）を、最初にセーブデータのコピーを作成してから一度に削除します。iCloudセーブは残ります。";
+"The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay." = "このMac上のゲームのファイル、ビルド、App、セーブデータ、ログ、設定を、最初にセーブデータのコピーを作成してから一度に削除します。iCloudセーブは残ります。";
 "The game's files: %@" = "ゲームのファイル：%@";
 "The game's folder in iCloud Drive: its saves, and the mods and cheats kept there. Removed from every device." = "iCloud Drive内のゲームのフォルダ：セーブデータと、そこに保存されているModとチート。すべてのデバイスから削除されます。";
 "The game's log, its caches and the choices made in its launcher." = "ゲームのログ、キャッシュ、ランチャーで行った選択。";
@@ -899,7 +909,8 @@
 "The save of %@ is now the one from %@." = "%@のセーブデータは%@のものになりました。";
 "The save was not exported, so nothing was removed: %@" = "セーブデータが書き出されなかったため、何も削除されませんでした：%@";
 "The save was not exported: %@" = "セーブデータは書き出されませんでした：%@";
-"The saves, the iCloud saves, the log and the launcher's settings%@. You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定%@。削除するものを選択します。最初はどれもチェックされていません。";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定（%@）。削除するものを選択します。最初はどれもチェックされていません。";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定。削除するものを選択します。最初はどれもチェックされていません。";
 "The setup check did not run: %@" = "環境チェックを実行できませんでした：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "シェーダの変換方法が変更されました。各ゲームのシェーダは次回のビルド時に再度変換されるため、その1回だけ時間が長くかかります。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "シェーダは特定のバージョンのApple Metalコンパイラでテストされています。ほかのバージョンでは正しく描画されない可能性があるため、ビルド時に確認します。";
@@ -957,7 +968,6 @@
 "Unpacking %@" = "%@を展開中";
 "Up to date" = "最新";
 "Update" = "アップデート";
-"Update check" = "アップデートの確認";
 "Update notice" = "アップデートの通知";
 "Update Now" = "今すぐアップデート";
 "Update v%lld" = "アップデートv%lld";
@@ -1269,7 +1279,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "起動時に、AetherNXはGitHubに最新のリリースを問い合わせ、エンジンフォルダはGitHub上のGitリモートに新しい変更を問い合わせます。「設定」›「アップデート」でオフにできます。";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "「設定」›「オンライン」でオンにするまではオフです。オンにすると、AetherNXがNextendoにサインインし、オンラインでプレイするゲームがNextendoに接続します。";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "「設定」›「Companion」でオンにするまではオフです。オンにすると、ペアリングしたiPhoneまたはiPadがローカルネットワーク上でこのMacを見つけられるようになります。";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "同じライブラリを操作する4つの方法です。「設定」›「外観」または「表示」→「テーマ」でいつでも変更できます。";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "同じライブラリを操作する4つの方法です。「設定」›「外観」または「表示」›「テーマ」でいつでも変更できます。";
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@（%@ fps）";
 "%@ did not pass its check (%@): %@" = "%@は確認に合格しませんでした（%@）：%@";

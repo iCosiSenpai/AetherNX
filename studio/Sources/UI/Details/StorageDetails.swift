@@ -122,27 +122,31 @@ struct StorageDetails: View {
     private var removals: some View {
         DetailsGroup(title: "Remove") {
             removalRow(systemImage: "hammer", title: "Remove Build…",
-                       detail: Text("The build folder and the built apps\(size(of: [.buildFolder, .apps])). The saves, the log and the game's files stay."),
+                       detail: measured([.buildFolder, .apps]).map { Text("The build folder and the built apps (\($0)). The saves, the log and the game's files stay.") }
+                                ?? Text("The build folder and the built apps. The saves, the log and the game's files stay."),
                        available: has([.buildFolder, .apps]), unavailable: "No build of this game on this Mac.", mode: .build)
             Divider()
             removalRow(systemImage: "rectangle.stack.badge.minus", title: "Remove from Library…",
-                       detail: hideFromLibrary == nil ? Text("Moves the game's files\(size(of: [.gameFiles])) to the Trash, and AetherNX forgets the game.")
-                                                      : Text("Hides the game and keeps its files, or moves its files to the Trash and forgets it."),
+                       detail: hideFromLibrary != nil ? Text("Hides the game and keeps its files, or moves its files to the Trash and forgets it.")
+                                : measured([.gameFiles]).map { Text("Moves the game's files (\($0)) to the Trash, and AetherNX forgets the game.") }
+                                ?? Text("Moves the game's files to the Trash, and AetherNX forgets the game."),
                        available: true, unavailable: "", mode: .library)
             Divider()
             removalRow(systemImage: "externaldrive.badge.xmark", title: "Delete Saved Data…",
-                       detail: Text("The saves, the iCloud saves, the log and the launcher's settings\(size(of: [.saves, .iCloudSaves, .logsAndSettings])). You choose which; none is ticked at first."),
+                       detail: measured([.saves, .iCloudSaves, .logsAndSettings]).map { Text("The saves, the iCloud saves, the log and the launcher's settings (\($0)). You choose which; none is ticked at first.") }
+                                ?? Text("The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first."),
                        available: has([.saves, .iCloudSaves, .logsAndSettings]), unavailable: "No saved data of this game on this Mac.", mode: .data)
             Divider()
             removalRow(systemImage: "trash", title: "Remove Everything…",
-                       detail: Text("The game's files, build, apps, saves, log and settings on this Mac\(size(of: RemovalPlan.Kind.allCases.filter(\.inEverything))), in one step, with a copy of the save first. iCloud saves stay."),
+                       detail: measured(RemovalPlan.Kind.allCases.filter(\.inEverything)).map { Text("The game's files, build, apps, saves, log and settings on this Mac (\($0)), in one step, with a copy of the save first. iCloud saves stay.") }
+                                ?? Text("The game's files, build, apps, saves, log and settings on this Mac, in one step, with a copy of the save first. iCloud saves stay."),
                        available: true, unavailable: "", mode: .everything)
             if let shaderCache {
                 Divider()
                 DetailsItemRow(systemImage: "cube.transparent", title: Text("Shader cache"),
                                detail: Text("\(shaderCache.size.fileSize) in the build folder. The next build translates every shader again, which can take a long time.")) {
                     Button("Move Shader Cache to Trash…") {
-                        model.confirmMoveToTrash(shaderCache.path, title: String(localized: "Move the shader cache to the Trash?"),
+                        model.confirmMoveToTrash(shaderCache.path, of: game, title: String(localized: "Move the shader cache to the Trash?"),
                                                  message: String(localized: "The next build translates every shader again, which can take a long time.")) {
                             reloads += 1
                         }
@@ -175,11 +179,12 @@ struct StorageDetails: View {
         return kinds.contains { plan.item($0) != nil }
     }
 
-    /// ", 3.2 GB" for the kinds that are there, or nothing while measuring.
-    private func size(of kinds: [RemovalPlan.Kind]) -> String {
-        guard let plan else { return "" }
+    /// "3.2 GB" for the kinds that are there, or nil while measuring or when there are none. Each sentence that shows it is one text with the
+    /// size and one without, so every language places it (and its punctuation) where its grammar wants it.
+    private func measured(_ kinds: [RemovalPlan.Kind]) -> String? {
+        guard let plan else { return nil }
         let items = kinds.compactMap { plan.item($0) }
-        return items.isEmpty ? "" : ", " + items.reduce(0) { $0 + $1.size }.fileSize
+        return items.isEmpty ? nil : items.reduce(0) { $0 + $1.size }.fileSize
     }
 }
 

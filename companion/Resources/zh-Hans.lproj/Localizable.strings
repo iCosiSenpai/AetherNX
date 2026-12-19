@@ -18,7 +18,7 @@
 "Building the engine" = "正在构建引擎";
 "Cancel" = "取消";
 "Cheats" = "金手指";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "金手指仅适用于游戏的一个版本：文件名即其构建 ID。游戏在启动时读取金手指；运行期间，请使用游戏的“重新载入金手指”。当此文件夹是 iPhone 与 iPad App 的云存档文件夹时，App 会在“开始游戏”时读取它。";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "金手指仅适用于游戏的一个版本：文件名即其构建 ID。游戏在启动时读取金手指；在 Mac 上运行期间，可通过游戏的金手指菜单重新载入。当此文件夹是 iPhone 与 iPad App 的云存档文件夹时，App 会在“开始游戏”时读取它。";
 "Checking memory use" = "正在检查内存使用情况";
 "Checking the game files" = "正在检查游戏文件";
 "Choose Another Folder…" = "选择其他文件夹…";
@@ -109,6 +109,7 @@
 "Running on the Mac" = "正在 Mac 上运行";
 "Saved %@ on %@ (%@)" = "于 %@ 在 %@ 上存档（%@）";
 "Saves" = "存档";
+"Share" = "共享";
 "Signing for your device" = "正在为你的设备签名";
 "Starting…" = "正在启动…";
 "Step %lld of %lld: %@" = "第 %lld 步，共 %lld 步：%@";

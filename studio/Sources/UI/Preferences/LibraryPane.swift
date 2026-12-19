@@ -275,6 +275,6 @@ struct PreferencesLibraryPane: View {
     }
 
     private func readKeys() async {
-        model.keys = await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value
+        model.refreshKeys(await Task.detached(priority: .userInitiated) { KeysStatus.current() }.value)   // a change of usable keys reads the library again
     }
 }

@@ -173,11 +173,18 @@ final class StudioPresentation {
 
     /// Settings, a page of the main window, at `pane` (nil: where it was left). An open sheet closes first: Settings is a place,
     /// not something over the library. A caller in another window or the menu bar opens the main window first (`openWindow(id: "main")`).
+    /// The setup covers the window: a walk again closes first (what it changed stays); the first run's setup cannot, and Settings waits
+    /// for its end (the commands that open it are off meanwhile, and a message's Open Settings is not offered).
     func openSettings(_ pane: PreferencesPane? = nil) {
+        guard canOpenSettings else { return }
+        if model.setup != nil { model.closeSetup() }
         if sheet != nil { close() }
         if let pane { selection.settingsPane = pane }
         selection.route = .settings
     }
+
+    /// Settings can be shown now: not under the first run's setup.
+    var canOpenSettings: Bool { model.setup?.mode != .firstRun }
 
     func close() {
         sheet = nil

@@ -18,7 +18,7 @@
 "Building the engine" = "エンジンをビルド中";
 "Cancel" = "キャンセル";
 "Cheats" = "チート";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "チートはゲームの1つのバージョンにのみ対応します。ファイル名はそのビルドIDです。ゲームは起動時にチートを読み込みます。実行中は、ゲームの「チートを再読み込み」を使用してください。iPhoneとiPadのAppは、このフォルダが「クラウドセーブ」のフォルダになっている場合、「プレイ」時にこのフォルダを読み込みます。";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "チートはゲームの1つのバージョンにのみ対応します。ファイル名はそのビルドIDです。ゲームは起動時にチートを読み込みます。Macで実行中は、ゲームのチートメニューから再読み込みできます。iPhoneとiPadのAppは、このフォルダが「クラウドセーブ」のフォルダになっている場合、「プレイ」時にこのフォルダを読み込みます。";
 "Checking memory use" = "メモリ使用量を確認中";
 "Checking the game files" = "ゲームファイルを確認中";
 "Choose Another Folder…" = "別のフォルダを選択…";
@@ -109,6 +109,7 @@
 "Running on the Mac" = "Macで実行中";
 "Saved %@ on %@ (%@)" = "%@に%@で保存（%@）";
 "Saves" = "セーブデータ";
+"Share" = "共有";
 "Signing for your device" = "お使いのデバイス用に署名中";
 "Starting…" = "開始中…";
 "Step %lld of %lld: %@" = "ステップ%lld/%lld：%@";

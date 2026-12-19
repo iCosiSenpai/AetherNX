@@ -18,7 +18,7 @@
 "Building the engine" = "엔진 빌드 중";
 "Cancel" = "취소";
 "Cheats" = "치트";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "치트는 게임의 한 버전에만 맞아요. 파일 이름이 그 버전의 빌드 ID예요. 게임은 시작할 때 치트를 읽어요. 실행 중에는 게임의 ‘치트 다시 불러오기’를 사용하세요. iPhone 및 iPad 앱은 이 폴더가 해당 앱의 클라우드 세이브 폴더일 때 ‘플레이’를 누르면 이 폴더를 읽어요.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "치트는 게임의 한 버전에만 맞아요. 파일 이름이 그 버전의 빌드 ID예요. 게임은 시작할 때 치트를 읽어요. Mac에서 실행 중에는 게임의 치트 메뉴에서 다시 불러올 수 있어요. iPhone 및 iPad 앱은 이 폴더가 해당 앱의 클라우드 세이브 폴더일 때 ‘플레이’를 누르면 이 폴더를 읽어요.";
 "Checking memory use" = "메모리 사용량 확인 중";
 "Checking the game files" = "게임 파일 확인 중";
 "Choose Another Folder…" = "다른 폴더 선택…";
@@ -109,6 +109,7 @@
 "Running on the Mac" = "Mac에서 실행 중";
 "Saved %@ on %@ (%@)" = "%@에 %@에서 저장됨(%@)";
 "Saves" = "세이브 데이터";
+"Share" = "공유";
 "Signing for your device" = "기기용으로 서명 중";
 "Starting…" = "시작 중…";
 "Step %lld of %lld: %@" = "단계 %lld/%lld: %@";

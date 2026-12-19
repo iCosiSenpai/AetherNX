@@ -50,6 +50,7 @@ struct StudioRootView: View {
         .studioUpdateNotice()
         .studioCompanionRequests()
         .onChange(of: model.setup == nil) { _, gone in if gone { windowFocused = true } }
+        .onChange(of: model.setup.map { !$0.isHandingOff } ?? false, initial: true) { _, covers in gate.setThemeCovered(covers) }
         .onChange(of: model.hasScanned) { _, _ in settleSelection() }
         .onChange(of: model.games.map(\.id)) { _, ids in
             settleSelection()
@@ -88,7 +89,7 @@ struct StudioRootView: View {
             Text(verbatim: confirmation.message)
         }
         .alert(Text("AetherNX"), isPresented: errorShown) {
-            if let pane = model.errorSettingsPane {
+            if let pane = model.errorSettingsPane, presentation.canOpenSettings {
                 Button("Open Settings") { presentation.openSettings(pane) }
             }
             Button("OK", role: .cancel) {}
@@ -128,8 +129,9 @@ struct StudioRootView: View {
             }
             .allowsHitTesting(flow == nil)
             .accessibilityHidden(flow != nil)
-            // A little closer under the stage's veil, and settling at the hand-off. No blur: a blurred copy of the whole window took
-            // a picture the size of the screen for as long as the setup was up, and the hand-off blurred it again at every frame
+            // Under the stage's opaque backdrop (its ambient motion held, MotionGate.themeCovered), a little closer, and settling at the
+            // hand-off. Still drawn: the stage fades in over it, and a theme taken away at once showed the bare window for that moment.
+            // No blur: a blurred copy of the whole window took a picture the size of the screen for as long as the setup was up
             .scaleEffect(covered ? 1.03 : 1)
     }
 
@@ -347,7 +349,7 @@ struct SheetAlerts: ViewModifier {
                 Text(verbatim: confirmation.message)
             }
             .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { enabled && model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
-                if let pane = model.errorSettingsPane {
+                if let pane = model.errorSettingsPane, presentation.canOpenSettings {
                     Button("Open Settings") { presentation.openSettings(pane) }
                 }
                 Button("OK", role: .cancel) {}

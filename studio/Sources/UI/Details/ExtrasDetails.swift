@@ -192,7 +192,8 @@ struct ExtrasDetails: View {
             guard !urls.isEmpty else { return }
             working = true
             problems = []
-            let failures = await Task.detached(priority: .userInitiated) { ModInstaller.install(urls, into: folder) }.value
+            // Quitting and the app's update wait for the copy (AppModel.fileWork)
+            let failures = await model.fileWork { await Task.detached(priority: .userInitiated) { ModInstaller.install(urls, into: folder) }.value }
             for failure in failures { model.log(failure, kind: .error) }
             if failures.isEmpty { model.log(String(localized: "\(urls.count) mods added to \(game.name): on at its next start."), kind: .info) }
             problems = failures
@@ -258,7 +259,7 @@ struct ExtrasDetails: View {
         guard !urls.isEmpty, !Library.isReadOnly else { return }
         working = true
         Task {
-            let failures = await Task.detached(priority: .userInitiated) { () -> [String] in
+            let failures = await model.fileWork { await Task.detached(priority: .userInitiated) { () -> [String] in
                 let fm = FileManager.default
                 var failures: [String] = []
                 for url in urls {
@@ -278,7 +279,7 @@ struct ExtrasDetails: View {
                     }
                 }
                 return failures
-            }.value
+            }.value }
             for failure in failures { model.log(failure, kind: .error) }
             problems = failures
             model.refreshExtras(game)

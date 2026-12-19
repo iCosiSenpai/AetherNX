@@ -12,7 +12,7 @@ struct SetupThemeStep: View {
         let current = StudioTheme.effective(storedTheme)
         VStack(alignment: .leading, spacing: 22) {
             SetupHeading(title: Text("Choose a look"),
-                         text: Text("Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme."))
+                         text: Text("Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme."))
             Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 ForEach([0, 2], id: \.self) { row in
                     GridRow {

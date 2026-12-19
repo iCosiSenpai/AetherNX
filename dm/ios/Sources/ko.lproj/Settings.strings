@@ -108,7 +108,7 @@
 "Portrait" = "세로";
 "Portuguese" = "포르투갈어";
 "Press a button to join" = "참가하려면 버튼을 누르세요";
-"Relative to Fit, in landscape." = "가로 방향에서 화면 맞춤 크기 기준이에요.";
+"Relative to the picture fitted to the screen, in landscape." = "가로 방향에서 화면 맞춤 크기 기준이에요.";
 "Render scale" = "렌더링 배율";
 "Right stick dead zone" = "오른쪽 스틱 데드존";
 "Rotation" = "회전";

@@ -21,6 +21,12 @@ struct PairedPhone: Codable, Equatable, Identifiable, Sendable {
     /// deletes it with the phone, and the listener no longer takes it: the phone keeps a key that opens nothing.
     var key: Data
     var keyID: String
+    /// The device (its UDID) the person allowed this phone's installs on without asking: the one in the alert they answered. Its name says
+    /// nothing (iOS gives an app "iPhone" for a name, and two devices can be called "iPhone"), so an install starts without asking only there.
+    var installDevice: String? = nil
+
+    /// Whether an install this phone asks for, on `udid`, starts without the Mac's alert.
+    func autoInstalls(on udid: String) -> Bool { installsWithoutAsking && installDevice == udid }
 }
 
 /// What this Mac keeps of the link: its own ID and the phones, each with its own key. One file, readable by its owner alone.
@@ -508,9 +514,14 @@ final class CompanionServer {
         onChange?()
     }
 
-    func setInstallsWithoutAsking(_ on: Bool, phone id: String) {
-        guard let index = identity.phones.firstIndex(where: { $0.id == id }), identity.phones[index].installsWithoutAsking != on else { return }
-        identity.phones[index].installsWithoutAsking = on
+    /// `device`: the device the person allowed (Always Allow in its alert), recorded with the choice; turned off, the device is forgotten too.
+    func setInstallsWithoutAsking(_ on: Bool, phone id: String, device: String? = nil) {
+        guard let index = identity.phones.firstIndex(where: { $0.id == id }) else { return }
+        var phone = identity.phones[index]
+        phone.installsWithoutAsking = on
+        if !on { phone.installDevice = nil } else if let device { phone.installDevice = device }
+        guard phone != identity.phones[index] else { return }
+        identity.phones[index] = phone
         onSave?(identity)
         onChange?()
     }

@@ -18,7 +18,7 @@
 "Building the engine" = "A compilar o motor";
 "Cancel" = "Cancelar";
 "Cheats" = "Batotas";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "As batotas servem para uma só versão do jogo: o nome do ficheiro é o respetivo build ID. O jogo lê-as quando arranca; enquanto está aberto, usa a opção Recarregar batotas dele. A app para iPhone e iPad lê esta pasta quando premes Jogar, se esta for a sua pasta de Jogos guardados na nuvem.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "As batotas servem para uma só versão do jogo: o nome do ficheiro é o respetivo build ID. O jogo lê-as quando arranca; enquanto está aberto no Mac, o menu de batotas dele volta a carregá-las. A app para iPhone e iPad lê esta pasta quando premes Jogar, se esta for a sua pasta de Jogos guardados na nuvem.";
 "Checking memory use" = "A verificar o uso de memória";
 "Checking the game files" = "A verificar os ficheiros do jogo";
 "Choose Another Folder…" = "Escolher outra pasta…";
@@ -109,6 +109,7 @@
 "Running on the Mac" = "Em curso no Mac";
 "Saved %@ on %@ (%@)" = "Guardado em %@ no %@ (%@)";
 "Saves" = "Jogos guardados";
+"Share" = "Partilhar";
 "Signing for your device" = "A assinar para o teu dispositivo";
 "Starting…" = "A iniciar…";
 "Step %lld of %lld: %@" = "Passo %lld de %lld: %@";

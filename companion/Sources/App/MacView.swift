@@ -48,6 +48,7 @@ struct MacView: View {
                     .font(.title3)
                     .foregroundStyle(link.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .frame(width: 28)
+                    .accessibilityHidden(true)   // the status beside it says it
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LinkText.status(link))
                         .font(.body.weight(.medium))
@@ -87,6 +88,7 @@ struct MacView: View {
                         .font(.title3)
                         .foregroundStyle(.tint)
                         .frame(width: 28)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: mac.name)
                             .font(.body.weight(.medium))
@@ -128,6 +130,7 @@ struct MacView: View {
                         .font(.title3)
                         .foregroundStyle(.secondary)
                         .frame(width: 28)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: pairing.name)
                             .font(.body.weight(.medium))
@@ -234,8 +237,8 @@ struct JobProgressView: View {
                     Text(LinkText.progress(job))
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                    if let eta = job.eta, eta >= 45 {
-                        Text("About \(Int((eta / 60).rounded(.up))) min left in this step")
+                    if let eta = job.eta, eta.isFinite, eta >= 45 {   // a Mac's figure, clamped: an absurd one would trap converting to Int
+                        Text("About \(Int((min(eta, 86_400) / 60).rounded(.up))) min left in this step")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

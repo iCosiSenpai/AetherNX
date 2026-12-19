@@ -25,6 +25,7 @@ struct SetupLibraryStep: View {
                         HStack(spacing: 8) {
                             Button("Add Games…") { model.chooseLibraryFolder(selectsGames: true) }
                                 .buttonStyle(SetupSmallButtonStyle(prominent: true))
+                                .disabled(model.engine == nil)   // as File › Add Games…: packages need the engine's plan (a dropped folder still joins)
                             if !model.libraryFolders.isEmpty {
                                 Button("Read Library Again") { model.rescan() }
                                     .buttonStyle(SetupSmallButtonStyle())

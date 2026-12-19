@@ -219,6 +219,9 @@ enum ModInstaller {
         }
     }
 
+    /// Copies each mod under a hidden name beside its final one (`.<name>.partial`), then renames it into place: a copy that fails, a disk that
+    /// fills or an archive that does not unpack leaves no half mod that would be listed and overlaid at the next start. What such a copy left
+    /// from an earlier run is removed first.
     static func install(_ urls: [URL], into folder: String) -> [String] {
         let fm = FileManager.default
         try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
@@ -231,6 +234,8 @@ enum ModInstaller {
                 failures.append(String(localized: "A mod named \(name) is already there: remove it first, or rename the new one."))
                 continue
             }
+            let partial = partialFolder(for: dest)
+            try? fm.removeItem(at: partial)
             do {
                 if url.pathExtension.lowercased() == "zip" {
                     // A mod is a download from anywhere: its entries are read first (as the app updater reads its own archive), and a zip
@@ -241,28 +246,38 @@ enum ModInstaller {
                     }
                     let p = Process()
                     p.executableURL = URL(filePath: "/usr/bin/ditto")
-                    p.arguments = ["-x", "-k", url.path, dest.path]
+                    p.arguments = ["-x", "-k", url.path, partial.path]
                     try p.run(); p.waitUntilExit()
                     if p.terminationStatus != 0 { throw CocoaError(.fileReadCorruptFile) }
                     // A zip of one folder: its content is the mod
-                    let inside = (try? fm.contentsOfDirectory(atPath: dest.path).filter { !$0.hasPrefix(".") && $0 != "__MACOSX" }) ?? []
-                    if inside.count == 1, inside[0].lowercased() != "romfs", let sub = Optional(dest.appending(path: inside[0])),
+                    let inside = (try? fm.contentsOfDirectory(atPath: partial.path).filter { !$0.hasPrefix(".") && $0 != "__MACOSX" }) ?? []
+                    if inside.count == 1, inside[0].lowercased() != "romfs", let sub = Optional(partial.appending(path: inside[0])),
                        fm.fileExists(atPath: sub.appending(path: "romfs").path) {
-                        let tmp = dest.deletingLastPathComponent().appending(path: ".\(name).tmp")
+                        let tmp = partial.deletingLastPathComponent().appending(path: ".\(name).tmp")
+                        try? fm.removeItem(at: tmp)
                         try fm.moveItem(at: sub, to: tmp)
-                        try fm.removeItem(at: dest)
-                        try fm.moveItem(at: tmp, to: dest)
+                        try fm.removeItem(at: partial)
+                        try fm.moveItem(at: tmp, to: partial)
                     }
                 } else if url.lastPathComponent.lowercased() == "romfs" {
-                    try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-                    try fm.copyItem(at: url, to: dest.appending(path: "romfs"))
+                    try fm.createDirectory(at: partial, withIntermediateDirectories: true)
+                    try fm.copyItem(at: url, to: partial.appending(path: "romfs"))
                 } else {
-                    try fm.copyItem(at: url, to: dest)
+                    try fm.copyItem(at: url, to: partial)
                 }
+                try fm.moveItem(at: partial, to: dest)
             } catch {
+                try? fm.removeItem(at: partial)
+                try? fm.removeItem(at: partial.deletingLastPathComponent().appending(path: ".\(name).tmp"))
                 failures.append(String(localized: "\(url.lastPathComponent) was not added: \(error.localizedDescription)"))
             }
         }
         return failures
+    }
+
+    /// Where a mod is copied before it takes its name: hidden (the mods list skips names that start with a dot), in the same folder, so the
+    /// last step is a rename.
+    static func partialFolder(for dest: URL) -> URL {
+        dest.deletingLastPathComponent().appending(path: ".\(dest.lastPathComponent).partial")
     }
 }

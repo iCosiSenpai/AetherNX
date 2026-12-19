@@ -50,13 +50,28 @@ struct GalleryOptions: Codable, Equatable, Sendable {
 @MainActor
 @Observable
 final class StudioSelection {
+    /// No dot in a key: `@AppStorage` observes a key by key-value observing, which reads a dot as a key path and redraws at every change of
+    /// anything (memory note on dotted keys). The dotted names of earlier versions move to these once (`migrate`).
     enum Keys {
-        static let selectedGame = "studio.selectedGame"
-        static let destination = "studio.destination"
-        static let gallery = "studio.gallery"
-        static let favorites = "studio.favorites"
-        static let hiddenGames = "studio.hiddenGames"
-        static let engineChoice = "studio.engineChoice"
+        static let selectedGame = "studioSelectedGame"
+        static let destination = "studioDestination"
+        static let gallery = "studioGallery"
+        static let favorites = "studioFavorites"
+        static let hiddenGames = "studioHiddenGames"
+        static let engineChoice = "studioEngineChoice"
+
+        /// The names before 2.0.0, with their place now.
+        static let renamed = [("studio.selectedGame", selectedGame), ("studio.destination", destination), ("studio.gallery", gallery),
+                              ("studio.favorites", favorites), ("studio.hiddenGames", hiddenGames), ("studio.engineChoice", engineChoice)]
+
+        /// Moves what an earlier version kept under a dotted name to its new key, once: a value already under the new key wins.
+        static func migrate(_ defaults: UserDefaults) {
+            for (old, new) in renamed {
+                guard let value = defaults.object(forKey: old) else { continue }
+                if defaults.object(forKey: new) == nil { defaults.set(value, forKey: new) }
+                defaults.removeObject(forKey: old)
+            }
+        }
     }
 
     /// Where the person is: Home at every launch, then wherever the theme's navigation leads. Not kept between launches.
@@ -92,6 +107,7 @@ final class StudioSelection {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        Keys.migrate(defaults)
         selectedID = defaults.string(forKey: Keys.selectedGame)
         destination = defaults.string(forKey: Keys.destination).flatMap(Destination.init(rawValue:)) ?? .mac
         gallery = defaults.data(forKey: Keys.gallery).flatMap { try? JSONDecoder().decode(GalleryOptions.self, from: $0) } ?? GalleryOptions()

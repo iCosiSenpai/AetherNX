@@ -41,7 +41,11 @@ final class LibraryStore {
         } else if let data = defaults.data(forKey: Self.bookmarkKey) {
             var stale = false
             if let url = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale) {
-                if url.startAccessingSecurityScopedResource() { scoped = url }
+                if url.startAccessingSecurityScopedResource() {
+                    scoped = url
+                } else {   // iOS no longer lets the app in: an empty library with no word would look like a folder with no games
+                    message = String(localized: "The library folder could not be found again: choose it once more.")
+                }
                 if stale, let fresh = try? url.bookmarkData() { defaults.set(fresh, forKey: Self.bookmarkKey) }
                 source = .folder(url)
             } else {
