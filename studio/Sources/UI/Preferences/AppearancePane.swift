@@ -6,6 +6,9 @@ struct PreferencesAppearancePane: View {
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     /// How much the themes and the setup move (MotionGate's setting): the least of it, Reduce Motion, Low Power Mode and a hot Mac is what runs.
     @AppStorage(MotionGate.preferenceKey) private var motion = MotionGate.Level.full.stored
+    /// The two ambients a theme has only when asked for (spec §4), off by default.
+    @AppStorage(ThemeMotion.Ambient.bannerLight.preferenceKey ?? "") private var bannerLight = false
+    @AppStorage(ThemeMotion.Ambient.goldDust.preferenceKey ?? "") private var goldDust = false
     @Environment(StudioPresentation.self) private var presentation
 
     var body: some View {
@@ -37,6 +40,20 @@ struct PreferencesAppearancePane: View {
                 }
             } footer: {
                 Text("How much the themes and the setup move: as designed, only short cross-fades, or nothing. macOS's accessibility and energy settings can lower it too.")
+            }
+            Section {
+                Toggle(isOn: $bannerLight) {
+                    Text("Banner light")
+                    Text("Apple Premium: a slow light crosses the Home banner now and then.")
+                }
+                Toggle(isOn: $goldDust) {
+                    Text("Gold dust")
+                    Text("Luxury Gaming: a few specks of gold drift behind the game's card.")
+                }
+            } header: {
+                Text("Ambient Motion")
+            } footer: {
+                Text("Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input.")
             }
             Section {
                 @Bindable var presentation = presentation

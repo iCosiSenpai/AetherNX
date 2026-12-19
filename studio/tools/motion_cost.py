@@ -3,7 +3,7 @@
 theme is chosen, and while the window is covered, in the Dock, hidden or behind another app (animated setup spec §3.1, §3.4).
 
     studio/tools/motion_cost.py <AetherNX.app> <work folder> [--size 1280x860] [--span 8] [--phases first,reduced,again,walk,themes]
-                                [--themes applePremium,nextGenConsole,luxuryGaming,neoJapanese]
+                                [--themes applePremium,nextGenConsole,luxuryGaming,neoJapanese] [--ambients]
 
 It never runs the app as itself: it copies the app under its own bundle ID (io.github.icosisenpai.aethernx.motiontest), gives it a home
 folder in <work folder> (CFFIXED_USER_HOME) and runs it in a sandbox with no outgoing network and no writes in the real home folder. It
@@ -13,7 +13,10 @@ Accessibility access), and deletes the test preferences domain at the end.
 
 The themes phase gives the copy a library of fictional games (PFS0 headers that name only a ticket, no game data; generated banners in its
 own artwork cache) and the engine folder this tool sits in, then measures each theme at rest, while the selection moves in the library
-(a cover pressed every 1.2 s) and while the page changes (Home, Library), then hidden.
+(a cover pressed every 1.2 s) and while the page changes (Home, Library), then hidden. `--ambients` turns on the two ambients a theme has
+only when asked for (Settings › Appearance: Apple Premium's banner light, Luxury Gaming's gold dust).
+
+The changes phase measures the setup's step changes alone, at each motion level, three runs each and their median (spec §3.1's budget).
 
 With the screen locked the window is not drawn: the rest and hidden numbers then show the gate closed, the GPU numbers mean nothing,
 and only the step changes (SwiftUI's own work, which runs for a window that is not seen) measure what a person would cost.
@@ -413,6 +416,7 @@ def main():
     parser.add_argument('--span', type=float, default=8)
     parser.add_argument('--phases', default='first,reduced,again')
     parser.add_argument('--themes', default=','.join(key for key, _ in THEMES), help='the themes the themes phase measures (their IDs)')
+    parser.add_argument('--ambients', action='store_true', help='the themes phase with the banner light and the gold dust turned on')
     options = parser.parse_args()
     options.work.mkdir(parents=True, exist_ok=True)
     studio = Studio(options.app.resolve(), options.work.resolve(), options.size)
@@ -512,7 +516,8 @@ def main():
             engine = Path(__file__).resolve().parents[2]
             for key, title in [theme for theme in THEMES if theme[0] in options.themes.split(',')]:
                 print(f'-- {title}, a library of {len(GAMES)} fictional games')
-                studio.reset(dict(FIRST_RUN, setupCompleted=True, setupVersion=2, studioTheme=key, enginePath=str(engine), downloadArtwork=True))
+                ambients = {'studioBannerLight': True, 'studioGoldDust': True} if options.ambients else {}
+                studio.reset(dict(FIRST_RUN, setupCompleted=True, setupVersion=2, studioTheme=key, enginePath=str(engine), downloadArtwork=True, **ambients))
                 run('defaults', 'write', BUNDLE_ID, 'libraryFolders', '-array', library)
                 make_artwork(studio.home)
                 studio.launch()

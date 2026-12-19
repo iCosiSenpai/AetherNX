@@ -136,6 +136,7 @@
 "Also forgets the preferences of %@." = "同时清除 %@ 的偏好设置。";
 "Also on the network" = "网络上的其他设备";
 "Always Allow %@" = "始终允许 %@";
+"Ambient Motion" = "环境动效";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 密钥（AuthKey_….p8，及其 Issuer ID）无需在 Xcode 中登录 Apple 账户即可签名。安装过程仅在其环境中获取密钥文件的位置和 Issuer ID，因此两者都不会写入活动日志。AetherNX 从不显示密钥本身。";
 "An empty save folder." = "空的存档文件夹。";
 "An engine update is available" = "引擎更新现已推出";
@@ -157,6 +158,7 @@
 "Any State" = "任意状态";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect API 密钥";
+"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：主页横幅上不时有一道光缓缓划过。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apple 的开发者 App：编译引擎和 Metal 着色器，并为 iPhone 与 iPad App 签名和安装。可从 App Store 免费获取。";
 "Apps are signed by %@ (%@)." = "App 由 %@（%@）签名。";
 "Apps are signed by team %@." = "App 由团队 %@ 签名。";
@@ -171,6 +173,7 @@
 "Back" = "返回";
 "Back Up Now" = "立即备份";
 "Backups" = "备份";
+"Banner light" = "横幅光效";
 "Base game" = "本体游戏";
 "Before the first build" = "首次构建前";
 "Beside each game" = "在每款游戏旁边";
@@ -240,6 +243,9 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "选择你的 App Store Connect API 密钥（AuthKey_….p8）。";
 "Choose your prod.keys file, or the folder that holds it." = "选择你的 prod.keys 文件，或包含它的文件夹。";
 "Game packages need the engine first: add them again once it is in place." = "游戏包需要先有引擎：引擎就绪后，请再次添加它们。";
+"Gold dust" = "金色微尘";
+"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：几点金色微粒在游戏卡片后方飘动。";
+"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "默认关闭，打开后才会出现。仅在“动效”为“完整”且窗口可见时才会动，一分钟无操作后便会静止。";
 "There is no prod.keys in “%@”." = "“%@”中没有 prod.keys。";
 "Choose…" = "选择…";
 "Chosen for this game." = "已为此游戏选择。";

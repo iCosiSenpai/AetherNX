@@ -78,6 +78,8 @@ struct ApplePremiumBanner: View {
     var width: CGFloat = 1115
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
 
     var body: some View {
         let facts = presentation.facts(for: game)
@@ -113,6 +115,12 @@ struct ApplePremiumBanner: View {
             GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
                     picture
+                    // The optional banner light (Settings › Appearance): a slow band across the picture, played by the window server
+                    if motion.ambient == .bannerLight {
+                        ThemeAmbientLayer(kind: .bannerLight, running: gate.themeAmbientRuns)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                     // The board's backdrop-filter: what is behind a translucent button, blurred, inside the button's capsule
                     if !reduceTransparency, !glass.isEmpty {
                         picture

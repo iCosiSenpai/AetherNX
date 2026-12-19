@@ -136,6 +136,7 @@
 "Also forgets the preferences of %@." = "%@の環境設定も消去します。";
 "Also on the network" = "ネットワーク上のその他";
 "Always Allow %@" = "%@を常に許可";
+"Ambient Motion" = "アンビエントモーション";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect APIキー（AuthKey_….p8とIssuer ID）を使うと、XcodeにAppleアカウントを登録しなくても署名できます。インストール処理は、キーファイルの場所とIssuer IDを環境変数としてのみ受け取るため、どちらもアクティビティログには書き込まれません。AetherNXがキー自体を表示することはありません。";
 "An empty save folder." = "空のセーブデータフォルダ。";
 "An engine update is available" = "エンジンのアップデートが利用可能です";
@@ -157,6 +158,7 @@
 "Any State" = "すべての状態";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect APIキー";
+"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：ときどき、ゆっくりとした光がホームのバナーを横切ります。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Appleのデベロッパ向けAppです。エンジンとMetalシェーダをコンパイルし、iPhoneとiPadのAppに署名してインストールします。App Storeから無料で入手できます。";
 "Apps are signed by %@ (%@)." = "Appは%@（%@）によって署名されます。";
 "Apps are signed by team %@." = "Appはチーム%@によって署名されます。";
@@ -171,6 +173,7 @@
 "Back" = "戻る";
 "Back Up Now" = "今すぐバックアップ";
 "Backups" = "バックアップ";
+"Banner light" = "バナーの光";
 "Base game" = "本編";
 "Before the first build" = "最初のビルドの前";
 "Beside each game" = "各ゲームの隣";
@@ -240,6 +243,9 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect APIキー（AuthKey_….p8）を選択してください。";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keysファイル、またはそれが入っているフォルダを選択してください。";
 "Game packages need the engine first: add them again once it is in place." = "ゲームパッケージにはまずエンジンが必要です。エンジンの準備ができたら、もう一度追加してください。";
+"Gold dust" = "金の粒子";
+"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：ゲームのカードの後ろに、金色の粒がいくつか漂います。";
+"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "オンにするまではオフです。「モーション」が「フル」で、ウインドウが表示されているときだけ動き、1分間操作がないと止まります。";
 "There is no prod.keys in “%@”." = "「%@」にprod.keysがありません。";
 "Choose…" = "選択…";
 "Chosen for this game." = "このゲーム用に選択されています。";

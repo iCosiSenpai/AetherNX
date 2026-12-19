@@ -12,7 +12,23 @@ import SwiftUI
 /// focus that moves, `page` for a change of place, `emphasis` for a launch or a hand-off. A theme's root puts its own in the environment
 /// (`themeMotion(_:)`), resolved through the gate; the setup's last steps take the chosen theme's.
 struct ThemeMotion {
-    enum Ambient: Sendable { case bannerLight, kenBurns, goldDust }
+    enum Ambient: Sendable, CaseIterable { case bannerLight, kenBurns, goldDust
+
+        /// The Settings › Appearance switch of an ambient a theme has only when the person turns it on (spec §4): Apple Premium's banner
+        /// light and Luxury Gaming's gold dust, off by default. Console's Ken Burns is part of its theme. No dot in a key (`@AppStorage`).
+        var preferenceKey: String? {
+            switch self {
+            case .bannerLight: "studioBannerLight"
+            case .goldDust: "studioGoldDust"
+            case .kenBurns: nil
+            }
+        }
+
+        /// The optional ambients the person turned on.
+        static func chosen(in defaults: UserDefaults = .standard) -> Set<Ambient> {
+            Set(allCases.filter { $0.preferenceKey.map(defaults.bool(forKey:)) ?? false })
+        }
+    }
 
     var quick: Animation?
     var standard: Animation?
@@ -28,14 +44,17 @@ struct ThemeMotion {
     static let neutral = ThemeMotion(quick: .snappy(duration: 0.15), standard: .smooth(duration: 0.25), page: .smooth(duration: 0.3),
                                      emphasis: .smooth(duration: 0.45), pageMove: PageMove(arrive: CGSize(width: 0, height: 6)), entrance: nil, ambient: nil)
 
-    static func tokens(for theme: StudioTheme) -> ThemeMotion {
+    /// `optional`: the ambients the person turned on in Settings › Appearance; a theme takes the one it has (Apple Premium's banner light,
+    /// Luxury Gaming's gold dust).
+    static func tokens(for theme: StudioTheme, optional: Set<Ambient> = []) -> ThemeMotion {
         switch theme {
         case .applePremium:
             // Restrained, system-like: no overshoot anywhere. A page rises a few points as it fades in, the old one fades
             // (`settling` is `.smooth`'s look without a spring's tail: the highlight and the ring stop updating the window when they stop)
             ThemeMotion(quick: .snappy(duration: 0.15), standard: .settling(0.25), page: .settling(0.22), emphasis: .settling(0.45),
                         pageMove: PageMove(arrive: CGSize(width: 0, height: 8), arriveScale: 0.99, curve: .smooth, duration: 0.22, leaveDuration: 0.15),
-                        entrance: MotionEntrance(offset: CGSize(width: 0, height: 6), duration: 0.25, stagger: 0.04), ambient: nil)
+                        entrance: MotionEntrance(offset: CGSize(width: 0, height: 6), duration: 0.25, stagger: 0.04),
+                        ambient: optional.contains(.bannerLight) ? .bannerLight : nil)
         case .nextGenConsole:
             // Console-like, focus first: a slight overshoot. A grid comes in from 96 %, the page it replaces fades
             ThemeMotion(quick: .snappy(duration: 0.12), standard: .spring(duration: 0.28, bounce: 0.18), page: .spring(duration: 0.32, bounce: 0.1),
@@ -47,7 +66,8 @@ struct ThemeMotion {
             ThemeMotion(quick: .easeOut(duration: 0.2), standard: .timingCurve(0.22, 1, 0.36, 1, duration: 0.35), page: .timingCurve(0.22, 1, 0.36, 1, duration: 0.45),
                         emphasis: .timingCurve(0.22, 1, 0.36, 1, duration: 0.6),
                         pageMove: PageMove(arrive: CGSize(width: 0, height: 6), curve: .expoOut, duration: 0.45, leaveDuration: 0.2),
-                        entrance: MotionEntrance(offset: CGSize(width: 0, height: 6), duration: 0.45, stagger: 0.06, expoOut: true), ambient: nil)
+                        entrance: MotionEntrance(offset: CGSize(width: 0, height: 6), duration: 0.45, stagger: 0.06, expoOut: true),
+                        ambient: optional.contains(.goldDust) ? .goldDust : nil)
         case .neoJapanese:
             // Editorial: motion follows the rules and the columns. A page turn: the new page comes from the right as the old one fades
             ThemeMotion(quick: .easeOut(duration: 0.15), standard: .easeOut(duration: 0.22), page: .easeOut(duration: 0.28), emphasis: .easeInOut(duration: 0.5),
@@ -126,9 +146,12 @@ extension View {
 private struct ThemeMotionScope: ViewModifier {
     let theme: StudioTheme
     @Environment(MotionGate.self) private var gate
+    @AppStorage(ThemeMotion.Ambient.bannerLight.preferenceKey ?? "") private var bannerLight = false
+    @AppStorage(ThemeMotion.Ambient.goldDust.preferenceKey ?? "") private var goldDust = false
 
     func body(content: Content) -> some View {
-        let motion = ThemeMotion.tokens(for: theme).resolved(for: gate.level)
+        let optional: Set<ThemeMotion.Ambient> = Set([bannerLight ? .bannerLight : nil, goldDust ? .goldDust : nil].compactMap { $0 })
+        let motion = ThemeMotion.tokens(for: theme, optional: optional).resolved(for: gate.level)
         content
             .environment(\.themeMotion, motion)
             .environment(\.motionEntrance, motion.entrance)
@@ -469,5 +492,100 @@ class AmbientLayerView: NSView {
         context.scaleBy(x: scale, y: -scale)
         draw(context, CGRect(x: 0, y: 0, width: width, height: height))
         return context.makeImage()
+    }
+}
+
+// MARK: The optional ambients of the themes
+
+/// Apple Premium's banner light or Luxury Gaming's gold dust (spec §4), in Core Animation layers the window server plays at 15–30 frames a
+/// second: no app CPU while they move, nothing at all while `running` is false (`MotionGate.themeAmbientRuns`: full motion, the window seen,
+/// AetherNX in front, no game running, input in the last minute), when they hold where they are. A theme draws one only while its tokens
+/// carry it (the person turned it on, and motion is full).
+struct ThemeAmbientLayer: NSViewRepresentable {
+    let kind: ThemeMotion.Ambient
+    let running: Bool
+    /// The specks' colour (gold dust); the light is white.
+    var color: Color = .white
+
+    func makeNSView(context: Context) -> ThemeAmbientView { ThemeAmbientView() }
+
+    func updateNSView(_ view: ThemeAmbientView, context: Context) {
+        view.scene = ThemeAmbientView.Scene(kind: kind, color: color)
+        view.running = running
+    }
+}
+
+final class ThemeAmbientView: AmbientLayerView {
+    struct Scene: Equatable {
+        var kind: ThemeMotion.Ambient
+        var color: Color
+    }
+
+    var scene: Scene? {
+        didSet { if scene != oldValue { rebuild() } }
+    }
+
+    override func build(in root: CALayer, size: CGSize, now: CFTimeInterval) {
+        switch scene?.kind {
+        case .bannerLight: addLight(to: root, size: size, now: now)
+        case .goldDust: addDust(to: root, size: size, color: NSColor(scene?.color ?? .white).cgColor)
+        case .kenBurns, nil: break
+        }
+    }
+
+    /// One soft band of light crossing the banner in 7 s, then 11 s of rest: felt more than seen.
+    private func addLight(to root: CALayer, size: CGSize, now: CFTimeInterval) {
+        let band = CAGradientLayer()
+        band.colors = [NSColor.white.withAlphaComponent(0).cgColor, NSColor.white.withAlphaComponent(0.11).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
+        band.startPoint = CGPoint(x: 0, y: 0.5)
+        band.endPoint = CGPoint(x: 1, y: 0.5)
+        band.bounds = CGRect(x: 0, y: 0, width: max(160, size.width * 0.32), height: size.height * 1.8)
+        band.position = CGPoint(x: -size.width * 0.3, y: size.height / 2)
+        band.setAffineTransform(CGAffineTransform(rotationAngle: 0.32))
+        let sweep = CAKeyframeAnimation(keyPath: "position.x")
+        let period = 18.0
+        sweep.values = [-size.width * 0.3, size.width * 1.3, size.width * 1.3]
+        sweep.keyTimes = [0, NSNumber(value: 7 / period), 1]
+        sweep.timingFunctions = [CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .linear)]
+        sweep.duration = period
+        sweep.repeatCount = .infinity
+        sweep.beginTime = now + 2
+        sweep.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        band.add(sweep, forKey: "bannerLight")
+        root.addSublayer(band)
+    }
+
+    /// Twelve specks of gold at a time, at 15–35 % opacity, rising slowly and fading as they go.
+    private func addDust(to root: CALayer, size: CGSize, color: CGColor) {
+        let cell = CAEmitterCell()
+        cell.name = "gold"
+        cell.contents = Self.image(width: 6, height: 6, scale: backingScale) { context, rect in
+            let colors = [NSColor.white.cgColor, NSColor.white.withAlphaComponent(0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 1]) {
+                context.drawRadialGradient(gradient, startCenter: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0,
+                                           endCenter: CGPoint(x: rect.midX, y: rect.midY), endRadius: rect.width / 2, options: [])
+            }
+        }
+        cell.contentsScale = backingScale
+        cell.color = color.copy(alpha: 0.25)
+        cell.alphaRange = 0.1          // 0.15–0.35
+        cell.birthRate = 1             // with a 12 s life: twelve at a time
+        cell.lifetime = 12
+        cell.velocity = 5
+        cell.velocityRange = 3
+        cell.emissionLongitude = 0     // up, in the flipped root
+        cell.emissionRange = .pi / 4
+        cell.scale = 0.5
+        cell.scaleRange = 0.3
+        cell.alphaSpeed = -0.012
+        let field = CAEmitterLayer()
+        field.frame = CGRect(origin: .zero, size: size)
+        field.emitterShape = .rectangle
+        field.emitterMode = .volume
+        field.emitterPosition = CGPoint(x: size.width / 2, y: size.height / 2)
+        field.emitterSize = size
+        field.emitterCells = [cell]
+        field.renderMode = .additive
+        root.addSublayer(field)
     }
 }

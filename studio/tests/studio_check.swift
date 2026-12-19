@@ -1577,6 +1577,26 @@ if let release = try? Data(contentsOf: URL(filePath: "\(root)/archives/good-ditt
            "an archive that unpacks to more than its ceiling is refused before ditto runs")
 }
 
+// The two ambients a theme has only when asked for (spec §4): Apple Premium's banner light, Luxury Gaming's gold dust
+let bothAmbients: Set<ThemeMotion.Ambient> = [.bannerLight, .goldDust]
+expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).ambient == .bannerLight
+       && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).ambient == .goldDust
+       && ThemeMotion.tokens(for: .neoJapanese, optional: bothAmbients).ambient == nil
+       && ThemeMotion.tokens(for: .nextGenConsole, optional: bothAmbients).ambient == .kenBurns, "each theme takes only its own ambient: Neo Japanese's paper stays still")
+expect(ThemeMotion.tokens(for: .applePremium).ambient == nil && ThemeMotion.tokens(for: .luxuryGaming).ambient == nil, "both are off unless turned on")
+for level in [MotionGate.Level.reduced, .off] {
+    expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).resolved(for: level).ambient == nil
+           && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).resolved(for: level).ambient == nil, "and nothing runs with motion \(level.stored)")
+}
+let ambientDomain = "\(checkPreferences)/studio-check.ambient"
+let ambientDefaults = UserDefaults(suiteName: ambientDomain)!
+ambientDefaults.set(true, forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
+expect(ThemeMotion.Ambient.chosen(in: ambientDefaults) == [.goldDust], "the switches of Settings › Appearance")
+expect(ThemeMotion.Ambient.allCases.compactMap(\.preferenceKey).allSatisfy { !$0.contains(".") } && ThemeMotion.Ambient.kenBurns.preferenceKey == nil,
+       "their keys have no dot; Console's Ken Burns has no switch of its own")
+ambientDefaults.removeObject(forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
+CFPreferencesAppSynchronize(ambientDomain as CFString)
+
 // Nit: the window's selection is kept under keys with no dot, the dotted ones of earlier versions moved once
 let selectionDomain = "\(checkPreferences)/studio-check.selection"
 let selectionDefaults = UserDefaults(suiteName: selectionDomain)!

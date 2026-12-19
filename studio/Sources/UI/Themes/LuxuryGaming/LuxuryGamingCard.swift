@@ -45,6 +45,8 @@ struct LuxuryGamingCard: View {
     let layout: LuxuryCardLayout
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
 
     var body: some View {
         let facts = presentation.facts(for: game)
@@ -53,6 +55,13 @@ struct LuxuryGamingCard: View {
             ZStack(alignment: .topLeading) {
                 LuxuryCardArtwork(game: game)
                     .frame(width: layout.width, height: layout.artHeight)
+                // The optional gold dust (Settings › Appearance): a few specks behind the card, played by the window server
+                if motion.ambient == .goldDust {
+                    ThemeAmbientLayer(kind: .goldDust, running: gate.themeAmbientRuns, color: Luxury.gold)
+                        .frame(width: layout.width, height: layout.artHeight + layout.cover)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     LuxuryCardHead(game: game, facts: facts, note: note, layout: layout)
                     LuxuryGamingStats(facts: facts, width: layout.content, grid: layout.factsInGrid)
