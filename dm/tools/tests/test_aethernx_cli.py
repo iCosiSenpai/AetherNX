@@ -81,20 +81,17 @@ class KeyedContents(unittest.TestCase):
     def builder(self, answer):
         calls = []
         class BuildError(Exception): pass
-        class B:
-            pass
-        B.BuildError = BuildError
+        class Reader:
+            @staticmethod
+            def contents(paths):
+                calls.append([Path(x).name for x in paths])
+                if isinstance(answer, Exception): raise BuildError(str(answer))
+                return {x: answer for x in paths}
         @contextlib.contextmanager
         def package_reader(repo, keys, env):
-            class Reader:
-                @staticmethod
-                def contents(paths):
-                    calls.append([Path(x).name for x in paths])
-                    if isinstance(answer, Exception): raise BuildError(str(answer))
-                    return {x: answer for x in paths}
             yield Reader
-        B.package_reader = staticmethod(package_reader)
-        return B, calls
+        b = type('Builder', (), {'BuildError': BuildError, 'package_reader': staticmethod(package_reader)})
+        return b, calls
 
     def test_unnamed_package_is_read_with_the_keys(self):
         with tempfile.TemporaryDirectory() as t:
