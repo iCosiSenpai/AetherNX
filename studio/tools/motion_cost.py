@@ -2,7 +2,8 @@
 """What AetherNX Studio's motion costs: the app's CPU and the GPU while the setup rests on each step, while its steps change, while a
 theme is chosen, and while the window is covered, in the Dock, hidden or behind another app (animated setup spec §3.1, §3.4).
 
-    studio/tools/motion_cost.py <AetherNX.app> <work folder> [--size 1280x860] [--span 8] [--phases first,reduced,again,themes]
+    studio/tools/motion_cost.py <AetherNX.app> <work folder> [--size 1280x860] [--span 8] [--phases first,reduced,again,walk,themes]
+                                [--themes applePremium,nextGenConsole,luxuryGaming,neoJapanese]
 
 It never runs the app as itself: it copies the app under its own bundle ID (io.github.icosisenpai.aethernx.motiontest), gives it a home
 folder in <work folder> (CFFIXED_USER_HOME) and runs it in a sandbox with no outgoing network and no writes in the real home folder. It
@@ -411,6 +412,7 @@ def main():
     parser.add_argument('--size', default='1280x860')
     parser.add_argument('--span', type=float, default=8)
     parser.add_argument('--phases', default='first,reduced,again')
+    parser.add_argument('--themes', default=','.join(key for key, _ in THEMES), help='the themes the themes phase measures (their IDs)')
     options = parser.parse_args()
     options.work.mkdir(parents=True, exist_ok=True)
     studio = Studio(options.app.resolve(), options.work.resolve(), options.size)
@@ -482,7 +484,7 @@ def main():
         if 'themes' in phases:
             library = make_library(options.work.resolve())
             engine = Path(__file__).resolve().parents[2]
-            for key, title in THEMES:
+            for key, title in [theme for theme in THEMES if theme[0] in options.themes.split(',')]:
                 print(f'-- {title}, a library of {len(GAMES)} fictional games')
                 studio.reset(dict(FIRST_RUN, setupCompleted=True, setupVersion=2, studioTheme=key, enginePath=str(engine), downloadArtwork=True))
                 run('defaults', 'write', BUNDLE_ID, 'libraryFolders', '-array', library)
