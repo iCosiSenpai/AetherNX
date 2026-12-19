@@ -19,8 +19,13 @@ struct NeoJapaneseRoot: View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
                 NeoNavigation(compact: proxy.size.width < 1100)
-                page(size: proxy.size)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                // A page turn: the old page leaves to the left, the new one comes from the right
+                MotionStack(key: selection.route) { route in
+                    page(route, size: proxy.size)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .clipped()
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
@@ -32,14 +37,15 @@ struct NeoJapaneseRoot: View {
         .themeWindow(trafficLights: NeoMetrics.trafficLights)
         .themeNavigator(presentation) { input in handle(input) }
         .onChange(of: selection.selectedID) { _, _ in shelfAnchor = currentAnchor() }
+        .themeMotion(.neoJapanese)
     }
 
-    @ViewBuilder private func page(size: CGSize) -> some View {
-        switch selection.route {
+    @ViewBuilder private func page(_ route: StudioRoute, size: CGSize) -> some View {
+        switch route {
         case .settings:
             NeoSettingsPage(size: size)
         case .activity, .devices, .engines:
-            NeoServicePage(route: selection.route)
+            NeoServicePage(route: route)
         case .home:
             if model.games.isEmpty {
                 welcome
@@ -50,7 +56,7 @@ struct NeoJapaneseRoot: View {
                 NeoLibraryPage(route: .home, size: size)
             }
         case .library, .favorites, .recents:
-            NeoLibraryPage(route: selection.route, size: size)   // its own empty state; the Welcome page is Home's only (G06)
+            NeoLibraryPage(route: route, size: size)   // its own empty state; the Welcome page is Home's only (G06)
         }
     }
 
@@ -162,6 +168,10 @@ struct NeoNavigation: View {
     var compact = false
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var markerSpace
+    /// The place the vermilion marker is under: it follows the route and slides from place to place.
+    @State private var marked: StudioRoute?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -178,6 +188,7 @@ struct NeoNavigation: View {
             NeoRule().padding(.horizontal, NeoMetrics.margin)
         }
         .frame(height: NeoMetrics.navHeight)
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { marked = route } }
     }
 
     private func line(gap: CGFloat, activityCompact: Bool, destinationCompact: Bool, brandGap: CGFloat = 32) -> some View {
@@ -191,9 +202,9 @@ struct NeoNavigation: View {
                 if activity.running > 0 || selection.route == .activity {
                     activityItem(activity, compact: activityCompact)
                 }
-                place(.home, title: Text("Featured"))
-                place(.library, title: Text(StudioRoute.library.title))
-                place(.favorites, title: Text(StudioRoute.favorites.title))
+                place(.home, title: Text("Featured"), line: gap)
+                place(.library, title: Text(StudioRoute.library.title), line: gap)
+                place(.favorites, title: Text(StudioRoute.favorites.title), line: gap)
                 SearchButton { NeoGlyph(kind: .search) }
                     .buttonStyle(NeoNavButtonStyle())
                 DestinationMenu { destination in
@@ -212,10 +223,22 @@ struct NeoNavigation: View {
         }
     }
 
-    private func place(_ route: StudioRoute, title: Text) -> some View {
+    private func place(_ route: StudioRoute, title: Text, line: CGFloat) -> some View {
         let selected = selection.route == route
         return Button { selection.route = route } label: { title }
             .buttonStyle(NeoNavButtonStyle(selected: selected))
+            .overlay(alignment: .bottom) {
+                // Under the words, out of the layout: one marker per line of the navigation, so only the line on screen has one
+                if (marked ?? selection.route) == route {
+                    Rectangle()
+                        .fill(NeoPalette.vermilion)
+                        .frame(height: 2)
+                        .matchedGeometryEffect(id: "placeMarker\(Int(line))", in: markerSpace)
+                        .offset(y: 7)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityInputLabels(route == .home ? [title, Text("Home")] : [title])   // Voice Control: Featured is Home (G29)
     }
