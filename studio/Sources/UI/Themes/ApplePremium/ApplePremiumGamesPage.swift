@@ -8,7 +8,10 @@ struct ApplePremiumGamesPage: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var ringSpace
+    /// The game the selection ring is on: it follows the selection with the standard timing and moves from cover to cover.
+    @State private var ringID: Game.ID?
 
     var body: some View {
         let games = ThemeLibrary.games(for: route, model: model, selection: selection, presentation: presentation)
@@ -32,7 +35,8 @@ struct ApplePremiumGamesPage: View {
                         LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: ApplePremium.coverGap, alignment: .top), count: columns),
                                   alignment: .leading, spacing: ApplePremium.rowGap) {
                             ForEach(games) { game in
-                                ApplePremiumTile(game: game, side: side, isSelected: game.id == selection.selectedID, homonym: homonyms[game.id])
+                                ApplePremiumTile(game: game, side: side, isSelected: game.id == selection.selectedID, homonym: homonyms[game.id],
+                                                 showsRing: game.id == (ringID ?? selection.selectedID), ringSpace: ringSpace)
                                     .id(game.id)
                             }
                         }
@@ -44,7 +48,10 @@ struct ApplePremiumGamesPage: View {
                 }
                 .scrollIndicators(.automatic)
                 .onAppear { reveal(selection.selectedID, in: games, proxy: proxy, animated: false) }
-                .onChange(of: selection.selectedID) { _, id in reveal(id, in: games, proxy: proxy, animated: true) }
+                .onChange(of: selection.selectedID) { _, id in
+                    withAnimation(motion.standard) { ringID = id }
+                    reveal(id, in: games, proxy: proxy, animated: true)
+                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(route.title))
@@ -54,8 +61,8 @@ struct ApplePremiumGamesPage: View {
     /// Scrolls the least that shows the selected game, when it is on this page.
     private func reveal(_ id: Game.ID?, in games: [Game], proxy: ScrollViewProxy, animated: Bool) {
         guard let id, games.contains(where: { $0.id == id }) else { return }
-        if animated, !reduceMotion {
-            withAnimation(.easeOut(duration: 0.18)) { proxy.scrollTo(id) }
+        if animated, let scroll = motion.standard {
+            withAnimation(scroll) { proxy.scrollTo(id) }
         } else {
             proxy.scrollTo(id)
         }

@@ -32,6 +32,10 @@ struct ConsoleNav: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var underlineSpace
+    /// The tab the underline is under: it follows the page with the theme's spring and slides between tabs.
+    @State private var underlined: StudioRoute?
 
     /// The tabs: the board's three, and the page's own when it is another place (Settings has the gear instead).
     static func tabs(for route: StudioRoute) -> [StudioRoute] {
@@ -51,6 +55,7 @@ struct ConsoleNav: View {
         .frame(width: width, height: ConsoleStyle.navHeight)
         .background { Color.clear.contentShape(Rectangle()).windowDragArea() }
         .accessibilityElement(children: .contain)
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { underlined = route } }
     }
 
     private func row(gap: CGFloat, brandMargin: CGFloat, compact: Bool, tabSize: CGFloat = 18) -> some View {
@@ -98,12 +103,19 @@ struct ConsoleNav: View {
     private func tab(_ route: StudioRoute, size: CGFloat) -> some View {
         let isCurrent = selection.route == route
         return Button { activate(.route(route)) } label: {
+            // Every tab has the underline's room (the current one's words sit 1.5 points higher, as on the board), so the underline
+            // slides along one line from tab to tab
             Text(ConsoleNav.tabTitle(route))
                 .font(ThemeFont.system(size, weight: 560))
                 .fixedSize()
-                .padding(.top, isCurrent ? 13 : 0)
-                .padding(.bottom, isCurrent ? 16 : 0)
-                .overlay(alignment: .bottom) { if isCurrent { Rectangle().fill(Color.white).frame(height: 3) } }
+                .offset(y: isCurrent ? 0 : 1.5)
+                .padding(.top, 13)
+                .padding(.bottom, 16)
+                .overlay(alignment: .bottom) {
+                    if (underlined ?? selection.route) == route {
+                        Rectangle().fill(Color.white).frame(height: 3).matchedGeometryEffect(id: "tabUnderline", in: underlineSpace)
+                    }
+                }
                 .opacity(isCurrent ? 1 : ConsoleStyle.navOpacity)
             .contentShape(Rectangle())
         }

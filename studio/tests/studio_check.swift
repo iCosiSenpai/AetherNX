@@ -1399,6 +1399,33 @@ for (what, visible, miniaturized, active, game, level) in [("occluded or ordered
                                                             ("with motion off", true, false, true, false, .off)] {
     expect(!MotionGate.ambientRuns(level: level, windowVisible: visible, miniaturized: miniaturized, appActive: active, gameRunning: game), "and stops \(what)")
 }
+expect(MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true) && !MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: false)
+       && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and input in the last minute")
+let lastInput = ContinuousClock.now
+expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(59))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(60))),
+       "a theme's ambient motion settles to a still frame a minute after the last input")
+for theme in StudioTheme.allCases {
+    let tokens = ThemeMotion.tokens(for: theme)
+    let off = tokens.resolved(for: .off), reduced = tokens.resolved(for: .reduced), full = tokens.resolved(for: .full)
+    expect(off.quick == nil && off.standard == nil && off.page == nil && off.emphasis == nil && off.pageMove == nil && off.entrance == nil && off.ambient == nil,
+           "\(theme.rawValue): Motion off animates nothing")
+    expect(reduced.quick != nil && reduced.page != nil && reduced.pageMove == .crossFade && reduced.entrance == nil && reduced.ambient == nil,
+           "\(theme.rawValue): reduced motion cross-fades, nothing travels, nothing runs on its own")
+    expect(full.page != nil && full.pageMove != nil && full.entrance != nil, "\(theme.rawValue): full motion has its page move and its entrance")
+    expect((full.ambient != nil) == (theme == .nextGenConsole), "\(theme.rawValue): ambient motion only where the spec allows it (Next-Gen Console's Ken Burns)")
+    if case .spring = full.pageMove?.curve {
+        expect(theme == .nextGenConsole, "\(theme.rawValue): only Next-Gen Console's pages overshoot")
+    }
+    expect(full.entrance?.bounce == nil || theme == .nextGenConsole, "\(theme.rawValue): no part of a page bounces outside Next-Gen Console")
+}
+expect(PageMove.crossFade.arrive == .zero && PageMove.crossFade.leave == .zero && PageMove.crossFade.arriveScale == 1 && PageMove.crossFade.leaveScale == 1,
+       "the reduced page move only fades")
+expect(ThemeMotion.tokens(for: .neoJapanese).pageMove?.arrive.width ?? 0 > 0, "Neo Japanese turns its pages: the new one comes from the right")
+for theme in StudioTheme.allCases {
+    let move = ThemeMotion.tokens(for: theme).pageMove
+    expect(move?.leave == .zero && move?.leaveScale == 1 && (move?.leaveDuration ?? 1) < (move?.duration ?? 0),
+           "\(theme.rawValue): the old page only fades, and faster than the new one arrives")
+}
 
 let setupDomain = "\(checkPreferences)/studio-check.setup"
 let setupDefaults = UserDefaults(suiteName: setupDomain)!
@@ -1417,9 +1444,12 @@ expect(setupDefaults.bool(forKey: Pref.setupArtwork) && !setupDefaults.bool(forK
 let resumed = SetupFlow(mode: .firstRun, defaults: setupDefaults)
 expect(resumed.step == .engine && resumed.downloadsArtwork && resumed.visited == [.welcome, .network, .engine], "quit and opened again, it goes on where it was")
 expect(resumed.canJump(to: .network) && !resumed.canJump(to: .keys), "a first run's rail goes back to a visited step, not ahead")
+expect(walk.isFirstVisit, "a step seen for the first time plays its one-time flourishes")
 walk.go(to: .network)
 expect(walk.direction == -1 && walk.visited.contains(.engine), "back: the content travels the other way, and the steps seen stay seen")
+expect(!walk.isFirstVisit, "a step seen again in the walk is there at rest")
 walk.go(to: .theme)
+expect(walk.isFirstVisit, "and a new one plays them again")
 expect(walk.showsTheme, "from the Theme step on, the theme is drawn under the stage")
 SetupFlow.forgetWalk(in: setupDefaults)
 expect(setupDefaults.object(forKey: Pref.setupStep) == nil && setupDefaults.object(forKey: Pref.setupArtwork) == nil, "Done forgets the walk")

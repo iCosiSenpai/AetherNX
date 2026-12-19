@@ -65,6 +65,8 @@ struct SetupSkin: Equatable {
 
 extension EnvironmentValues {
     @Entry var setupSkin = SetupSkin.aether
+    /// The step is seen for the first time in this walk (`SetupFlow.isFirstVisit`): its one-time flourishes play.
+    @Entry var setupFirstVisit = true
 }
 
 /// The setup, over the whole window: the step rail on top, one step's content in a column, Back and Continue below, over a backdrop
@@ -86,11 +88,14 @@ struct SetupStage: View {
     /// The preview that grows into the stage when a theme is chosen.
     @State private var growing: StudioTheme?
     @State private var grown = false
+    /// The step on its way out, drawn under the new one until it has faded (`leavingGone`), then removed.
+    @State private var leaving: SetupStep?
+    @State private var leavingGone = false
 
     private var theme: StudioTheme { StudioTheme.effective(storedTheme) }
     private var skin: SetupSkin { flow.mode != .firstRun || flow.step > .theme || flow.themeChosen ? .theme(theme) : .aether }
-    /// How much of the stage's backdrop covers the theme under it: the theme shows at about a quarter once it is there, all of it at the hand-off.
-    private var veil: Double { flow.isHandingOff ? 0 : flow.showsTheme ? 0.72 : 1 }
+    /// How much of the stage's backdrop covers the theme under it: the theme shows at a fifth once it is there, all of it at the hand-off.
+    private var veil: Double { flow.isHandingOff ? 0 : flow.showsTheme ? 0.8 : 1 }
     private var full: Bool { gate.level == .full }
 
     var body: some View {
@@ -162,11 +167,18 @@ struct SetupStage: View {
     private func content(_ skin: SetupSkin) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                SetupHero(step: flow.step, skin: skin)
+                SetupHero(step: flow.step, skin: skin, firstVisit: flow.isFirstVisit)
+                // The step that leaves stays in the stack, the same view, until it has faded; the new one comes in with its parts'
+                // entrance. Both are opacity and transforms only, so a frame of a change redraws them and lays out nothing.
                 ZStack(alignment: .topLeading) {
-                    stepView(flow.step)
-                        .id(flow.step)
-                        .transition(.asymmetric(insertion: full ? .identity : .opacity, removal: AnyTransition(SetupLeave(flow: flow, kind: skin.kind, full: full))))
+                    ForEach(shownSteps) { step in
+                        let isLeaving = step != flow.step
+                        stepView(step)
+                            .modifier(SetupLeave(gone: isLeaving && leavingGone))
+                            .allowsHitTesting(!isLeaving)
+                            .accessibilityHidden(isLeaving)
+                            .zIndex(isLeaving ? 0 : 1)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -179,6 +191,12 @@ struct SetupStage: View {
         .scrollIndicators(.automatic)
         .scrollContentBackground(.hidden)
         .environment(\.motionEntrance, entrance(skin))
+        .environment(\.setupFirstVisit, flow.isFirstVisit && full)
+    }
+
+    /// The step on screen, and under it the one leaving.
+    private var shownSteps: [SetupStep] {
+        if let leaving, leaving != flow.step { [leaving, flow.step] } else { [flow.step] }
     }
 
     /// How a step's parts come in, in the stage's skin: forward from the right, back from the left; enter slower than leave.
@@ -267,12 +285,33 @@ struct SetupStage: View {
 
     // MARK: Moving through the steps
 
+    /// A step change is laid out once, at once: under an animation every frame of it laid out the whole stage again (the scroll view's
+    /// content, the rail, the footer), most of a change's CPU. What moves then is drawn only: the new step's parts arrive with their
+    /// entrance, the old step fades out where it is, the hero and the rail follow with their own short animations.
     private func go(_ target: SetupStep) {
         guard target != flow.step, !flow.isHandingOff else { return }
         let forward = target > flow.step
-        withAnimation(gate.animation(forward ? .smooth(duration: 0.45) : .smooth(duration: 0.35))) {
+        let old = flow.step
+        let fades = gate.level != .off
+        Self.withoutAnimation {
+            leaving = fades ? old : nil
+            leavingGone = false
             flow.go(to: target)
         }
+        guard fades else { return }
+        // Enter slower than leave: the old step is gone before the new one has fully arrived
+        withAnimation(gate.animation(.easeOut(duration: forward ? 0.26 : 0.22), reduced: .easeInOut(duration: 0.18))) {
+            leavingGone = true
+        } completion: {
+            guard leaving == old else { return }
+            Self.withoutAnimation { leaving = nil }
+        }
+    }
+
+    static func withoutAnimation(_ change: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction, change)
     }
 
     private func primary() {
@@ -350,60 +389,68 @@ struct SetupStage: View {
     }
 }
 
-/// How a step's content leaves: toward where the person came from, read when it leaves (the step and the way are changed together).
-private struct SetupLeave: Transition {
-    let flow: SetupFlow
-    let kind: SetupSkin.Kind
-    let full: Bool
+/// How a step's content leaves: it fades where it is (the new step's parts are the ones that travel). A moving step made SwiftUI hit-test
+/// the pointer's hover again at every frame, on top of the new step's own movement.
+private struct SetupLeave: ViewModifier {
+    let gone: Bool
 
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        let gone = !phase.isIdentity
-        let side = CGFloat(flow.direction)
-        let shift: CGFloat
-        switch kind {
-        case .aether: shift = -24 * side
-        case .theme(.nextGenConsole): shift = -40 * side
-        case .theme(.neoJapanese): shift = -16 * side
-        case .theme(.applePremium), .theme(.luxuryGaming): shift = 0
-        }
-        return content
-            .opacity(gone ? 0 : 1)
-            .visualEffect { effect, _ in effect.offset(x: gone && full ? shift : 0) }    }
+    func body(content: Content) -> some View {
+        content.opacity(gone ? 0 : 1)
+    }
 }
 
 // MARK: The hero
 
-/// The step's symbol at the head of the column, one morphing into the next; at Welcome, the brand mark drawing itself.
+/// The step's symbol at the head of the column, the new one coming in as the old one goes; at Welcome, the brand mark (drawing itself
+/// the first time). The step changes at once; the symbol follows in its own short animation, in a fixed frame. Two pictures cross-fading
+/// and scaling are composited as layers: a symbol content transition was drawn again by the CPU at every frame of it.
 private struct SetupHero: View {
     let step: SetupStep
     let skin: SetupSkin
+    let firstVisit: Bool
     @Environment(MotionGate.self) private var gate
+    @State private var shown: SetupStep?
 
     var body: some View {
+        let shown = shown ?? step
+        let full = gate.level == .full
         ZStack(alignment: .leading) {
-            if step == .welcome {
-                DrawnBrandGlyph(color: skin.brand)
+            if shown == .welcome {
+                DrawnBrandGlyph(color: skin.brand, traces: firstVisit)
                     .frame(width: 66, height: 64)
-                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    .transition(.opacity.combined(with: .scale(scale: full ? 0.8 : 1)))
             } else {
-                Image(systemName: step.symbol)
+                Image(systemName: shown.symbol)
                     .font(.system(size: 30, weight: .semibold))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(skin.accent)
-                    .contentTransition(gate.level == .full ? .symbolEffect(.replace.magic(fallback: .downUp)) : .opacity)
                     .frame(width: 64, height: 64)
-                    .background(skin.accent.opacity(skin.dark ? 0.16 : 0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    .id(shown)
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: full ? 0.6 : 1)),
+                                            removal: .opacity.combined(with: .scale(scale: full ? 1.25 : 1))))
             }
         }
-        .frame(height: 66, alignment: .leading)
+        .frame(width: 66, height: 66, alignment: .leading)
+        .background(alignment: .leading) {
+            if shown != .welcome {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(skin.accent.opacity(skin.dark ? 0.16 : 0.12))
+                    .frame(width: 64, height: 64)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: step) { _, step in
+            withAnimation(gate.animation(.settling(0.35), reduced: .easeInOut(duration: 0.18))) { self.shown = step }
+        }
         .accessibilityHidden(true)
     }
 }
 
-/// The brand glyph tracing its two strokes, then filling.
+/// The brand glyph tracing its two strokes, then filling (`traces`), or there at rest.
 struct DrawnBrandGlyph: View {
     let color: Color
+    var traces = true
     @Environment(MotionGate.self) private var gate
     @State private var traced = false
     @State private var filled = false
@@ -416,7 +463,7 @@ struct DrawnBrandGlyph: View {
                 .opacity(filled ? 0 : 1)
         }
         .onAppear {
-            guard gate.level == .full else { traced = true; filled = true; return }
+            guard traces, gate.level == .full else { traced = true; filled = true; return }
             withAnimation(.easeInOut(duration: 0.9)) { traced = true }
             withAnimation(.easeOut(duration: 0.4).delay(0.7)) { filled = true }
         }
@@ -433,6 +480,9 @@ private struct SetupHeader: View {
     let space: Namespace.ID
     let jump: (SetupStep) -> Void
     let close: () -> Void
+    /// Where the rail's capsule is: it follows the step in a short animation of its own (the rest of the rail and the counter change at
+    /// once with the step).
+    @State private var railStep: SetupStep?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -476,16 +526,19 @@ private struct SetupHeader: View {
         .padding(.horizontal, 20)
         .frame(height: 68)
         .background(Color.clear.contentShape(Rectangle()).windowDragArea())
+        .onChange(of: flow.step) { _, step in
+            withAnimation(gate.animation(.spring(duration: 0.45, bounce: 0.15), reduced: .easeInOut(duration: 0.18))) { railStep = step }
+        }
     }
 
     private var counter: some View {
+        // The step's own number, at once: a text changed under an animation is cross-faded by drawing both texts on the CPU at every frame
         let number = flow.step.rawValue + 1, total = SetupStep.allCases.count
         let neo = skin.kind == .theme(.neoJapanese)
         let text = neo ? String(format: "%02d / %02d", number, total) : "\(number) / \(total)"
         return Text(verbatim: text)
             .font(neo ? ThemeFont.mincho(15) : .system(size: 13, weight: .semibold).monospacedDigit())
             .foregroundStyle(skin.secondaryText)
-            .contentTransition(.numericText(value: Double(number)))
             .accessibilityLabel(Text("Step \(number) of \(total)"))
     }
 
@@ -497,9 +550,9 @@ private struct SetupHeader: View {
                 let current = step == flow.step
                 Button { jump(step) } label: {
                     HStack(spacing: 5) {
+                        // No symbol transition: each frame of one is drawn by the CPU, and two of them changed at every step
                         Image(systemName: current ? "circle.inset.filled" : flow.visited.contains(step) ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 11, weight: .semibold))
-                            .contentTransition(gate.level == .full ? .symbolEffect(.replace) : .opacity)
                         if labels == .all || (labels == .current && current) {
                             Text(step.title)
                                 .font(.system(size: 12, weight: current ? .semibold : .regular))
@@ -511,7 +564,7 @@ private struct SetupHeader: View {
                     .padding(.horizontal, 9)
                     .frame(height: 26)
                     .background {
-                        if current {
+                        if step == (railStep ?? flow.step) {
                             Capsule().fill(skin.accent.opacity(skin.dark ? 0.24 : 0.16))
                                 .matchedGeometryEffect(id: "railCurrent", in: space)
                         }

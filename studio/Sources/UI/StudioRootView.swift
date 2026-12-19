@@ -12,7 +12,6 @@ struct StudioRootView: View {
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
     @Environment(MotionGate.self) private var gate
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @FocusState private var windowFocused: Bool
 
@@ -64,6 +63,7 @@ struct StudioRootView: View {
         .sheet(item: sheetBinding) { sheet in
             sheetContent(sheet)
                 .studioCompanionRequests()
+                .themeMotion(theme)
                 .environment(model)
                 .environment(selection)
                 .environment(presentation)
@@ -74,6 +74,7 @@ struct StudioRootView: View {
             GatherPlanSheet(request: request)
                 .modifier(SheetAlerts(model: model))
                 .studioCompanionRequests()
+                .themeMotion(theme)
                 .environment(model)
                 .environment(selection)
                 .environment(presentation)
@@ -107,7 +108,8 @@ struct StudioRootView: View {
     private func themeLayer(_ theme: StudioTheme, under flow: SetupFlow?) -> some View {
         let covered = flow != nil && flow?.isHandingOff != true
         return ThemeRoot(theme: theme)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: theme)
+            .overlay { if flow == nil { LaunchCurtain(theme: theme) } }   // the theme's launch motion while a game starts
+            .animation(gate.animation(.easeInOut(duration: 0.18), reduced: .easeInOut(duration: 0.15)), value: theme)
             .focusable(flow == nil)
             .focused($windowFocused)
             .focusEffectDisabled()
@@ -126,7 +128,8 @@ struct StudioRootView: View {
             }
             .allowsHitTesting(flow == nil)
             .accessibilityHidden(flow != nil)
-            .blur(radius: covered ? 22 : 0, opaque: true)
+            // A little closer under the stage's veil, and settling at the hand-off. No blur: a blurred copy of the whole window took
+            // a picture the size of the screen for as long as the setup was up, and the hand-off blurred it again at every frame
             .scaleEffect(covered ? 1.03 : 1)
     }
 
@@ -212,7 +215,9 @@ struct StudioRootView: View {
     /// opens Search. Input reaches the window only while AetherNX is the active app and the main window (or a sheet of its own) is in
     /// front: never behind an open panel, another window, the gather sheet or a sheet a page opened (G07).
     private func installGamepad() {
+        let gate = gate
         model.consoleHandler = { event in
+            gate.noteInput()   // a press wakes the theme's ambient motion, as a key or a click does
             guard NSApp.isActive, let main = FullScreen.mainWindow, let key = NSApp.keyWindow, !(key is NSSavePanel) else { return }
             let ownSheet = key !== main && key.sheetParent === main
             guard key === main || ownSheet else { return }

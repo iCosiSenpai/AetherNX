@@ -11,8 +11,14 @@ struct NeoCoverTile: View {
     let caption: String
     var homonym: String? = nil
     let selected: Bool
+    /// The vermilion ring is on this cover now (it moves from cover to cover in `ringSpace`); without a space it follows `selected`.
+    var ringed: Bool?
+    var ringSpace: Namespace.ID?
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
+    @State private var hovering = false
 
     var body: some View {
         let action = presentation.action(for: game)
@@ -21,10 +27,14 @@ struct NeoCoverTile: View {
                 ThemeArtwork(game: game, kind: .square) { NeoCoverPlaceholder(game: game) }
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                    // Under the pointer: a 2-point ink border, and the cover lifts a point
+                    .overlay { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(NeoPalette.ink, lineWidth: 2).opacity(hovering ? 1 : 0) }
+                    .offset(y: hovering && gate.level == .full ? -1 : 0)
                     .overlay {
-                        if selected {
+                        if ringed ?? selected {
                             // CSS `outline: 3px solid; outline-offset: 4px` around a radius of 3: the ring follows the corner
-                            RoundedRectangle(cornerRadius: 3, style: .continuous).inset(by: -5.5).stroke(NeoPalette.vermilion, lineWidth: 3)
+                            let ring = RoundedRectangle(cornerRadius: 3, style: .continuous).inset(by: -5.5).stroke(NeoPalette.vermilion, lineWidth: 3)
+                            if let ringSpace { ring.matchedGeometryEffect(id: "neoRing", in: ringSpace) } else { ring }
                         }
                     }
                 VStack(alignment: .leading, spacing: 3) {
@@ -55,6 +65,7 @@ struct NeoCoverTile: View {
             }
         }
         .buttonStyle(NeoTileStyle())
+        .onHover { inside in withAnimation(motion.quick) { hovering = inside } }
         .gameItem(game, presentation: presentation)
         .accessibilityLabel(Text(verbatim: homonym.map { "\(game.name), \($0)" } ?? game.name))
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
@@ -129,7 +140,10 @@ struct NeoLibraryPage: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var ringSpace
+    /// The cover the vermilion ring is on: it follows the selection and moves from cover to cover.
+    @State private var ringID: Game.ID?
 
     var body: some View {
         let games = ThemeLibrary.games(for: route, model: model, selection: selection, presentation: presentation)
@@ -149,7 +163,8 @@ struct NeoLibraryPage: View {
                                   alignment: .leading, spacing: 34) {
                             ForEach(games) { game in
                                 NeoCoverTile(game: game, size: columns.size, caption: captions.caption(for: game), homonym: captions.homonyms[game.id],
-                                             selected: game.id == selection.selectedID)
+                                             selected: game.id == selection.selectedID, ringed: game.id == (ringID ?? selection.selectedID),
+                                             ringSpace: ringSpace)
                                     .id(game.id)
                             }
                         }
@@ -169,8 +184,9 @@ struct NeoLibraryPage: View {
             }
             .scrollContentBackground(.hidden)
             .onChange(of: selection.selectedID) { _, id in
+                withAnimation(motion.standard) { ringID = id }
                 guard let id, games.contains(where: { $0.id == id }) else { return }
-                if reduceMotion { proxy.scrollTo(id) } else { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+                withAnimation(motion.standard) { proxy.scrollTo(id) }
             }
             .onAppear {
                 // The selected game in view: left where it is when the first screen shows it; just under the first screen, the page

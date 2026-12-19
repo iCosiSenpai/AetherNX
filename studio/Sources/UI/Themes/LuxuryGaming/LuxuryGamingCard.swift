@@ -57,10 +57,13 @@ struct LuxuryGamingCard: View {
                     LuxuryCardHead(game: game, facts: facts, note: note, layout: layout)
                     LuxuryGamingStats(facts: facts, width: layout.content, grid: layout.factsInGrid)
                         .padding(.top, layout.statsGap)
+                        .entrance(2)
                     LuxuryCardActions(game: game)
                         .padding(.top, layout.actionsGap)
+                        .entrance(3)
                     LuxuryCardFooter(game: game, stacked: layout.footerStacked)
                         .padding(.top, layout.footerGap)
+                        .entrance(3)
                 }
                 .frame(width: layout.content, alignment: .leading)
                 .padding(.leading, layout.margin)
@@ -111,6 +114,7 @@ private struct LuxuryCardHead: View {
                 .frame(width: layout.cover, height: layout.cover)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .background { LuxuryBoxShadow(size: CGSize(width: layout.cover, height: layout.cover)) }   // the board's 0 14 28 #0006
+                .entrance(0, from: CGSize(width: -12, height: 0))
             VStack(alignment: .leading, spacing: 0) {
                 Luxury.micro(note.map { "\(facts.platform)\u{3000} /\u{3000} \($0)" } ?? facts.platform)
                     .frame(height: 14, alignment: .top)
@@ -129,6 +133,7 @@ private struct LuxuryCardHead: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: max(120, min(727, layout.content - layout.cover - layout.gap)), alignment: .leading)
+            .entrance(1)
         }
         .frame(height: layout.cover, alignment: .bottomLeading)
     }

@@ -10,6 +10,10 @@ struct LuxuryGamingBar: View {
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var ruleSpace
+    /// The place the gold rule is under: it follows the route with the theme's unhurried curve and glides from item to item.
+    @State private var ruled: StudioRoute?
 
     var body: some View {
         let route = selection.route
@@ -27,6 +31,7 @@ struct LuxuryGamingBar: View {
                 .offset(y: -0.5)   // the board centres the bar's content above its 1-point bottom border
         }
         .frame(height: Luxury.barHeight)
+        .onChange(of: selection.route) { _, route in withAnimation(motion.standard) { ruled = route } }
     }
 
     private func content(_ route: StudioRoute, compact: Bool, gap: CGFloat) -> some View {
@@ -40,12 +45,15 @@ struct LuxuryGamingBar: View {
                 Rectangle().fill(Luxury.hairline(0.2, contrast)).frame(width: 1, height: 30)
             }
             .padding(.trailing, gap)
+            let rule = Rule(route: ruled ?? route, space: ruleSpace, id: "barRule\(Int(gap))")
             HStack(spacing: gap) {
-                LuxuryNavItem(title: "Collection", isSelected: [.home, .library, .recents].contains(route)) {
+                LuxuryNavItem(title: "Collection", isSelected: [.home, .library, .recents].contains(route),
+                              rule: [.home, .library, .recents].contains(rule.route) ? rule : nil) {
                     if route != .home && route != .library { go(.home) }
                 }
-                LuxuryNavItem(title: "Favorites", isSelected: route == .favorites) { go(.favorites) }
-                LuxuryNavItem(title: "Activity", isSelected: route == .activity, warning: ActivityCount(model).failed, count: ActivityCount(model).running) {
+                LuxuryNavItem(title: "Favorites", isSelected: route == .favorites, rule: rule.route == .favorites ? rule : nil) { go(.favorites) }
+                LuxuryNavItem(title: "Activity", isSelected: route == .activity, rule: rule.route == .activity ? rule : nil,
+                              warning: ActivityCount(model).failed, count: ActivityCount(model).running) {
                     selection.route = .activity
                 }
                 .accessibilityValue(ActivityCount(model).accessibilityValue)
@@ -82,6 +90,13 @@ struct LuxuryGamingBar: View {
     private func go(_ route: StudioRoute) {
         LuxuryCollection.go(to: route, model: model, selection: selection, presentation: presentation)
     }
+
+    /// Where the gold rule is drawn, and its flight's identity (one per width of the bar, so only the bar on screen has one).
+    struct Rule {
+        var route: StudioRoute
+        var space: Namespace.ID
+        var id: String
+    }
 }
 
 /// One of the bar's places: ivory words, champagne with a 2-point rule on the bar's lower edge when it is the current one. The whole
@@ -89,6 +104,8 @@ struct LuxuryGamingBar: View {
 private struct LuxuryNavItem: View {
     let title: LocalizedStringKey
     let isSelected: Bool
+    /// The gold rule is under this item now (it glides here from the item it was under).
+    var rule: LuxuryGamingBar.Rule?
     var warning = false
     /// Jobs running or waiting, shown only while there are some.
     var count = 0
@@ -112,7 +129,7 @@ private struct LuxuryNavItem: View {
                 .offset(y: isSelected ? 0 : 1)
                 .frame(maxHeight: .infinity)
                 .overlay(alignment: .bottom) {
-                    if isSelected { Rectangle().fill(Luxury.gold).frame(height: 2) }
+                    if let rule { Rectangle().fill(Luxury.gold).frame(height: 2).matchedGeometryEffect(id: rule.id, in: rule.space) }
                 }
         }
         .buttonStyle(LuxuryPlainButtonStyle())

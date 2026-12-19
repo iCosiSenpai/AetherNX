@@ -210,7 +210,10 @@ struct LuxuryPrimaryButtonStyle: ButtonStyle {
         let style: LuxuryPrimaryButtonStyle
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.colorSchemeContrast) private var contrast
+        @Environment(MotionGate.self) private var gate
         @State private var hovering = false
+        /// Raised each time the pointer comes in: one sheen crosses the champagne (never a loop).
+        @State private var entries = 0
 
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -227,9 +230,13 @@ struct LuxuryPrimaryButtonStyle: ButtonStyle {
                         shape.fill(Color.white.opacity(0.043)).overlay(shape.strokeBorder(Luxury.hairline(0.133, contrast), lineWidth: 1))
                     }
                 }
+                .shimmerOnce(trigger: entries, cornerRadius: 9, color: Color(hex: 0xFFF6DC))
                 .opacity(isEnabled ? 1 : 0.45)
                 .contentShape(shape)
-                .onHover { hovering = $0 }
+                .onHover { inside in
+                    hovering = inside
+                    if inside, style.isActionable, isEnabled, gate.level == .full { entries += 1 }
+                }
         }
     }
 }

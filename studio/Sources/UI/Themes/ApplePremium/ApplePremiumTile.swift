@@ -10,9 +10,14 @@ struct ApplePremiumTile: View {
     var isSelected = false
     /// The folder's name, when another game has the same name.
     var homonym: String?
+    /// Where the selection ring is drawn: it follows the selection in a short animation and moves from cover to cover (`ring`'s space).
+    var showsRing = false
+    var ringSpace: Namespace.ID?
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
     @State private var hovering = false
 
     var body: some View {
@@ -43,7 +48,7 @@ struct ApplePremiumTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ApplePremiumTileStyle())
-        .onHover { hovering = $0 }
+        .onHover { inside in withAnimation(motion.quick) { hovering = inside } }
         .gameItem(game, presentation: presentation)
         .accessibilityElement(children: .ignore)
         .accessibilityAction { selection.selectedID = game.id }   // the button's own press, which a replaced element loses
@@ -55,23 +60,28 @@ struct ApplePremiumTile: View {
         .help(Text(verbatim: facts.title))
     }
 
+    /// The cover lifts two points under the pointer with a deeper shadow (no colour change), and swells once when its game starts.
     private var cover: some View {
         let shape = RoundedRectangle(cornerRadius: ApplePremium.coverRadius, style: .circular)
+        let lifts = hovering && gate.level == .full
         return ThemeArtwork(game: game, kind: .square) { ApplePremiumCoverPlaceholder(game: game) }
             .frame(width: side, height: side)
-            .overlay(Color.black.opacity(hovering ? 0.06 : 0))
             .clipShape(shape)
             .background {
                 shape.fill(Color.white)
-                    .shadow(color: Color(hex: 0x101E37, opacity: hovering ? 0.16 : 0x18 / 255.0), radius: hovering ? 8 : 5, x: 0, y: hovering ? 5 : 3)
+                    .shadow(color: Color(hex: 0x101E37, opacity: hovering ? 0.16 : 0x18 / 255.0), radius: hovering ? 14 : 5, x: 0, y: hovering ? 7 : 3)
             }
+            .scaleEffect(lifts ? 1.015 : 1)
+            .offset(y: lifts ? -2 : 0)
             .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: ApplePremium.coverRadius + 6, style: .circular)
+                if showsRing || (ringSpace == nil && isSelected) {
+                    let ring = RoundedRectangle(cornerRadius: ApplePremium.coverRadius + 6, style: .circular)
                         .strokeBorder(ApplePremium.blue, lineWidth: 3)
                         .padding(-6)
+                    if let ringSpace { ring.matchedGeometryEffect(id: "selectionRing", in: ringSpace) } else { ring }
                 }
             }
+            .launchSwell(game)
     }
 
     /// The line under the title: what the game is doing when it is doing something, else the time played, else its state.

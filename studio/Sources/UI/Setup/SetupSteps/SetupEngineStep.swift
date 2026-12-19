@@ -8,7 +8,8 @@ struct SetupEngineStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.setupSkin) private var skin
     @Environment(MotionGate.self) private var gate
-    /// One sheen on the Recommended badge, once the card has arrived.
+    @Environment(\.setupFirstVisit) private var firstVisit
+    /// One sheen on the Recommended badge, once the card has arrived (the first time the step is seen).
     @State private var sheen = 0
     /// The list of the other engines is open.
     @State private var showsOthers = false
@@ -35,7 +36,7 @@ struct SetupEngineStep: View {
         }
         .task {
             try? await Task.sleep(for: .milliseconds(700))
-            if !Task.isCancelled, gate.level == .full { sheen += 1 }
+            if !Task.isCancelled, firstVisit, gate.level == .full { sheen += 1 }
         }
         .onChange(of: model.engine) { _, engine in
             if engine != nil { model.runSetupCheck() }

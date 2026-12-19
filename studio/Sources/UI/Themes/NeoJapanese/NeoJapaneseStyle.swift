@@ -252,7 +252,17 @@ struct NeoMicroLine: View {
 
 /// The 1.5-point ink rule that orders the page.
 struct NeoRule: View {
+    @Environment(\.motionEntrance) private var entrance
+    /// Nil until the rule appeared: drawn from the left (0.3 s) when its section comes in with full motion.
+    @State private var drawn: Bool?
+
     var body: some View {
-        Rectangle().fill(NeoPalette.ink).frame(height: NeoMetrics.rule).accessibilityHidden(true)
+        Rectangle().fill(NeoPalette.ink).frame(height: NeoMetrics.rule)
+            .scaleEffect(x: drawn ?? (entrance == nil) ? 1 : 0, anchor: .leading)
+            .onAppear {
+                guard drawn == nil else { return }
+                if entrance != nil { withAnimation(.easeOut(duration: 0.3)) { drawn = true } } else { drawn = true }
+            }
+            .accessibilityHidden(true)
     }
 }
