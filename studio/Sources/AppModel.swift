@@ -790,7 +790,8 @@ final class AppModel {
                 return
             }
         }
-        guard target == .mac || !game.isSwitch2 else {
+        // The built-in engine makes Switch 2 games for the Mac only; another engine may make their iPhone and iPad app
+        guard target == .mac || !game.isSwitch2 || (engineID.map { $0 != EngineRecord.builtIn } ?? false) else {
             errorMessage = String(localized: "\(game.name) is a Switch 2 game: it builds and plays on the Mac only.")
             return
         }

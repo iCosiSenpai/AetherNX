@@ -712,6 +712,20 @@ expect(keeps.engine == "horizonnative" && keeps.app == "/r/a/Harbor.app" && keep
 let chosenOffered = EngineResolver.resolve(harbor, at: .mac, chosen: "nxnative", usable: usableNow)
 expect(chosenOffered.engine == "nxnative" && chosenOffered.needsInstall && chosenOffered.buildEngine == "nxnative", "a chosen engine the version is offered to, installed first")
 expect(EngineResolver.resolve(harbor, at: .mac, chosen: "nxkit", usable: usableNow).engine == nil, "a chosen engine that cannot make it here says why")
+let kestrel = scanGame(#"""
+{"id": "/r/d", "kind": "dump", "title_id": "0400000000E70000", "name": "Kestrel", "folder": "/r/d",
+ "capabilities": {"generation": 2, "engines": {"horizonnative": {"mac": true, "ios": false, "reason": "AetherNX builds a Switch 2 game as a Mac app only"}},
+  "recommended": {"mac": null, "ios": {"engine": "nx18", "name": "NX 18 (kencalx/NX18)", "installed": false, "level": "gameplay", "candidates": []}}}}
+"""#)
+let kestrelPhone = EngineResolver.resolve(kestrel, at: .iPhone, chosen: nil, usable: usableNow)
+var phoneEngine = ready
+phoneEngine.mobileEngine = true
+expect(kestrelPhone.engine == "nx18" && kestrelPhone.buildEngine == "auto" && GameAction.derive(for: kestrel, at: .iPhone, context: phoneEngine) == .prepare(.ios),
+       "a Switch 2 game another engine has a record of on iPhone and iPad is prepared there with it")
+expect(GameAction.derive(for: kestrel, at: .iPhone, context: ready) == .unavailable(.switch2MobileUnsupported)
+       && EngineResolver.resolve(kestrel, at: .mac, chosen: nil, usable: usableNow).engine == "horizonnative",
+       "without one, a Switch 2 game stays on the Mac, with the built-in engine there")
+expect(EngineWords.shortName("NX 18 (kencalx/NX18)") == "NX 18" && EngineWords.shortName("HorizonNative") == "HorizonNative", "a name inside a sentence leaves its parenthesis out")
 let options = EngineOptions.options(for: harbor, at: .mac, catalog: catalog?.records ?? [])
 expect(options.map(\.id) == ["horizonnative", "nxnative"] && options.last?.installed == false, "the choices: built in, then the offered candidates; never one not offered")
 

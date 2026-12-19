@@ -12,7 +12,8 @@ struct EngineDetails: View {
 
     var body: some View {
         PlatformEngineGroup(game: game, destination: .mac)
-        if game.isSwitch2 {
+        // The built-in engine makes Switch 2 games for the Mac only; another engine may have a record of this one on iPhone and iPad
+        if game.isSwitch2, game.capabilities?.recommendation(for: .iPhone) == nil, selection.chosenEngine(for: game, at: .iPhone) == nil {
             DetailsGroup(title: "On iPhone and iPad") {
                 Text("Switch 2 games run on the Mac only.").font(.system(size: 13)).foregroundStyle(.secondary)
             }

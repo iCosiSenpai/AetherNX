@@ -18,6 +18,9 @@ struct ActionContext: Equatable, Sendable {
     var usesEngineApp = false
     var engineApp: String?
     var noEngine: String?
+    /// Another engine than the built-in one makes an iPhone and iPad app of this game here (a Switch 2 game the recommendation or the
+    /// game's choice gives one to): the built-in engine makes Switch 2 games for the Mac only.
+    var mobileEngine = false
 }
 
 /// Why a game cannot go ahead at this destination yet, and what fixes it.
@@ -52,7 +55,7 @@ enum GameAction: Equatable, Sendable {
     case unavailable(ActionBlocker)
 
     static func derive(for game: Game, at destination: Destination, context: ActionContext) -> GameAction {
-        if destination.isMobile, game.isSwitch2 { return .unavailable(.switch2MobileUnsupported) }
+        if destination.isMobile, game.isSwitch2, !context.mobileEngine { return .unavailable(.switch2MobileUnsupported) }
         if destination.owns(context.runningTarget) { return .showProgress(queued: false) }
         if context.queuedTargets.contains(where: destination.owns) { return .showProgress(queued: true) }
         if destination == .mac {

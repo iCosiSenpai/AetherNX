@@ -209,7 +209,8 @@ final class StudioPresentation {
                              isPlaying: model.playLog.isRunning(game),
                              usesEngineApp: !model.engines.records.isEmpty,
                              engineApp: engine.app,
-                             noEngine: model.engines.records.isEmpty || engine.engine != nil ? nil : engine.reason)
+                             noEngine: model.engines.records.isEmpty || engine.engine != nil ? nil : engine.reason,
+                             mobileEngine: (destination ?? selection.destination).isMobile && engine.engine != nil && engine.engine != EngineRecord.builtIn)
     }
 
     func action(for game: Game) -> GameAction {

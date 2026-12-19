@@ -294,7 +294,6 @@ private struct OverviewSection: View {
 
     /// The engine that builds or plays the game there: "Engine: nxnative, downloaded first".
     private func engineLine(_ destination: Destination) -> String? {
-        guard !(destination.isMobile && game.isSwitch2) else { return nil }
         let choice = presentation.engine(for: game, at: destination)
         guard let id = choice.engine else { return nil }
         let name = model.engines.shortName(id, fallback: game.capabilities?.recommendation(for: destination)?.name)
@@ -399,7 +398,9 @@ private struct BuildsSection: View {
     private func unavailableReason(_ target: BuildTarget) -> String? {
         // The build buttons said nothing while disabled for want of an engine (G24)
         if model.engine == nil { return String(localized: "The engine folder is not set: choose or download it in Settings › Library.") }
-        if target != .mac, game.isSwitch2 { return String(localized: "Switch 2 games build for the Mac only.") }
+        if target != .mac, game.isSwitch2, presentation.engine(for: game, at: .iPhone).buildEngine == nil {
+            return String(localized: "Switch 2 games build for the Mac only.")
+        }
         if game.requiresKeys, !model.keys.isUsable { return String(localized: "Needs your prod.keys (Settings › Library).") }
         if !game.workReachable { return String(localized: "The build folder's disk is not connected.") }
         return nil
@@ -414,7 +415,7 @@ private struct EngineSummaryGroup: View {
 
     var body: some View {
         DetailsGroup(title: "Engine") {
-            ForEach(game.isSwitch2 ? [Destination.mac] : [Destination.mac, .iPhone]) { destination in
+            ForEach(showsMobile ? [Destination.mac, .iPhone] : [Destination.mac]) { destination in
                 HStack(alignment: .firstTextBaseline) {
                     if destination == .mac { Text("Mac app").frame(width: 150, alignment: .leading) } else { Text("iPhone and iPad").frame(width: 150, alignment: .leading) }
                     Text(verbatim: line(destination)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -429,6 +430,9 @@ private struct EngineSummaryGroup: View {
             }
         }
     }
+
+    /// A Switch 2 game has an iPhone and iPad line only when another engine makes it there.
+    private var showsMobile: Bool { !game.isSwitch2 || presentation.engine(for: game, at: .iPhone).engine != nil }
 
     private func line(_ destination: Destination) -> String {
         let choice = presentation.engine(for: game, at: destination)
