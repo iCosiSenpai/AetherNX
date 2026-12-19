@@ -224,6 +224,9 @@ static NSString *const k_layout_key = @"DmPadLayout";   // NSUserDefaults: 0 = 2
 static NSString *const k_opacity_key = @"DmPadOpacity", *const k_scale_key = @"DmPadScale", *const k_hidden_key = @"DmPadHidden", *const k_offsets_key = @"DmPadOffsets";
 enum { G_STICK, G_DPAD, G_FACE, G_LSH, G_RSH, G_MINUS, G_PLUS, G_L3, G_R3, G_MENU, G_N };   // the groups the layout editor moves together
 static double g_pad_opacity = 1, g_pad_scale = 1; static BOOL g_pad_hidden;
+static NSString *const k_swap_face_key = @"DmPadSwapFace";   // NSUserDefaults: YES swaps A/B and X/Y on the touch diamond
+static NSString *const k_show_key = @"DmPadShow";            // NSUserDefaults: 6 ints [2D: ls, dpad, rs; 3D: ls, dpad, rs], 0 = layout default, 1 = on, 2 = off
+enum { P_LSTICK = 0, P_DPAD, P_RSTICK, P_N };                // touch controls the menu shows or hides per layout (2D, 3D)
 void dm_ingame_menu_request(void);   // front_ios.m: open the in-game menu (ignored while it or another screen is up)
 int dm_opmode(void);   // hle_oe.c: 0 = handheld
 
@@ -265,6 +268,8 @@ static int cp_handle_key(GCKeyCode code, BOOL pressed);   // Controller applet p
     DmLayout _layout;
     UITouch *_game[16];                            // touches on the game's touch screen by finger slot
     CGPoint _offs[G_N];                            // each group's offset from its home, in layout units (u)
+    BOOL _swapFace;                                // A/B and X/Y swapped on the touch diamond
+    signed char _vis[2][P_N];                      // per layout (0 = 2D, 1 = 3D): 0 = built-in default, 1 = on, 2 = off
     BOOL _editing; int _dragGroup; UITouch *_dragTouch; CGPoint _dragFrom, _offFrom;   // the layout editor: the group a finger moves
     UIView *_editBar; void (^_editDone)(void); CGPoint _offsAtOpen[G_N];   // Cancel puts these back
     UIAccessibilityElement *_menuAX;               // the menu button for VoiceOver
@@ -282,7 +287,14 @@ static CATextLayer *label(CALayer *parent, NSString *s) {
     t.string = s; t.alignmentMode = kCAAlignmentCenter; t.foregroundColor = k_text.CGColor;
     [parent addSublayer:t]; return t;
 }
-static BOOL fullOnly(int b) { return b == B_LS || b == B_RS || b >= B_LEFT; }   // keys shown only in the 3D layout
+static BOOL fullOnlyBtn(int b) { return b == B_LS || b == B_RS; }   // locked keys shown only in the 3D layout (the D-pad follows its own toggle)
+static BOOL isExactInt(id value, int *out) {
+    if (![value isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID()) return NO;
+    double d = [value doubleValue];
+    if (!isfinite(d) || d != trunc(d) || d < INT_MIN || d > INT_MAX) return NO;
+    *out = (int)d;
+    return YES;
+}
 
 - (instancetype)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
@@ -312,6 +324,7 @@ static BOOL fullOnly(int b) { return b == B_LS || b == B_RS || b >= B_LEFT; }   
             double x = [offs[2 * g] respondsToSelector:@selector(doubleValue)] ? [offs[2 * g] doubleValue] : 0, y = [offs[2 * g + 1] respondsToSelector:@selector(doubleValue)] ? [offs[2 * g + 1] doubleValue] : 0;
             _offs[g] = isfinite(x) && isfinite(y) && fabs(x) < 2000 && fabs(y) < 2000 ? CGPointMake(x, y) : CGPointZero;
         }
+        [self loadCustomPrefs];
         _controls = [CALayer layer]; [self.layer addSublayer:_controls];
         _controls.allowsGroupOpacity = NO;   // the opacity setting applies to each control, with no off-screen pass for the full-screen layer
         _ring = shape(_controls); _ring.fillColor = k_ringFill.CGColor;
@@ -363,10 +376,74 @@ static BOOL fullOnly(int b) { return b == B_LS || b == B_RS || b >= B_LEFT; }   
     }
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
+- (BOOL)builtInControl:(int)c { return c == P_LSTICK ? YES : _full; }
+- (BOOL)controlShown:(int)c {
+    if (c < 0 || c >= P_N) return NO;
+    int v = _vis[_full ? 1 : 0][c];
+    return v ? v == 1 : [self builtInControl:c];
+}
+- (BOOL)leftStickOn { return [self controlShown:P_LSTICK]; }
+- (BOOL)dpadOn { return [self controlShown:P_DPAD]; }
+- (BOOL)rightStickOn { return [self controlShown:P_RSTICK]; }
+- (BOOL)swapFace { return _swapFace; }
+- (BOOL)customChanged {
+    if (_swapFace) return YES;
+    for (int l = 0; l < 2; l++) for (int c = 0; c < P_N; c++) if (_vis[l][c]) return YES;
+    return NO;
+}
+- (void)loadCustomPrefs {   // the menu's Swap A/B and X/Y and its per-layout Left stick / D-pad / Right stick (upstream's touch-control choices)
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    id swap = [d objectForKey:k_swap_face_key];
+    if ([swap isKindOfClass:NSNumber.class]) _swapFace = [swap boolValue];
+    NSArray *show = [d arrayForKey:k_show_key];
+    if (show.count == 2 * P_N) {
+        signed char v[2][P_N] = {{0}};
+        BOOL ok = YES;
+        for (int i = 0; i < 2 * P_N; i++) {
+            int n = 0;
+            if (!isExactInt(show[i], &n) || n < 0 || n > 2) { ok = NO; break; }
+            v[i / P_N][i % P_N] = (signed char)n;
+        }
+        if (ok) memcpy(_vis, v, sizeof _vis);
+    }
+}
+- (void)saveShowPrefs {
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    NSMutableArray *a = [NSMutableArray arrayWithCapacity:2 * P_N];
+    BOOL any = NO;
+    for (int l = 0; l < 2; l++) for (int c = 0; c < P_N; c++) { [a addObject:@(_vis[l][c])]; if (_vis[l][c]) any = YES; }
+    if (any) [d setObject:a forKey:k_show_key]; else [d removeObjectForKey:k_show_key];
+}
+- (void)setSwapFace:(BOOL)on {
+    if (_swapFace == on) return;
+    [self reset];
+    _swapFace = on;
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    if (on) [d setBool:YES forKey:k_swap_face_key]; else [d removeObjectForKey:k_swap_face_key];
+    [self setNeedsLayout];
+}
+- (void)setControl:(int)c shown:(BOOL)on {
+    if (c < 0 || c >= P_N) return;
+    signed char want = on == [self builtInControl:c] ? 0 : on ? 1 : 2;
+    int li = _full ? 1 : 0;
+    if (_vis[li][c] == want) return;
+    [self reset];
+    _vis[li][c] = want;
+    [self saveShowPrefs];
+    [self applyLayout]; [self setNeedsLayout];
+}
+- (void)resetCustomPrefs {
+    [self reset];
+    _swapFace = NO;
+    memset(_vis, 0, sizeof _vis);
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    for (NSString *k in @[k_swap_face_key, k_show_key]) [d removeObjectForKey:k];
+    [self applyLayout]; [self setNeedsLayout];
+}
 - (void)applyLayout {   // show / hide the controls for the current layout
     [CATransaction begin]; [CATransaction setDisableActions:YES];
-    for (int b = 0; b < B_N; b++) _key[b].hidden = _tap || (fullOnly(b) && !_full);
-    _ring.hidden = _knob.hidden = _tap;
+    for (int b = 0; b < B_N; b++) _key[b].hidden = _tap || (b >= B_LEFT ? !self.dpadOn : (fullOnlyBtn(b) && !_full));
+    _ring.hidden = _knob.hidden = _tap || !self.leftStickOn;
     [CATransaction commit];
     [self applyVisibility];
 }
@@ -441,11 +518,12 @@ static CGPoint side(CGRect s, int right, CGFloat dx, CGFloat y) { return CGPoint
 - (CGFloat)faceR { return K_FACE_R * self.u; }
 - (CGFloat)faceHitR { return MAX(self.faceR * 1.25, _layout.separated ? 22 : 0); }
 - (CGPoint)facePos:(int)b { CGPoint c = self.faceCenter; CGFloat g = self.faceGap;
+    if (_swapFace) b ^= 1;   // B_A(0)<->B_B(1), B_X(2)<->B_Y(3): Switch positions <-> Xbox positions
     switch (b) { case B_A: return CGPointMake(c.x + g, c.y); case B_B: return CGPointMake(c.x, c.y + g); case B_X: return CGPointMake(c.x, c.y - g); default: return CGPointMake(c.x - g, c.y); } }
 - (CGPoint)stickHome {   // the left stick's ring centre
     if (self.portraitControls) {
         CGPoint p = [self portraitThumbCenter:NO];
-        if (_full) p.x -= self.dpadR + 6 * self.u;
+        if (self.dpadOn) p.x -= self.dpadR + 6 * self.u;
         return plus(p, [self off:G_STICK]);
     }
     CGRect s = self.corner;
@@ -457,10 +535,11 @@ static CGPoint side(CGRect s, int right, CGFloat dx, CGFloat y) { return CGPoint
 - (CGPoint)dpadCenter {
     if (self.portraitControls) {
         CGPoint p = [self portraitThumbCenter:NO];
-        p.x += [self stickR:0] + 6 * self.u;
+        if (self.leftStickOn) p.x += [self stickR:0] + 6 * self.u;
         return plus(p, [self off:G_DPAD]);
     }
     CGRect s = self.corner; CGFloat u = self.u;
+    if (!self.leftStickOn) return plus(side(s, 0, K_STICK_X * u, CGRectGetMaxY(s) - K_PAD_Y * u), [self off:G_DPAD]);   // D-pad-only: the left stick's thumb spot, moved by the D-pad's own offset
     return plus(side(s, 0, K_LOW_X * u, CGRectGetMaxY(s) - K_LOW_Y * u), [self off:G_DPAD]);
 }
 - (CGFloat)dpadR { return K_DPAD_R * self.u; }
@@ -490,7 +569,7 @@ static CGFloat dist(CGPoint a, CGPoint b) { return hypot(a.x - b.x, a.y - b.y); 
 - (int)btnAt:(CGPoint)p {   // Locked at touch-down; nearest normalized target wins overlapping separated-layout hits.
     int best = -1; CGFloat distance = 1;
     for (int i = 0; i < (int)(sizeof k_btns / sizeof *k_btns); i++) { int b = k_btns[i];
-        if (fullOnly(b) && !_full) continue;
+        if (fullOnlyBtn(b) && !_full) continue;
         CGFloat d = [self buttonDistance:b point:p];
         if (d <= 1 && (best < 0 || d < distance)) {
             best = b; distance = d;
@@ -585,9 +664,9 @@ int front_web_touch(void);
     if (_tap) return NO;
     if ([self btnAt:p] >= 0) return YES;
     if (dist(p, self.faceCenter) / (self.faceGap + MAX(self.faceR * 1.6, self.faceHitR)) <= 1) return YES;
-    if (_full && dist(p, self.dpadCenter) / MAX(self.dpadR * K_DPAD_GRAB, _layout.separated ? 22 : 0) < 1) return YES;
-    if (!_stick[0] && dist(p, self.stickHome) / MAX([self stickR:0] * K_STICK_GRAB, _layout.separated ? 22 : 0) < 1) return YES;
-    return _full && !_stick[1] && [self inRightArea:p];
+    if (self.dpadOn && dist(p, self.dpadCenter) / MAX(self.dpadR * K_DPAD_GRAB, _layout.separated ? 22 : 0) < 1) return YES;
+    if (self.leftStickOn && !_stick[0] && dist(p, self.stickHome) / MAX([self stickR:0] * K_STICK_GRAB, _layout.separated ? 22 : 0) < 1) return YES;
+    return self.rightStickOn && !_stick[1] && [self inRightArea:p];
 }
 - (UIView *)hitTest:(CGPoint)p withEvent:(UIEvent *)e {
     UIView *v = [super hitTest:p withEvent:e];
@@ -611,9 +690,9 @@ int front_web_touch(void);
         // diamond, D-pad, left stick: take the one with the smallest distance / grab radius, if it is <= 1
         CGFloat best = 1; int kind = C_NONE, idx = 0;
         CGFloat f = dist(p, self.faceCenter) / (self.faceGap + MAX(self.faceR * 1.6, self.faceHitR)); if (f <= best) { best = f; kind = C_FACE; }
-        if (_full) { CGFloat d = dist(p, self.dpadCenter) / MAX(self.dpadR * K_DPAD_GRAB, _layout.separated ? 22 : 0); if (d < best) { best = d; kind = C_DPAD; } }
-        if (!_stick[0]) { CGFloat s = dist(p, self.stickHome) / MAX([self stickR:0] * K_STICK_GRAB, _layout.separated ? 22 : 0); if (s < best) { best = s; kind = C_STICK; } }
-        if (kind == C_NONE && _full && !_stick[1] && [self inRightArea:p]) { kind = C_STICK; idx = 1; _rCentre = p; }   // the right stick: centred where the touch lands
+        if (self.dpadOn) { CGFloat d = dist(p, self.dpadCenter) / MAX(self.dpadR * K_DPAD_GRAB, _layout.separated ? 22 : 0); if (d < best) { best = d; kind = C_DPAD; } }
+        if (self.leftStickOn && !_stick[0]) { CGFloat s = dist(p, self.stickHome) / MAX([self stickR:0] * K_STICK_GRAB, _layout.separated ? 22 : 0); if (s < best) { best = s; kind = C_STICK; } }
+        if (kind == C_NONE && self.rightStickOn && !_stick[1] && [self inRightArea:p]) { kind = C_STICK; idx = 1; _rCentre = p; }   // the right stick: centred where the touch lands
         if (kind == C_FACE) { [_owner setObject:@(C_FACE) forKey:t]; [_faceOf setObject:@([self faceAt:p]) forKey:t]; }
         else if (kind == C_DPAD) [_owner setObject:@(C_DPAD) forKey:t];
         else if (kind == C_STICK) { [_owner setObject:@(C_STICK | (uint64_t)idx << 8) forKey:t]; _stick[idx] = t; _stickNow[idx] = p; }
@@ -671,11 +750,12 @@ int front_web_touch(void);
 - (int)groupAt:(CGPoint)p {   // the group under a finger: the nearest whose grab circle holds it, among those the layout draws
     static const struct { int g; CGFloat r; int need; } gs[] = {   // need: 0 any layout but Tap, 1 the 3D layout, 2 always (the menu button)
         {G_MENU, K_SWAP_R * 1.8, 2}, {G_MINUS, K_PILL_W * 0.7, 0}, {G_PLUS, K_PILL_W * 0.7, 0}, {G_L3, K_CLICK_R * 1.8, 1}, {G_R3, K_CLICK_R * 1.8, 1},
-        {G_LSH, K_ZL_R * 2.4, 0}, {G_RSH, K_ZL_R * 2.4, 0}, {G_DPAD, K_DPAD_R * 1.2, 1}, {G_FACE, K_FACE_GAP + K_FACE_R, 0}, {G_STICK, K_STICK_R, 0},
+        {G_LSH, K_ZL_R * 2.4, 0}, {G_RSH, K_ZL_R * 2.4, 0}, {G_DPAD, K_DPAD_R * 1.2, 0}, {G_FACE, K_FACE_GAP + K_FACE_R, 0}, {G_STICK, K_STICK_R, 0},
     };
     CGFloat u = self.u, best = INFINITY; int hit = -1;
     for (size_t i = 0; i < sizeof gs / sizeof *gs; i++) {
         if ((gs[i].need == 0 && _tap) || (gs[i].need == 1 && !_full) || (gs[i].g == G_MENU && _menuMode == DmMenuModeOff)) continue;
+        if ((gs[i].g == G_STICK && !self.leftStickOn) || (gs[i].g == G_DPAD && !self.dpadOn)) continue;   // a control the menu hides is not moved
         CGFloat d = dist(p, [self anchor:gs[i].g]) / (gs[i].r * u);
         if (d <= 1 && d < best) { best = d; hit = gs[i].g; }
     }
@@ -1076,7 +1156,7 @@ static void pad_unlisten(GCController *c) {
     } else pad_live_input(c).elementValueDidChangeHandler = nil;
 }
 void dm_pad_set_buttons(int label) {
-    g_pad_label = label != 0;
+    g_pad_label = label != 0; dm_pad_letters_set(g_pad_label);   // the other pad readers (HID, Steam, Xbox over USB) follow it too
     for (GCController *c in GCController.controllers) if (pad_usable(c)) read_pad(c);
 }
 void dm_pad_set_deadzone(float amount) {
@@ -1098,12 +1178,13 @@ static const dm_switch2_front g_s2front;
 static int g_s2_off;   // the app is in the background or resigning: no Switch 2 input reaches the game
 static void pads_start(void) {
     const char *layout = getenv("DM_PAD_BUTTONS"), *deadzone = getenv("DM_PAD_DEADZONE");
-    g_pad_label = layout && !strcmp(layout, "label"); g_pad_deadzone = pad_deadzone_value(deadzone ? strtof(deadzone, NULL) : 0);
+    g_pad_label = layout ? !strcmp(layout, "label") : dm_pad_letters();   // DM_PAD_LETTERS=1, upstream's name for the label mapping, when DM_PAD_BUTTONS is not set g_pad_deadzone = pad_deadzone_value(deadzone ? strtof(deadzone, NULL) : 0);
     pad_launch_players();
     const char *e = getenv("DM_PAD_MERGE"); g_merge = e && atoi(e);
     e = getenv("DM_PAD_PRESS_TO_JOIN"); g_press_to_join = !g_merge && e && atoi(e);
     LOG("front end: %s", g_merge ? "every controller is player 1 (DM_PAD_MERGE)" : "each controller is a player of its own, the touch gamepad plays with player 1");
     if (g_press_to_join) LOG("front end: a controller becomes a player at its first button press, the lowest player free (DM_PAD_PRESS_TO_JOIN)");
+    if (dm_pad_letters()) LOG("front end: non-Nintendo face buttons mapped by Xbox letters (DM_PAD_LETTERS)");
     { int dzl = stick_deadzone_env(0), dzr = stick_deadzone_env(1);
       if (dzl >= 0 || dzr >= 0) LOG("front end: controller stick deadzone override: L=%d%% R=%d%% (-1 keeps backend default)", dzl, dzr); }
     if (dm_switch2_start(&g_s2front)) LOG("front end: Switch 2 controllers: hold Sync on one to use it (no bonding on iOS: again after each start)");
@@ -1424,11 +1505,15 @@ void dm_pad_set_visible(int on) {
     g_pad_hidden = !on; [NSUserDefaults.standardUserDefaults setBool:g_pad_hidden forKey:k_hidden_key];
     DmGamepad *v = g_view; [v reset]; [v applyVisibility];
 }
+int dm_pad_swap_face(void) { DmGamepad *v = g_view; return v && [v swapFace]; }
+void dm_pad_set_swap_face(int on) { [g_view setSwapFace:on != 0]; }
+int dm_pad_control_shown(int control) { DmGamepad *v = g_view; return v && [v controlShown:control]; }
+void dm_pad_set_control_shown(int control, int on) { [g_view setControl:control shown:on != 0]; }
 void dm_pad_reset_layout(void) {
     NSUserDefaults *ud = NSUserDefaults.standardUserDefaults;
     for (NSString *k in @[k_opacity_key, k_scale_key, k_hidden_key, k_offsets_key]) [ud removeObjectForKey:k];
     g_pad_opacity = 1; g_pad_scale = 1; g_pad_hidden = NO;
-    DmGamepad *v = g_view; [v resetOffsets]; [v reset]; [v applyVisibility];
+    DmGamepad *v = g_view; [v resetOffsets]; [v resetCustomPrefs]; [v applyVisibility];
     LOG("front end: touch controls reset to their defaults");
 }
 int dm_pad_controller_in_use(void) { DmGamepad *v = g_view; return v ? [v padOff] : 0; }

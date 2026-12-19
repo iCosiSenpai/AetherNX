@@ -76,6 +76,7 @@
 "Italian" = "Italiano";
 "Japanese" = "Giapponese";
 "Keeps a pipeline archive; uses more memory." = "Conserva un archivio di pipeline; usa più memoria.";
+"Keyboard mode" = "Modalità tastiera";
 "Korean" = "Coreano";
 "Landscape" = "Orizzontale";
 "Latin American Spanish" = "Spagnolo latinoamericano";
@@ -96,6 +97,8 @@
 "Nintendo controllers always use Switch positions." = "I controller Nintendo usano sempre le posizioni di Switch.";
 "No limit" = "Nessun limite";
 "Off" = "No";
+"Pause when the game window loses focus" = "Pausa quando la finestra del gioco non è attiva";
+"Per keyboard" = "Una per tastiera";
 "Performance" = "Prestazioni";
 "Performance HUD" = "HUD prestazioni";
 "Picture shape" = "Formato dell'immagine";
@@ -116,6 +119,9 @@
 "Rumble strength" = "Intensità della vibrazione";
 "Russian" = "Russo";
 "Screen" = "Schermo";
+"Separate" = "Separata";
+"Shared" = "Condivisa";
+"Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted)." = "Condivisa: tutte le tastiere e il primo controller giocano come un solo giocatore. Separata: tutte le tastiere condividono un giocatore a parte, che entra alla prima pressione di un tasto assegnato. Una per tastiera: ogni tastiera fisica entra come giocatore a sé alla prima pressione di un tasto assegnato. Con Premi un pulsante per partecipare scegli l'ordine dei giocatori tra tastiere e controller. Una per tastiera richiede il Monitoraggio dell'input di macOS (vale dopo aver riavviato l'app; fino ad allora si usa Separata).";
 "Sharp pixels" = "Pixel netti";
 "Sharper textures seen at an angle; uses a little more GPU time." = "Texture più nitide quando sono viste di sbieco; usa un po' più di tempo di GPU.";
 "Sharpness" = "Nitidezza";
@@ -127,6 +133,7 @@
 "Standard" = "Standard";
 "Startup shader limit" = "Limite di shader all'avvio";
 "Stick dead zone" = "Zona morta degli stick";
+"Suspends the game, graphics, and audio until its window is active again." = "Sospende il gioco, la grafica e l'audio finché la sua finestra non torna attiva.";
 "Switch 2 controllers" = "Controller Switch 2";
 "Switch: A on the right" = "Switch: A a destra";
 "TV resolution" = "Risoluzione TV";

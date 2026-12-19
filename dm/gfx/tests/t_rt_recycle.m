@@ -148,12 +148,13 @@ int main(void) { @autoreleasepool {
     {   // A memory pressure event reads the residency set's size while another thread commits a change to the set (an upload batch's completion handler, the submit thread):
         // the read waits for the commit (g_res_commit_mu). Read beside one, Metal's debug layer stopped the process ("residency sets do not support concurrent write operations",
         // -[MTLDebugResidencySet allocatedSize] in the pressure handler beside removeAllocation: in res_commit; t_cpu_tex --metal, 1 run in 300). The lines read the size
-        // the last commit left (res_set_bytes), so they never wait out a commit either
+        // the last commit left (g_res_alloc_bytes), so they never wait out a commit either
         {   @autoreleasepool {
-            res_commit(); uint64_t z0 = res_set_bytes();
+            uint64_t (^res_alloc_bytes)(void) = ^uint64_t(void) { return atomic_load_explicit(&g_res_alloc_bytes, memory_order_relaxed); };
+            res_commit(); uint64_t z0 = res_alloc_bytes();
             id<MTLBuffer> b = [g_dev newBufferWithLength:4 << 20 options:MTLResourceStorageModeShared]; uint64_t bz = b.allocatedSize;
-            res_add(b); res_commit(); uint64_t z1 = res_set_bytes(); res_remove(b); res_commit();
-            CHECK(z1 == z0 + bz && res_set_bytes() == z0, "the residency set's size for the log lines follows each commit");
+            res_add(b); res_commit(); uint64_t z1 = res_alloc_bytes(); res_remove(b); res_commit();
+            CHECK(z1 == z0 + bz && res_alloc_bytes() == z0, "the residency set's size for the log lines follows each commit");
         } }
         static _Atomic int churn_stop; atomic_store(&churn_stop, 0);
         dispatch_group_t gr = dispatch_group_create();

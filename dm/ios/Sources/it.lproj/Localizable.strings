@@ -62,6 +62,7 @@
 "Could not add user" = "Impossibile aggiungere l'utente";
 "Could not rename user" = "Impossibile rinominare l'utente";
 "Could not save prewarm list: %@" = "Impossibile salvare l'elenco di preparazione: %@";
+"D-pad" = "Croce direzionale";
 "DM_NICK in the environment currently overrides User 1." = "Al momento DM_NICK nell'ambiente sostituisce il nome dell'utente 1.";
 "DM_SAVE_SYNC is set by an env file or at launch, so this start uses it." = "DM_SAVE_SYNC è impostato da un file env o all'avvio, quindi questo avvio lo usa.";
 "Donate any amount" = "Dona la cifra che vuoi";
@@ -93,6 +94,7 @@
 "HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNative è gratuito ed è realizzato da iCosiSenpai. Una donazione lo aiuta ad andare avanti.";
 "Invalid name" = "Nome non valido";
 "Layout" = "Disposizione";
+"Left stick" = "Levetta sinistra";
 "Link a Discord account on nextendo.network to play online." = "Collega un account Discord su nextendo.network per giocare online.";
 "Memory available" = "Memoria disponibile";
 "Menu" = "Menu";
@@ -174,7 +176,7 @@
 "Player" = "Giocatore";
 "Player %lld" = "Giocatore %lld";
 "Players on this network" = "Giocatori su questa rete";
-"Positions, size, opacity and visibility back to the defaults" = "Riporta posizioni, dimensione, opacità e visibilità ai valori predefiniti";
+"Positions, size, opacity, visibility and the buttons shown back to the defaults" = "Riporta posizioni, dimensione, opacità, visibilità e comandi mostrati ai valori predefiniti";
 "Prewarm list location is unavailable." = "La posizione dell'elenco di preparazione non è disponibile.";
 "Quit" = "Esci";
 "Quit %@" = "Esci da %@";
@@ -186,6 +188,7 @@
 "Reset touch controls" = "Ripristina i comandi touch";
 "Resume" = "Riprendi";
 "Resumes the game and saves its next picture to Photos" = "Riprende il gioco e salva in Foto la sua immagine successiva";
+"Right stick" = "Levetta destra";
 "Save" = "Salva";
 "Save failed" = "Salvataggio non riuscito";
 "Saved. The game syncs through iCloud when you press Play." = "Salvato. Il gioco si sincronizza tramite iCloud quando premi Gioca.";
@@ -228,6 +231,7 @@
 "Storage is full, so progress was not saved. Free up space and save again." = "Lo spazio è esaurito, quindi i progressi non sono stati salvati. Libera spazio e salva di nuovo.";
 "Support HorizonNative" = "Sostieni HorizonNative";
 "Support development" = "Sostieni lo sviluppo";
+"Swap A/B and X/Y" = "Scambia A/B e X/Y";
 "Switch: A on the right" = "Switch: A a destra";
 "System Default" = "Predefinito di sistema";
 "Take Screenshot" = "Scatta uno screenshot";
@@ -237,11 +241,12 @@
 "Texture filtering" = "Filtro delle texture";
 "That folder could not be remembered. Try a different one." = "Non è stato possibile memorizzare quella cartella. Provane un'altra.";
 "The %@'s in iCloud: %@, %@" = "Quello in iCloud (da %1$@): %2$@, %3$@";
+"The D-pad takes its place." = "Al suo posto va la croce direzionale.";
 "The answer from Nextendo was for another sign-in. Sign in again." = "La risposta di Nextendo era per un altro accesso. Accedi di nuovo.";
 "The cloud save didn't come" = "Il salvataggio cloud non è arrivato";
 "The folder chosen before can no longer be read (the app is signed differently now). Choose it again." = "La cartella scelta prima non si può più leggere (ora l'app è firmata in modo diverso). Sceglila di nuovo.";
 "The folder the iPhone app chose in its launcher's Cloud Saves" = "La cartella scelta dall'app per iPhone nei Salvataggi cloud del suo launcher";
-"The game data inside this app is missing or incomplete (Contents/Resources/romfs.img, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "I dati del gioco dentro questa app mancano o sono incompleti (Contents/Resources/romfs.img, Contents/Resources/dm o Contents/MacOS/dmhost): creala di nuovo con build_ipa_from_nsp.py --platform mac-app.";
+"The game data inside this app is missing or incomplete (RomFS, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "I dati del gioco dentro questa app mancano o sono incompleti (RomFS, Contents/Resources/dm o Contents/MacOS/dmhost): creala di nuovo con build_ipa_from_nsp.py --platform mac-app.";
 "The game restarts.\nOpen the app again to continue." = "Il gioco si riavvia.\nApri di nuovo l'app per continuare.";
 "The name could not be saved." = "Impossibile salvare il nome.";
 "The sign-in was closed." = "L'accesso è stato chiuso.";

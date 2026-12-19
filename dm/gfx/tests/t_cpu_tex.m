@@ -112,7 +112,7 @@ static void finalized_upload(int write_after_record) {
     void *late1 = g_treg[1].view, *late2 = g_treg[2].view, *late_alt = g_treg[2].alt;
     CHECK(own_resolve_ref(snap.serial) && late1 && late2 && late_alt && !g_treg[1].transient_sub && !g_treg[2].transient_sub, "late descriptor views of a texture the owner holds outlive the submission");
     mtl_sub_begin(); uint64_t again_id = 0;
-    CHECK((__bridge void *)tex_by_id(1) == late1 && tex_fit(2, tex_by_id(2), MTLTextureType2DArray, &again_id) && g_treg[2].view == late2 && g_treg[2].alt == late_alt, "and the next submission reads the same views");
+    CHECK((__bridge void *)tex_by_id(1) == late1 && tex_fit(2, tex_by_id(2), MTLTextureType2DArray, NVN_DPF_FLOAT, &again_id) && g_treg[2].view == late2 && g_treg[2].alt == late_alt, "and the next submission reads the same views");
     CHECK(mtl_wait(mtl_sub_commit(),5000000000ull), "submission over the kept views completed");
     // Resolve again: a retired serial may already hold an NvPkg in the ghost cache.
     mtl_sub_begin(); mtl_exec(nvn_rec_linear(handle, NULL));

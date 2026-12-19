@@ -4,7 +4,8 @@ t_*
 !t_*.*
 *.dylib
 *.dSYM/
-# The sources the tests share, compiled once per profile and set of flags (Makefile: t_obj)
+# The sources the tests share, compiled once per profile and set of flags (Makefile: OBJ_DIR); obj/ is the older layout
+build/
 obj/
 # Tools built here that are not tests
 nvn_replay

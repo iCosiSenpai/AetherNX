@@ -250,7 +250,7 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertEqual((menu['section'], menu['kind'], menu['default']), ('Controls', 'choice', 'dim'))
         self.assertEqual(menu['options'], [['dim', 'Dimmed'], ['fade', 'Auto-hide'], ['off', 'Off']])
         self.assertIn('DM_RUMBLE', mac); self.assertIn('DM_METAL_HUD', mac)
-        self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_PAD_BACKGROUND'})   # Mac-only Display mode and controllers in the background; Texture filtering is DM_ANISO on both (DM_NVN_ANISO stays environment-only)
+        self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_PAD_BACKGROUND', 'DM_KBD_PLAYER', 'DM_PAUSE_ON_FOCUS_LOSS'})   # Mac-only Display mode, controllers in the background, keyboard mode and focus pause; Texture filtering is DM_ANISO on both (DM_NVN_ANISO stays environment-only)
         self.assertNotIn('DM_NVN_ANISO', build('0100535012974000', 'vulkan', 'mac'))
         self.assertNotIn('DM_NVN_ANISO', build(BOTW, 'nvn', 'mac'))
         s = mac['DM_FULLSCREEN']

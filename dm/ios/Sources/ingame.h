@@ -25,7 +25,11 @@ int dm_pad_haptics(void);
 void dm_pad_set_haptics(int on);
 int dm_pad_visible(void);                   // 0: only the menu button is drawn, every other touch goes to the game
 void dm_pad_set_visible(int on);
-void dm_pad_reset_layout(void);             // positions, size, opacity and visibility back to the defaults
+int dm_pad_swap_face(void);                 // 1: A/B and X/Y swapped on the touch diamond
+void dm_pad_set_swap_face(int on);
+int dm_pad_control_shown(int control);      // 0 = left stick, 1 = D-pad, 2 = right stick, in the current layout (each layout keeps its own choice)
+void dm_pad_set_control_shown(int control, int on);
+void dm_pad_reset_layout(void);             // positions, size, opacity, visibility, the swap and the controls shown back to the defaults
 int dm_pad_controller_in_use(void);         // a physical controller is connected (the touch controls are hidden meanwhile)
 
 // Physical controllers (DmGamepad.m), also the launcher's list; controller is a GCController pointer, player is 0..7.

@@ -10,10 +10,10 @@ The screen, the Mac window and the in-game menu follow the system language: Engl
 
 - [Tested defaults](#tested-defaults)
 - [Game](#game): [Frame rate](#frame-rate), [Frame generation](#frame-generation), [Render scale](#render-scale), [Console mode](#console-mode), [TV resolution](#tv-resolution), [Upscaling](#upscaling), [Game's upscaler](#games-upscaler), [Sharpness](#sharpness), [Pixels](#pixels), [Screen](#screen), [HDR](#hdr), [Game language](#game-language), [Local wireless](#local-wireless), [Custom viewport](#custom-viewport), [Rotation](#rotation), [Frame-rate counter](#frame-rate-counter), [Texture filtering](#texture-filtering)
-- [Controls](#controls): [Controllers](#controllers), [Button layout](#button-layout), [Stick dead zone](#stick-dead-zone), [All controllers are player 1](#all-controllers-are-player-1), [Motion controls](#motion-controls), [Touch feedback](#touch-feedback), [Menu button](#menu-button), [Game rumble](#game-rumble), [Rumble strength](#rumble-strength), [Rumble cutoff](#rumble-cutoff), [Press a button to join](#press-a-button-to-join), [Controllers in the background](#controllers-in-the-background)
+- [Controls](#controls): [Controllers](#controllers), [Button layout](#button-layout), [Stick dead zone](#stick-dead-zone), [All controllers are player 1](#all-controllers-are-player-1), [Motion controls](#motion-controls), [Touch feedback](#touch-feedback), [Menu button](#menu-button), [Game rumble](#game-rumble), [Rumble strength](#rumble-strength), [Rumble cutoff](#rumble-cutoff), [Press a button to join](#press-a-button-to-join), [Keyboard mode](#keyboard-mode), [Controllers in the background](#controllers-in-the-background)
 - [Performance](#performance): [Frame buffering](#frame-buffering), [Metal 4 pipelines](#metal-4-pipelines), [Pipeline prebuild](#pipeline-prebuild), [Startup shader limit](#startup-shader-limit), [Encode thread](#encode-thread), [Hold frames when late](#hold-frames-when-late), [Performance HUD](#performance-hud), [Reset to tested defaults](#reset-to-tested-defaults)
 - [The in-game menu](#the-in-game-menu): [Controllers during play](#controllers-during-play), [Touch controls](#touch-controls)
-- [The Mac settings window](#the-mac-settings-window): [Display mode](#display-mode), [The Mac Controllers menu](#the-mac-controllers-menu), [User](#user), [Cloud saves folder](#cloud-saves-folder)
+- [The Mac settings window](#the-mac-settings-window): [Display mode](#display-mode), [The Mac Controllers menu](#the-mac-controllers-menu), [Pause when the game window loses focus](#pause-when-the-game-window-loses-focus), [User](#user), [Cloud saves folder](#cloud-saves-folder)
 - [TV](#tv)
 - [Cloud saves](#cloud-saves), [Add-on content bought later](#add-on-content-bought-later), [Support the project](#support-the-project)
 - [Settings in a file](#settings-in-a-file)
@@ -169,7 +169,7 @@ The Controls section in both launchers and the iPhone's in-game menu lists each 
 
 ### Button layout
 
-**Switch: A on the right**, the default (`DM_PAD_BUTTONS=position`), uses Switch positions on every controller: right A, bottom B, top X, left Y. **Xbox / PlayStation: A at the bottom** (`label`) follows the letters printed on an Xbox controller: bottom A, right B, left X, top Y; on PlayStation, cross is A, circle B, square X and triangle Y. Nintendo controllers keep Switch positions in either mode. Change it before starting or live in the iPhone's in-game menu or the Mac's Controllers menu.
+**Switch: A on the right**, the default (`DM_PAD_BUTTONS=position`), uses Switch positions on every controller: right A, bottom B, top X, left Y. **Xbox / PlayStation: A at the bottom** (`label`) follows the letters printed on an Xbox controller: bottom A, right B, left X, top Y; on PlayStation, cross is A, circle B, square X and triangle Y. Nintendo controllers keep Switch positions in either mode. Change it before starting or live in the iPhone's in-game menu or the Mac's Controllers menu. Upstream's `DM_PAD_LETTERS=1` is the same choice: it is read only when `DM_PAD_BUTTONS` is not set. The choice applies to every controller reader (GameController, HID, Steam, Xbox over USB).
 
 ### Stick dead zone
 
@@ -186,7 +186,7 @@ On by default (`DM_MOTION=1`): controllers with a gyro, and the phone's gyro, su
 
 **Off by default.** Enable **LAN play** on each device and allow local network access when prompted. Open the game's own LAN menu to create or join a room. Discovery uses Wi-Fi. For Ethernet, enter peer addresses on each device.
 
-If another player is missing (AetherNX, nxnative, or a Switch running `ldn_mitm`), enter their local IPv4 address under **Players on this network** (under Advanced settings on Mac). Separate multiple addresses with commas. Players on the same Wi-Fi find each other without addresses: each game serves a small HTTP page that says which game and protocol it runs, advertises it as `_http._tcp`, and adds another player only after that page answers. Discovery uses Wi-Fi only. Each manual address must belong to a subnet directly connected to the device. Apple's local network privacy rules ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) allow only Bonjour types listed in the host app's `NSBonjourServices`; AetherNX's game apps and stock LiveContainer both list `_http._tcp`. `DM_LDN=lan`, the switch AetherNX Studio writes, turns LAN play on as `DM_NETWORK=lan` does.
+If another player is missing (AetherNX, nxnative, or a Switch running `ldn_mitm`), enter their local IPv4 address under **Players on this network** (under Advanced settings on Mac). Separate multiple addresses with commas. Players on the same Wi-Fi find each other without addresses: each game serves a small HTTP page that says which game and protocol it runs, advertises it as `_http._tcp`, and adds another player only after that page answers. Players of two different games find each other too when the games can play together over local wireless (their control data list the same local communication ID). Discovery uses Wi-Fi only. Each manual address must belong to a subnet directly connected to the device. Apple's local network privacy rules ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) allow only Bonjour types listed in the host app's `NSBonjourServices`; AetherNX's game apps and stock LiveContainer both list `_http._tcp`. `DM_LDN=lan`, the switch AetherNX Studio writes, turns LAN play on as `DM_NETWORK=lan` does.
 
 
 ### Touch feedback
@@ -212,6 +212,10 @@ A controller's vibration weaker than this stays off, and the rest is spread over
 ### Press a button to join
 
 Off by default: each controller is a player as soon as it connects, in the order the system lists them. On: a controller becomes a player only when you press one of its buttons, as the lowest player free, so the players choose their order and how many play. That press also reaches the game. When a game asks for more players than have joined, a prompt over the game waits for the others to press a button; B closes it.
+
+### Keyboard mode
+
+Mac only. **Shared** (the default): all keyboards and the first controller play as one player. **Separate**: all keyboards share one separate player slot and join on their first mapped key press (with a controller already connected, the controller takes player 1 and the keyboard takes player 2). **Per keyboard**: each physical keyboard joins as its own player on its first mapped key press. Turn on **Press a button to join** alongside either mode to let keyboards and controllers claim player slots in press order. Per keyboard requires macOS **Input Monitoring** access for the app; macOS applies that permission the next time the app starts, and until then the keyboard plays in Separate mode. In an `env.txt`: `DM_KBD_PLAYER=separate` (Separate), `DM_KBD_PLAYER=each` (Per keyboard), or `DM_KBD_PLAYER=own` (the keyboard holds player 1 from start, controllers from player 2 on).
 
 ### Controllers in the background
 
@@ -355,9 +359,10 @@ With a controller: up and down move, left and right change the selected setting,
 
 - **Layout**: **2D**, **3D** (adds the D-pad, a right stick in the right third of the screen and L3 / R3) and, in handheld mode, **Tap** (only the menu button; every touch goes to the game's touch screen).
 - **Opacity** (20–100 %) and **Size** (70–130 %) of the controls.
+- **Swap A/B and X/Y** on the touch buttons, and **Left stick**, **D-pad** and **Right stick**: which of them the current layout shows (each layout keeps its own; with the left stick hidden, the D-pad takes its place). Not in Tap.
 - **Move the controls…** closes the menu and shows the controls with **Reset** and **Done**: drag the stick, the D-pad, the buttons, each shoulder pair, − and +, L3 and R3 or the menu button where they suit your hands. **Done** keeps the places and resumes the game; **Reset** puts every control back.
 - **Touch feedback**, and **Show touch controls**: off leaves only the menu button, for games you play with a controller or by touch.
-- **Reset touch controls** brings back the default places, size, opacity and visibility.
+- **Reset touch controls** brings back the default places, size, opacity, visibility, button swap and controls shown.
 
 Each game keeps its own choices. The touch controls hide while a controller is connected; the menu button stays.
 
@@ -376,6 +381,12 @@ Turn off **Show this window at launch** (the checkbox on the main page's last li
 ### The Mac Controllers menu
 
 In the Mac game window's menu bar, **Controllers** offers **Button layout** (Switch or Xbox / PlayStation) and **Stick dead zone** (0, 5, 10, 15 or 20 %). Each change applies immediately and, in a packed Mac app, is kept in the same preferences as its launcher; choosing the tested default removes the saved choice. Values fixed by an environment file or at launch stay locked, and `DM_SAVED_CHOICES=0` leaves saved choices alone. A bare development host without an app settings list applies changes for that run only. The launcher's slider also offers the other dead-zone values up to 30 %.
+
+### Pause when the game window loses focus
+
+On the Mac, this option pauses the game, graphics, and audio while another window has focus or the game is minimized. The game resumes when its window is active again. Off by default. In `env.txt`, set `DM_PAUSE_ON_FOCUS_LOSS=1`. `DM_FOCUS_KEEP=1` (including scripted runs and `DM_PAD_BACKGROUND=1`, unless overridden with `DM_FOCUS_KEEP=0`) takes precedence.
+
+During play, **Window › Pause When Unfocused** toggles this setting for the current session.
 
 ### User
 
@@ -443,6 +454,7 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | Game language | `DM_LANG` | a language code, such as `ja` |
 | Local wireless | `DM_LDN` | `lan`, `off` |
 | Display mode (Mac) | `DM_FULLSCREEN` | `1` fullscreen, `0` a window |
+| Pause when the game window loses focus (Mac) | `DM_PAUSE_ON_FOCUS_LOSS` | `1` on, `0` off |
 | Cloud saves folder (Mac) | `DM_SAVE_SYNC` | a folder; `icloud`: iCloud Drive › HorizonNative Saves; `0`: off |
 | Start save backups | `DM_SAVE_BACKUPS` | `0`: off (on by default: keeps up to 10 / 256 MB in `<save>-backups/<date> start`) |
 | Custom viewport (iPhone and iPad) | `DM_VIEWPORT_CUSTOM` | `1` enables the custom landscape viewport settings, `0` centered Fit (default) |
@@ -457,6 +469,7 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | Rumble strength | `DM_RUMBLE_GAIN` | `0` to `16` |
 | Rumble cutoff | `DM_RUMBLE_MIN` | `0` to `0.9` |
 | Press a button to join | `DM_PAD_PRESS_TO_JOIN` | `1`, `0` |
+| Keyboard mode (Mac) | `DM_KBD_PLAYER` | `default` (Shared), `separate` (Separate), `each` (Per keyboard), `own` |
 | Controllers in the background (Mac) | `DM_PAD_BACKGROUND` | `1`, `0` |
 | Left / Right stick dead zone | `DM_STICK_DEADZONE_L`, `DM_STICK_DEADZONE_R` | `default` (backend default), `0` (off), or a whole percent `1` to `50` |
 | LAN play | `DM_NETWORK` | `lan`, `off` |

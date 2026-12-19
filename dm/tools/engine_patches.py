@@ -630,6 +630,20 @@ MATCH_CUTS = {'main': [
             (0x14, 'e9035fb2', '0900a3d2', 'REDengine 3 small-block VA range: mov x9,#0x200000000 (8 GiB) → #0x18000000 (384 MiB)'),
             (0x40, 'e8035db2', '0800b2d2', 'REDengine 3 TLSF heap VA range: mov x8,#0x800000000 (32 GiB) → #0x90000000 (2.25 GiB)')]},
     ]},
+
+    # Snowdrop's memory-system startup in Mario + Rabbids Sparks of Hope (main+0x94260 in 1.6.2225577, main+0x940b0 in 1.0.2011220) reserves a pool of
+    # 4,194,304 272-byte slots (1.0625 GiB) before Snowdrop's three-pool page allocator runs. No code allocates from it (only startup and teardown reference
+    # the pool, and gameplay commits none of it), yet inside an iPhone's 4.375 GiB alias region it pushes Snowdrop's 3.75 GiB three-pool reservation past the
+    # end of the alias region (4.88 GiB total at static init, crashing at main+0x164990 before nnMain, GitHub issue #1635; and with a 3 GiB layout, starving
+    # UI node contexts of address space, GitHub issue #483). Shrinking it to 65,536 slots (17 MiB) keeps the pool intact while leaving headroom for the three
+    # page pools and UI contexts across updates and regional SKUs. Marked alias_only so 64 GiB Mac hosts restore the original instruction at load.
+    {'name': 'Snowdrop unused 272-byte slot pool: 4,194,304 → 65,536 slots for iOS alias region',
+     'alias_only': True,
+     'size': 0x168,
+     'fingerprints': ['fbdd5e03b2b3efd6558df12bfddad8ec015d50ac92c2e0dd46f27a6285a5fb9d'],
+     'cuts': [
+         (0xf4, '0108a052', '2100a052', 'Snowdrop unused 272-byte slot pool: 4,194,304 → 65,536 slots, 1.06 GiB → 17 MiB (mov w1,#0x10000)'),
+     ]},
 ]}
 
 
@@ -732,7 +746,147 @@ def anvil_indirect_count_barrier(ctx):
     ctx.put(clear_call, [nso_asm.BL(clear_call, entry)], 'Anvil: order the indirect count clear before culling')
 
 
+def unity_wait_before_renderer_release(ctx):
+    render = ctx.others['render cameras']
+    release = ctx.others['release renderers']
+    cleanup = ctx.others['cleanup frame']
+    free_results = ctx.others['free cull results']
+    destroy = ctx.others['destroy cull state']
+    wait = ctx.others['wait for culling']
+    if None in (render, release, cleanup, free_results, destroy, wait):
+        return
+
+    site = ctx.base + 0x14
+    ctx.site(cleanup + 0x2c, '082780522800a0727402088b082980522800a0727602088bc80240f9')
+    for call, target in ((site, render), (ctx.base + 0x40, release), (cleanup + 0x7c, free_results),
+                         (free_results + 0x5c, destroy), (destroy + 0x1c, wait)):
+        ctx.site(call, nso_asm.BL(call, target).to_bytes(4, 'little').hex())
+
+    # Rendering queues culling jobs in this frame context. Drain the whole
+    # results array before the first camera trim can release their renderers.
+    entry = ctx.here()
+    ctx.emit(nso_asm.STP_PRE(21, 30, 31, -32))
+    ctx.emit(nso_asm.STP(22, 23, 31, 16))
+    ctx.emit(nso_asm.ADDI(21, 0, 0x10, sh=1))  # frame context + 0x10000
+    ctx.emit(nso_asm.BL(ctx.here(), render))
+    ctx.emit(nso_asm.LDRX(22, 21, 0x138 // 8))  # results array
+    ctx.emit(nso_asm.LDRX(23, 21, 0x148 // 8))  # results count
+    ctx.emit(nso_asm.MOVX(21, 0))              # preserve render call's return value
+    loop = ctx.here()
+    ctx.emit(nso_asm.CMPR(23, 31))
+    ctx.emit(nso_asm.BEQ(ctx.here(), ctx.here() + 0x18))  # skip the five loop-body instructions
+    ctx.emit(nso_asm.LDRX(0, 22))
+    ctx.emit(nso_asm.BL(ctx.here(), wait))
+    ctx.emit(nso_asm.ADDI(22, 22, 8))
+    ctx.emit(nso_asm.SUBI(23, 23, 1))
+    ctx.emit(nso_asm.B(ctx.here(), loop))
+    ctx.emit(nso_asm.MOVX(0, 21))
+    ctx.emit(nso_asm.LDP(22, 23, 31, 16))
+    ctx.emit(nso_asm.LDP_POST(21, 30, 31, 32))
+    ctx.emit(0xD65F03C0)  # ret
+    ctx.put(site, [nso_asm.BL(site, entry)], 'Unity: join camera culling jobs before releasing renderer caches')
+
+
+# HAL Laboratory's Basil engine (Kirby and the Forgotten Land, Kirby's Dream
+# Buffet): Scn.Step.Modules.Initialize queues InitializeBaseSystem,
+# InitializeInfo and InitializeDecor in one parallel batch. InitializeInfo
+# dereferences managers that InitializeBaseSystem creates (_sfxManager,
+# GamePauseManager, etc.) without a barrier. Wrap Parallel.Manager.Add so that
+# adding Scn.Step.Modules.InitializeBaseSystem immediately drains the queue via
+# ExecuteAndWait before the caller queues Info and Decor (which still run in
+# parallel). Complete-function fingerprints locate Add, ExecuteAndWait and the
+# task runner that proves the instance/type-name layout.
+def _hal_basil_initialize_base_system(ctx, args_offset, execute_prologue):
+    """Complete BaseSystem before the caller queues dependent Info setup."""
+    execute = ctx.others.get('execute and wait')
+    if execute is None or ctx.others.get('task runner') is None:
+        return  # The matcher already reported the missing companion; install nothing.
+    add = ctx.base
+    ctx.site(add, 'ff0302d1')       # sub sp,sp,#0x80
+    ctx.site(execute, execute_prologue)
+    start, words, labels = ctx.here(), [], {}
+
+    def label(name):
+        labels[name] = start + 4 * len(words)
+
+    def address(register, name):
+        words.append(lambda pc: nso_asm.ADRP(register, pc, labels[name]))
+        words.append(lambda pc: nso_asm.ADDI(register, register, labels[name] & 0xfff))
+
+    def match_string(name):
+        address(10, name)
+        label(name + ' loop')
+        words.extend((0x3840152b, 0x3840154c, 0x6b0c017f))  # ldrb w11,[x9],#1; ldrb w12,[x10],#1; cmp w11,w12
+        words.append(lambda pc: nso_asm.BEQ(pc, labels['return']) | 1)  # b.ne return
+        words.append(lambda pc: nso_asm.CBNZW(11, pc, labels[name + ' loop']))
+
+    # Keep the original native-call context across Add, whose x0 result is not
+    # the context. Its argument slots remain {queue, instance, method name}.
+    words.extend((nso_asm.STP_PRE(29, 30, 31, -0x20), 0x910003fd, nso_asm.STRX(0, 31, 2)))
+    words.append(lambda pc: nso_asm.BL(pc, labels['original']))
+    words.extend((nso_asm.LDRX(0, 31, 2), nso_asm.LDRX(8, 0), nso_asm.LDRX(8, 8, args_offset // 8), nso_asm.LDRX(9, 8, 2)))
+    # Null names/instances are not the Modules task; compare the full names,
+    # including NUL, so unrelated tasks and similarly named classes keep Add.
+    words.append(lambda pc: nso_asm.CBNZW(9, pc, labels['return']) ^ 0x81000000)  # cbz x9,return
+    match_string('method')
+    words.append(nso_asm.LDRX(9, 8, 1))
+    words.append(lambda pc: nso_asm.CBNZW(9, pc, labels['return']) ^ 0x81000000)  # cbz x9,return
+    words.extend((nso_asm.LDUR(9, 9, -8), nso_asm.LDRX(9, 9, 1)))
+    match_string('class')
+    words.append(nso_asm.LDRX(0, 31, 2))
+    words.append(lambda pc: nso_asm.ADRP(16, pc, execute))
+    words.extend((nso_asm.ADDI(16, 16, execute & 0xfff), nso_asm.BLR(16)))
+    label('return')
+    words.extend((nso_asm.LDP_POST(29, 30, 31, 0x20), 0xd65f03c0))
+    label('original')
+    words.append(0xd10203ff)  # original sub sp,sp,#0x80
+    words.append(lambda pc: nso_asm.B(pc, add + 4))
+    for name, value in [('method', b'InitializeBaseSystem\0'), ('class', b'Scn.Step.Modules\0')]:
+        label(name)
+        value += b'\0' * (-len(value) % 4)
+        words.extend(struct.unpack('<' + 'I' * (len(value) // 4), value))
+    for word in words:
+        ctx.emit(word(ctx.here()) if callable(word) else word)
+    ctx.put(add, [nso_asm.B(add, start)], 'HAL Basil: complete Modules.InitializeBaseSystem before Info/Decor are added')
+
+
+def hal_basil_initialize_base_system_80(ctx):
+    _hal_basil_initialize_base_system(ctx, 0x80, 'f657bda9')  # stp x22,x21,[sp,#-0x30]!
+
+
+def hal_basil_initialize_base_system_88(ctx):
+    _hal_basil_initialize_base_system(ctx, 0x88, 'fd7bbda9')  # stp x29,x30,[sp,#-0x30]!
+
+
 MATCH_STUBS = {'main': [
+    {'name': 'HAL Basil BaseSystem initialization precedes Info setup',
+     'size': 224,
+     'fingerprints': ['aaf9960da3bd195612fbdff97c220b53274c9d02fbd997e51b686f27a5c5ce45'],
+     'stub': hal_basil_initialize_base_system_80,
+     'others': {
+         'execute and wait': {'size': 200, 'fingerprints': ['e8b8e3105dea93c52f04056b5225bff69087ab699767cb6b1e52a20572356408']},
+         'task runner': {'size': 312, 'fingerprints': ['73e310e7c4768c5fe396cd324cd76a1a3adf54804c9249b16e4a142b7958985a']},
+     }},
+    {'name': 'HAL Basil BaseSystem initialization precedes Info setup',
+     'size': 248,
+     'fingerprints': ['0904214804ff466cc9a0d9911656bb8888f89d08a9b5819b4709f696b8bdceca'],
+     'stub': hal_basil_initialize_base_system_88,
+     'others': {
+         'execute and wait': {'size': 208, 'fingerprints': ['436e2422d30d906519630af2c9f3da3e7019c30f23d692d5246b39d5f6217494']},
+         'task runner': {'size': 672, 'fingerprints': ['6d177ae833a2260661809aeee11c69454659857235deed9000bfc44a9ec33913']},
+     }},
+    {'name': 'Unity renderer cleanup after culling',
+     'size': 0x5c,
+     'fingerprints': ['ff15e164b3e4e6ec40eec4a116e572808624e0f4dab9c1c4f8fa96a2dfcc4125'],
+     'stub': unity_wait_before_renderer_release,
+     'others': {
+         'render cameras': {'size': 0x168, 'fingerprints': ['060a0390990d451061d151c7c8a81c3ec8bf8dde5dc45190e61d584bf3f60a2c']},
+         'release renderers': {'size': 0x100, 'fingerprints': ['9b2118ad9c15b97b9ba78124d6e1448c81707a3d30c79ef4f9ffd7ffdf779c60']},
+         'cleanup frame': {'size': 0x194, 'fingerprints': ['3c3ba482be7d019822ea0fc69572989c991e359cceb76a6dd1fa821f3eaa4d45']},
+         'free cull results': {'size': 0x80, 'fingerprints': ['251ccc2a1ff8a3b2bc3959e6eb4741447ff944c5799ea7f3f70c9936c7d430eb']},
+         'destroy cull state': {'size': 0x2f4, 'fingerprints': ['88f284a83208e67dc6d47fda9d5c82046d63023435b41372814702eda5a6488e']},
+         'wait for culling': {'size': 0x148, 'fingerprints': ['494132dfe344420be44d328e041d028a4202361c79fb5e94d5dbccc41326896d']},
+     }},
     {'name': 'Anvil indirect culling count barrier',
      'size': 0x184,
      'fingerprints': ['fcb56ad3ad144d1872e7934bae9e844c402ff0c0bd318de2829bc5bf11cfca4c'],

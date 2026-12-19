@@ -102,11 +102,8 @@ HLE_FORCE("_ZN2nn8irsensor30GetHandAnalysisSilhouetteStateEPNS0_27HandAnalysisSi
 HLE_FORCE("_ZN2nn8irsensor30GetImageTransferProcessorStateEPNS0_27ImageTransferProcessorStateEPvmRKNS0_14IrCameraHandleE", "IR camera (cut)", Result, h_irs_ImageState,
           void *s, void *b, size_t n, const void *h) { (void)s; (void)b; (void)n; (void)h; return RES_FAIL; }
 
-// ---------- ssl: what hle_ssl.c does not implement. Online, a client certificate and a revocation list are accepted with an id and not used (Nextendo asks for no client
-// certificate; the system checks revocation its own way); with online play through Nextendo the built-in certificates are Nextendo's roots ----------
-HLE_FORCE("_ZN2nn3ssl7Context15ImportClientPkiEPmPKcS4_jj", "SSL: accepted and unused online; offline (cut)", Result, h_ssl_ImpCli, void *self, uint64_t *id, const char *a, const char *b, unsigned x, unsigned y) {
-    (void)self; (void)a; (void)b; (void)x; (void)y; int on = dm_net_online_enabled(); if (id) *id = on ? 0x2000 : 0; return on ? RES_OK : RES_FAIL;
-}
+// ---------- ssl: what hle_ssl.c does not implement. Online, a revocation list is accepted with an id and not used (the system checks revocation its own way);
+// with online play through Nextendo the built-in certificates are Nextendo's roots. A client certificate is hle_ssl.c's (dm_ssl_import_client) ----------
 HLE_FORCE("_ZN2nn3ssl7Context9ImportCrlEPmPKcj", "SSL: accepted and unused online; offline (cut)", Result, h_ssl_ImpCrl, void *self, uint64_t *id, const char *a, unsigned n) {
     (void)self; (void)a; (void)n; int on = dm_net_online_enabled(); if (id) *id = on ? 0x3000 : 0; return on ? RES_OK : RES_FAIL;
 }

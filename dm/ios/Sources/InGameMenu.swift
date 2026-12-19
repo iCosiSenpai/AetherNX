@@ -38,7 +38,7 @@ import GameController
     func save(_ env: String, on: Bool) { save(env, on ? (byEnv[env]?.onValue ?? "1") : (byEnv[env]?.offValue ?? "0")) }
 }
 
-enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, layout, opacity, size, edit, haptics, shown, reset }
+enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset }
 
 /// The menu's values. Each change goes to the host or the touch controls at once (ingame.h) and is kept
 @MainActor @Observable final class InGameMenuModel {
@@ -58,7 +58,13 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
     var buttonsByLabel = dm_pad_buttons() != 0 { didSet { guard !choices.isFixed("DM_PAD_BUTTONS") else { return }; dm_pad_set_buttons(buttonsByLabel ? 1 : 0); choices.save("DM_PAD_BUTTONS", buttonsByLabel ? "label" : "position") } }
     var deadzone = Double(dm_pad_deadzone()) { didSet { guard !choices.isFixed("DM_PAD_DEADZONE") else { return }; dm_pad_set_deadzone(Float(deadzone)); choices.save("DM_PAD_DEADZONE", String(format: "%.2f", deadzone)) } }
 
-    var layout = Int(dm_pad_layout()) { didSet { if layout != oldValue { dm_pad_set_layout(Int32(layout)) } } }
+    var layout = Int(dm_pad_layout()) { didSet { if layout != oldValue { dm_pad_set_layout(Int32(layout)); readShown() } } }
+    var swapFace = dm_pad_swap_face() != 0 { didSet { dm_pad_set_swap_face(swapFace ? 1 : 0) } }
+    // Which of the left stick, D-pad and right stick the current layout draws (DmGamepad.m keeps a choice per layout)
+    var leftStick = dm_pad_control_shown(0) != 0 { didSet { dm_pad_set_control_shown(0, leftStick ? 1 : 0) } }
+    var dpad = dm_pad_control_shown(1) != 0 { didSet { dm_pad_set_control_shown(1, dpad ? 1 : 0) } }
+    var rightStick = dm_pad_control_shown(2) != 0 { didSet { dm_pad_set_control_shown(2, rightStick ? 1 : 0) } }
+    func readShown() { leftStick = dm_pad_control_shown(0) != 0; dpad = dm_pad_control_shown(1) != 0; rightStick = dm_pad_control_shown(2) != 0 }
     var opacity = Double(dm_pad_opacity()) { didSet { dm_pad_set_opacity(Float(opacity)) } }
     var size = Double(dm_pad_scale()) { didSet { dm_pad_set_scale(Float(size)) } }
     var haptics = dm_pad_haptics() != 0 { didSet { guard !choices.isFixed("DM_TOUCH_HAPTICS") else { return }; dm_pad_set_haptics(haptics ? 1 : 0); choices.save("DM_TOUCH_HAPTICS", on: haptics) } }
@@ -82,7 +88,9 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         var o: [MenuItem] = [.resume, .screenshot, .upscale, .sharpen, .pixels, .fit, .fps]
         if choices.offers("DM_METAL_HUD") { o.append(.hud) }
         if !anisoOptions.isEmpty { o.append(.aniso) }
-        o += [.buttons, .deadzone, .layout, .opacity, .size, .edit, .haptics, .shown, .reset]
+        o += [.buttons, .deadzone, .layout, .opacity, .size, .edit]
+        if layout != 2 { o += [.swapFace, .leftStick, .dpad, .rightStick] }   // Tap draws no controls
+        o += [.haptics, .shown, .reset]
         if choices.offers("DM_PSO_MTL4") { o.append(.metal4) }
         return o
     }
@@ -90,6 +98,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
     func resetControls() {
         dm_pad_reset_layout()
         opacity = Double(dm_pad_opacity()); size = Double(dm_pad_scale()); controlsShown = dm_pad_visible() != 0
+        swapFace = dm_pad_swap_face() != 0; readShown()
     }
 
     /// A controller's left or right on a row
@@ -108,6 +117,10 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         case .metal4: if !choices.isFixed("DM_PSO_MTL4") { metal4 = d > 0 }
         case .haptics: if !choices.isFixed("DM_TOUCH_HAPTICS") { haptics = d > 0 }
         case .shown: controlsShown = d > 0
+        case .swapFace: swapFace = d > 0
+        case .leftStick: leftStick = d > 0
+        case .dpad: dpad = d > 0
+        case .rightStick: rightStick = d > 0
         case .aniso:
             guard !choices.isFixed("DM_ANISO"), let i = anisoOptions.firstIndex(where: { $0[0] == aniso }) ?? anisoOptions.indices.first else { return }
             aniso = anisoOptions[max(0, min(anisoOptions.count - 1, i + d))][0]
@@ -322,6 +335,10 @@ struct InGameMenuView: View {
                 case .metal4: model.step(.metal4, model.metal4 ? -1 : 1)
                 case .haptics: model.step(.haptics, model.haptics ? -1 : 1)
                 case .shown: model.controlsShown.toggle()
+                case .swapFace: model.swapFace.toggle()
+                case .leftStick: model.leftStick.toggle()
+                case .dpad: model.dpad.toggle()
+                case .rightStick: model.rightStick.toggle()
                 case .layout: model.step(.layout, 1)
                 case .aniso: model.step(.aniso, 1)
                 case .sharpen, .opacity, .size: model.step(item, 1)
@@ -490,6 +507,12 @@ struct InGameMenuView: View {
         }
         .buttonStyle(.plain).focusRing(nav.isFocused(.edit), tint, radius: 12).id(MenuItem.edit)
         .accessibilityHint("Closes the menu; drag the controls, then Done resumes the game")
+        if model.layout != 2 {   // Tap draws no controls
+            MenuToggle(title: "Swap A/B and X/Y", isOn: $model.swapFace, focused: nav.isFocused(.swapFace), tint: tint).id(MenuItem.swapFace)
+            MenuToggle(title: "Left stick", isOn: $model.leftStick, note: model.leftStick ? nil : String(localized: "The D-pad takes its place."), focused: nav.isFocused(.leftStick), tint: tint).id(MenuItem.leftStick)
+            MenuToggle(title: "D-pad", isOn: $model.dpad, focused: nav.isFocused(.dpad), tint: tint).id(MenuItem.dpad)
+            MenuToggle(title: "Right stick", isOn: $model.rightStick, focused: nav.isFocused(.rightStick), tint: tint).id(MenuItem.rightStick)
+        }
         MenuToggle(title: "Touch feedback", isOn: $model.haptics, note: fixedNote("DM_TOUCH_HAPTICS"), disabled: model.choices.isFixed("DM_TOUCH_HAPTICS"),
                    changed: model.changed("DM_TOUCH_HAPTICS", on: model.haptics), focused: nav.isFocused(.haptics), tint: tint).id(MenuItem.haptics)
         MenuToggle(title: "Show touch controls", isOn: $model.controlsShown, note: model.controlsShown ? nil : String(localized: "Only the menu button stays; every other touch goes to the game."),
@@ -500,7 +523,7 @@ struct InGameMenuView: View {
                 .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain).focusRing(nav.isFocused(.reset), tint, radius: 12).id(MenuItem.reset)
-        .accessibilityHint("Positions, size, opacity and visibility back to the defaults")
+        .accessibilityHint("Positions, size, opacity, visibility and the buttons shown back to the defaults")
     }
 }
 
