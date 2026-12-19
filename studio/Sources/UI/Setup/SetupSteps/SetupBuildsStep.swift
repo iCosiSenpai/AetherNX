@@ -8,6 +8,7 @@ struct SetupBuildsStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.setupSkin) private var skin
     @Environment(MotionGate.self) private var gate
+    @Environment(\.setupFirstVisit) private var firstVisit
     @State private var disk: DiskReading?
     @State private var flights = 0
 
@@ -58,7 +59,7 @@ struct SetupBuildsStep: View {
         .task {
             // The builds fly once to where they go now, when the step has arrived
             try? await Task.sleep(for: .milliseconds(500))
-            if !Task.isCancelled, gate.level == .full { flights += 1 }
+            if !Task.isCancelled, firstVisit, gate.level == .full { flights += 1 }
         }
         .onChange(of: model.buildsFolder) { _, _ in flights += 1 }
     }
@@ -131,6 +132,7 @@ private struct FillBar: View {
     let fraction: Double
     @Environment(\.setupSkin) private var skin
     @Environment(MotionGate.self) private var gate
+    @Environment(\.setupFirstVisit) private var firstVisit
     @State private var shown = 0.0
 
     var body: some View {
@@ -142,7 +144,10 @@ private struct FillBar: View {
                     .scaleEffect(x: max(0.001, shown), anchor: .leading)
             }
             .clipShape(Capsule())
-            .onAppear { withAnimation(gate.animation(.easeOut(duration: 0.6))) { shown = fraction } }
+            .onAppear {
+                // It fills from empty the first time the step is seen; after that it is there as it is
+                if firstVisit { withAnimation(gate.animation(.easeOut(duration: 0.6))) { shown = fraction } } else { shown = fraction }
+            }
             .onChange(of: fraction) { _, value in withAnimation(gate.animation(.easeOut(duration: 0.6))) { shown = value } }
             .accessibilityHidden(true)
     }

@@ -128,7 +128,8 @@ struct StudioRootView: View {
             }
             .allowsHitTesting(flow == nil)
             .accessibilityHidden(flow != nil)
-            .blur(radius: covered ? 22 : 0, opaque: true)
+            // A little closer under the stage's veil, and settling at the hand-off. No blur: a blurred copy of the whole window took
+            // a picture the size of the screen for as long as the setup was up, and the hand-off blurred it again at every frame
             .scaleEffect(covered ? 1.03 : 1)
     }
 

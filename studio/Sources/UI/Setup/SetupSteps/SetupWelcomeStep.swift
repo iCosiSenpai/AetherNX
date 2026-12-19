@@ -9,10 +9,12 @@ struct SetupWelcomeStep: View {
         VStack(alignment: .leading, spacing: 26) {
             if flow.mode == .firstRun {
                 SetupHeading(title: Text("Your games, on this Mac"),
-                             text: Text("AetherNX turns the Switch games you own into apps for this Mac, iPhone and iPad. A few steps set it up: the engine, your keys, your games and the look of the window."))
+                             text: Text("AetherNX turns the Switch games you own into apps for this Mac, iPhone and iPad. A few steps set it up: the engine, your keys, your games and the look of the window."),
+                             rises: true)
             } else {
                 SetupHeading(title: Text("Run through your setup"),
-                             text: Text("Each step starts from what is set now, and nothing is removed. Change what you like, and skip the rest."))
+                             text: Text("Each step starts from what is set now, and nothing is removed. Change what you like, and skip the rest."),
+                             rises: true)
             }
             path
         }

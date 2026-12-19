@@ -69,6 +69,9 @@ final class SetupFlow {
     /// +1 forward, −1 back: content enters from the side it travels to.
     private(set) var direction = 1
     private(set) var visited: Set<SetupStep>
+    /// The step on screen is seen for the first time in this walk: its one-time flourishes (the brand drawing itself, the lines that
+    /// rise, a sheen, checks that draw in) play only then; coming back to it, it is there at rest.
+    private(set) var isFirstVisit = true
     /// The person picked a theme in this walk: the stage takes its colours from then on.
     var themeChosen = false
     /// The Network step's artwork choice. At a first run it is written at Done, as the disclosure did (D-6); otherwise the step writes it at once.
@@ -118,7 +121,7 @@ final class SetupFlow {
         guard target != step else { return }
         direction = target < step ? -1 : 1
         step = target
-        visited.insert(target)
+        isFirstVisit = visited.insert(target).inserted
         if mode == .firstRun { defaults.set(target.rawValue, forKey: Pref.setupStep) }
     }
 
