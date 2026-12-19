@@ -2,13 +2,17 @@
 """What AetherNX Studio's motion costs: the app's CPU and the GPU while the setup rests on each step, while its steps change, while a
 theme is chosen, and while the window is covered, in the Dock, hidden or behind another app (animated setup spec §3.1, §3.4).
 
-    studio/tools/motion_cost.py <AetherNX.app> <work folder> [--size 1280x860] [--span 8] [--phases first,reduced,again]
+    studio/tools/motion_cost.py <AetherNX.app> <work folder> [--size 1280x860] [--span 8] [--phases first,reduced,again,themes]
 
 It never runs the app as itself: it copies the app under its own bundle ID (io.github.icosisenpai.aethernx.motiontest), gives it a home
 folder in <work folder> (CFFIXED_USER_HOME) and runs it in a sandbox with no outgoing network and no writes in the real home folder. It
 starts with no engine, no library and no keys, so nothing of this Mac's games is read, and with App Nap off so nothing is throttled. It
 moves through the steps with View › Previous Step / Next Step through the accessibility interface (the terminal running this needs
 Accessibility access), and deletes the test preferences domain at the end.
+
+The themes phase gives the copy a library of fictional games (PFS0 headers that name only a ticket, no game data; generated banners in its
+own artwork cache) and the engine folder this tool sits in, then measures each theme at rest, while the selection moves in the library
+(a cover pressed every 1.2 s) and while the page changes (Home, Library), then hidden.
 
 With the screen locked the window is not drawn: the rest and hidden numbers then show the gate closed, the GPU numbers mean nothing,
 and only the step changes (SwiftUI's own work, which runs for a window that is not seen) measure what a person would cost.
@@ -21,6 +25,7 @@ import os
 import plistlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -81,6 +86,31 @@ case "hide":
     _ = NSRunningApplication(processIdentifier: pid)?.hide()
 case "unhide":
     _ = NSRunningApplication(processIdentifier: pid)?.unhide()
+case "serve":
+    // One process for a whole run: each menu item is looked up once, then pressed from the cache. A lookup walks the menu bar through the
+    // accessibility interface, which the app answers on its main thread: done at every press, it added a few points of the app's CPU.
+    var cache: [String: AXUIElement] = [:]
+    while let line = readLine() {
+        let isMenu = line.hasPrefix("menu "), isButton = line.hasPrefix("press ")
+        guard isMenu || isButton else { print("?"); fflush(stdout); continue }
+        let title = String(line.dropFirst(isMenu ? 5 : 6))
+        let key = (isMenu ? "m:" : "b:") + title
+        var pressed = false
+        for _ in 0..<2 where !pressed {   // a menu or a view the app built again leaves a stale element: look it up once more
+            if cache[key] == nil {
+                if isMenu, let bar = attribute(app, kAXMenuBarAttribute).map({ $0 as! AXUIElement }) {
+                    cache[key] = find(bar, role: kAXMenuItemRole, title: title)
+                } else if !isMenu, let window = window() {
+                    cache[key] = find(window, role: kAXButtonRole, title: title)
+                }
+            }
+            guard let item = cache[key] else { break }
+            pressed = AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+            if !pressed { cache[key] = nil }
+        }
+        print(pressed ? "ok" : "not found: \(title)")
+        fflush(stdout)
+    }
 case "cover":
     // An opaque panel over the app's window, from a process that never becomes active: the app stays in front, its window is covered
     guard let window = window(), let position = attribute(window, kAXPositionAttribute), let size = attribute(window, kAXSizeAttribute) else { exit(1) }
@@ -183,6 +213,7 @@ class Studio:
         self.sandbox.write_text(f'(version 1)\n(allow default)\n(deny network-outbound (remote ip))\n'
                                 f'(deny file-write* (subpath "{Path.home()}"))\n(allow file-write* (subpath "{work.resolve()}"))\n')
         self.process = None
+        self.server = None
 
     def ax(self, *args, check=False):
         return run(self.helper, *args, check=check)
@@ -220,16 +251,31 @@ class Studio:
         return result.returncode == 0
 
     def menu(self, title):
-        result = self.ax('menu', self.pid, title)
-        if result.returncode:
-            print(f'      (no menu item {title!r})')
-        return result.returncode == 0
+        return self.serve('menu', title)
+
+    def press_cover(self, title):
+        """Presses a button of the window by its accessible name (a cover, a row): the selection moves to it."""
+        return self.serve('press', title)
+
+    def serve(self, kind, title):
+        if self.server is None or self.server.poll() is not None:
+            self.server = subprocess.Popen([str(self.helper), 'serve', str(self.pid)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.server.stdin.write(f'{kind} {title}\n')
+        self.server.stdin.flush()
+        answer = self.server.stdout.readline().strip()
+        if answer != 'ok':
+            print(f'      ({kind} {title!r}: {answer or "no answer"})')
+        return answer == 'ok'
 
     @property
     def window_seen(self):
         return self.ax('windows', self.pid).stdout.strip() not in ('', '0') and not screen_locked()
 
     def quit(self):
+        if self.server and self.server.poll() is None:
+            self.server.stdin.close()
+            self.server.wait(timeout=5)
+        self.server = None
         if self.process and self.process.poll() is None:
             self.process.terminate()
             try:
@@ -291,6 +337,67 @@ def hidden_states(studio, prefix, span):
     studio.ax('unhide', studio.pid)
     time.sleep(1.5)
     studio.front()
+
+
+# Fictional games for the themes phase: names and title IDs made up here (application IDs end in 000, or the scan drops them)
+GAMES = [('Lanterns of Vael', '0100A11100010000'), ('Orbit Gardeners', '0100A11100020000'), ('Redline Courier', '0100A11100030000'),
+         ('Jade Valley Sketchbook', '0100A11100040000'), ('After Hours Arcade', '0100A11100050000'), ('Glass Harbor', '0100A111000A0000'),
+         ('Ember and Ash', '0100A111000B0000'), ('Quiet Satellite', '0100A111000C0000')]
+THEMES = [('applePremium', 'Apple Premium'), ('nextGenConsole', 'Next-Gen Console'), ('luxuryGaming', 'Luxury Gaming'), ('neoJapanese', 'Neo Japanese')]
+
+
+def make_library(work):
+    """A folder of fictional games: a PFS0 header naming only a ticket, and nothing else."""
+    library = work / 'library'
+    shutil.rmtree(library, ignore_errors=True)
+    for name, tid in GAMES:
+        strings = (tid + '0' * 16).encode() + b'.tik\0'
+        strings += b'\0' * ((-len(strings)) % 16)
+        header = b'PFS0' + struct.pack('<III', 1, len(strings), 0) + struct.pack('<QQII', 0, 0x2C0, 0, 0) + strings
+        path = library / name / f'{name} [{tid}][v0].nsp'
+        path.parent.mkdir(parents=True)
+        path.write_bytes(header + b'\0' * 0x2C0)
+    return library
+
+
+def make_artwork(home):
+    """A generated banner per game (two colours and a disc, not game art) in the copy's own artwork cache, so the themes draw pictures."""
+    cache = home / 'Library/Caches' / BUNDLE_ID / 'Artwork'
+    width, height = 480, 228
+    for index, (_, tid) in enumerate(GAMES):
+        top, bottom = [(40 + 25 * index) % 256, 70, 140 - 10 * index], [230, (120 + 30 * index) % 256, 90]
+        cx, cy, r = 200 + 20 * index, 90, 60
+        pixels = bytearray()
+        for y in range(height):
+            t = y / height
+            sky = bytes(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
+            row = bytearray(sky * width)
+            for x in range(max(0, cx - r), min(width, cx + r)):
+                if (x - cx) ** 2 + (y - cy) ** 2 < r * r:
+                    row[3 * x:3 * x + 3] = b'\xf5\xe6\xc8'
+            pixels += row
+        folder = cache / tid
+        folder.mkdir(parents=True, exist_ok=True)
+        ppm = folder / 'banner.ppm'
+        ppm.write_bytes(b'P6 %d %d 255\n' % (width, height) + pixels)
+        run('sips', '-s', 'format', 'jpeg', ppm, '--out', folder / 'banner.jpg')
+        ppm.unlink()
+        (folder / 'art.json').write_text('{"source": "motiontest", "hasIcon": false, "hasBanner": true, "hasCover": false, "fetched": 0}')
+
+
+def alternate(studio, label, span, first, second, press):
+    """`press(first)`, then `press(second)`, every 1.2 s."""
+    studio.front()
+    time.sleep(1)
+    state = {'next': 1.2, 'flip': True}
+
+    def step(now):
+        if now >= state['next']:
+            press(first if state['flip'] else second)
+            state['flip'] = not state['flip']
+            state['next'] += 1.2
+
+    report(label, sample(studio.pid, span, step), studio.pid)
 
 
 FIRST_RUN = {'checkUpdatesAtLaunch': False, 'companionLink': False, 'onlinePlay': False, 'showsMenuBarItem': False, 'notifyBuilds': False}
@@ -359,6 +466,37 @@ def main():
             report('choosing a theme every 2 s (View › Theme)', sample(studio.pid, span, choose), studio.pid)
             rest(studio, 'Theme step after the choices, at rest', span)
             hidden_states(studio, 'Theme step', span)
+        if 'walk' in phases:
+            print('-- first run, a walk forward through the nine steps, one every 1.2 s (each step seen for the first time)')
+            studio.reset(FIRST_RUN)
+            studio.launch()
+            rest(studio, 'Welcome at rest', span)
+            state = {'next': 1.2}
+
+            def forward(now):
+                if now >= state['next'] and state['next'] < 1.2 * 9:
+                    studio.menu('Next Step')
+                    state['next'] += 1.2
+
+            report('Welcome to Done, a step every 1.2 s', sample(studio.pid, 1.2 * 8 + 0.5, forward), studio.pid)
+        if 'themes' in phases:
+            library = make_library(options.work.resolve())
+            engine = Path(__file__).resolve().parents[2]
+            for key, title in THEMES:
+                print(f'-- {title}, a library of {len(GAMES)} fictional games')
+                studio.reset(dict(FIRST_RUN, setupCompleted=True, setupVersion=2, studioTheme=key, enginePath=str(engine), downloadArtwork=True))
+                run('defaults', 'write', BUNDLE_ID, 'libraryFolders', '-array', library)
+                make_artwork(studio.home)
+                studio.launch()
+                time.sleep(4)   # the scan
+                rest(studio, f'{title} at rest', span, settle=4)
+                studio.menu('Library')
+                time.sleep(1.5)
+                alternate(studio, f'{title}: the selection moving, a cover every 1.2 s', span, GAMES[1][0], GAMES[2][0], studio.press_cover)
+                rest(studio, f'{title}: the library at rest after it', span, settle=2)
+                alternate(studio, f'{title}: the page changing every 1.2 s (Home, Library)', span, 'Home', 'Library', studio.menu)
+                rest(studio, f'{title}: at rest after the changes', span, settle=2)
+                hidden_states(studio, title, span)
     finally:
         studio.cleanup()
         print('test preferences deleted')
