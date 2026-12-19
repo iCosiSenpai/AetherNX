@@ -139,7 +139,7 @@ extension ActionBlocker {
         case .archive:
             String(localized: "This game is still in an archive. Unpack it into a game folder, then prepare it.")
         case .diskOffline(let name):
-            String(localized: "The game's build folder is on \(name), which is not connected. Connect it, or move the build back to this Mac in Details → Builds.")
+            String(localized: "The game's build folder is on \(name), which is not connected. Connect it, or move the build back to this Mac with Move Build, in Details › Builds.")
         case .switch2MobileUnsupported:
             String(localized: "Switch 2 games run on the Mac only. Choose Mac as the destination to prepare and play it.")
         case .noEngine(let reason):

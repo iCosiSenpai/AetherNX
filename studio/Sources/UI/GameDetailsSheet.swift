@@ -413,11 +413,15 @@ private struct EngineChoiceGroup: View {
             Text(verbatim: [choice.engine.flatMap { model.engines.record($0)?.name }, choice.reason].compactMap { $0 }.joined(separator: ": "))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let id = choice.engine, let record = model.engines.record(id), !record.isBuiltIn {
-                Text("\(record.name) has not been tried with this game on this Mac: its claims are checked as far as \(record.evidence?.level ?? "declared").")
+                Text("\(record.name) has not been tried with this game on this Mac: its claims are checked as far as \(EngineWords.level(record.evidence?.level ?? "declared")).")
                     .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }
             if usable.count < 2 {
-                Text("Other engines appear here once installed in Settings › Engines.").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text("Other engines appear here once installed in Settings › Engines.").font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button("Engines…") { presentation.openSettings(.engines) }.controlSize(.small)
+                }
             }
         }
     }

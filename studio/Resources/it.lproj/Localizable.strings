@@ -877,7 +877,6 @@
 "The game runs for a moment on the Mac so the shaders it makes while running can be collected and translated ahead of time." = "Il gioco gira per un momento sul Mac, così gli shader che crea mentre gira possono essere raccolti e tradotti in anticipo.";
 "The game starts with its tested defaults. A new Mac build writes the list again." = "Il gioco parte con i valori predefiniti collaudati. Una nuova build per Mac riscrive l'elenco.";
 "The game's ARM64 modules are rewritten for Apple's memory and process rules: the heart of making the game native." = "I moduli ARM64 del gioco vengono riscritti per le regole di memoria e processo di Apple: il cuore del rendere nativo il gioco.";
-"The game's build folder is on %@, which is not connected. Connect it, or move the build back to this Mac in Details → Builds." = "La cartella di build del gioco è su %@, che non è collegato. Collegalo, oppure riporta la build su questo Mac in Dettagli → Build.";
 "The game's data goes into one RomFS image, which the app reads quickly and which copies to a device in one piece." = "I dati del gioco vanno in un'unica immagine RomFS, che l'app legge velocemente e che si copia su un dispositivo in un pezzo solo.";
 "The game's files go to the Trash, and AetherNX forgets the game." = "I file del gioco vanno nel Cestino, e AetherNX dimentica il gioco.";
 "The game's files, build, apps, saves, log and settings on this Mac%@, in one step, with a copy of the save first. iCloud saves stay." = "File del gioco, build, app, salvataggi, registro e impostazioni su questo Mac%@, in un solo passaggio, con prima una copia del salvataggio. I salvataggi iCloud restano.";
@@ -1225,3 +1224,6 @@
 "Choose where the copy of the save goes before it is removed." = "Scegli dove va la copia del salvataggio prima che venga rimosso.";
 "Save a copy of the IPA of %@." = "Salva una copia dell'IPA di %@.";
 "To install it with a sideloading tool." = "Da installare con uno strumento di sideload.";
+
+/* GUI mandate (2026-12-19): messages point to real places */
+"The game's build folder is on %@, which is not connected. Connect it, or move the build back to this Mac with Move Build, in Details › Builds." = "La cartella di build del gioco è su %@, che non è collegato. Collegalo, oppure riporta la build su questo Mac con Sposta build, in Dettagli › Build.";
