@@ -27,6 +27,8 @@ int dm_online_route(const char *host);
 // IPv4 addresses (in network byte order) for a host name inside the emulated system, at most max: the count, or a negative EAI_* code of the Horizon resolver
 // (EAI_NONAME -8 → 8, returned as -8). A redirected name is remembered against the address it went to (dm_online_sni), as the SNI of a connection made by address
 int dm_online_resolve(const char *host, uint32_t *addrs, int max);
+// Remembers a name the host's DNS resolved (hle_net_resolve.c, a name outside Nextendo's rules) against its addresses, as dm_online_resolve does, for dm_online_sni
+void dm_online_remember(const char *host, const uint32_t *addrs, int n);
 // The host name to send as SNI for a TLS connection to addr (network byte order) when the game named none: the last name resolved to that address; 0 if none
 int dm_online_sni(uint32_t addr, char *host, size_t cap);
 // Whether TLS to this host name is verified against Nextendo's roots (a redirected name) instead of the system's

@@ -163,7 +163,7 @@ On the iPhone and iPad the game app is its own front end: its launcher signs in 
 
 ### Local wireless
 
-Local wireless (`nn::ldn`) between devices on the same network is a launcher setting, so a front end needs nothing of its own: `DM_LDN=lan` in the game's environment turns it on, `off` or no value leaves it off, and the settings list carries the row only for games whose modules call `nn::ldn` (condition `ldn`). A start with `DM_ONLINE=nextendo` stays online and never plays local wireless. The game apps carry `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_aethernx-ldn._udp`), which the system needs before it lets the engine advertise and find networks; an app that hosts the engine needs the same keys. `DM_LDN_PEERS` and `DM_LDN_LINK` are for networks without multicast DNS and for tests ([env switches](env_switches.tsv)). What the engine does: [Local wireless over the local network](reference/services.md#local-wireless-over-the-local-network).
+Local wireless (`nn::ldn`) between devices on the same network is a launcher setting, so a front end needs nothing of its own: `DM_LDN=lan` in the game's environment turns it on as `DM_NETWORK=lan` does ([LAN play](#lan-play)), `off` or no value leaves it off, and the settings list carries the row only for games whose modules call `nn::ldn` (condition `ldn`). A start with `DM_ONLINE=nextendo` stays online and never plays local wireless. The game apps carry `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_http._tcp`, LAN discovery).
 
 ## Saved choices
 
@@ -272,7 +272,7 @@ An iOS front end that supplies its own audio-session lifecycle also implements `
 
 ## Microphone input on Mac
 
-A packed Mac app exposes `DM_MIC` in its settings list when a game imports the supported SDK input stream. Its default is off. The app requests macOS permission before it starts the host on the first enabled launch, including with `DM_LAUNCHER=0`. A denied request starts the game with input disabled. Front ends that spawn the host themselves must request consent in their own app and include `NSMicrophoneUsageDescription` in its Info.plist.
+A packed Mac app exposes `DM_MIC` in its settings list when a game imports a supported audio input open (SDK 21 polling `OpenInputStream` or legacy `AudioIn`). Its default is off. The app requests macOS permission before it starts the host on the first enabled launch, including with `DM_LAUNCHER=0`. A denied request starts the game with input disabled. Front ends that spawn the host themselves must request consent in their own app and include `NSMicrophoneUsageDescription` in its Info.plist.
 
 The Mac launcher stores a selected input device's Core Audio UID as the string `launcher.DM_MIC_DEVICE` in the app's preferences. A `DM_MIC_DEVICE` set at launch or in an env file takes precedence. Use `default` to follow the system input. `DM_MIC_GAIN` uses the saved choices described above.
 
@@ -281,6 +281,13 @@ The Mac launcher stores a selected input device's Core Audio UID as the string `
 `./aethernx doctor --json` gives `{"version", "ok", "checks": [...]}`, `ok` false while a required check fails. Each check has `group`, `name`, `ok`, `required`, `detail` (what was found), `fix` (what to do, for a person), and for a front end: `key`, a name that stays across versions (`xcode`, `metal-toolchain`, `homebrew`, `python`, `zstd`, `afcclient`, `signing`, …, the table `WHY` in `scripts/aethernx_cli.py`), `why`, one English sentence on what the piece is for (AetherNX Studio shows its own translation by `key`), and `install`, empty when the check passed or there is nothing to run: `brew:<formula>` or `cask:<cask>` (Homebrew), `run:<command> <args>` (no administrator password; `./aethernx` is the engine's own), `open:<url>` (the App Store's Xcode page, brew.sh).
 
 A Python module the build imports (`lz4`, `capstone`, `fonttools`, `zbic`, zstd) passes only when it imports, not when it is merely found: a package left half written, or built for another Python or CPU, is found and then fails after a build has unpacked the whole game. `./aethernx setup` imports each one after pip has installed it, installs any that does not import again from scratch, once, and fails naming those that still do not. After an install, a front end runs the check again and goes by that, not by the install's exit status: AetherNX Studio says which of the pieces the install was for are in place and which are still missing, and its Setup Assistant goes past its Tools step only once nothing a build needs is missing.
+## LAN play
+
+`DM_NETWORK` defaults to `off`. AetherNX's earlier switches still work: `DM_LDN=lan` is `DM_NETWORK=lan`, and online play through Nextendo (`DM_ONLINE=nextendo`, [Online play](#online-play)) is `DM_NETWORK=online` with Nextendo's name rules. Set it to `lan` at game launch to enable LAN sockets and peer discovery (or `online` for unrestricted IPv4 sockets without on-link isolation or discovery). The native launchers request local network access when the player enables LAN play. A launch that skips the settings screen and already has LAN enabled starts discovery directly. The operating system controls access on each device. The player's `lan` choice stays in place while the system alert is up; discovery waits and continues when access is allowed.
+
+Peers are the other players' IPv4 addresses on the same Wi-Fi or Ethernet. The app finds them when it can, and a front end can pass more as `DM_LAN_PEERS` (comma, semicolon or space separated). The Mac and iPhone launchers keep that text as `launcher.DM_LAN_PEERS` in the same preferences domain as the other choices, including when it is empty to mean none. A `DM_LAN_PEERS` already in the environment or an `env.txt` wins. Addresses outside this network are ignored.
+
+The app's `Info.plist` needs `NSLocalNetworkUsageDescription` and `NSBonjourServices` containing `_http._tcp`. A packed app has both. The system allows only types in the running host's list ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)). Stock LiveContainer lists `_http._tcp` as well, so a guest discovers its peers the same way; a guest plist does not change the host's list. Discovery runs on the Wi-Fi interface. For Ethernet, `DM_LAN_PEERS` accepts IPv4 addresses on a directly connected subnet.
 
 ## Following main
 

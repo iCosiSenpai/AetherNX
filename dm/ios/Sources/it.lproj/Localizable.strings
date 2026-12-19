@@ -11,7 +11,9 @@
 ", changed from the tested default" = ", diverso dal valore provato";
 ", fixed" = ", fisso";
 "1 on" = "1 attivo";
+"192.168.0.101, 192.168.0.102" = "192.168.0.101, 192.168.0.102";
 "Add user" = "Aggiungi utente";
+"Addresses of the other players, separated by commas, when they do not appear on their own. Each must be on this Wi-Fi or Ethernet." = "Indirizzi degli altri giocatori, separati da virgole, quando non compaiono da soli. Ognuno deve essere su questa rete Wi-Fi o Ethernet.";
 "Advanced" = "Avanzate";
 "All players are taken." = "Tutti i posti giocatore sono occupati.";
 "Already up to date (%@ pipelines)." = "Già aggiornato (%@ pipeline).";
@@ -142,6 +144,7 @@
 "Play starts the game with its tested defaults. Packing the game again restores the list. (%@)" = "Gioca avvia il gioco con i valori predefiniti provati. Compilando di nuovo il gioco l'elenco viene ripristinato. (%@)";
 "Player" = "Giocatore";
 "Player %lld" = "Giocatore %lld";
+"Players on this network" = "Giocatori su questa rete";
 "Positions, size, opacity and visibility back to the defaults" = "Riporta posizioni, dimensione, opacità e visibilità ai valori predefiniti";
 "Prewarm list location is unavailable." = "La posizione dell'elenco di preparazione non è disponibile.";
 "Quit" = "Esci";

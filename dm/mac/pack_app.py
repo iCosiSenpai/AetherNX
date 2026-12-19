@@ -94,6 +94,12 @@ def min_os(host):   # the host's deployment target (LC_BUILD_VERSION minos): the
     return m.group(1) if m else '14.0'
 
 
+def launcher_sources():   # units the launcher compiles, and the headers those units include from this tree. The reuse key takes this list, so a header cannot drop out of it while the link still uses the unit
+    host = HERE.parent / 'host'
+    return [HERE / 'launcher.c', host / 'romfs_image.h', host / 'save_sync.c', host / 'save_sync.h', host / 'save_sync_apple.m',
+            host / 'env_file.h', host / 'session_events.c', host / 'session_events.h', host / 'lan_discovery.m', host / 'dm_lan_peers.h', host / 'net_socket.h']
+
+
 def swift_sources():   # the settings window, with the iOS launcher's model, rows, support links, cloud-save report, prewarm upload and the game folder's mods (GameExtras.swift)
     ios = HERE.parent / 'ios/Sources'
     return [HERE / 'Launcher.swift', *(ios / name for name in ('LauncherSettings.swift', 'LauncherRow.swift', 'SupportLinks.swift', 'SaveSyncReport.swift', 'PrewarmUpload.swift',
@@ -104,15 +110,16 @@ def string_tables():   # the launcher's texts in each language (dm/ios/Sources/<
     return sorted(p for p in (HERE.parent / 'ios/Sources').glob('*.lproj/*.strings') if not detritus(p.name))
 
 
-def build_launcher(out, minos, clang, swiftc, sdk):   # launcher.c's main and the host's cloud-save / session-event code, linked by swiftc with the settings window (no Swift main: -parse-as-library)
+def build_launcher(out, minos, clang, swiftc, sdk):   # launcher.c's main, the host's cloud-save / session-event code and LAN discovery, linked by swiftc with the settings window (no Swift main: -parse-as-library)
+    units = [src for src in launcher_sources() if src.suffix in ('.c', '.m')]
     with tempfile.TemporaryDirectory(dir=out.parents[3]) as t:
-        objs = [Path(t) / 'launcher.o', Path(t) / 'save_sync.o', Path(t) / 'save_sync_apple.o', Path(t) / 'session_events.o']
-        for obj, src in zip(objs, (HERE / 'launcher.c', HERE.parent / 'host/save_sync.c', HERE.parent / 'host/save_sync_apple.m', HERE.parent / 'host/session_events.c')):
+        objs = [Path(t) / f'{src.stem}.o' for src in units]
+        for obj, src in zip(objs, units):
             extra = ['-fobjc-arc'] if src.suffix == '.m' else []
             run([clang, '-isysroot', sdk, '-arch', 'arm64', f'-mmacosx-version-min={minos}', '-O2', '-Wall', *extra, '-I', HERE.parent / 'host', '-c', '-o', obj, src])
         run([swiftc, '-sdk', sdk, '-target', f'arm64-apple-macos{minos}', '-O', '-swift-version', '5', '-parse-as-library', '-module-cache-path', Path(t) / 'module-cache',
              '-o', out, *swift_sources(), *objs, '-framework', 'CoreFoundation', '-framework', 'Foundation', '-framework', 'AppKit', '-framework', 'SwiftUI', '-framework', 'GameController',
-             '-framework', 'AVFAudio', '-framework', 'CoreAudio'])
+             '-framework', 'AVFAudio', '-framework', 'CoreAudio', '-framework', 'Network'])
 
 
 def make_icns(jpg, out):   # the game's icon (256x256 JPEG) at every size an .icns holds
@@ -130,7 +137,8 @@ def info_plist(a, minos, icon):
          'CFBundleVersion': a.version or '1.0', 'CFBundleShortVersionString': a.version or '1.0', 'CFBundlePackageType': 'APPL', 'CFBundleExecutable': EXE,
          'CFBundleInfoDictionaryVersion': '6.0', 'LSMinimumSystemVersion': minos, 'LSArchitecturePriority': ['arm64'], 'NSHighResolutionCapable': True,
          'NSBluetoothAlwaysUsageDescription': 'Connect Switch 2 Joy-Con and Pro Controllers over Bluetooth.',
-         'NSLocalNetworkUsageDescription': 'Plays local wireless with other devices running this game on the same network.', 'NSBonjourServices': ['_aethernx-ldn._udp'],   # hle_ldn.c (DM_LDN=lan)
+         'NSLocalNetworkUsageDescription': 'Finds other players on this Wi-Fi for local play.',
+         'NSBonjourServices': ['_http._tcp'],   # lan_discovery.m: HTTP discovery on Wi-Fi (dm_lan_peers.h)
          'LSApplicationCategoryType': a.category or 'public.app-category.games', 'LSSupportsGameMode': False, 'DMTitleID': a.title_id.upper(), 'DMRomfsMarker': a.marker or '', 'DMLanguage': a.lang or 'en-US', 'DMSaveSyncChoice': 1, 'DMManagedCloudFolders': True}
     if icon: p['CFBundleIconFile'] = 'AppIcon'
     languages = sorted({t.parent.stem for t in string_tables()})   # the settings window's and the alerts' languages; the sources' own is English
@@ -482,7 +490,7 @@ def pack(a):
         if not codesign: raise SystemExit('codesign is not available')
         codesign = Path(codesign).resolve()
         minos = min_os(a.host)
-        sources = [Path(__file__).resolve(), HERE / 'launcher.c', HERE.parent / 'host/env_file.h', HERE.parent / 'host/romfs_image.h', HERE.parent / 'host/save_sync.c', HERE.parent / 'host/save_sync.h', HERE.parent / 'host/save_sync_apple.m', HERE.parent / 'host/session_events.c', HERE.parent / 'host/session_events.h', HERE.parent / 'tools/romfs.py', HERE.parent / 'tools/nso_syms.py'] + swift_sources() + string_tables()
+        sources = [Path(__file__).resolve(), *launcher_sources(), HERE.parent / 'tools/romfs.py', HERE.parent / 'tools/nso_syms.py'] + swift_sources() + string_tables()
         large = {*msls, *pso, *(p for x in programs for p in x[5])}   # the shader libraries and pipeline archives (13.5 GB for Ocarina of Time): by stat, as the RomFS trees below
         def tree(p):   # a folder's entries; a RomFS image's one row as a large file's (as_packed)
             rows = inventory(Path(p))

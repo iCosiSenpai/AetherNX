@@ -16,6 +16,7 @@
 #include "dm.h"
 #include "haptics_apple.h"
 #include "save_sync.h"
+#include "dm_lan_peers.h"
 #import "CloudSaves.h"
 #include "ingame.h"
 
@@ -166,6 +167,10 @@ static void launcher_done(void) { [g_root startGame]; }
 // The game view, the pad and the frame-rate counter are made once the launcher has set the switches they read (DM_SHOW_FPS, DM_METAL_HUD); the host's loading began at app launch (main.m)
 - (void)startGame {
     if (self.game) return;
+    if (dm_lan_wanted()) {
+        dm_lan_apply_saved_peers();
+        dm_lan_discovery_start();   // A prompt still on screen does not hold the game or clear the player's choice.
+    }
     dm_cloud_saves_env();   // DM_SAVE_SYNC from the launcher's Cloud saves pick, before the game's first save mount reads it (CloudSaves.m, save_sync.h)
     dm_game_extras_env();   // the mods and cheats of the game's folder beside it, before the host's cheats (main.c, after the loading) and the RomFS mount read them
     front_hud_env();   // before the process's first Metal device, which reads MTL_HUD_ENABLED (an env file's DM_METAL_HUD sets it in main.m already; GitHub issue #840)
