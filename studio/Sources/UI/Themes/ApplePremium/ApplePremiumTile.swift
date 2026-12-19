@@ -44,16 +44,7 @@ struct ApplePremiumTile: View {
         }
         .buttonStyle(ApplePremiumTileStyle())
         .onHover { hovering = $0 }
-        .simultaneousGesture(TapGesture(count: 2).onEnded {
-            presentation.perform(presentation.action(for: game), for: game)
-        })
-        .contextMenu {
-            GamePrimaryButton(game: game, isDefault: false) { action in Text(action.title) }
-            GameDetailsButton(game: game) { Text("Details") }
-            GameFavoriteButton(game: game) { isFavorite in isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites") }
-            Divider()
-            Button("Show in Finder") { Finder.reveal(game.kind == .archives ? game.id : game.folder) }
-        }
+        .gameItem(game, presentation: presentation)
         .accessibilityElement(children: .ignore)
         .accessibilityAction { selection.selectedID = game.id }   // the button's own press, which a replaced element loses
         .accessibilityLabel(Text(verbatim: facts.title))

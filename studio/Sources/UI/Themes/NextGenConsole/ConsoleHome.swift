@@ -80,10 +80,10 @@ private struct ConsoleStage: View {
     /// "NINTENDO SWITCH / AVVENTURA": 12 points, weight 650, tracking 2, upper case; the genre only when a source gives it.
     private func micro(_ facts: GameFacts) -> some View {
         HStack(spacing: 0) {
-            Text(verbatim: facts.platform.uppercased())
+            Text(verbatim: facts.platform.uppercased(with: .current))
             if let genre = facts.genre {
                 Text(verbatim: "/").padding(.leading, 18.3).padding(.trailing, 18.8).accessibilityHidden(true)
-                Text(verbatim: genre.uppercased())
+                Text(verbatim: genre.uppercased(with: .current))
             }
         }
         .font(ThemeFont.system(12, weight: 650))
@@ -242,7 +242,7 @@ private struct ConsoleStrip: View {
         .accessibilityLabel(Text(verbatim: homonym.map { "\(game.name), \($0)" } ?? game.name))
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
-        .contextMenu { ConsoleGameMenu(game: game) }
+        .gameItem(game, presentation: presentation)
     }
 
     /// Scrolls just enough that the selected cover, its outline and the strip's margins are in view (nothing when they already are).
@@ -271,22 +271,6 @@ private struct ConsoleStrip: View {
 /// The strip's scroll offset, read when the selection moves.
 final class ConsoleScrollOffset {
     var x: CGFloat = 0
-}
-
-/// The actions of a cover's context menu: the primary action for its state, Details, and the favorite.
-struct ConsoleGameMenu: View {
-    let game: Game
-    @Environment(StudioSelection.self) private var selection
-    @Environment(StudioPresentation.self) private var presentation
-
-    var body: some View {
-        let action = presentation.action(for: game)
-        Button { presentation.perform(presentation.action(for: game), for: game) } label: {
-            if case .unavailable(let blocker) = action { Text(verbatim: blocker.status) } else { Text(action.title) }
-        }
-        Button("Details") { presentation.open(.details(game.id)) }
-        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
-    }
 }
 
 /// The title's size and lines: the stage's size in two lines at most; a name that needs more gets a smaller size, then three lines at

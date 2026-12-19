@@ -56,6 +56,7 @@ struct NeoHero: View {
                     .offset(x: width - 16 - geometry.japaneseColumn, y: 57)
                     .id("jp-\(game.id)")
                     .transition(.opacity)
+                    .accessibilitySortPriority(-1)   // after the title, not before it (G29): it is the same name, in Japanese
             }
             NeoHeroText(game: game, facts: facts, title: geometry.title, measure: geometry.measure)
                 .id("text-\(game.id)")
@@ -172,7 +173,7 @@ struct NeoMonogram: View {
                 .padding(.bottom, 40 * scale)
             VStack(alignment: .leading, spacing: 10 * scale) {
                 Rectangle().fill(NeoPalette.ink).frame(height: 1.5)
-                Text(verbatim: facts.title.uppercased())
+                Text(verbatim: facts.title.uppercased(with: .current))
                     .font(NeoType.micro)
                     .tracking(NeoType.microTracking)
                     .foregroundStyle(NeoPalette.ink)

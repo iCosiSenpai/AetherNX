@@ -252,7 +252,7 @@ struct LuxuryGamingRow: View {
         }
         .buttonStyle(LuxuryRowButtonStyle(isSelected: isSelected))
         .focusable(false)   // the arrow keys move along the list; Tab goes to the card's buttons
-        .contextMenu { LuxuryGameMenu(game: game) }
+        .gameItem(game, presentation: presentation)
         .accessibilityElement(children: .ignore)
         .accessibilityAction(.default, action)   // the button's own press, which a replaced element loses
         .accessibilityLabel(Text(verbatim: note.map { "\(game.name), \($0)" } ?? game.name))
@@ -288,24 +288,6 @@ struct LuxuryGamingRow: View {
         ThemeArtwork(game: game, kind: .square) { LuxuryCoverPlaceholder(game: game, fontSize: 20) }
             .frame(width: 58, height: 58)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-    }
-}
-
-/// A game's commands where the pointer is: its primary action, Details, the favorite, Finder.
-struct LuxuryGameMenu: View {
-    let game: Game
-    @Environment(StudioPresentation.self) private var presentation
-    @Environment(StudioSelection.self) private var selection
-
-    var body: some View {
-        let action = presentation.action(for: game)
-        Button { selection.selectedID = game.id; presentation.perform(action, for: game) } label: {
-            if case .unavailable(let blocker) = action { Text(verbatim: blocker.status) } else { Text(action.title) }
-        }
-        Button("Details") { selection.selectedID = game.id; presentation.open(.details(game.id)) }
-        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
-        Divider()
-        Button("Show in Finder") { Finder.reveal(game.kind == .archives ? game.id : game.folder) }
     }
 }
 

@@ -361,7 +361,9 @@ private struct PreferencesInstalledGameRow: View {
             Spacer(minLength: 8)
             Button("Open", action: open)
                 .help("Show the game's details in the main window")
+                .accessibilityLabel(Text("Details of \(game.name)"))   // which game, when the rows are read one control at a time (G29)
             Button("Install Again") { installAgain(device?.udid) }
+                .accessibilityLabel(Text("Install \(game.name) Again"))
                 .disabled(!canInstall)
                 .help(reachable ? Text("Build and install the game again on this device") : Text("Connect \(name ?? String(localized: "the device")) to install it again."))
         }

@@ -406,7 +406,7 @@ struct ConsoleFooter: View {
                     Text(selection.destination.title).padding(.leading, 17.4)
                     if let status = statusText {
                         Text(verbatim: "·").padding(.horizontal, 17.1).accessibilityHidden(true)
-                        Text(verbatim: status).lineLimit(1)
+                        Text(verbatim: status).lineLimit(1).help(Text(verbatim: status))
                     }
                 }
                 .offset(y: -1.5)
@@ -440,6 +440,7 @@ private struct ConsoleLegendEntry: View {
     let game: Game?
     var run: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
 
     var body: some View {
@@ -450,8 +451,14 @@ private struct ConsoleLegendEntry: View {
             }
         }
         .buttonStyle(ConsoleButtonStyle(kind: .bare))
-        .accessibilityLabel(label)
+        .accessibilityLabel(spokenLabel)
         .accessibilityHint(model.gamepad.isConnected ? Text("Controller button") : Text("Keyboard"))
+    }
+
+    /// What the entry does, said whole: the favorite toggle says which way it goes (the legend shows "Favorites") (G29).
+    private var spokenLabel: Text {
+        guard role == .favorite, let game else { return label }
+        return selection.isFavorite(game.id) ? Text("Remove from Favorites") : Text("Add to Favorites")
     }
 
     private var label: Text {

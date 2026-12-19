@@ -54,15 +54,19 @@ private struct EngineRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
-                Text(verbatim: EngineWords.role(record.role)).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text(verbatim: EngineWords.status(record.status)).font(.caption).foregroundStyle(record.isUsable ? palette.ok : palette.secondary)
+            // The words as one element; Details stays a control of its own (G29: a combined row swallowed it)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
+                    Text(verbatim: EngineWords.role(record.role)).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(verbatim: EngineWords.status(record.status)).font(.caption).foregroundStyle(record.isUsable ? palette.ok : palette.secondary)
+                }
+                if let evidence = record.evidence {
+                    Text("Checked so far: \(EngineWords.level(evidence.level))").font(.caption2).foregroundStyle(.secondary)
+                }
             }
-            if let evidence = record.evidence {
-                Text("Checked so far: \(EngineWords.level(evidence.level))").font(.caption2).foregroundStyle(.secondary)
-            }
+            .accessibilityElement(children: .combine)
             // What the engines command says about it, in its own words (English), with its links and commands: copyable, under Details
             if let reason = record.reason, !reason.isEmpty {
                 DisclosureGroup {
@@ -75,7 +79,6 @@ private struct EngineRow: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

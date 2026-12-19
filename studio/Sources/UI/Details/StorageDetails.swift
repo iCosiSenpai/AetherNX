@@ -157,9 +157,14 @@ struct StorageDetails: View {
         }
     }
 
+    /// One removal: what it takes, or why there is nothing to remove. While the game's files are still being measured (`plan == nil`) a
+    /// row whose availability depends on them says so, instead of "No build of this game on this Mac" (G23).
     private func removalRow(systemImage: String, title: LocalizedStringKey, detail: Text, available: Bool, unavailable: LocalizedStringKey, mode: RemovalMode) -> some View {
-        DetailsItemRow(systemImage: systemImage, title: Text(title), detail: available ? detail : Text(unavailable)) {
-            if available {
+        let measuring = plan == nil && !available
+        return DetailsItemRow(systemImage: systemImage, title: Text(title), detail: measuring ? Text("Measuring…") : available ? detail : Text(unavailable)) {
+            if measuring {
+                ProgressView().controlSize(.small)
+            } else if available {
                 Button(title) { removal = mode }
             }
         }

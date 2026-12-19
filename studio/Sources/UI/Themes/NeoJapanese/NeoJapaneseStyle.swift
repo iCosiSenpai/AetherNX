@@ -235,7 +235,7 @@ struct NeoMicroLine: View {
                 Text(verbatim: "\u{3000}\u{3000} ")   // the board's gap: two ideographic spaces and a space
             }
             if let words {
-                Text(verbatim: words.uppercased()).foregroundStyle(NeoPalette.ink).lineLimit(1).truncationMode(.tail)
+                Text(verbatim: words.uppercased(with: .current)).foregroundStyle(NeoPalette.ink).lineLimit(1).truncationMode(.tail)
             }
         }
         .font(NeoType.micro)

@@ -218,7 +218,7 @@ private struct ConsoleGridTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ConsoleButtonStyle(kind: .bare))
-        .simultaneousGesture(TapGesture(count: 2).onEnded { presentation.open(.details(game.id)) })
+        .gameItem(game, presentation: presentation)
         .help(Text(verbatim: game.name))
         .accessibilityElement(children: .ignore)
         .accessibilityAction(.default, select)   // the button's own press, which a replaced element loses
@@ -226,7 +226,7 @@ private struct ConsoleGridTile: View {
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(named: Text("Details")) { presentation.open(.details(game.id)) }
-        .contextMenu { ConsoleGameMenu(game: game) }
+
     }
 }
 

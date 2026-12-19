@@ -217,6 +217,7 @@ struct NeoNavigation: View {
         return Button { selection.route = route } label: { title }
             .buttonStyle(NeoNavButtonStyle(selected: selected))
             .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityInputLabels(route == .home ? [title, Text("Home")] : [title])   // Voice Control: Featured is Home (G29)
     }
 
     /// Activity, while there is something to follow: a vermilion dot and how many jobs run or wait.

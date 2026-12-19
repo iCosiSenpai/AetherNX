@@ -257,6 +257,41 @@ struct GameFavoriteButton<Label: View>: View {
     }
 }
 
+/// A game's context menu, the same in every theme (G27): its primary action (or why it cannot run), Details and three of its sections,
+/// the favorite, and Show in Finder. Choosing an item selects the game first, so the page and the menus agree on which game it was.
+struct GameContextMenu: View {
+    let game: Game
+    @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
+
+    var body: some View {
+        let action = presentation.action(for: game)
+        Button {
+            selection.selectedID = game.id
+            presentation.perform(presentation.action(for: game), for: game)
+        } label: {
+            if case .unavailable(let blocker) = action { Text(verbatim: blocker.status) } else { Text(action.title) }
+        }
+        Divider()
+        Button("Details") { selection.selectedID = game.id; presentation.open(.details(game.id)) }
+        Button(DetailsSection.saves.title) { selection.selectedID = game.id; presentation.open(.detailsSection(game.id, .saves)) }
+        Button(DetailsSection.playOptions.title) { selection.selectedID = game.id; presentation.open(.detailsSection(game.id, .playOptions)) }
+        Button(DetailsSection.builds.title) { selection.selectedID = game.id; presentation.open(.detailsSection(game.id, .builds)) }
+        Divider()
+        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
+        Divider()
+        Button("Show in Finder") { Finder.reveal(game.kind == .archives ? game.id : game.folder) }
+    }
+}
+
+extension View {
+    /// A game's cover or row: its context menu, and a double click that runs its primary action, the same in every theme (G27).
+    func gameItem(_ game: Game, presentation: StudioPresentation) -> some View {
+        simultaneousGesture(TapGesture(count: 2).onEnded { presentation.perform(presentation.action(for: game), for: game) })
+            .contextMenu { GameContextMenu(game: game) }
+    }
+}
+
 /// The heart of the boards: outlined, filled when the game is a favorite.
 struct FavoriteHeart: View {
     let isFavorite: Bool

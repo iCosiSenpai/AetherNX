@@ -382,6 +382,8 @@ private struct BuildsSection: View {
 
     /// Why a target cannot be built for this game, or nil.
     private func unavailableReason(_ target: BuildTarget) -> String? {
+        // The build buttons said nothing while disabled for want of an engine (G24)
+        if model.engine == nil { return String(localized: "The engine folder is not set: choose or download it in Settings › Library.") }
         if target != .mac, game.isSwitch2 { return String(localized: "Switch 2 games build for the Mac only.") }
         if game.requiresKeys, !model.keys.isUsable { return String(localized: "Needs your prod.keys (Settings › Library).") }
         if !game.workReachable { return String(localized: "The build folder's disk is not connected.") }
@@ -401,10 +403,16 @@ private struct EngineChoiceGroup: View {
         let choice = presentation.engine(for: game, at: .mac)
         let usable = model.engines.usable
         DetailsGroup(title: "Engine") {
-            Picker(selection: Binding(get: { selection.chosenEngine(for: game) ?? EngineResolver.automatic },
+            let chosen = selection.chosenEngine(for: game)
+            Picker(selection: Binding(get: { chosen ?? EngineResolver.automatic },
                                       set: { selection.setEngine($0, for: game) })) {
                 Text("Automatic").tag(EngineResolver.automatic)
                 ForEach(usable) { engine in Text(verbatim: engine.name).tag(engine.id) }
+                // A chosen engine this Mac can no longer use stays named, with why, instead of a blank picker (G22)
+                if let chosen, !usable.contains(where: { $0.id == chosen }) {
+                    Divider()
+                    Text("\(model.engines.record(chosen)?.name ?? chosen): not usable on this Mac now").tag(chosen)
+                }
             } label: {
                 Text("Mac app made by")
             }

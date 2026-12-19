@@ -1227,3 +1227,9 @@
 
 /* GUI mandate (2026-12-19): messages point to real places */
 "The game's build folder is on %@, which is not connected. Connect it, or move the build back to this Mac with Move Build, in Details › Builds." = "La cartella di build del gioco è su %@, che non è collegato. Collegalo, oppure riporta la build su questo Mac con Sposta build, in Dettagli › Build.";
+
+/* GUI mandate (2026-12-19): Details, one context menu, VoiceOver */
+"Details of %@" = "Dettagli di %@";
+"Install %@ Again" = "Installa di nuovo %@";
+"The engine folder is not set: choose or download it in Settings › Library." = "La cartella del motore non è impostata: sceglila o scaricala in Impostazioni › Libreria.";
+"%@: not usable on this Mac now" = "%@: ora non utilizzabile su questo Mac";

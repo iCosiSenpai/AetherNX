@@ -93,6 +93,7 @@ struct ApplePremiumBanner: View {
                 .font(ThemeFont.system(15))
                 .accessibilityLabel(Text(verbatim: tagline.joined(separator: ", ")))
                 .lineLimit(1)
+                .help(Text(verbatim: tagline.joined(separator: " · ")))
                 .opacity(0.9)
                 .frame(height: 17.5)      // the board's line box; SF's own is 17.9
                 .offset(y: -0.4)

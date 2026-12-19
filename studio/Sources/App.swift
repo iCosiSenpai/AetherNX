@@ -94,6 +94,7 @@ struct StudioCommands: Commands {
                 model.checkForUpdates(userInitiated: true)
                 showSettings(.updates)
             }
+            .disabled(model.updates.phase != .idle || model.isUpdatingEngine)   // not while a check or an install runs (G42)
         }
 
         // Settings is a page of the main window, drawn by the theme: ⌘, opens it there (the window is opened again if it was closed)

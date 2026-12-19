@@ -36,7 +36,7 @@ struct NeoCoverTile: View {
                         .truncationMode(.tail)
                     if Self.showsStatus(action) {
                         // A build running or waiting, or something to resolve: the state, in the micro line's vermilion
-                        Text(verbatim: presentation.status(for: game).uppercased())
+                        Text(verbatim: presentation.status(for: game).uppercased(with: .current))
                             .font(NeoType.micro)
                             .tracking(1)
                             .foregroundStyle(NeoPalette.vermilionText)
@@ -55,14 +55,14 @@ struct NeoCoverTile: View {
             }
         }
         .buttonStyle(NeoTileStyle())
-        .simultaneousGesture(TapGesture(count: 2).onEnded { presentation.perform(presentation.action(for: game), for: game) })
+        .gameItem(game, presentation: presentation)
         .accessibilityLabel(Text(verbatim: homonym.map { "\(game.name), \($0)" } ?? game.name))
         .accessibilityValue(Text(verbatim: presentation.status(for: game)))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(Text("Double-click: \(Text(action.title))"))
         .accessibilityAction(named: Text(action.title)) { presentation.perform(presentation.action(for: game), for: game) }
         .help(Text(verbatim: game.name))
-        .contextMenu { NeoGameMenu(game: game) }
+
     }
 }
 
@@ -74,26 +74,6 @@ extension NeoCoverTile {
         case .showProgress, .resolve: true
         default: false
         }
-    }
-}
-
-/// A cover's context menu: the game's one primary action, Details and its sections, the favorite.
-struct NeoGameMenu: View {
-    let game: Game
-    @Environment(StudioSelection.self) private var selection
-    @Environment(StudioPresentation.self) private var presentation
-
-    var body: some View {
-        let action = presentation.action(for: game)
-        Button(action.title) { presentation.perform(presentation.action(for: game), for: game) }
-            .disabled(!action.isActionable)
-        Divider()
-        Button("Details") { presentation.open(.details(game.id)) }
-        Button(DetailsSection.saves.title) { presentation.open(.detailsSection(game.id, .saves)) }
-        Button(DetailsSection.playOptions.title) { presentation.open(.detailsSection(game.id, .playOptions)) }
-        Button(DetailsSection.builds.title) { presentation.open(.detailsSection(game.id, .builds)) }
-        Divider()
-        Button(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites") { selection.toggleFavorite(game.id) }
     }
 }
 
@@ -225,7 +205,7 @@ struct NeoPageHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let count {
-                NeoMicroLine(figure: String(localized: "Games: \(count)").uppercased())   // no plural form to get wrong ("1 games")
+                NeoMicroLine(figure: String(localized: "Games: \(count)").uppercased(with: .current))   // no plural form to get wrong ("1 games")
             }
             HStack(alignment: .lastTextBaseline, spacing: 24) {
                 Text(route == .home ? "Featured" : route.title)
