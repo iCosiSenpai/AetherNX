@@ -150,10 +150,10 @@
 "engines.devices_only" = "{engine} es solo para dispositivos {devices}";
 "engines.ports_only" = "{engine} solo tiene ports de los {count} juegos que enumera, no de este";
 "engines.titles_only" = "{engine} está hecho solo para {titles}";
-"engines.builds_only" = "{engine} está hecho solo para la compilación de main {builds}; este juego tiene {build}";
+"engines.builds_only" = "{engine} está hecho solo para el build ID de main {builds}; este juego tiene {build}";
 "engines.no_build_named" = "{engine} no indica ninguna compilación de este juego en su checkout";
-"engines.build_unknown" = "{engine} está hecho solo para la compilación de main {builds}, y la compilación de main de esta carpeta no se puede saber antes de compilar (se lee de una carpeta de volcado o de una extracción)";
-"engines.folder_build" = "{engine} está hecho solo para la compilación de main {builds}; esta carpeta contiene {build} ({where})";
+"engines.build_unknown" = "{engine} está hecho solo para el build ID de main {builds}, y el build ID de main de esta carpeta no se puede saber antes de compilar (se lee de una carpeta de volcado o de una extracción)";
+"engines.folder_build" = "{engine} está hecho solo para el build ID de main {builds}; esta carpeta contiene {build} ({where})";
 "engines.variant_needs_macos" = "{engine} requiere macOS {version} o posterior";
 "engines.made_for_build" = "hecho para esta compilación ({where})";
 "engines.install_nxkit" = "./aethernx engines install nxkit descarga la versión {version} desde {url} y comprueba su firma; para una versión que hayas descargado: ./aethernx engines install nxkit <carpeta>";
@@ -162,7 +162,7 @@
 "engines.linked_missing" = "el checkout vinculado {folder} no está ahí";
 "engines.wrong_revision" = "{folder} está en {head}, no en la revisión fijada {revision}: haz checkout de {tag} ahí";
 "engines.unreadable_revision" = "una revisión ilegible";
-"engines.deferred" = "aplazado";
+"engines.deferred" = "diferido";
 "engines.verify_nxkit" = "la firma Ed25519 de su SHA256SUMS con la clave de publicación de nxkit";
 "engines.verify_ed25519_manifest" = "la firma Ed25519 de su manifiesto con su clave de publicación, y luego el Developer ID de Apple de su equipo";
 "engines.verify_sparkle" = "la firma EdDSA de su imagen de disco con su clave de actualización";
@@ -224,7 +224,7 @@
 "engines.reason_nx_port_studio" = "un estudio con su propia instantánea del motor";
 "engines.reason_lumanx" = "su worker importa las partes internas de nxnative en lugar de usar su línea de comandos (Worker/build.py:241-270)";
 "engines.reason_nx_play" = "una interfaz sobre el clon de nxnative del propio jugador; sus enlaces a nxnative por juego se dejan como están";
-"engines.reason_cartouche" = "incluye nxnative con su prewarm inbox y sus propios informes de uso activados por defecto (un solo interruptor desactiva ambos); AGPL";
+"engines.reason_cartouche" = "incluye nxnative con su prewarm inbox y sus propios informes de uso activados por omisión (un solo interruptor desactiva ambos); AGPL";
 "engines.reason_docked" = "una interfaz propia sobre una versión fijada de nxnative anterior a la prewarm inbox, y RetroArch para otras consolas";
 "engines.reason_nxnative_easy" = "una copia incluida de nxnative que mantiene activada la prewarm inbox";
 "engines.reason_cartridge" = "un motor incluido que un agente automático actualiza con un merge cada 3 horas, con la prewarm inbox activada";
@@ -239,7 +239,7 @@
 "engines.reason_nxnative_easy_builder" = "una licencia GPL-3.0 en la raíz, requisitos previos instalados sin preguntar (MacSetup.cs:49-100), insignias de descarga en un host fuera de GitHub";
 "engines.reason_tvport" = "tvOS es una salida nueva, instalada con el equipo de Xcode del propio jugador, algo que AetherNX solo hace a petición del jugador: para estudiar, no como motor por ahora";
 "engines.reason_ac_recomp" = "inactivo desde el 2026-10-22, una versión preliminar sin sumas de comprobación, MoltenVK";
-"engines.reason_recompia" = "el uso compartido de Community Achievements con un servidor de terceros está activado por defecto, y la comprobación de actualizaciones de su lanzador no se puede desactivar (PRIVACY.md:12,24,33)";
+"engines.reason_recompia" = "el uso compartido de Community Achievements con un servidor de terceros está activado por omisión, y la comprobación de actualizaciones de su lanzador no se puede desactivar (PRIVACY.md:12,24,33)";
 "engines.reason_visionos_nxnative" = "visionOS no es una plataforma para la que compile AetherNX, y nunca se ha ejecutado en un visor";
 "engines.reason_lumysia_nxnative" = "upstream con salidas separadas para RomFS, shaders y pipelines y un interruptor de eventos: una referencia para interfaces, no un motor propio";
 "engines.reason_greenkid_mv" = "una sola versión preliminar, inactivo desde el 2026-11-14";
@@ -273,7 +273,7 @@
 "recommend.no_record_others" = "{none} (aquí lo registran {names}, pero AetherNX no puede usarlos para este juego); {fallback}";
 "recommend.builtin_untested" = "HorizonNative, el motor integrado, lo compila a partir de su perfil, o de uno provisional, sin probar";
 "recommend.builtin_cannot" = "HorizonNative tampoco puede: {reason}";
-"recommend.match_build" = "su compilación de main";
+"recommend.match_build" = "su build ID de main";
 "recommend.match_version" = "la versión {version}";
 "recommend.match_title" = "el juego (sin versión indicada)";
 "recommend.by_inherited" = "verificado por {engine} con el perfil que HorizonNative tiene del juego, no reproducido aquí";
@@ -283,7 +283,7 @@
 "recommend.level_compiled" = "compilado";
 "recommend.level_launched" = "iniciado";
 "recommend.level_first_frame" = "primer fotograma";
-"recommend.level_gameplay" = "jugable";
+"recommend.level_gameplay" = "partida en curso";
 "recommend.best_mac" = "{engine} tiene la mejor verificación de {match} en Mac: {level}, {date}, {by} (“{result}”)";
 "recommend.best_mac_fps" = "{engine} tiene la mejor verificación de {match} en Mac: {level} a {fps} fps, {date}, {by} (“{result}”)";
 "recommend.best_ios" = "{engine} tiene la mejor verificación de {match} en iPhone o iPad: {level}, {date}, {by} (“{result}”)";
@@ -337,6 +337,6 @@
 "install.push_exit" = "push_romfs.sh se ha detenido con el código de salida {status}";
 "install.files_failed" = "la app está en {device}, pero los archivos de su juego no: {reason}";
 "install.not_opened" = "la app no se ha abierto sola ({reason}): ábrela en el dispositivo";
-"install.no_reason" = "no se ha indicado ningún motivo";
+"install.no_reason" = "sin motivo indicado";
 "install.done" = "listo: {game} está en {device} como {bundle_id}. La primera vez, confía en el desarrollador en el dispositivo, en Ajustes › General › VPN y gestión de dispositivos";
 "install.prewarm_url" = "{app} indica una URL de subida del prewarm ({url}) aunque DM_PREWARM_UPLOAD_URL estaba definida vacía: se ha eliminado y no se instala nada, porque la app enviaría datos";

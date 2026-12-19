@@ -134,11 +134,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>%1$lld elementos de %2$@ se eliminan ahora, sin pasar por la Papelera. Esta acción no se puede deshacer.</string>
+			<string>%1$lld elementos de %2$@ se eliminan ahora, sin pasar por la papelera. Esta acción no se puede deshacer.</string>
 			<key>one</key>
-			<string>%1$lld elemento de %2$@ se elimina ahora, sin pasar por la Papelera. Esta acción no se puede deshacer.</string>
+			<string>%1$lld elemento de %2$@ se elimina ahora, sin pasar por la papelera. Esta acción no se puede deshacer.</string>
 			<key>other</key>
-			<string>%1$lld elementos de %2$@ se eliminan ahora, sin pasar por la Papelera. Esta acción no se puede deshacer.</string>
+			<string>%1$lld elementos de %2$@ se eliminan ahora, sin pasar por la papelera. Esta acción no se puede deshacer.</string>
 		</dict>
 	</dict>
 	<key>%lld keys, including header_key</key>

@@ -72,7 +72,7 @@
 "step.pipeline_archive" = "archivo de pipelines (metal-tt)";
 "step.listing_files" = "listando los archivos";
 "step.building" = "compilando";
-"step.shared_fonts" = "fuentes compartidas";
+"step.shared_fonts" = "tipos de letra compartidos";
 "step.pipeline_archive_arch" = "{arch} (metal-tt, unos minutos si sus entradas han cambiado)";
 "step.starting" = "iniciando";
 "step.packing_derived_data" = "empaquetando los datos derivados de Xcode";
@@ -80,12 +80,12 @@
 "summary.reused_note" = "{note}, de la última compilación (entradas sin cambios)";
 "summary.nsz" = "{converted} convertidos, {reused} reutilizados ({folder})";
 "summary.build_id_profile" = "main {build} es la {version} del perfil de juego {profile}";
-"summary.no_profile_build" = "ningún perfil registra la compilación de su main";
+"summary.no_profile_build" = "ningún perfil registra el build ID de su main";
 "summary.size" = "{size_ibytes}";
 "summary.size_reused" = "{size_ibytes}, de la última compilación (entradas sin cambios)";
 "summary.size_checked" = "{size_ibytes}, de la última compilación (imagen comprobada)";
 "summary.damaged" = "archivos dañados: {count}";
-"summary.ok" = "correcto";
+"summary.ok" = "OK";
 "summary.dlc" = "{count} DLC";
 "summary.dlc_reused" = "{count} DLC, de la última compilación (entradas sin cambios)";
 "summary.modules" = "{modules}";
@@ -125,7 +125,7 @@
 "build.no_game_name" = "no hay nombre del juego en {file} ni en el perfil del juego: indica --app-name";
 "build.no_game_name_old" = "no hay nombre del juego en la extracción del juego base ({file}; una extracción más antigua no lo guardaba: elimina extract/ y vuelve a ejecutar, o indica --app-name)";
 "build.version_missing" = "la versión que hay que empaquetar (-p / PACKAGE) no está en la carpeta, que contiene {versions}";
-"build.native_defaults_failed" = "No se pueden establecer los valores nativos por defecto en {where} ({error}). Se usa la imagen original del juego.";
+"build.native_defaults_failed" = "No se pueden establecer los valores nativos por omisión en {where} ({error}). Se usa la imagen original del juego.";
 "keys.too_old" = "{file}: prod.keys no tiene {key} (clave maestra {revision}, que llegó con el firmware {firmware}): las claves son más antiguas que el juego; vuelve a volcar prod.keys desde una consola con firmware {firmware} o posterior";
 "keys.too_old_more" = "{file} (y {more} archivos más): prod.keys no tiene {key} (clave maestra {revision}, que llegó con el firmware {firmware}): las claves son más antiguas que el juego; vuelve a volcar prod.keys desde una consola con firmware {firmware} o posterior";
 "keys.no_title_key" = "{file}: no hay title key para el rights ID {rights_id}: el paquete no tiene su common ticket";
