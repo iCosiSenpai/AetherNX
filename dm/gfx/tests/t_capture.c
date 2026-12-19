@@ -241,6 +241,7 @@ int main(void) {
             CHECK(strcmp(got, "unknown") && strspn(got, "0123456789abcdef") >= 12, "inside this checkout, its commit");
             rmdir(evil); rmdir(base);
         }
+    }
     // sparse CAP_REGN (header-only) + CAP_RSPA spans round-trip without writing the untouched virtual range
     {
         uint64_t vsize = 32ull << 20;

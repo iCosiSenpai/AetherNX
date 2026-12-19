@@ -36,6 +36,7 @@ int main(void) { @autoreleasepool {
         check("c2 handle array without soff: converts", 0, nvn_refl_from_json(j, &r, err, sizeof err));
         check("c2 handle array without soff: no sampler word", 0, r.b[0].soff); check("c2 handle array without soff: its elements", 2, r.b[0].n);
         b[@"soff"] = @"8"; check("c2 handle array: a soff that is no number is refused", 1, nvn_refl_from_json(j, &r, err, sizeof err) != 0);
+    }
     {   // A direct texture handle in the sampler table binds one argument.
         NSMutableDictionary *b = [@{@"kind": @"tex_c2a", @"off": @(DMSH_C2_SAMP + DMSH_C2_ROW),
             @"msl_name": @"fp_t_tcb_15C", @"msl_type": @"texture2d<float>"} mutableCopy];

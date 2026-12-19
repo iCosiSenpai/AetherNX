@@ -2561,6 +2561,8 @@ static void test_renderprogs_offsets(void) {
     m.text_end = 0; assert(!renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x80010));   // no fixups header: where the code ends is not known
     m.text_end = 0x40000; m.data_off = 0; assert(renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x40000) && !renderprogs_offsets_ok(&m, 0x1000, 0x2004, 0x3fff8));
     printf("renderprogs job offsets: code, alignment and the slot's place checked\n");
+}
+
 static void test_delete_framebuffer_flushes_deferred_clear(void) {
     dev_init();
     const uint8_t blue[4] = {0, 0, 255, 255};

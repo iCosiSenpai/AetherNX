@@ -152,6 +152,7 @@ int main(void) {
         t.vs_stage = 2; pso_skey_hex(&t, hex); assert(pso_skey_parse(hex, &parsed) == 0 && pso_render_skey_parse(hex, &parsed) < 0);
         t.vs_stage = 1; pso_skey_hex(&t, hex); assert(pso_render_skey_parse(hex, &parsed) < 0);
         printf("PSO_SKEY refused %d rows with a field out of range\n", refused);
+    }
     // pso_color_valid / pso_formats_valid: accept uncompressed color-renderable formats and reject depth/stencil, compressed, or unknown formats
     {
         const uint32_t ok[] = {0, 10, 13, 25, 40, 55, 70, 80, 90, 92, 93, 113, 115, 125};
