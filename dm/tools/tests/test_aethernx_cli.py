@@ -74,6 +74,56 @@ def signal_self_when(condition, sig, timeout=30.0):   # a thread that sends sig 
     return t, sent
 
 
+
+class KeyedContents(unittest.TestCase):
+    """A package that names its game neither by a ticket nor by a [title ID] (a base game NSP in standard crypto) is read with the player's prod.keys, as the build reads
+    it; the others are not opened with the keys. No real keys: the packing script's reader is a stand-in"""
+    def builder(self, answer):
+        calls = []
+        class BuildError(Exception): pass
+        class B:
+            pass
+        B.BuildError = BuildError
+        @contextlib.contextmanager
+        def package_reader(repo, keys, env):
+            class Reader:
+                @staticmethod
+                def contents(paths):
+                    calls.append([Path(x).name for x in paths])
+                    if isinstance(answer, Exception): raise BuildError(str(answer))
+                    return {x: answer for x in paths}
+            yield Reader
+        B.package_reader = staticmethod(package_reader)
+        return B, calls
+
+    def test_unnamed_package_is_read_with_the_keys(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); base, update, keys = d / 'Game.nsp', d / 'Game update.nsp', d / 'prod.keys'
+            nsp(base); tik_nsp(update, '0100000000AB0800'); keys.write_text('header_key = 00\n')
+            b, calls = self.builder([('Application', 0x0100000000AB0000, 0)])
+            out = cli.keyed_contents(b, keys)([base, update])
+            self.assertEqual(out[base], [('Application', 0x0100000000AB0000, 0)])
+            self.assertEqual(out[update], [('Patch', 0x0100000000AB0800, 0)])
+            self.assertEqual(calls, [['Game.nsp']], 'only the package that names nothing is opened with the keys')
+
+    def test_without_keys_the_package_keeps_its_reason(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); base = d / 'Game.nsp'; nsp(base)
+            b, calls = self.builder([('Application', 0x0100000000AB0000, 0)])
+            out = cli.keyed_contents(b, None)([base])
+            self.assertIsInstance(out[base], str); self.assertIn('no ticket', out[base]); self.assertEqual(calls, [])
+            out = cli.keyed_contents(b, d / 'missing.keys')([base])
+            self.assertIsInstance(out[base], str); self.assertEqual(calls, [])
+
+    def test_keys_that_cannot_open_it_say_so(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); base, keys = d / 'Game.nsp', d / 'prod.keys'
+            nsp(base); keys.write_text('header_key = 00\n')
+            b, _ = self.builder(RuntimeError('the keys lack master key 13'))
+            out = cli.keyed_contents(b, keys)([base])
+            self.assertIsInstance(out[base], str)
+            self.assertIn('no ticket', out[base]); self.assertIn('read with prod.keys: the keys lack master key 13', out[base])
+
 class Signals(unittest.TestCase):   # a SIGTERM or SIGHUP the command under test does not handle must not end the test run: it is swallowed here, and the test fails instead
     def setUp(self):
         super().setUp()

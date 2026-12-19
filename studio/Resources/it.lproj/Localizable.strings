@@ -261,7 +261,8 @@
 "Choose where the copy of the save goes before it is removed. AetherNX makes a folder there named after the game and today's date." = "Scegli dove va la copia del salvataggio prima che venga rimosso. AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
 "Choose where the copy of the save goes. AetherNX makes a folder there named after the game and today's date." = "Scegli dove va la copia del salvataggio. AetherNX vi crea una cartella con il nome del gioco e la data di oggi.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Scegli la tua chiave API di App Store Connect (AuthKey_….p8).";
-"Choose your prod.keys file." = "Scegli il tuo file prod.keys.";
+"Choose your prod.keys file, or the folder that holds it." = "Scegli il tuo file prod.keys, o la cartella che lo contiene.";
+"There is no prod.keys in “%@”." = "In “%@” non c’è un file prod.keys.";
 "Choose…" = "Scegli…";
 "Chosen for this game." = "Scelto per questo gioco.";
 "Clear" = "Pulisci";

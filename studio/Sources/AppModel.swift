@@ -146,7 +146,14 @@ final class AppModel {
             rescan()
         }
     }
-    var toolEnvironment: [String: String] { buildsFolder.isEmpty ? [:] : ["AETHERNX_BUILDS": buildsFolder] }
+    /// The builds folder and the player's prod.keys, for every `aethernx` run: the scan reads with the keys the packages that do not name their game by themselves
+    /// (a base game NSP with no ticket), as the build does. Only the file's path goes out, never its contents.
+    var toolEnvironment: [String: String] {
+        var env: [String: String] = [:]
+        if !buildsFolder.isEmpty { env["AETHERNX_BUILDS"] = buildsFolder }
+        if keys.isUsable { env["AETHERNX_KEYS"] = keys.path }
+        return env
+    }
     private(set) var games: [Game] = []
     private(set) var scanErrors: [ScanError] = []
     private(set) var scanFailure: String?
@@ -1046,16 +1053,24 @@ final class AppModel {
         }
     }
 
+    /// The prod.keys file, or the folder that holds it (a keys dump keeps prod.keys and title.keys together).
     func chooseKeysFile() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = true
         panel.showsHiddenFiles = true
-        panel.message = String(localized: "Choose your prod.keys file.")
-        if panel.runModal() == .OK, let url = panel.url {
-            UserDefaults.standard.set(url.path, forKey: Pref.keysPath)
-            keys = KeysStatus.current()
+        panel.message = String(localized: "Choose your prod.keys file, or the folder that holds it.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        var isFolder: ObjCBool = false
+        FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder)
+        let file = isFolder.boolValue ? url.appending(path: "prod.keys") : url
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            errorMessage = String(localized: "There is no prod.keys in “\(url.lastPathComponent)”.")
+            return
         }
+        UserDefaults.standard.set(file.path, forKey: Pref.keysPath)
+        keys = KeysStatus.current()
+        rescan()
     }
 
     // MARK: Danger Zone

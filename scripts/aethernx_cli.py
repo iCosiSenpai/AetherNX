@@ -288,6 +288,27 @@ def package_contents(paths):
     return out
 
 
+def keyed_contents(b, keys):
+    """package_contents, and for each package it cannot name (an NSP with no ticket and no [title ID] in its name, as a base game in standard crypto is) its content metas
+    read with the player's prod.keys, as the build reads them (package_reader: nx_extract --contents), when there are keys. Without keys, or when they cannot open the
+    package, the package keeps its keyless reason, with the keys' answer after it"""
+    def contents_of(paths):
+        out = package_contents(paths)
+        unnamed = [p for p, m in out.items() if isinstance(m, str) and not m.startswith('cannot be read')]
+        if not unnamed or not keys or not Path(keys).is_file(): return out
+        try:
+            with b.package_reader(ROOT, str(keys), os.environ.copy()) as reader: read = reader.contents(unnamed)
+        except b.BuildError as e:
+            first = (str(e).splitlines() or [type(e).__name__])[0]
+            for p in unnamed: out[p] = f'{out[p]}; read with prod.keys: {first}'
+            return out
+        for p in unnamed:
+            m = read.get(p)
+            out[p] = m if m and not isinstance(m, str) else f'{out[p]}; read with prod.keys: {m or "no content meta"}'
+        return out
+    return contents_of
+
+
 def is_cartridge(path):   # an XCI / XCZ: the card header's magic at 0x100 (is_package in the packing script)
     try:
         with open(path, 'rb') as f: f.seek(0x100); return f.read(4) == b'HEAD'
@@ -325,8 +346,10 @@ def nup_listing(b, path, fam, app):
         }, nacp.name_from_bytes(control), nacp.version_data(control) or None
 
 
-def scan_game(folder):
-    """One game folder as a dict, or None when the folder holds no game. Raises CliError with the reason when it holds an unreadable one."""
+def scan_game(folder, keys=None):
+    """One game folder as a dict, or None when the folder holds no game. Raises CliError with the reason when it holds an unreadable one. keys: the player's prod.keys
+    (default: $AETHERNX_KEYS, else ~/.switch/prod.keys), used only for the packages that do not name their game by themselves"""
+    keys = keys or default_keys()
     b = builder()
     import game as profiles
     notes = []
@@ -341,7 +364,7 @@ def scan_game(folder):
         elif b.dump_folder(folder):
             app, fam = b.scan_dump(folder); kind = 'dump'
         elif b.package_files(folder):
-            app, fam = b.scan_nsps(folder, package_contents)   # without keys: a scan only lists the library
+            app, fam = b.scan_nsps(folder, keyed_contents(b, keys))   # without keys for what the packages tell by themselves; with the player's prod.keys for the rest
         elif invalid := b.files_with_suffix(folder, '.nup'):
             raise CliError(f'not a readable NUP: {", ".join(p.name for p in invalid)}')
         elif archives:
@@ -412,7 +435,7 @@ def main_modules(work, fam, latest):   # the main modules whose header names the
     return [*out, work / 'extract' / f'v{latest}' / 'ExeFS' / 'main']
 
 
-def scan_library(roots):
+def scan_library(roots, keys=None):
     """Each library folder's games. A folder that is one game's own (its packages or a dump at its top: a single game's folder added as a library folder) is that game;
     otherwise each folder in it is a game, and an archive at its top a game still to unpack. A folder that cannot be read, and one game that does not read, is an error
     beside the others' games, never the end of the scan"""
@@ -430,7 +453,7 @@ def scan_library(roots):
         subdirs = [d for d in entries if d.is_dir() and not d.name.startswith('.') and not d.name.endswith(('_build', '_survey', '.app'))]
         if own and root not in seen:
             seen.add(root)
-            try: g = scan_game(root)
+            try: g = scan_game(root, keys)
             except Exception as e:   # CliError, or an unexpected failure: reported, and the game folders in it still listed
                 why = str(e) if isinstance(e, CliError) else f'{type(e).__name__}: {e}'
                 if not subdirs: errors.append({'folder': str(root), 'message': why}); continue
@@ -449,7 +472,7 @@ def scan_library(roots):
         for folder in subdirs:
             if folder in seen: continue
             seen.add(folder)
-            try: g = scan_game(folder)
+            try: g = scan_game(folder, keys)
             except CliError as e: errors.append({'folder': str(folder), 'message': str(e)}); continue
             except Exception as e:   # an unexpected failure in one folder must not hide the others
                 errors.append({'folder': str(folder), 'message': f'{type(e).__name__}: {e}'}); continue
@@ -462,7 +485,7 @@ def cmd_scan(args):
     roots = [Path(d) for d in args.folders] or default_library()
     if not roots: raise CliError('name a library folder: ./aethernx scan ~/Games (or set AETHERNX_LIBRARY)')
     with contextlib.redirect_stdout(sys.stderr):   # nothing but the result goes to stdout
-        games, errors = scan_library(roots)
+        games, errors = scan_library(roots, Path(args.keys).expanduser() if args.keys else None)
     if args.json:
         print(json.dumps({'version': 1, 'games': games, 'errors': errors}, ensure_ascii=False, indent=1))
         return 0
@@ -1554,6 +1577,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd', metavar='<command>')
     p = sub.add_parser('scan', help='list the games in your library folders', allow_abbrev=False)
     p.add_argument('folders', nargs='*', help='library folders (default: $AETHERNX_LIBRARY, else ~/Games)')
+    p.add_argument('-k', '--keys', help='your prod.keys, to name the packages that tell nothing by themselves (default: $AETHERNX_KEYS, else ~/.switch/prod.keys)')
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('unpack', help='extract .zip / .rar / .7z / .tar archives of game packages', allow_abbrev=False)
     p.add_argument('target', help='an archive, or a folder whose archives to extract')
