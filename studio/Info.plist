@@ -14,6 +14,10 @@
         <string>es</string>
         <string>pt-BR</string>
         <string>pt-PT</string>
+        <string>ja</string>
+        <string>zh-Hans</string>
+        <string>zh-Hant</string>
+        <string>ko</string>
     </array>
     <key>CFBundleExecutable</key>
     <string>AetherNX</string>

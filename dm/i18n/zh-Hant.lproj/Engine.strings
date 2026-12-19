@@ -1,1 +1,148 @@
-/* Chinese (Traditional): a draft, not shipped until "zh-Hant" is in the app's CFBundleLocalizations. The keys are the codes of en.lproj/Engine.strings and .stringsdict; python3 dm/tools/i18n_status.py --language zh-Hant lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */
+/* Traditional Chinese translation of the English table en.lproj/Engine.strings, keyed by code (docs/frontends.md, Messages in the player's language) */
+
+"run.interrupted" = "已中斷";
+/* signal: SIGTERM (the app stopped it) or SIGHUP (its terminal closed) */
+"run.stopped" = "已停止（{signal}）";
+/* The summary of a stage that was stopped */
+"run.stopped_word" = "已停止";
+"run.install_stopped" = "安裝已停止（{reason}）；未做任何變更";
+"run.tool_failed" = "{reason}（完整輸出：{log}）";
+/* tool: a program's file name (nx_extract, xcodebuild); status: its exit code */
+"run.tool_exit" = "{tool} 結束代碼 {status}";
+"stage.decompress_nsz" = "解壓縮 NSZ";
+"stage.build_id_lookup" = "查詢建置 ID";
+"stage.survey_romfs" = "分析：RomFS 清單";
+"stage.survey_modules" = "分析：程式碼模組";
+"stage.survey_imports" = "分析：匯入符號與宿主掛鉤對照";
+/* A stage of the build; name: the version extracted (base, v65536) */
+"stage.extract" = "擷取 {name}";
+/* A stage of the build; name: the version unpacked from a NUP */
+"stage.unpack" = "解包 {name}";
+"stage.check_files" = "檢查 {version} 檔案";
+/* A stage of the build; name: the version whose RomFS image is packed */
+"stage.pack" = "封裝 {name}";
+"stage.external_dlc" = "準備外部 DLC";
+"stage.unpack_dlc" = "解包 DLC";
+"stage.pack_dlc" = "封裝 DLC";
+"stage.extract_dlc" = "擷取 DLC";
+/* A stage of the build: the code modules rewritten for Apple's rules */
+"stage.rewrite" = "改寫";
+"stage.nro_capture" = "NRO 捕捉";
+"stage.glslc_capture" = "GLSLC 捕捉";
+"stage.ue_shader_decode" = "UE 著色器解碼";
+"stage.jit_capture" = "JIT 捕捉";
+/* A stage of the build; api: a graphics API (GL, Vulkan) */
+"stage.shader_capture" = "{api} 著色器捕捉";
+"stage.heap_check" = "堆積檢查";
+"stage.address_regions" = "位址區域";
+"stage.shader_split" = "著色器分割";
+"stage.mac_shaders" = "Mac 著色器";
+"stage.ios_shaders" = "iOS 著色器";
+"stage.vulkan_shaders" = "Vulkan 著色器";
+"stage.gl_shaders" = "GL 著色器";
+"stage.ipa_pack" = "封裝 IPA";
+"stage.mac_host" = "Mac 宿主程式";
+"stage.pipeline_prebuild" = "預先建置管線";
+"stage.pipeline_archive" = "管線封存檔";
+"stage.mac_app" = "Mac App";
+"stage.prepare_xcode" = "準備 Xcode";
+"stage.app_build" = "建置 App";
+"stage.acnh_60fps" = "準備 Animal Crossing 60 fps";
+"step.reading_modules" = "讀取程式碼模組";
+"step.main_of_base" = "本體遊戲的 main";
+"step.main_of_update" = "更新 v{version} 的 main";
+/* A step of a build stage */
+"step.reading" = "讀取";
+"step.rewrite_sites" = "{module} 中的改寫位置";
+"step.reading_file_heads" = "讀取檔案開頭";
+"step.checking_inputs" = "檢查輸入";
+"step.copying_images" = "拷貝映像檔";
+"step.unpacking" = "解包";
+"step.packing" = "封裝";
+"step.extracting" = "擷取";
+"step.checking_the_inputs" = "檢查輸入";
+/* A step of a build stage: the code modules being rewritten (main, subsdk0, …) */
+"step.modules" = "{modules}";
+"step.modules_nros" = "{modules} 與 {count} 個 NRO";
+"step.finding_nros" = "尋找 {count} 個 NRR 檔案登錄的 NRO";
+"step.building_host" = "建置 Mac 宿主程式";
+"step.building_host_oodle" = "為遊戲的 Oodle 解碼器建置 Mac 宿主程式";
+"step.booting" = "啟動遊戲";
+"step.booting_named" = "啟動遊戲（{name}）";
+/* A step of a build stage: the memory image of the game is written */
+"step.image" = "映像";
+"step.ue_archives" = "{version}：從 pak 取出著色器封存檔";
+"step.ue_archives_iostore" = "{version}：從 pak 與 IoStore 容器取出著色器封存檔";
+"step.ue_decoding" = "{version}：在 Mac 宿主程式中解碼 {count} 個著色器";
+"step.splitting" = "分割";
+"step.checking_regressions" = "檢查回歸問題";
+"step.pruning" = "清除舊的程式庫與快取項目";
+"step.translating" = "轉換";
+"step.arch_compiling" = "{arch}：編譯";
+"step.generating_sources" = "產生原始碼";
+"step.pipeline_archive" = "管線封存檔（metal-tt）";
+"step.listing_files" = "列出檔案";
+"step.building" = "建置";
+"step.shared_fonts" = "共用字體";
+"step.pipeline_archive_arch" = "{arch}（metal-tt，輸入變更時需數分鐘）";
+"step.starting" = "開始";
+"step.packing_derived_data" = "封裝 Xcode 衍生資料";
+"summary.reused" = "已沿用";
+/* note: what the stage made the last time, as it wrote it then (English) */
+"summary.reused_note" = "{note}，已沿用（輸入未變更）";
+"summary.nsz" = "已轉換 {converted} 個，已沿用 {reused} 個（{folder}）";
+"summary.build_id_profile" = "main {build} 是遊戲設定檔 {profile} 的 {version}";
+"summary.no_profile_build" = "沒有設定檔登錄其 main 建置";
+"summary.size" = "{size_ibytes}";
+"summary.size_reused" = "{size_ibytes}，已沿用（輸入未變更）";
+"summary.size_checked" = "{size_ibytes}，已沿用（映像已檢查）";
+/* How many game files are damaged */
+"summary.damaged" = "{count} 個已損壞";
+/* The summary of a stage that checked the game files and found nothing wrong */
+"summary.ok" = "正常";
+"summary.dlc" = "{count} 個 DLC";
+"summary.dlc_reused" = "{count} 個 DLC，已沿用（輸入未變更）";
+"summary.modules" = "{modules}";
+"summary.modules_nros" = "{modules} 與 {count} 個 NRO";
+"summary.modules_reused" = "{modules}，已沿用（輸入未變更）";
+"summary.modules_nros_reused" = "{modules} 與 {count} 個 NRO，已沿用（輸入未變更）";
+"summary.archive_failed" = "失敗：App 封裝時不含封存檔";
+"summary.no_archive" = "沒有要包含的封存檔";
+"summary.arch_size" = "{arch}，{size_ibytes}";
+"summary.app_reused" = "{app}，已沿用（輸入未變更）";
+"summary.app_size" = "{app}，{size_ibytes}";
+"build.no_readable_meta" = "{folder} 中沒有可讀取 content meta 的遊戲包";
+"build.no_such_title" = "{folder} 中沒有遊戲 {title_id}（--title-id / TITLE_ID），該檔案夾包含 {titles}";
+"build.several_games" = "檔案夾中有多款遊戲：{titles}；請每個檔案夾只放一款遊戲，或使用 --title-id / TITLE_ID 指定要封裝的遊戲（適用於包含兩款遊戲的卡帶傾印）";
+"build.no_base" = "在 {folder} 中找不到本體遊戲的 NSP（Title ID {title_id}）";
+"build.no_update_nsp" = "沒有更新 {version} 的 NSP（遊戲設定檔需要這些版本：{versions}）";
+"build.not_a_folder_or_nup" = "不是檔案夾或 NUP 檔案：{path}";
+"build.several_nups" = "{folder} 中有多個 NUP：{files}；請每個檔案夾只放一款遊戲，或指定要封裝的 .nup 檔案來取代檔案夾";
+"build.not_a_folder" = "不是檔案夾：{folder}";
+"build.no_such_file" = "沒有此檔案：{path}";
+"build.not_given_json" = "未提供 {what}：JSON 模式不會提示輸入；請在命令列中提供（-h 查看用法）";
+"build.not_given" = "未提供 {what}，且沒有鍵盤輸入可供詢問：請在命令列中提供（-h 查看用法）";
+"build.no_language" = "遊戲沒有 {code}（{language}）；其語言：{languages}（--language / LANGUAGE）";
+"build.nsz_missing" = "NSZ / XCZ 檔案需要目前 Python 中的 nsz 工具（{python}：pip install nsz），或 PATH 上 nsz 5.0 或以上版本的執行檔（{tools}）";
+"build.nsz_missing_checked" = "NSZ / XCZ 檔案需要目前 Python 中的 nsz 工具（{python}：pip install nsz），或 PATH 上 nsz 5.0 或以上版本的執行檔（{tools}）；已檢查：{checked}";
+/* report: the list of damaged files (English) */
+"build.damaged" = "{report}\n請從完好的遊戲複本重新封裝（--allow-damaged 會按原樣封裝這些檔案）";
+"build.capstone" = "不支援 Capstone {version}；改寫器需要 Capstone 5.x。請執行：{command}";
+"build.python_modules" = "目前的 Python（{python}）缺少模組：{modules}（pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd；backports.zstd 僅適用於 Python 3.14 之前的版本）";
+"build.python_modules_short" = "目前的 Python（{python}）缺少模組：{modules}";
+"build.tools_missing" = "找不到工具：{tools}";
+"build.metal_missing" = "Metal 編譯器無法執行（{error}）：請使用 xcodebuild -downloadComponent MetalToolchain 安裝";
+"build.command_line_tools" = "所選的開發者檔案夾是 Command Line Tools（{folder}），其中沒有 iOS SDK：請使用 sudo xcode-select -s /Applications/Xcode.app 選擇 Xcode";
+"build.no_ios_sdk" = "未安裝 iOS SDK：請在 Xcode → Settings → Components 中安裝 iOS 平台，或使用 xcodebuild -downloadPlatform iOS";
+"build.glslang_missing" = "找不到 glslangValidator（brew install glslang）：它用於編譯 OpenGL 遊戲的 GLSL 著色器";
+"build.intel_mac" = "此步驟會在 Mac 宿主程式中啟動遊戲，以原生方式執行遊戲本身的 arm64 程式碼：需要配備 Apple 晶片的 Mac，而此 Mac 使用 Intel 處理器";
+/* gb: a whole number of gigabytes */
+"build.disk_full" = "{folder} 所在卷宗的可用空間少於 {gb} GB";
+"build.no_game_name" = "{file} 或遊戲設定檔中沒有遊戲名稱：請提供 --app-name";
+"build.no_game_name_old" = "本體遊戲的擷取結果中沒有遊戲名稱（{file}；較舊的擷取不會儲存名稱：請刪除 extract/ 後重新執行，或提供 --app-name）";
+"build.version_missing" = "要封裝的版本（-p / PACKAGE）不在檔案夾中，該檔案夾包含 {versions}";
+"build.native_defaults_failed" = "無法在 {where} 中設定原生預設值（{error}）。將使用原始遊戲映像。";
+"keys.too_old" = "{file}：prod.keys 中沒有 {key}（主金鑰 {revision}，隨韌體 {firmware} 推出）：金鑰比遊戲舊；請從韌體 {firmware} 或以上版本的主機重新傾印 prod.keys";
+"keys.too_old_more" = "{file}（及另外 {more} 個檔案）：prod.keys 中沒有 {key}（主金鑰 {revision}，隨韌體 {firmware} 推出）：金鑰比遊戲舊；請從韌體 {firmware} 或以上版本的主機重新傾印 prod.keys";
+"keys.no_title_key" = "{file}：沒有 rights ID {rights_id} 的 title key：遊戲包中沒有它的 common ticket";
+"keys.no_title_key_more" = "{file}（及另外 {more} 個檔案）：沒有 rights ID {rights_id} 的 title key：遊戲包中沒有它的 common ticket";

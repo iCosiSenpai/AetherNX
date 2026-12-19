@@ -16,16 +16,16 @@ targets:
       - path: Resources
         buildPhase: resources
         # The languages not shipped yet (drafts, dm/tools/l10n_check.py): a language leaves this list when it joins CFBundleLocalizations below
-        excludes: [ja.lproj, zh-Hans.lproj, zh-Hant.lproj, ko.lproj]
+        excludes: []
       # The tools' messages by code (docs/frontends.md, Messages in the player's language): the engine's table and the aethernx tool's, which the
       # phone renders the Mac's build and install messages with
       - path: ../dm/i18n
         buildPhase: resources
-        excludes: [engine_codes.tsv, ja.lproj, zh-Hans.lproj, zh-Hant.lproj, ko.lproj]
+        excludes: [engine_codes.tsv]
       - path: ../studio/Resources
         buildPhase: resources
         includes: ["*.lproj/Tools.strings", "*.lproj/Tools.stringsdict"]
-        excludes: [ja.lproj, zh-Hans.lproj, zh-Hant.lproj, ko.lproj]
+        excludes: []
     info:
       path: Gen/Info.plist
       properties:
@@ -33,7 +33,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, it, fr, de, nl, es, pt-BR, pt-PT]
+        CFBundleLocalizations: [en, it, fr, de, nl, es, pt-BR, pt-PT, ja, zh-Hans, zh-Hant, ko]
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
