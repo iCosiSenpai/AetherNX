@@ -2,6 +2,8 @@
 #include "dm.h"
 #include "front.h"
 #include "hle_online.h"
+#include "session_events.h"
+#include "dm_lan_peers.h"
 #include "../gfx/nvn/dmsh_chain.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdatomic.h>
@@ -110,6 +112,7 @@ static pthread_key_t g_race_keys[512];
 static unsigned g_race_n, g_race_want;
 static void *keyrace_thread(void *unused);
 static void host_preload(int argc, char **argv) {
+    dm_net_set_lan_hooks(dm_lan_hooks());
     g_t0_ns = proc_start_mono_ns();
     flags_init();
     { void dm_diag_samplers_start(void); dm_diag_samplers_start(); }   // DM_MEMSTAT / DM_THRCPU (memstat.m): after the iOS front end has set the env files' switches
@@ -123,6 +126,7 @@ static void host_preload(int argc, char **argv) {
         rlim_t was = rl.rlim_cur; rl.rlim_cur = rl.rlim_max < 4096 ? rl.rlim_max : 4096;
         if (setrlimit(RLIMIT_NOFILE, &rl)) LOG("open file limit %llu could not be raised", (unsigned long long)was);
     }
+    dm_session_events_init(NULL, DM_GAME_ID, 1);
     crash_install();
     {   // Which build this is: the commit the packer stamped into the app (DMCommit; a run outside an app has none), the shader chain the host loads, the profile
         CFBundleRef b = CFBundleGetMainBundle(); CFTypeRef c = b ? CFBundleGetValueForInfoDictionaryKey(b, CFSTR("DMCommit")) : NULL; char cs[64] = "not recorded";
@@ -196,6 +200,7 @@ int main(int argc, char **argv) {
     if (online) LOG("cheats: off while online play is on");
     else dm_cheats_init();
     { void dm_fps_state_apply(void); dm_fps_state_apply(); }   // frame rate and render scale into the frame step state page (loader.c): the iOS launcher sets them after the loading began
+    dm_session_events_start();
     front_run(guest_loop);
     return 0;
 }

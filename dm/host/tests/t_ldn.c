@@ -1,160 +1,344 @@
-// Local wireless over the local network (hle_ldn.c, with the socket layer of hle_net.c): an access point in a child process and a station in this one, both links on loopback
-// (DM_LDN_LINK) and DNS-SD off (DM_LDN_PEERS set), so nothing leaves the machine. Checks the scan and its filter, the refusals (passphrase, version), the join, the game's UDP between the two consoles' network
-// addresses (unicast to one of two sockets sharing a port with SO_REUSEPORT, broadcast to both, a broadcast without SO_BROADCAST, a node that is not there), leaving, and that with DM_LDN unset
-// every call answers as the offline host did.
+// nn::ldn over DM_NETWORK=lan (hle_ldn.c): offline cut verification, ldn_mitm wire codec / malformed-input bounds,
+// and full loopback AP + multi-station lifecycle (Scan + ScanFilter, Connect + SyncNetwork, NodeLatestUpdate,
+// SetAdvertiseData, AcceptPolicy / AcceptFilter, Reject, Disconnect, DestroyNetwork, and room peer roster).
 #include "../hle_ldn.c"
-#include "../hle_net.h"
+#include <mach-o/getsect.h>
+
 __thread _Atomic int dm_host_work;
-#include <stdio.h>
-#include <sys/wait.h>
+static _Atomic int g_wait_depth;
+static dm_net_mode_t g_test_mode = DM_NET_OFF;
+static int g_unexpected;
+static _Atomic int g_ap_signals, g_sta1_signals, g_sta2_signals;
+static uint8_t g_ev_ap[0x40], g_ev_sta1[0x40], g_ev_sta2[0x40];
 
-void dm_guest_sleep_ns(int64_t ns) { struct timespec ts = {ns / 1000000000, ns % 1000000000}; nanosleep(&ts, NULL); }
-void dm_guest_cond_wait_ns(pthread_cond_t *c, pthread_mutex_t *m, int64_t ns) { struct timespec ts = {ns / 1000000000, ns % 1000000000}; pthread_cond_timedwait_relative_np(c, m, &ts); }
-uint64_t guest_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec; }
-int dm_detclock_enabled(void) { return 0; }
-static _Atomic int g_bound, g_signals;
-void hle_bind_system_event(void *e, int autoclear) { (void)e; (void)autoclear; g_bound++; }
-int hle_signal_bound_system_event(void *e) { (void)e; g_signals++; return 1; }
-
-static int checks, failed;
-#define CHECK(c, msg) do { checks++; if (!(c)) { failed++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); } } while (0)
-
-static const uint64_t k_lcid = 0x0100abcd00010000ull;
-static void config(uint8_t cfg[CF_SIZE], uint16_t lcv) {
-    memset(cfg, 0, CF_SIZE); wr64(cfg, k_lcid); wr16(cfg + 0xA, 7); cfg[CF_NODEMAX] = 4; wr16(cfg + CF_LCV, lcv);
+void dm_thread_native_wait(int entering) {
+    if (entering) atomic_fetch_add(&g_wait_depth, 1);
+    else atomic_fetch_sub(&g_wait_depth, 1);
 }
-static void security(uint8_t sec[0x44], const char *pass) {
-    memset(sec, 0, 0x44); wr16(sec + SC_MODE, 1); wr16(sec + SC_PASSLEN, (uint16_t)strlen(pass)); memcpy(sec + SC_PASS, pass, strlen(pass) + 1);   // with its 0: the field is 0x40 bytes and the record was cleared
+dm_net_mode_t dm_net_mode(void) { return g_test_mode; }
+int dm_net_enabled(void) { return g_test_mode != DM_NET_OFF; }
+int dm_net_ipconfig(uint32_t *address, uint32_t *mask) {
+    if (g_test_mode == DM_NET_OFF) { g_unexpected++; return -1; }
+    if (address) *address = htonl(0xc0a8010au);
+    if (mask) *mask = htonl(0xffffff00u);
+    return 0;
 }
-static void user(uint8_t u[0x30], const char *name) { memset(u, 0, 0x30); snprintf((char *)u, 0x21, "%s", name); }
-static void sockaddr_v4(uint8_t a[16], uint32_t ip, uint16_t port) {
-    uint8_t b[16] = {16, 2, (uint8_t)(port >> 8), (uint8_t)port, (uint8_t)(ip >> 24), (uint8_t)(ip >> 16), (uint8_t)(ip >> 8), (uint8_t)ip}; memcpy(a, b, 16);
-}
-static uint32_t sockaddr_ip(const uint8_t a[16]) { return be32(a + 4); }
-static int udp(uint16_t port, int broadcast, int reuseport) {
-    int s = dm_sk_socket(2, 2, 0), on = 1; uint8_t a[16]; sockaddr_v4(a, 0, port);
-    if (s >= 0 && reuseport) dm_sk_setopt(s, 0xffff, 0x200, &on, sizeof on);
-    if (s < 0 || dm_sk_bind(s, a, 16)) return -1;
-    int64_t tv[2] = {5, 0}; dm_sk_setopt(s, 0xffff, 0x1006, tv, sizeof tv);
-    if (broadcast) dm_sk_setopt(s, 0xffff, 0x20, &on, sizeof on);
-    return s;
+unsigned dm_net_lan_peer_interface(uint32_t addr) { return (ntohl(addr) >> 24) == 127 ? 1 : 0; }
+size_t dm_net_lan_peer_addresses(uint32_t *out, size_t cap) { (void)out; (void)cap; return 0; }
+void dm_net_set_ldn_peers(dm_ldn_peers_fn fn) { (void)fn; }
+void hle_bind_system_event(void *ev, int autoclear) { (void)ev; (void)autoclear; }
+void hle_signal_system_event(void *ev) {
+    if (ev == g_ev_ap) atomic_fetch_add(&g_ap_signals, 1);
+    else if (ev == g_ev_sta1) atomic_fetch_add(&g_sta1_signals, 1);
+    else if (ev == g_ev_sta2) atomic_fetch_add(&g_sta2_signals, 1);
 }
 
-// The access point: two sockets share port 5000 (SO_REUSEPORT); each answers every datagram it gets with "re:" and its text, until the station has left
-static int access_point(uint16_t link) {
-    char at[32]; snprintf(at, sizeof at, "127.0.0.1:%u", link);
-    setenv("DM_LDN", "lan", 1); setenv("DM_LDN_LINK", at, 1); setenv("DM_LDN_PEERS", "", 1);
-    CHECK(h_ldn_Init() == RES_OK && h_ldn_State() == ST_INIT, "access point: initialized");
-    uint8_t ev[0x40]; h_ldn_Attach(ev);
-    CHECK(h_ldn_Create(NULL, NULL, NULL) != RES_OK, "a network needs a configuration");
-    CHECK(h_ldn_OpenAp() == RES_OK && h_ldn_State() == ST_AP, "access point opened");
-    CHECK(h_ldn_Adv("hello", 5) == RES_OK && h_ldn_Adv("x", ADV_MAX + 1) == LDN_RES(E_ARG), "advertise data up to 0x180 bytes");
-    uint8_t cfg[CF_SIZE], sec[0x44], u[0x30]; config(cfg, 1); security(sec, "0123456789abcdef"); user(u, "Mac");
-    CHECK(h_ldn_Create(cfg, sec, u) == RES_OK && h_ldn_State() == ST_AP_CREATED, "network created");
+extern const struct mach_header_64 _mh_execute_header;
+static int checks, fails;
+#define CHECK(c, msg) do { checks++; if (!(c)) { fails++; fprintf(stderr, "FAIL: %s\n", msg); } } while (0)
+
+static void *hook(const char *name) {
+    unsigned long bytes = 0;
+    const hle_force_ent *e = (const hle_force_ent *)getsectiondata(&_mh_execute_header, "__DATA", "swforce", &bytes);
+    void *fn = NULL;
+    unsigned count = 0;
+    for (size_t i = 0; e && i < bytes / sizeof *e; i++) {
+        if (strcmp(e[i].name, name)) continue;
+        count++; fn = e[i].fn;
+        CHECK(e[i].why && e[i].why[0], "takeover has a reason");
+    }
+    CHECK(count == 1 && fn, name);
+    return count == 1 ? fn : NULL;
+}
+
+static void init_loopback_ctx(ldn_ctx *ctx, uint16_t port, uint32_t ip_h) {
+    memset(ctx, 0, sizeof *ctx);
+    pthread_mutex_init(&ctx->mu, NULL);
+    pthread_cond_init(&ctx->cond, NULL);
+    ctx->ap_wake[0] = ctx->ap_wake[1] = -1;
+    ctx->sta_wake[0] = ctx->sta_wake[1] = -1;
+    ctx->sta_fd = -1;
+    ctx->test_loopback = 1;
+    ctx->test_port = port;
+    ctx->test_local_ip_n = htonl(ip_h);
+    ctx->test_mask_n = htonl(0xff000000u);
+    ctx->test_scan_ip_n = htonl(INADDR_LOOPBACK);
+    ctx->test_scan_ms = 120;
+}
+
+static void destroy_ctx(ldn_ctx *ctx) {
+    ldn_fini(ctx);
+    pthread_mutex_destroy(&ctx->mu);
+    pthread_cond_destroy(&ctx->cond);
+}
+
+static int wait_for_nodes(ldn_ctx *ctx, uint8_t want_nodes) {
+    for (int i = 0; i < 100; i++) {
+        ldn_netinfo ni;
+        if (ldn_get_netinfo(ctx, &ni, NULL, 0) == RES_OK && ni.ldn.node_count == want_nodes) return 1;
+        usleep(10000);
+    }
+    return 0;
+}
+
+static int wait_for_state(ldn_ctx *ctx, int want_state) {
+    for (int i = 0; i < 100; i++) {
+        if (ldn_get_state(ctx) == want_state) return 1;
+        usleep(10000);
+    }
+    return 0;
+}
+
+static int wait_for_adv(ldn_ctx *ctx, const void *want, size_t n) {
+    for (int i = 0; i < 100; i++) {
+        ldn_netinfo ni;
+        if (ldn_get_netinfo(ctx, &ni, NULL, 0) == RES_OK && ni.ldn.adv_size == n && !memcmp(ni.ldn.adv, want, n)) return 1;
+        usleep(10000);
+    }
+    return 0;
+}
+
+static void check_offline_hooks(void) {
+    const char *names[] = {
+        "_ZN2nn3ldn10InitializeEv",
+        "_ZN2nn3ldn8FinalizeEv",
+        "_ZN2nn3ldn8GetStateEv",
+        "_ZN2nn3ldn22AttachStateChangeEventEPNS_2os15SystemEventTypeE",
+        "_ZN2nn3ldn11OpenStationEv",
+        "_ZN2nn3ldn12CloseStationEv",
+        "_ZN2nn3ldn15OpenAccessPointEv",
+        "_ZN2nn3ldn16CloseAccessPointEv",
+        "_ZN2nn3ldn10DisconnectEv",
+        "_ZN2nn3ldn14DestroyNetworkEv",
+        "_ZN2nn3ldn4ScanEPNS0_11NetworkInfoEPiiRKNS0_10ScanFilterEi",
+        "_ZN2nn3ldn11ScanPrivateEPNS0_11NetworkInfoEPiiRKNS0_10ScanFilterEi",
+        "_ZN2nn3ldn13CreateNetworkERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_10UserConfigE",
+        "_ZN2nn3ldn20CreateNetworkPrivateERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_17SecurityParameterERKNS0_10UserConfigEiPKNS0_12AddressEntryE",
+        "_ZN2nn3ldn7ConnectERKNS0_11NetworkInfoERKNS0_14SecurityConfigERKNS0_10UserConfigEiNS0_13ConnectOptionE",
+        "_ZN2nn3ldn14ConnectPrivateERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_17SecurityParameterERKNS0_10UserConfigEiNS0_13ConnectOptionE",
+        "_ZN2nn3ldn14GetNetworkInfoEPNS0_11NetworkInfoE",
+        "_ZN2nn3ldn14GetNetworkInfoEPNS0_11NetworkInfoEPNS0_16NodeLatestUpdateEi",
+        "_ZN2nn3ldn14GetIpv4AddressEPNS0_11Ipv4AddressEPNS0_10SubnetMaskE",
+        "_ZN2nn3ldn20GetSecurityParameterEPNS0_17SecurityParameterE",
+        "_ZN2nn3ldn16SetAdvertiseDataEPKvm",
+        "_ZN2nn3ldn19GetDisconnectReasonEv",
+        "_ZN2nn3ldn20AddAcceptFilterEntryENS0_10MacAddressE",
+        "_ZN2nn3ldn17ClearAcceptFilterEv",
+        "_ZN2nn3ldn22SetStationAcceptPolicyENS0_12AcceptPolicyE",
+        "_ZN2nn3ldn6RejectENS0_11Ipv4AddressE",
+        "_ZN2nn3ldn16GetNetworkConfigEPNS0_13NetworkConfigE",
+    };
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) (void)hook(names[i]);
+
+    const dm_net_mode_t non_lan[] = {DM_NET_OFF, DM_NET_ONLINE};
+    for (size_t i = 0; i < 2; i++) {
+        g_test_mode = non_lan[i];
+        int count = 7;
+        uint32_t ip = 1, mask = 2;
+        ldn_netinfo ni;
+        CHECK(h_ldn_Init() == RES_FAIL, "Initialize fails outside DM_NETWORK=lan");
+        CHECK(h_ldn_State() == 0, "GetState is 0 outside DM_NETWORK=lan");
+        CHECK(h_ldn_OpenAp() == RES_FAIL && h_ldn_OpenSta() == RES_FAIL, "OpenAp/OpenSta fail outside DM_NETWORK=lan");
+        CHECK(h_ldn_Scan(&ni, &count, 1, NULL, 0) == RES_FAIL && count == 0, "Scan fails and zeros count outside DM_NETWORK=lan");
+        CHECK(h_ldn_Ip(&ip, &mask) == RES_FAIL && ip == 0 && mask == 0, "GetIpv4Address fails and zeros outputs outside DM_NETWORK=lan");
+        CHECK(h_ldn_NetInfo(&ni) == RES_FAIL && h_ldn_NetInfoUpd(&ni, NULL, 0) == RES_FAIL, "GetNetworkInfo fails outside DM_NETWORK=lan");
+        CHECK(h_ldn_DiscReason() == 0, "GetDisconnectReason is 0 outside DM_NETWORK=lan");
+        h_ldn_Fini();
+    }
+    CHECK(g_unexpected == 0, "offline LDN checks never touch ipconfig");
+    g_test_mode = DM_NET_LAN;
+}
+
+static void check_wire_codec(void) {
+    // Round-trip a sparse 0x480 NetworkInfo (compresses heavily with zero-runs > 255)
+    ldn_netinfo src;
+    memset(&src, 0, sizeof src);
+    src.id.intent.lcid = 0x01006f8002326000ull;
+    src.id.intent.scene_id = 3;
+    src.ldn.node_count_max = 8;
+    src.ldn.node_count = 1;
+    memcpy(src.ldn.nodes[0].user_name, "Orville", 8);
+    src.ldn.adv_size = 4;
+    memcpy(src.ldn.adv, "ACNH", 4);
+
+    uint8_t pkt[LDN_BUF], out[LDN_BUF];
+    size_t plen = 0, olen = 0;
+    int type = -1;
+    CHECK(ldn_encode(LDN_PKT_SCANRESP, &src, sizeof src, pkt, sizeof pkt, &plen) == 0 && plen < sizeof src, "sparse NetworkInfo compresses");
+    CHECK(pkt[5] == 1, "compressed flag set");
+    CHECK(ldn_parse(pkt, plen - 1, &type, out, sizeof out, &olen) == 0, "truncated body asks for more bytes");
+    CHECK(ldn_parse(pkt, LDN_HDR - 1, &type, out, sizeof out, &olen) == 0, "truncated header asks for more bytes");
+    CHECK(ldn_parse(pkt, plen, &type, out, sizeof out, &olen) == (int)plen && type == LDN_PKT_SCANRESP &&
+          olen == sizeof src && !memcmp(out, &src, sizeof src), "compressed NetworkInfo round-trips");
+
+    // Incompressible payload stays uncompressed
+    uint8_t dense[128];
+    for (size_t i = 0; i < sizeof dense; i++) dense[i] = (uint8_t)((i % 255) + 1);
+    CHECK(ldn_encode(LDN_PKT_CONNECT, dense, sizeof dense, pkt, sizeof pkt, &plen) == 0 && pkt[5] == 0, "incompressible data sent raw");
+    CHECK(ldn_parse(pkt, plen, &type, out, sizeof out, &olen) == (int)plen && olen == sizeof dense && !memcmp(out, dense, sizeof dense), "raw payload round-trips");
+
+    // Malformed packets rejected
+    pkt[0] ^= 0xff;
+    CHECK(ldn_parse(pkt, plen, &type, out, sizeof out, &olen) == -1, "bad magic rejected");
+    pkt[0] ^= 0xff;
+    pkt[5] = 2;
+    CHECK(ldn_parse(pkt, plen, &type, out, sizeof out, &olen) == -1, "invalid compressed flag rejected");
+    // Corrupt zero-run: trailing 0 without count byte
+    uint8_t bad_z[LDN_HDR + 1] = {0};
+    uint32_t magic = LDN_MAGIC; uint16_t len = 1, dlen = 1;
+    memcpy(bad_z, &magic, 4); bad_z[4] = LDN_PKT_SYNC; bad_z[5] = 1; memcpy(bad_z + 6, &len, 2); memcpy(bad_z + 8, &dlen, 2);
+    CHECK(ldn_parse(bad_z, sizeof bad_z, &type, out, sizeof out, &olen) == -1, "truncated zero-run rejected");
+    // Oversized length field
+    uint16_t huge = LDN_BUF;
+    memcpy(bad_z + 6, &huge, 2);
+    CHECK(ldn_parse(bad_z, sizeof bad_z, &type, out, sizeof out, &olen) == -1, "oversized packet length rejected");
+    // Decompressed length mismatch
+    uint8_t bad_dlen[LDN_HDR + 2] = {0};
+    len = 2; dlen = 10;
+    memcpy(bad_dlen, &magic, 4); bad_dlen[4] = LDN_PKT_SYNC; bad_dlen[5] = 1; memcpy(bad_dlen + 6, &len, 2); memcpy(bad_dlen + 8, &dlen, 2);
+    bad_dlen[LDN_HDR] = 0; bad_dlen[LDN_HDR + 1] = 2;   // decompresses to 3 zeros, not 10
+    CHECK(ldn_parse(bad_dlen, sizeof bad_dlen, &type, out, sizeof out, &olen) == -1, "decompressed length mismatch rejected");
+}
+
+static void check_loopback_room(void) {
+    ldn_ctx ap, sta1, sta2;
+    init_loopback_ctx(&ap, 0, 0x7f000001u);
+    ap.state_ev = g_ev_ap;
+
+    CHECK(ldn_init(&ap) == RES_OK && ldn_get_state(&ap) == LDN_INIT, "AP Initialize enters LDN_INIT");
+    CHECK(ldn_init(&ap) == LDN_RES_INVALID_STATE, "duplicate Initialize rejected");
+    CHECK(ldn_open_ap(&ap) == RES_OK && ldn_get_state(&ap) == LDN_AP, "OpenAccessPoint enters LDN_AP");
+
+    ldn_netcfg cfg = {0};
+    cfg.intent.lcid = 0x01006f8002326000ull;
+    cfg.intent.scene_id = 7;
+    cfg.channel = 11;
+    cfg.node_count_max = 4;
+    cfg.lc_version = 3;
+    ldn_seccfg sec = {.security_mode = 1, .passphrase_size = 4, .passphrase = "1234"};
+    ldn_usercfg host_user = {.user_name = "HostIsland"};
+
+    CHECK(ldn_create_network(&ap, &cfg, &sec, NULL, &host_user) == RES_OK && ldn_get_state(&ap) == LDN_AP_CREATED && ap.bound_port != 0,
+          "CreateNetwork binds ephemeral loopback port and enters LDN_AP_CREATED");
+    const uint8_t adv1[] = {0xde, 0xad, 0xbe, 0xef, 0x42};
+    CHECK(ldn_set_adv(&ap, adv1, sizeof adv1) == RES_OK, "SetAdvertiseData succeeds on AP");
+
     uint32_t ip = 0, mask = 0;
-    CHECK(h_ldn_Ip(&ip, &mask) == RES_OK && (ip >> 16) == 0xa9fe && (ip & 0xff) == 1 && mask == 0xffffff00u, "the access point is 169.254.X.1/24");
-    int sk[2] = {udp(5000, 0, 1), udp(5000, 0, 1)}; CHECK(sk[0] >= 0 && sk[1] >= 0, "access point: two UDP sockets on port 5000");
-    int64_t tv[2] = {0, 50000}; dm_sk_setopt(sk[0], 0xffff, 0x1006, tv, sizeof tv); dm_sk_setopt(sk[1], 0xffff, 0x1006, tv, sizeof tv);
-    int pings = 0, bcasts[2] = {0}, answered = 0;
-    for (int64_t until = mono_ms() + 15000; mono_ms() < until;) {
-        for (int j = 0; j < 2; j++) {
-            uint8_t from[16]; unsigned fl = 16; char b[64];
-            long n = dm_sk_recvfrom(sk[j], b, sizeof b - 1, 0, from, &fl);
-            if (n <= 0) continue;
-            char r[80]; int k = snprintf(r, sizeof r, "re:%.*s", (int)n, b);
-            CHECK((sockaddr_ip(from) & 0xffffff00u) == (ip & 0xffffff00u) && sockaddr_ip(from) != ip, "a datagram from the station's network address");
-            CHECK(dm_sk_sendto(sk[j], r, (unsigned long)k, 0, from, 16) == k, "access point: answer sent");
-            if (n == 4 && !memcmp(b, "ping", 4)) pings++;
-            if (n == 5 && !memcmp(b, "bcast", 5)) bcasts[j]++;
-            answered++;
-        }
-        uint8_t info[NI_SIZE], upd[8 * NODES];
-        if (answered && h_ldn_NetInfoH(info, upd, NODES) == RES_OK && info[NI_NODECOUNT] == 1) break;
-    }
-    CHECK(pings == 1, "access point: the unicast datagram reached one of the two sockets");
-    CHECK(bcasts[0] == 1 && bcasts[1] == 1 && answered == 3, "access point: the broadcast reached both sockets on its port");
-    uint8_t info[NI_SIZE]; CHECK(h_ldn_NetInfo(info) == RES_OK && info[NI_NODECOUNT] == 1, "the station left the network");
-    CHECK(h_ldn_Destroy() == RES_OK && h_ldn_State() == ST_AP && h_ldn_CloseAp() == RES_OK && h_ldn_State() == ST_INIT, "network destroyed, access point closed");
-    dm_sk_close(sk[0]); dm_sk_close(sk[1]); h_ldn_Fini();
-    CHECK(h_ldn_State() == ST_NONE && g_bound == 1 && g_signals > 0, "finalized; the state change event fired");
-    return failed;
-}
+    CHECK(ldn_get_ipv4(&ap, &ip, &mask) == RES_OK && ip == 0x7f000001u && mask == 0xff000000u, "GetIpv4Address returns host byte order");
+    ldn_secprm sp = {0};
+    ldn_netcfg got_cfg = {0};
+    ldn_netinfo ap_ni = {0};
+    ldn_node_update ap_upd[8] = {0};
+    CHECK(ldn_get_secprm(&ap, &sp) == RES_OK && ldn_get_netcfg(&ap, &got_cfg) == RES_OK &&
+          got_cfg.intent.lcid == cfg.intent.lcid && got_cfg.channel == 11 && got_cfg.node_count_max == 4 && got_cfg.lc_version == 3,
+          "GetSecurityParameter and GetNetworkConfig match created room");
+    CHECK(ldn_get_netinfo(&ap, &ap_ni, ap_upd, 8) == RES_OK && ap_ni.ldn.node_count == 1 && ap_upd[0].state_change == LDN_CHANGE_CONNECT,
+          "AP GetNetworkInfo reports node 0 connected and consumes initial NodeLatestUpdate");
+    CHECK(ldn_get_netinfo(&ap, &ap_ni, ap_upd, 8) == RES_OK && ap_upd[0].state_change == LDN_CHANGE_NONE,
+          "second GetNetworkInfo clears NodeLatestUpdate");
 
-static void station(uint16_t link) {
-    char peers[32]; snprintf(peers, sizeof peers, "127.0.0.1:%u", link);
-    setenv("DM_LDN", "lan", 1); setenv("DM_LDN_PEERS", peers, 1); setenv("DM_LDN_LINK", "127.0.0.1:0", 1);
-    CHECK(h_ldn_Init() == RES_OK, "station: initialized");
-    uint8_t found[4 * NI_SIZE]; int n = 0; uint8_t filter[0x60] = {0};
-    CHECK(h_ldn_Scan(found, &n, 4, filter, 0) == LDN_RES(E_STATE), "a scan needs a station");
-    CHECK(h_ldn_OpenSta() == RES_OK && h_ldn_State() == ST_STATION, "station opened");
-    wr64(filter + NI_LCID, k_lcid); wr16(filter + NI_SCENE, 7); wr32(filter + SF_FLAG, 0x21);
-    for (int i = 0; i < 40 && !n; i++) h_ldn_Scan(found, &n, 4, filter, 0);
-    CHECK(n == 1, "the scan finds the access point's network");
-    const uint8_t *ni = found;
-    CHECK(rd64(ni + NI_LCID) == k_lcid && rd16(ni + NI_ADVSIZE) == 5 && !memcmp(ni + NI_ADV, "hello", 5) && ni[NI_NODECOUNT] == 1 && ni[NI_NODEMAX] == 4 &&
-          ni[NI_SSID] == 0x20 && ni[NI_TYPE] == NETWORK_TYPE_LDN && !strcmp((const char *)ni + NI_NODES + ND_NAME, "Mac"), "the network as the access point made it");
-    uint8_t other[0x60]; memcpy(other, filter, sizeof other); wr16(other + NI_SCENE, 8); int m = 9;
-    CHECK(h_ldn_Scan(found + NI_SIZE, &m, 3, other, 0) == RES_OK && m == 0, "another scene id finds nothing");
-    uint8_t sec[0x44], u[0x30]; user(u, "iPhone");
-    security(sec, "0123456789abcdeX");
-    CHECK(h_ldn_Connect(ni, sec, u, 1, 0) == LDN_RES(E_CONNECT) && h_ldn_State() == ST_STATION, "a wrong passphrase is refused");
-    security(sec, "0123456789abcdef");
-    CHECK(h_ldn_Connect(ni, sec, u, 2, 0) == LDN_RES(E_TOO_HIGH), "a newer LocalCommunicationVersion is refused");
-    CHECK(h_ldn_Connect(ni, sec, u, 1, 0) == RES_OK && h_ldn_State() == ST_STATION_CONNECTED, "joined");
-    uint32_t ip = 0, mask = 0, ap = rd32(ni + NI_NODES + ND_IP);
-    CHECK(h_ldn_Ip(&ip, &mask) == RES_OK && ip == (ap & 0xffffff00u) + 2, "the station is node 1 at .2");
-    uint8_t info[NI_SIZE], upd[8 * NODES];
-    CHECK(h_ldn_NetInfoH(info, upd, NODES) == RES_OK && info[NI_NODECOUNT] == 2 && upd[0] == UPD_CONNECT && upd[8] == UPD_CONNECT && upd[16] == 0, "two nodes, both new to this station");
-    CHECK(h_ldn_NetInfoH(info, upd, NODES) == RES_OK && upd[0] == 0 && upd[8] == 0, "the changes are reported once");
+    // Station 1 scans with matching & non-matching ScanFilter and connects
+    init_loopback_ctx(&sta1, ap.bound_port, 0x7f000002u);
+    sta1.state_ev = g_ev_sta1;
+    CHECK(ldn_init(&sta1) == RES_OK && ldn_open_sta(&sta1) == RES_OK, "Station 1 enters LDN_STA");
 
-    int s = udp(0, 0, 0); CHECK(s >= 0, "station: UDP socket");
-    uint8_t to[16], from[16]; unsigned fl = 16; char b[64];
-    sockaddr_v4(to, ap, 5000);
-    CHECK(dm_sk_sendto(s, "ping", 4, 0, to, 16) == 4, "unicast to the access point's address");
-    long k = dm_sk_recvfrom(s, b, sizeof b, 0, from, &fl);
-    CHECK(k == 7 && !memcmp(b, "re:ping", 7) && sockaddr_ip(from) == ap && (from[2] << 8 | from[3]) == 5000, "the answer comes from the access point's address and port");
-    sockaddr_v4(to, (ap & 0xffffff00u) | 0xff, 5000);
-    CHECK(dm_sk_sendto(s, "bcast", 5, 0, to, 16) == -1 && dm_sk_errno() == 13, "a broadcast needs SO_BROADCAST (EACCES)");
-    int on = 1; dm_sk_setopt(s, 0xffff, 0x20, &on, sizeof on);
-    CHECK(dm_sk_sendto(s, "bcast", 5, 0, to, 16) == 5, "broadcast sent");
-    for (int j = 0; j < 2; j++) {
-        fl = 16; k = dm_sk_recvfrom(s, b, sizeof b, 0, from, &fl);
-        CHECK(k == 8 && !memcmp(b, "re:bcast", 8) && sockaddr_ip(from) == ap && (from[2] << 8 | from[3]) == 5000, "both of the access point's sockets on the port got the broadcast");
-    }
-    sockaddr_v4(to, (ap & 0xffffff00u) | 9, 5000);
-    CHECK(dm_sk_sendto(s, "x", 1, 0, to, 16) == -1 && dm_sk_errno() == 51, "no node at .9 (ENETUNREACH)");
-    sockaddr_v4(to, 0x0a000001, 5000);
-    CHECK(dm_sk_sendto(s, "x", 1, 0, to, 16) == -1 && dm_sk_errno() == 50, "an address outside the network stays unreachable (ENETDOWN)");
-    dm_sk_close(s);
+    ldn_filter miss = {0};
+    miss.id.intent.lcid = 0xdeadbeefull;
+    miss.flag = LDN_FILTER_LCID;
+    ldn_netinfo scanned[4];
+    int nscan = -1;
+    CHECK(ldn_scan(&sta1, scanned, &nscan, 4, &miss) == RES_OK && nscan == 0, "ScanFilter excludes non-matching lcid");
 
-    CHECK(h_ldn_Disc() == RES_OK && h_ldn_State() == ST_STATION && h_ldn_DiscReason() == WHY_USER, "left the network");
-    CHECK(h_ldn_Ip(&ip, &mask) == LDN_RES(E_STATE) && ip == 0 && !dm_ldn_route(ap), "no address once out of the network");
-    CHECK(h_ldn_CloseSta() == RES_OK && h_ldn_State() == ST_INIT, "station closed");
-    h_ldn_Fini();
-}
+    ldn_filter match = {0};
+    match.id.intent.lcid = cfg.intent.lcid;
+    match.id.intent.scene_id = 7;
+    match.network_type = 3;   // NetworkType_All bitmask includes NetworkType_Ldn (2)
+    match.ssid = ap_ni.common.ssid;
+    match.flag = LDN_FILTER_LCID | LDN_FILTER_SCENE | LDN_FILTER_NETTYPE | LDN_FILTER_SSID;
+    int found_ap = ldn_scan(&sta1, scanned, &nscan, 4, &match) == RES_OK && nscan == 1;
+    CHECK(found_ap, "Scan discovers exactly one AP with matching filter");
+    if (!found_ap) goto cleanup_sta1;
+    CHECK(scanned[0].ldn.adv_size == sizeof adv1 && !memcmp(scanned[0].ldn.adv, adv1, sizeof adv1),
+          "Scan returns the AP's advertise data");
 
-static int offline(void) {
-    unsetenv("DM_LDN");
-    uint8_t out[NI_SIZE], f[0x60] = {0}; int n = 5; uint32_t a = 1, m = 1;
-    CHECK(h_ldn_Init() == RES_FAIL && h_ldn_State() == 0 && h_ldn_OpenSta() == RES_FAIL, "off: initialization fails, the state stays none");
-    CHECK(h_ldn_Scan(out, &n, 1, f, 0) == RES_FAIL && n == 0 && h_ldn_Ip(&a, &m) == RES_FAIL && a == 0 && m == 0, "off: a scan finds nothing, no address");
-    CHECK(!dm_ldn_self() && !dm_ldn_route(0xa9fe0101u), "off: the socket layer has no network");
-    return failed;
+    ldn_usercfg u1 = {.user_name = "Visitor1"};
+    CHECK(ldn_connect(&sta1, &scanned[0], &u1, 3) == RES_OK && ldn_get_state(&sta1) == LDN_STA_CONNECTED,
+          "Station 1 connects and receives SyncNetwork");
+    CHECK(wait_for_nodes(&ap, 2), "AP sees 2 connected nodes after Station 1 joins");
+
+    ldn_node_update sta1_upd[8] = {0};
+    ldn_netinfo sta1_ni = {0};
+    CHECK(ldn_get_netinfo(&sta1, &sta1_ni, sta1_upd, 8) == RES_OK && sta1_ni.ldn.node_count == 2 &&
+          sta1_ni.ldn.nodes[1].ipv4 == 0x7f000002u && !strcmp(sta1_ni.ldn.nodes[1].user_name, "Visitor1") &&
+          sta1_upd[0].state_change == LDN_CHANGE_CONNECT && sta1_upd[1].state_change == LDN_CHANGE_CONNECT,
+          "Station 1 SyncNetwork carries both nodes and initial Connect updates");
+
+    // AcceptPolicy checks before Station 2 joins
+    init_loopback_ctx(&sta2, ap.bound_port, 0x7f000003u);
+    sta2.state_ev = g_ev_sta2;
+    CHECK(ldn_init(&sta2) == RES_OK && ldn_open_sta(&sta2) == RES_OK, "Station 2 enters LDN_STA");
+    ldn_usercfg u2 = {.user_name = "Visitor2"};
+
+    CHECK(ldn_set_policy(&ap, LDN_POLICY_DENY) == RES_OK, "AP sets Deny policy");
+    CHECK(ldn_connect(&sta2, &scanned[0], &u2, 3) == LDN_RES_CONNECT_FAILED && ldn_get_state(&sta2) == LDN_STA,
+          "Deny policy rejects Station 2 cleanly");
+
+    ldn_mac mac2;
+    ldn_make_mac(0x7f000003u, &mac2);
+    uint64_t mac2_raw = 0;
+    for (int i = 0; i < 6; i++) mac2_raw |= (uint64_t)mac2.raw[i] << (8 * i);
+    CHECK(ldn_set_policy(&ap, LDN_POLICY_WHITELIST) == RES_OK && ldn_clear_filter(&ap) == RES_OK &&
+          ldn_add_filter(&ap, mac2_raw) == RES_OK, "AP whitelists Station 2 MAC");
+    CHECK(ldn_connect(&sta2, &scanned[0], &u2, 3) == RES_OK && ldn_get_state(&sta2) == LDN_STA_CONNECTED,
+          "whitelisted Station 2 connects");
+    CHECK(wait_for_nodes(&ap, 3) && wait_for_nodes(&sta1, 3) && wait_for_nodes(&sta2, 3),
+          "all 3 participants sync to node_count == 3");
+
+    // Room peer roster excludes self and lists the other two nodes
+    uint32_t room_peers[8] = {0};
+    size_t np = ldn_ctx_room_peers(&sta1, room_peers, 8);
+    CHECK(np == 2 &&
+          ((room_peers[0] == htonl(0x7f000001u) && room_peers[1] == htonl(0x7f000003u)) ||
+           (room_peers[0] == htonl(0x7f000003u) && room_peers[1] == htonl(0x7f000001u))),
+          "ldn_ctx_room_peers lists AP and Station 2 for Station 1");
+
+    // Advertise update propagates to all stations
+    const uint8_t adv2[] = "DODO-OPEN";
+    CHECK(ldn_set_adv(&ap, adv2, sizeof adv2) == RES_OK, "AP updates advertise data");
+    CHECK(wait_for_adv(&sta1, adv2, sizeof adv2) && wait_for_adv(&sta2, adv2, sizeof adv2),
+          "advertise data update syncs to both stations");
+
+    // AP rejects Station 2 -> Station 2 drops to LDN_STA, AP and Station 1 see node_count == 2 and Disconnect update
+    CHECK(ldn_get_netinfo(&ap, &ap_ni, ap_upd, 8) == RES_OK, "consume AP pending updates before Reject");
+    CHECK(ldn_reject(&ap, 0x7f000003u) == RES_OK, "AP rejects Station 2");
+    CHECK(wait_for_state(&sta2, LDN_STA) && sta2.disconnect_reason == 4, "rejected Station 2 transitions to LDN_STA");
+    CHECK(wait_for_nodes(&ap, 2) && wait_for_nodes(&sta1, 2), "AP and Station 1 drop to 2 nodes after Reject");
+    CHECK(ldn_get_netinfo(&ap, &ap_ni, ap_upd, 8) == RES_OK && ap_upd[2].state_change == LDN_CHANGE_DISCONNECT,
+          "AP NodeLatestUpdate marks node 2 disconnected");
+
+    // Station 1 disconnects -> AP drops to 1 node
+    CHECK(ldn_disconnect(&sta1) == RES_OK && ldn_get_state(&sta1) == LDN_STA, "Station 1 disconnects cleanly");
+    CHECK(wait_for_nodes(&ap, 1), "AP drops to 1 node after Station 1 disconnects");
+    CHECK(ldn_get_netinfo(&ap, &ap_ni, ap_upd, 8) == RES_OK && ap_upd[1].state_change == LDN_CHANGE_DISCONNECT,
+          "AP NodeLatestUpdate marks node 1 disconnected");
+
+    CHECK(atomic_load(&g_ap_signals) > 0 && atomic_load(&g_sta1_signals) > 0 && atomic_load(&g_sta2_signals) > 0,
+          "state change events fired for AP and both stations");
+
+    CHECK(ldn_destroy_network(&ap) == RES_OK && ldn_get_state(&ap) == LDN_AP, "DestroyNetwork returns AP to LDN_AP");
+    CHECK(ldn_close_ap(&ap) == RES_OK && ldn_get_state(&ap) == LDN_INIT, "CloseAccessPoint returns AP to LDN_INIT");
+    CHECK(ldn_close_sta(&sta1) == RES_OK && ldn_close_sta(&sta2) == RES_OK, "CloseStation returns stations to LDN_INIT");
+    destroy_ctx(&sta2);
+cleanup_sta1:
+    destroy_ctx(&sta1);
+    destroy_ctx(&ap);
+    CHECK(atomic_load(&g_wait_depth) == 0, "no native wait left guest core released");
 }
 
 int main(void) {
-    pid_t off = fork();
-    if (!off) _exit(offline());
-    int probe = socket(AF_INET, SOCK_DGRAM, 0); struct sockaddr_in a = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)}; socklen_t al = sizeof a;
-    if (probe < 0 || bind(probe, (struct sockaddr *)&a, sizeof a) || getsockname(probe, (struct sockaddr *)&a, &al)) { fprintf(stderr, "FAIL: no loopback port for the link\n"); return 1; }
-    close(probe);
-    uint16_t link = ntohs(a.sin_port);
-    pid_t ap = fork();
-    if (!ap) _exit(access_point(link));
-    station(link);
-    int st = 0;
-    CHECK(waitpid(ap, &st, 0) == ap && WIFEXITED(st) && WEXITSTATUS(st) == 0, "the access point's checks passed");
-    CHECK(waitpid(off, &st, 0) == off && WIFEXITED(st) && WEXITSTATUS(st) == 0, "the offline checks passed");
-    printf("t_ldn: %d checks in this process, %d failed\n", checks, failed);
-    return failed != 0;
+    check_offline_hooks();
+    check_wire_codec();
+    check_loopback_room();
+    printf("t_ldn: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
 }

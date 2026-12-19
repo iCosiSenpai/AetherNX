@@ -107,86 +107,9 @@ static void id_token(void) {
     CHECK(strlen(dot2 + 1) == 342, "a 2048-bit signature");
 }
 
-static void addr_of(uint8_t out[16], uint32_t ip, unsigned port) {
-    uint8_t b[16] = {16, 2, (uint8_t)(port >> 8), (uint8_t)port, (uint8_t)(ip >> 24), (uint8_t)(ip >> 16), (uint8_t)(ip >> 8), (uint8_t)ip}; memcpy(out, b, sizeof b);
-}
 static unsigned port_of(const uint8_t a[16]) { return (unsigned)a[2] << 8 | a[3]; }
-static void *poke(void *fd) { dm_guest_sleep_ns(30000000); h_sk_EventFdWrite((int)(intptr_t)fd, 1); return NULL; }
 
-static void sockets(void) {
-    uint8_t a[16]; unsigned n;
-    // TCP over loopback: a listener, a non-blocking client (FreeBSD's SOCK_NONBLOCK on the type), an accepted peer
-    int ls = h_sk_Socket(2, 1, 0);
-    CHECK(ls >= 0, "a TCP socket online");
-    addr_of(a, 0x7f000001, 0);
-    CHECK(h_sk_Bind(ls, a, 16) == 0 && h_sk_Listen(ls, 4) == 0, "bind and listen");
-    n = 16; CHECK(h_sk_GetSockName(ls, a, &n) == 0 && n == 16 && a[0] == 16 && a[1] == 2 && port_of(a), "the bound address in Horizon's layout");
-    int c = h_sk_Socket(2, 1 | SK_TYPE_NONBLOCK, 6);
-    CHECK(c >= 0 && (h_sk_Fcntl(c, 3, 0) & SK_NONBLOCK), "SOCK_NONBLOCK makes a non-blocking socket");
-    int r = h_sk_Connect(c, a, 16);
-    CHECK(r == 0 || (r == -1 && h_sk_GetLastError() == 36), "a non-blocking connect is in progress (EINPROGRESS 36) or done");
-    sk_pollfd w = {c, SK_POLLOUT, 0};
-    CHECK(h_sk_Poll(&w, 1, 2000) == 1 && (w.revents & SK_POLLOUT), "the connection completes");
-    uint8_t from[16]; n = 16;
-    int p = h_sk_Accept(ls, from, &n);
-    CHECK(p >= 0 && n == 16 && from[4] == 127, "accept gives a descriptor and the peer's address");
-    if (p < 0) { h_sk_Close(c); h_sk_Close(ls); return; }   // the rest of the section needs the accepted connection
-    int err = -1; unsigned el = 4;
-    CHECK(h_sk_GetSockOpt(c, 0xffff, 0x1007, &err, &el) == 0 && err == 0, "SO_ERROR 0 after the connect");
-    int one = 1;
-    CHECK(h_sk_SetSockOpt(c, 6, 1, &one, 4) == 0, "TCP_NODELAY");
-    CHECK(h_sk_SetSockOpt(c, 0xffff, 0x10000, &one, 4) == 0, "nn::socket's own option is accepted");
-
-    char buf[64] = {0};
-    CHECK(h_sk_Send(c, "hello", 5, 0) == 5, "send");
-    CHECK(h_sk_Recv(p, buf, sizeof buf, 0) == 5 && !memcmp(buf, "hello", 5), "a blocking recv gets it");
-    CHECK(h_sk_Recv(c, buf, sizeof buf, 0) == -1 && h_sk_GetLastError() == SK_EAGAIN, "a non-blocking recv with nothing: EAGAIN");
-
-    // A poll over a host socket and an EventFd: a write to the EventFd from another thread ends the host wait at once (the wake pipe)
-    int e = h_sk_EventFd(0, 0);
-    sk_pollfd two[2] = {{e, SK_POLLIN, 0}, {p, SK_POLLIN, 0}};
-    pthread_t th; pthread_create(&th, NULL, poke, (void *)(intptr_t)e);
-    uint64_t t0 = guest_ns();
-    r = h_sk_Poll(two, 2, 5000);
-    uint64_t dt = guest_ns() - t0;
-    pthread_join(th, NULL);
-    CHECK(r == 1 && two[0].revents == SK_POLLIN && !two[1].revents, "the EventFd wakes a poll that also waits on a host socket");
-    CHECK(dt >= 20000000 && dt < 1000000000, "woken by the write, not by the timeout");
-    unsigned long v = 0; h_sk_EventFdRead(e, &v);
-    CHECK(h_sk_Send(c, "x", 1, 0) == 1, "send again");
-    r = h_sk_Poll(two, 2, 2000);
-    CHECK(r == 1 && !two[0].revents && (two[1].revents & SK_POLLIN), "and the host socket's data wakes it too");
-    CHECK(h_sk_Recv(p, buf, sizeof buf, 0) == 1, "read it");
-    uint64_t rs[16] = {0}; int64_t tv[2] = {1, 0};
-    CHECK(h_sk_Send(c, "y", 1, 0) == 1, "and once more");
-    rs[p >> 6] |= 1ull << (p & 63);
-    CHECK(h_sk_Select(p + 1, rs, NULL, NULL, tv) == 1 && (rs[p >> 6] >> (p & 63) & 1), "select sees the host socket");
-    CHECK(h_sk_Recv(p, buf, sizeof buf, 0) == 1, "read it");
-
-    // SO_RCVTIMEO is kept: a blocking recv gives up with EAGAIN
-    int64_t to[2] = {0, 60000};
-    CHECK(h_sk_SetSockOpt(p, 0xffff, 0x1006, to, 16) == 0, "SO_RCVTIMEO");
-    int64_t back[2] = {0}; unsigned bl = 16;
-    CHECK(h_sk_GetSockOpt(p, 0xffff, 0x1006, back, &bl) == 0 && back[1] == 60000, "read back");
-    t0 = guest_ns();
-    CHECK(h_sk_Recv(p, buf, sizeof buf, 0) == -1 && h_sk_GetLastError() == SK_EAGAIN && guest_ns() - t0 >= 50000000, "the timeout ends the wait with EAGAIN");
-
-    CHECK(h_sk_Close(c) == 0, "close the client");
-    CHECK(h_sk_Recv(p, buf, sizeof buf, 0) == 0, "the peer reads the end of the stream");
-    CHECK(h_sk_Close(c) == -1, "a closed descriptor is gone");
-    CHECK(h_sk_Close(p) == 0 && h_sk_Close(ls) == 0 && h_sk_Close(e) == 0, "close the rest");
-
-    // UDP over loopback, with the sender's address
-    int u1 = h_sk_Socket(2, 2, 0), u2 = h_nsk_Socket(2, 2, 17);
-    CHECK(u1 >= 0 && u2 >= 0, "UDP sockets online");
-    addr_of(a, 0x7f000001, 0);
-    CHECK(h_sk_Bind(u1, a, 16) == 0, "bind");
-    n = 16; h_sk_GetSockName(u1, a, &n);
-    CHECK(h_nsk_SendTo(u2, "ping", 4, 0, a, 16) == 4, "sendto");
-    n = 16;
-    CHECK(h_sk_RecvFrom(u1, buf, sizeof buf, 0, from, &n) == 4 && !memcmp(buf, "ping", 4) && from[4] == 127 && port_of(from), "recvfrom with the sender");
-    CHECK(h_sk_Close(u1) == 0 && h_sk_Close(u2) == 0, "close");
-}
+// The game's sockets while online play is on are the network mode's (hle_net_backend.c, DM_NETWORK=online), which t_net --online checks over loopback
 
 static void resolver(void) {
     // nn::socket::AddrInfo: ai_addr at 0x18, ai_canonname at 0x20, ai_next at 0x28; the hints' family is one byte, the padding after it may be anything
@@ -206,20 +129,20 @@ static void resolver(void) {
     // The C addrinfo: ai_canonname at 0x18, ai_addr at 0x20; no socket type asked: a stream and a datagram entry
     res = NULL;
     int32_t bsd[12] = {2, 2};   // AI_CANONNAME, AF_INET
-    CHECK(dm_sk_getaddrinfo("api.nintendo.net", "80", bsd, &res, DM_AI_BSD) == 0 && res, "the C layout");
+    CHECK(dm_net_getaddrinfo("api.nintendo.net", "80", bsd, &res, DM_NET_AI_SDK4) == 0 && res, "the C layout");
     if (res) {
         const uint8_t *e = res, *sa; char *canon; void *next;
         memcpy(&canon, e + 0x18, sizeof canon); memcpy(&sa, e + 0x20, sizeof sa); memcpy(&next, e + 0x28, sizeof next);
         CHECK(canon && !strcmp(canon, "api.nintendo.net"), "the canonical name at 0x18");
         CHECK(sa && port_of(sa) == 80 && sa[4] == 127, "the address at 0x20 (the redirected name's server, localhost here)");
         CHECK(next, "a second entry, the other socket type");
-        dm_sk_freeaddrinfo(res);
+        dm_net_freeaddrinfo(res);
     }
     // EAI_NONAME with a working resolver; without a network the host may answer EAI_AGAIN or EAI_FAIL instead
-    CHECK(dm_sk_getaddrinfo("example.invalid", NULL, NULL, &res, DM_AI_NN) != 0 && !res, "a name no one has fails");
+    CHECK(dm_net_getaddrinfo("example.invalid", NULL, NULL, &res, DM_NET_AI_MODERN) != 0 && !res, "a name no one has fails");
     const struct { void *name, *aliases; int32_t type, length; char **list; } *he = h_sk_GetHostEnt21("localhost");
     CHECK(he && he->type == 2 && he->length == 4 && he->list && he->list[0] && (uint8_t)he->list[0][0] == 127, "GetHostEntByName");
-    CHECK(!strcmp(dm_sk_gai_strerror(8), "host name not known"), "the resolver's error text");
+    CHECK(dm_net_mode() == DM_NET_ONLINE, "online play is the network's online mode (DM_ONLINE=nextendo without DM_NETWORK)");
 }
 
 static void tls_refusals(void) {
@@ -286,7 +209,6 @@ int main(void) {
     settings();
     names();
     id_token();
-    sockets();
     resolver();
     tls_refusals();
     builtin_certs();

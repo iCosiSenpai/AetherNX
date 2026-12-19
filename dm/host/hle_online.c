@@ -169,8 +169,13 @@ int dm_online_resolve(const char *host, uint32_t *addrs, int max) {
         memcpy(addrs, g_target[route].addr, (size_t)n * sizeof *addrs);
         pthread_mutex_unlock(&g_lock);
     }
-    if (n > 0) { char h[256]; if (lower_name(host, h, sizeof h)) { pthread_mutex_lock(&g_lock); for (int i = 0; i < n; i++) memo(addrs[i], h); pthread_mutex_unlock(&g_lock); } }
+    dm_online_remember(host, addrs, n);
     return n;
+}
+void dm_online_remember(const char *host, const uint32_t *addrs, int n) {
+    char h[256];
+    if (n <= 0 || !lower_name(host, h, sizeof h)) return;
+    pthread_mutex_lock(&g_lock); for (int i = 0; i < n; i++) memo(addrs[i], h); pthread_mutex_unlock(&g_lock);
 }
 int dm_online_sni(uint32_t addr, char *host, size_t cap) {
     pthread_mutex_lock(&g_lock);

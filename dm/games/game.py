@@ -7,10 +7,18 @@
 # DM_GAMES_DIR (folders separated by ':') adds profile folders outside the repository, searched after dm/games: the NSP script writes a provisional profile for a game without one into
 #   <NSP folder>/<id>_build/profile/<id>/ and points DM_GAMES_DIR at <id>_build/profile, so the shader tools, the host build and build_ipa.sh all find it.
 #   DM_GAMES_FIRST=1 searches DM_GAMES_DIR before dm/games (the NSP script's --provisional: a provisional profile for a game that has one in dm/games, to test the guesses)
-import os, re, sys
+import gzip, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+GZIP_MAGIC = b'\x1f\x8b'
+MANIFEST_NAMES = ('pso_manifest.tsv.gz', 'pso_manifest.tsv')
+
+
+def gzip_bytes(data):
+    """Deterministic gzip (level 6, mtime=0) so appending rows leaves the compressed prefix stable for git deltas."""
+    if isinstance(data, str): data = data.encode('utf-8')
+    return gzip.compress(data, compresslevel=6, mtime=0)
 
 
 class Game:
@@ -32,6 +40,13 @@ class Game:
     def words(self, key, default=None): return self.get(key, default).split()
     def int(self, key): return int(self.get(key), 0)
     def table(self, name): return self.dir / name
+
+    def manifest(self):
+        """The profile's prewarm seed list: prefer pso_manifest.tsv.gz when present, else pso_manifest.tsv, defaulting to .tsv.gz."""
+        for name in MANIFEST_NAMES:
+            p = self.dir / name
+            if p.is_file(): return p
+        return self.dir / MANIFEST_NAMES[0]
 
     @property
     def title_id(self): return int(self.get('title_id'), 16)
@@ -183,8 +198,7 @@ def header_one(g):
     pg = g.words('pso_gpu', '')   # GPU architectures the app gets the pipeline archive made offline for (the NSP script's --gpu, build_ipa.sh): when pso_mtl4 is on the app gets these instead of the default g18p, the A19 / A19 Pro of the iPhone 17 family (e.g. 'applegpu_g19p' for a device of the family after it); unset → the default. Whitespace-separated tokens, with or without the applegpu_ prefix
     if pg and (len(pg) > 4 or any(w == 'none' or not re.fullmatch(r'(applegpu_)?[A-Za-z0-9]+', w) for w in pg)):
         sys.exit(f"{g.id}: pso_gpu takes 1-4 whitespace-separated GPU architectures such as 'g18p applegpu_g19p' (each an optional applegpu_ prefix then an alphanumeric token; there is no none: omit the key for g18p with pso_mtl4 on, or no archive with pso_mtl4 off): {pg}")
-    et = g.get('enc_thread', 'off')   # Metal encoding on its own thread on the Mac by default (nvn_rec.h rec_on; on iOS it is on for every game; DM_NVN_ENC_THREAD overrides): on / off
-    if et not in ('on', 'off'): sys.exit(f'{g.id}: enc_thread must be on or off: {et}')
+    if g.get('enc_thread', ''): print(f'{g.id}: enc_thread is ignored: Metal encoding runs on its own thread for every game (DM_NVN_ENC_THREAD=0 turns it off)', file=sys.stderr)   # a profile written before the key went (a build folder's derived one)
     cp = g.get('core_preempt', 'off')   # same-core preemption approximation (hle_thread.c): on / off
     if cp not in ('on', 'off'): sys.exit(f'{g.id}: core_preempt must be on or off: {cp}')
     aba = g.get('alloc_big_align', 'off')   # nn::mem::StandardAllocator::Allocate aligns blocks of 64 KB or more to 64 KB (hle_os.c; Vanillaware's memory pool storage): on / off
@@ -244,6 +258,7 @@ def header_one(g):
          f'#define DM_GAME_ROMFS_MARKER {q(g.get("romfs_marker"))}',
          f'#define DM_GAME_MEM_RESERVE {g.int("mem_reserve"):#x}ull',
          f'#define DM_GAME_MEM_ALIAS {g.int("mem_alias"):#x}ull',
+         f'#define DM_GAME_MEM_ALIAS_ALIGN {int(g.get("mem_alias_align", "0"), 0):#x}ull',
          f'#define DM_GAME_MEM_STACK {g.int("mem_stack"):#x}ull',
          f'#define DM_GAME_APP_POOL {g.int("app_pool"):#x}ull',
          f'#define DM_GAME_MEM_USED {int(g.get("mem_used", "0x4000000"), 0):#x}ull',   # used memory reported beside the heap (hle_svc.c GetInfo UsedMemorySize)
@@ -265,7 +280,6 @@ def header_one(g):
          f'#define DM_GAME_UE_FPS_CVAR {q(ufc)}',
          f'#define DM_GAME_PRESENT_SNAP {int(ps == "on")}',
          f'#define DM_GAME_PSO_MTL4 {dict(off=0, on=1, auto=2)[p4]}',   # 2: by the device's memory (nvn_mtl.m pso4_on; the iOS launcher resolves the same rule, settings.py MEMORY_DEFAULTS)
-         f'#define DM_GAME_ENC_THREAD {int(et == "on")}',
          *([f'#define DM_GAME_SHARED_FONT_TTF {int(sf == "ttf")}'] if g.get('shared_font', '') else []),   # without the key the host decides by the SDK version (hle_sdk16.c)
          f'#define DM_GAME_PAD_LAYOUT {("simple", "full", "touch").index(pl)}',
          f'#define DM_GAME_OPMODE {int(om == "console")}',

@@ -846,6 +846,15 @@ static void pool_depth_snapshot_case(void) {
     fb_prepare(pr); fb_prepare(pr);
     CHECK(g_enc && first && fb_pool_table(binding) == first && !g_fb_dread, "consecutive depth-writing draws reuse the copied table in one pass");
     rp_end();
+    // Ordering-only barrier (0x3) does not advance g_fb_bar; a cache-invalidating barrier with no depth write reuses the snapshot without copying.
+    uint64_t bar0 = g_fb_bar;
+    exec_barrier(NVN_BARRIER_ORDER_PRIMITIVES_BIT | NVN_BARRIER_ORDER_FRAGMENTS_BIT);
+    CHECK(g_fb_bar == bar0, "ordering-only (0x3) barrier does not advance g_fb_bar");
+    g_fb_pool_snap_dw_seq = g_fb_pool_dw_seq;   // simulate clean depth (no depth write since last snapshot)
+    uint64_t enc0 = g_cm_enc;
+    g_fb_bar++;
+    fb_prepare(pr);
+    CHECK(g_cm_enc == enc0 && g_fb_pool_copied && g_fb_pool_bar == g_fb_bar, "barrier without depth write skips redundant pool depth snapshot copy");
     R.clear_d = 1; R.cd = 0.75;
     g_fb_bar++;
     fb_prepare(pr);
@@ -1052,6 +1061,49 @@ static void merge_case(void) {
     rec_drain();
     atomic_fetch_sub(&g_rx_busy_hold, hold_lim);
     CHECK(g_rx_merged - merged0 == 2 && g_rx_cbs == cbs0 + 1 && atomic_load(&g_rx_need_fence) >= fw, "blocking waiter keeps queued submissions merged in one commit and wakes flush");
+    CHECK(atomic_load(&g_rx_queued) == 0, "merged commits clear g_rx_queued");
+}
+
+// Under Metal encoding on its own thread, pass_split_try() must count main command buffers already queued to the encode thread
+// (g_rx_queued), not only commits that have reached g_q4 (rx_inflight()): otherwise draw 512 sees rx_inflight() == 0 before
+// the encode thread has committed split #1 and blindly triggers a second pass split.
+static void pass_split_queued_case(void) {
+    if (!rec_on()) return;
+    tex_t colour; target(&colour, 99830);
+    rec_drain();
+    for (int i = 0; i < 20000 && (atomic_load(&g_seg_inflight) || atomic_load(&g_rx_fly)); i++) usleep(100);
+    for (int i = 0; i < 20000 && rx_work_pending(); i++) usleep(100);
+    CHECK(atomic_load(&g_rx_queued) == 0, "pass split: no main commits queued at start");
+    uint64_t splits0 = g_pass_splits;
+    int step = pass_split_draws();
+    if (step < cut_draws()) step = cut_draws();
+    state_reset(); memset(&R, 0, sizeof R); mtl_sub_begin();
+    g_setrt_n++;
+    R.has_rt = 1; R.rt.n = 1; R.rt.color[0] = &colour;
+    // Gate the encode thread inside the first segment so RO_COMMIT stays queued in the ring buffer with rx_inflight() == 0.
+    dispatch_semaphore_t gate = dispatch_semaphore_create(0);
+    rec_cb_block(g_cb, ^(id<MTL4CommandBuffer> cb) { (void)cb; dispatch_semaphore_wait(gate, DISPATCH_TIME_FOREVER); });
+    clear(MTLClearColorMake(1, 0, 0, 1));
+    g_stat_draw += (uint64_t)step;
+    pass_split_try();
+    CHECK(g_pass_splits == splits0 + 1 && g_split_n == 1 && !g_enc, "pass split: first split fires while GPU is idle");
+    CHECK(atomic_load(&g_rx_queued) == 1 && rx_inflight() == 0 && rx_work_pending(), "pass split: first split stays counted as queued before encode thread commits it");
+    // Reopen the same NVN pass (g_setrt_n unchanged) and reach the next split threshold while split #1 is still queued on the encode thread.
+    clear(MTLClearColorMake(0, 1, 0, 1));
+    g_stat_draw += (uint64_t)step;
+    pass_split_try();
+    CHECK(g_pass_splits == splits0 + 1 && g_split_n == 1 && g_enc != nil, "pass split: second split does not fire while split #1 is still queued on the encode thread");
+    // Release split #1, wait for it to commit and complete on the GPU, then verify a second split fires once the GPU is genuinely idle again.
+    dispatch_semaphore_signal(gate);
+    for (int i = 0; i < 50000 && rx_work_pending(); i++) usleep(100);
+    CHECK(!rx_work_pending() && atomic_load(&g_rx_queued) == 0, "pass split: queued count clears once split #1 commits and completes");
+    pass_split_try();
+    CHECK(g_pass_splits == splits0 + 2 && g_split_n == 2 && !g_enc, "pass split: second split fires once split #1 has drained and GPU is idle again");
+    clear(MTLClearColorMake(0, 0, 1, 1)); rp_end();
+    CHECK(mtl_wait(mtl_sub_commit(), 5000000000ull), "pass split: submission completes");
+    rec_drain();
+    CHECK(atomic_load(&g_rx_queued) == 0, "pass split: queued count returns to zero after submission");
+    mtl_tex_release(&colour);
 }
 
 // Output-mapping-only fixture (no rewritable sample): main0 writes magenta to color(0); main0_f remaps
@@ -1495,6 +1547,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     pool_depth_snapshot_case();
     cut_boundary_case();
     merge_case();
+    pass_split_queued_case();
     printf("feedback snapshot: %d checks, %d failed\n", checks, failed);
     return failed != 0;
 } }

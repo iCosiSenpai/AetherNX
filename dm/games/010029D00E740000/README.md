@@ -58,7 +58,7 @@ General changes first needed here; each applies to every game:
 - **`main`'s GLSL prefixes are no shaders** (`profile_guess.py`, `gl_shaders.py`): [GLSL prefixes in main are no shaders](../../../docs/reference/rendering.md#glsl-prefixes-in-main-are-no-shaders).
 - **The render program capture** (`idtech4_programs.py`, `DM_GL_RENDERPROGS`): [GLSL an id Tech 4 renderer makes on first use](../../../docs/reference/rendering.md#glsl-an-id-tech-4-renderer-makes-on-first-use).
 
-Issue upstream issue #1180 reported this game first, with a patch on an older `main`; its findings (the extension list, ARB names, the copy into `_currentRender`, two-sided stencil, vertex-only shadow programs, byte-swapped light images) were checked against the game here and implemented anew. Its input, iPhone A15 (ETC2 transcoding) and in-game settings parts are not in this port.
+Upstream issue #1180 reported this game first, with a patch on an older `main`; its findings (the extension list, ARB names, the copy into `_currentRender`, two-sided stencil, vertex-only shadow programs, byte-swapped light images) were checked against the game here and implemented anew. Its input, iPhone A15 (ETC2 transcoding) and in-game settings parts are not in this port.
 
 ## Open
 

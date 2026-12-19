@@ -2,14 +2,18 @@
    (dm/tools/nacp.py) and their note (dm/games/settings.py): what settings.py texts() lists. Setting.text (LauncherSettings.swift) looks each one up when it is shown;
    dm/tools/tests/test_launcher_strings.py checks that none is missing or unused. */
 
+"1080p" = "1080p";
 "120 fps" = "120 fps";
+"1440p" = "1440p";
 "16:9 (Switch)" = "16:9 (Switch)";
 "16×" = "16×";
 "2×" = "2×";
 "30 fps" = "30 fps";
 "40 fps" = "40 fps";
+"4K" = "4K";
 "4×" = "4×";
 "60 fps" = "60 fps";
+"720p" = "720p";
 "8×" = "8×";
 "All controllers are player 1" = "Tutti i controller sono il giocatore 1";
 "American English" = "Inglese americano";
@@ -47,6 +51,7 @@
 "German" = "Tedesco";
 "HDR" = "HDR";
 "Handheld" = "Portatile";
+"Higher renders more pixels: slower and warmer." = "Più alta disegna più pixel: più lento e più caldo.";
 "Hold frames when late" = "Trattieni i frame in ritardo";
 "Italian" = "Italiano";
 "Japanese" = "Giapponese";
@@ -73,7 +78,7 @@
 "Pipeline prebuild" = "Precompilazione delle pipeline";
 "Pixels" = "Pixel";
 "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access." = "Usa Joy-Con 2 e Pro Controller 2 via Bluetooth: tieni premuto Sync su uno durante il gioco per abbinarlo (su iPhone e iPad, dopo ogni avvio). Il sistema chiede una volta l'accesso al Bluetooth.";
-"Plays with other Macs, iPhones and iPads running this game on the same Wi-Fi network; not with online play. The system asks once for access to the local network." = "Gioca con altri Mac, iPhone e iPad che eseguono questo gioco sulla stessa rete Wi-Fi; non insieme al gioco online. Il sistema chiede una volta l'accesso alla rete locale.";
+"Plays with other players on the same Wi-Fi: the game's LAN play and local wireless, also with other nxnative-family apps and a Switch running ldn_mitm; not with online play. The system asks for local network access when this is turned on. If a player does not appear, add their address." = "Gioca con altri giocatori sulla stessa rete Wi-Fi: il gioco in LAN e il wireless locale del gioco, anche con altre app della famiglia nxnative e con una Switch con ldn_mitm; non con il gioco online. Il sistema chiede l'accesso alla rete locale quando lo attivi. Se un giocatore non compare, aggiungi il suo indirizzo.";
 "Polish" = "Polacco";
 "Portrait" = "Verticale";
 "Portuguese" = "Portoghese";
@@ -94,6 +99,7 @@
 "Stick dead zone" = "Zona morta degli stick";
 "Switch 2 controllers" = "Controller Switch 2";
 "Switch: A on the right" = "Switch: A a destra";
+"TV resolution" = "Risoluzione TV";
 "Taller shapes render more pixels and can increase GPU time and heat." = "I formati più alti disegnano più pixel e possono aumentare il tempo della GPU e il calore.";
 "Texture filtering" = "Filtro delle texture";
 "Thai" = "Thailandese";

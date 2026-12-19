@@ -30,7 +30,7 @@ pthread_key_t g_key18;
 __thread _Atomic int dm_host_work;
 void crash_thread_init(void) {}
 void guest_thread_init(void) {}
-void guest_thread_set_id(uint64_t id) { (void)id; }
+void guest_thread_set_handle(uint32_t handle) { (void)handle; }
 void guest_gate_stack(int own_stack) { (void)own_stack; }
 void *guest_sym(const char *name) { (void)name; return NULL; }
 #include <mach/mach_time.h>

@@ -402,7 +402,10 @@ private struct LauncherView: View {
                             let rows = m.rows(in: section)
                             if !rows.isEmpty {
                                 Section(Setting.text(section)) {   // the list's own name stays what the code compares ("Controls")
-                                    ForEach(rows) { SettingRow(s: $0, m: m, tint: tint, focused: nav.isFocused(.row($0.env))) }
+                                    ForEach(rows) { row in
+                                        SettingRow(s: row, m: m, tint: tint, focused: nav.isFocused(.row(row.env)))
+                                        if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersField(m: m) }   // LAN play's other players (LauncherRow.swift)
+                                    }
                                     if section == "Controls" { ConnectedControllers(controllers: controllers, tint: tint) { nav.isFocused(.controller($0)) } }
                                 }
                             }
@@ -425,8 +428,11 @@ private struct LauncherView: View {
                         CloudSavesSection(state: cloud, name: name, tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), autoFocused: nav.isFocused(.cloudAuto), checking: checking)
                         GameExtrasSection(state: extras, titleID: String(cString: dm_save_title()))
                         OnlineSection(online: online, tint: tint, focused: nav.isFocused(.online), accountFocused: nav.isFocused(.onlineAccount), signIn: signInOnline)
-                        if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
-                            Section { PrewarmUploadSetting() }
+                        if PrewarmManifestUpdate.available || PrewarmUpload.available {
+                            Section {
+                                if PrewarmManifestUpdate.available { PrewarmManifestSetting() }   // this game's prewarm list from AetherNX's repository (PrewarmUpload.swift)
+                                if PrewarmUpload.available { PrewarmUploadSetting() }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+                            }
                         }
                         SupportSection(tint: tint) { nav.isFocused(.support($0.rawValue)) }
                     }
@@ -492,9 +498,11 @@ private struct LauncherView: View {
                 }
             }
             if let v = m.values["DM_ROTATION"] { dm_rotation_set(v) }   // Rotation turns the screen as soon as it is picked, before Play (front_ios.m dm_rotation_set)
+            LanPlay.follow(m)   // LAN play's discovery, which asks for local network access, as soon as the saved choice shows
             if dm_take_play_link() { start() }   // the app was opened by aethernx-<title ID>://play (front_ios.m front_ios_open_url)
         }
         .onChange(of: m.values["DM_ROTATION"]) { _, v in if let v { dm_rotation_set(v) } }
+        .onChange(of: m.values["DM_LDN"] ?? "") { _, _ in LanPlay.follow(m) }
         .task { await nav.run() }
         .onChange(of: m.values["DM_PAD_MERGE"]) { _, v in controllers.merge = v == "1"; controllers.refresh() }
         .task {
@@ -566,8 +574,9 @@ public func dmShowLauncher(_ viewController: UnsafeMutableRawPointer, _ done: @c
     var host: UIViewController?
     let view = LauncherView(m: model, problem: problem) {
         guard let h = host else { return }
-        host = nil
         model.apply()
+        LanPlay.finish()
+        host = nil
         h.dismiss(animated: false) { done() }
     }
     let h = DmHostingController(rootView: view)

@@ -3,6 +3,7 @@
 #include "hle.h"
 #include "hle_online.h"
 #include "path_list.h"
+#include "net_socket.h"
 #include <dirent.h>
 
 // ---------- aoc add-on content (the DLC NSPs in the player's folder) / ec shop (excluded) ----------
@@ -198,10 +199,10 @@ static Result nsd_resolve(char *out, const char *in) {
 HLE_FORCE("_ZN2nn3nsd7ResolveEPNS0_4FqdnERKS1_", "server name resolution: the environment (lp1) in place of %, online only", Result, h_nsd_Resolve, char *out, const char *in) { return nsd_resolve(out, in); }
 HLE_FORCE("_ZN2nn3nsd9ResolveExEPNS0_4FqdnERKS1_", "server name resolution: the environment (lp1) in place of %, online only", Result, h_nsd_ResolveEx, char *out, const char *in) { return nsd_resolve(out, in); }
 // bool arguments only look at the low 8 bits; returns bool
-// The permission query answers as TryBegin / IsFreeCommunicationAvailable do: the SDK's version calls the pctl service (pctl::detail::ipc::GetService), which the host never opens (DRAGON QUEST XI S imports it; from PR #38)
-// Online play is the player's own choice in the front end, with no parental controls on the host: communication is allowed exactly while it is on
-HLE_FORCE("_ZN2nn4pctl32CheckFreeCommunicationPermissionEb", "parental controls · permission to communicate with others: while online play is on; no system UI", unsigned, h_pctl_CheckFree, unsigned show_ui) { (void)show_ui; return (unsigned)dm_online(); }
-HLE_FORCE("_ZN2nn4pctl25TryBeginFreeCommunicationEb", "parental controls · communication with others: allowed while online play is on", unsigned, h_pctl_TryBegin, unsigned show_ui) { (void)show_ui; return (unsigned)dm_online(); }
+// The permission query answers as TryBegin / IsFreeCommunicationAvailable do: offline they refuse so games stay on their single-player paths (DRAGON QUEST XI S, Fire Emblem Engage, PR #38);
+// when the player enables network mode (DM_NETWORK=lan / online), free communication is permitted without a parental-controls restriction (issues #892, #3597)
+HLE_FORCE("_ZN2nn4pctl32CheckFreeCommunicationPermissionEb", "parental controls · permission to communicate with others; denied offline, allowed when DM_NETWORK is enabled", unsigned, h_pctl_CheckFree, unsigned show_ui) { (void)show_ui; return dm_net_enabled() ? 1u : 0u; }
+HLE_FORCE("_ZN2nn4pctl25TryBeginFreeCommunicationEb", "parental controls · communication with others; denied offline, allowed when DM_NETWORK is enabled", unsigned, h_pctl_TryBegin, unsigned show_ui) { (void)show_ui; return dm_net_enabled() ? 1u : 0u; }
 // Parental control of the 3D (VR goggles) mode, Super Mario Odyssey: no restriction, nothing to configure
 HLE_FORCE("_ZN2nn4pctl26GetStereoVisionRestrictionEv", "parental controls · 3D view restriction; never restricted", unsigned, h_pctl_GetStereo, void) { return 0; }
 HLE_FORCE("_ZN2nn4pctl26SetStereoVisionRestrictionEb", "parental controls · 3D view restriction; the host does not store it", void, h_pctl_SetStereo, unsigned on) { (void)on; }
@@ -209,7 +210,7 @@ HLE_FORCE("_ZN2nn4pctl42ConfirmStereoVisionRestrictionConfigurableEv", "parental
 HLE_FORCE("_ZN2nn4pctl53RequestStereoVisionRestrictionConfigurationPermissionEv", "parental controls · permission to change the 3D restriction; granted at once", Result, h_pctl_ReqStereo, void) { return RES_OK; }
 HLE_FORCE("_ZN2nn4pctl20EndFreeCommunicationEv", "parental controls · communication with others", void, h_pctl_End, void) {}
 // Engage asks on entering a battle map (no UI); without this the SDK connects to the pctl service through sm, which the host does not have, and aborts
-HLE_FORCE("_ZN2nn4pctl28IsFreeCommunicationAvailableEv", "parental controls · whether communication with others is available: while online play is on", unsigned, h_pctl_IsFree, void) { return (unsigned)dm_online(); }
+HLE_FORCE("_ZN2nn4pctl28IsFreeCommunicationAvailableEv", "parental controls · whether communication with others is available; no offline, yes when DM_NETWORK is enabled", unsigned, h_pctl_IsFree, void) { return dm_net_enabled() ? 1u : 0u; }
 // The Legend of Zelda: Breath of the Wild: checks the parental-control permission for stereoscopic 3D before turning on the options' Labo VR mode (returns bool; the argument = whether to
 // show UI, the game passes 0). The host has no VR display (pl::BeginVrMode refuses, hle_sdk16.c): not permitted, so the game clears its VR flag and stays 2D (as MacNativeGames found on 1.6.0 and 1.9.0)
 HLE_FORCE("_ZN2nn4pctl33CheckAgcPermissionUnderMinimumAgeERKNS_7account3UidE", "parental controls · a user's permission under the minimum age (SDK 22), networking out of scope; never", unsigned, h_pctl_CheckAgc, const void *uid) { (void)uid; return 0; }
