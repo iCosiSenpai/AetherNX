@@ -5,7 +5,7 @@
 "%@ (User %lld)" = "%@（ユーザ%lld）";
 "%@ (user %d)" = "%@（ユーザ%d）";
 "%@ (user %d, in use)" = "%@（ユーザ%d、使用中）";
-"%@ of %@" = "%2$@中%1$@";
+"%@ of %@" = "%@/%@";
 "%@ or %@" = "%@または%@";
 "%lld changed" = "%lld件変更";
 "%lld on" = "%lld件オン";
@@ -47,7 +47,7 @@
 "Choose who will play. Each user keeps separate progress." = "プレイするユーザを選択してください。進行状況はユーザごとに保持されます。";
 "Chooses who plays when the game starts. Each user keeps separate account save data and cloud sync; games that show an in-game user picker see all users together." = "ゲームの起動時にプレイするユーザを選択します。アカウントのセーブデータとクラウド同期はユーザごとに分かれます。ゲーム内でユーザを選択するゲームでは、すべてのユーザがまとめて表示されます。";
 "Chosen in AetherNX Studio" = "AetherNX Studioで選択";
-"Chosen in AetherNX Studio: the fallback folder, as the primary one is unavailable" = "AetherNX Studioで選択：メインのフォルダが利用できないため、予備のフォルダ";
+"Chosen in AetherNX Studio: the fallback folder, as the primary one is unavailable" = "AetherNX Studioで選択：予備のフォルダ（メインのフォルダが利用できないため）";
 "Close Window" = "ウインドウを閉じる";
 "Closes the menu; drag the controls, then Done resumes the game" = "メニューを閉じます。コントロールをドラッグし、「完了」でゲームを再開します";
 "Cloud saves" = "クラウドセーブ";
@@ -79,11 +79,11 @@
 "Every setting goes back to what this game was tested with. Your choices are forgotten when you press Play." = "すべての設定が、このゲームをテストしたときの値に戻ります。「プレイ」を押すと、選択内容は破棄されます。";
 "Fill screen" = "画面いっぱいに表示";
 "Frame-rate counter" = "フレームレートカウンタ";
-"From %@." = "%@から。";
+"From %@." = "%@から読み込みます。";
 "Full" = "充電完了";
 "Game" = "ゲーム";
 "Game files" = "ゲームファイル";
-"Game files not found.\nPut the RomFS folder into this App's Documents as \"romfs\" (Files app), then restart." = "ゲームファイルが見つかりません。\nRomFSフォルダを「romfs」という名前でこのAppのDocumentsに入れてから（「ファイル」App）、再起動してください。";
+"Game files not found.\nPut the RomFS folder into this App's Documents as \"romfs\" (Files app), then restart." = "ゲームファイルが見つかりません。\n「ファイル」Appで、RomFSフォルダを「romfs」という名前でこのAppのDocumentsに入れてから、再起動してください。";
 "Game files unusable.\n%s" = "ゲームファイルを使用できません。\n%s";
 "Game's shape" = "ゲームの縦横比";
 "Hidden while a controller is connected." = "コントローラの接続中は非表示になります。";
@@ -116,11 +116,11 @@
 "Nextendo did not sign you in: the access was not allowed." = "Nextendoにサインインできませんでした。アクセスが許可されませんでした。";
 "Nextendo does not accept AetherNX right now (%@)." = "現在、NextendoはAetherNXを受け付けていません（%@）。";
 "Nextendo does not allow online play for this account right now." = "現在、Nextendoはこのアカウントのオンラインプレイを許可していません。";
-"Nextendo ended this sign-in. Sign in again." = "Nextendoによってこのサインインが終了されました。もう一度サインインしてください。";
+"Nextendo ended this sign-in. Sign in again." = "Nextendoがこのサインインを終了しました。もう一度サインインしてください。";
 "Nextendo sent an answer this app does not understand." = "Nextendoから、このAppが理解できない応答が送信されました。";
 "Nextendo takes this version" = "Nextendoがこのバージョンに対応";
 "Nextendo takes version %@ only" = "Nextendoはバージョン%@のみに対応";
-"Nextendo's list of games did not pass its signature check, so it is not used." = "Nextendoのゲームリストが署名チェックに合格しなかったため、使用されません。";
+"Nextendo's list of games did not pass its signature check, so it is not used." = "Nextendoのゲームリストは署名の検証に失敗したため、使用されません。";
 "Nintendo controllers always use Switch positions." = "Nintendoのコントローラは常にSwitchの配置を使用します。";
 "No Cheats folder" = "Cheatsフォルダがありません";
 "No Mods folder" = "Modsフォルダがありません";
@@ -243,7 +243,7 @@
 "The game data inside this app is missing or incomplete (Contents/Resources/romfs.img, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "このApp内のゲームデータが見つからないか不完全です（Contents/Resources/romfs.img、Contents/Resources/dm、またはContents/MacOS/dmhost）。build_ipa_from_nsp.py --platform mac-appでもう一度パッケージングしてください。";
 "The game restarts.\nOpen the app again to continue." = "ゲームが再起動します。\n続けるには、Appをもう一度開いてください。";
 "The name could not be saved." = "名前を保存できませんでした。";
-"The sign-in was closed." = "サインインが閉じられました。";
+"The sign-in was closed." = "サインイン画面が閉じられました。";
 "The user could not be saved." = "ユーザを保存できませんでした。";
 "The user list could not be saved." = "ユーザリストを保存できませんでした。";
 "This %@ synced a save here before, but iCloud shows none now: not listed yet (often after choosing the folder again), or removed. Sending replaces any save iCloud has not shown yet." = "この%@は以前ここにセーブデータを同期しましたが、現在iCloudには何も表示されていません。まだ一覧に表示されていない（フォルダを再度選択した後によくあります）か、削除されています。送信すると、iCloudにまだ表示されていないセーブデータがあれば置き換えられます。";

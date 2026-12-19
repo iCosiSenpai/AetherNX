@@ -35,7 +35,7 @@
 "move.in_the_way" = "{path}がすでに存在します：削除するか、ビルドを別の場所に移動してください";
 "move.app_open" = "{app}が開いています：終了してから、ビルドを移動してください";
 "move.no_room" = "{disk}の空き容量は{free_bytes}です。ビルドとそのAppには{need_bytes}が必要です";
-"move.no_links" = "{disk}ではシンボリックリンクを確実に保持できません（ネットワーク共有）。このビルドには{links}があります：ドライブ上のフォルダを選択してください";
+"move.no_links" = "{disk}（ネットワーク共有）ではシンボリックリンクを確実に保持できませんが、このビルドには{links}個あります：ドライブ上のフォルダを選択してください";
 "move.stage_copy_beside" = "ビルドをゲームの隣にコピー";
 "move.stage_copy_to" = "ビルドを{folder}にコピー";
 /* A size in bytes, written by the app for the language: the size of the build being copied */
@@ -73,7 +73,7 @@
 "gather.why_not_same" = "{path}と同じファイルではありません";
 "gather.why_appeared" = "処理中に{path}が作成されました";
 "gather.stage_gather" = "パッケージをまとめる";
-"gather.step_plan" = "{moves}を移動、{copies}をコピー（{size_bytes}）";
+"gather.step_plan" = "移動{moves}件、コピー{copies}件（{size_bytes}）";
 "gather.step_copying" = "{name}をコピー中";
 "gather.wrong_size" = "{name}のコピーのサイズが元のファイルと異なります。元のファイルは変更されていません";
 /* packages: "3 packages"; dropped: "1 second copy removed" */
@@ -94,7 +94,7 @@
 "decomp.no_unicorn" = "nxrtにはunicornパッケージが必要です：{python} -m pip install unicorn（または./aethernx setup --tools）";
 "decomp.no_module" = "{folder}にモジュール{module}がありません";
 "decomp.nxrt_exit" = "nxrtが終了コード{status}で停止しました";
-"setup.python_too_old" = "Python 3.12以降が必要ですが、これは{version}です（{path}）";
+"setup.python_too_old" = "Python 3.12以降が必要ですが、このPythonは{version}です（{path}）";
 "setup.pip_failed" = "pipでパッケージをインストールできませんでした（上記を参照）";
 "setup.broken" = "インストールしましたが、次のモジュールをインポートできません：{modules}";
 "doctor.group_xcode" = "Xcode";
@@ -135,7 +135,7 @@
 "doctor.fix_python_arm64" = "Intel版ではなく、Appleシリコン版のPythonを使用してください（{path}）";
 "doctor.fix_setup_or" = "{setup}（または{command}）";
 "doctor.fix_signing" = "Xcode › Settings › AccountsでAppleアカウントでサインインしてから、Manage Certificates › + › Apple Developmentを選択してください";
-"doctor.fix_keys" = "prod.keysを~/.switch/prod.keysに置くか、AETHERNX_KEYSを設定するか、-kを指定してください（Studio：設定 → キー）";
+"doctor.fix_keys" = "prod.keysを~/.switch/prod.keysに置くか、AETHERNX_KEYSを設定するか、-kを指定してください（Studio：「設定」›「キー」）";
 "engines.switch2_mac_only" = "AetherNXはSwitch 2のゲームをMac Appとしてのみビルドします";
 "engines.archived" = "ゲームはまだアーカイブ内にあります：先に展開してください";
 "engines.nxkit_no_dumps" = "nxkitはダンプフォルダを読み込みません：prod.keysを使ってゲームパッケージから、またはSwitch 2のNUPからビルドします";
@@ -160,10 +160,10 @@
 "engines.devices_only" = "{engine}は{devices}デバイス専用です";
 "engines.ports_only" = "{engine}が移植しているのは一覧にある{count}本のゲームのみで、このゲームは含まれません";
 "engines.titles_only" = "{engine}は{titles}専用です";
-"engines.builds_only" = "{engine}はmainのビルド{builds}専用です。このゲームは{build}です";
+"engines.builds_only" = "{engine}はmainのビルドID{builds}専用です。このゲームは{build}です";
 "engines.no_build_named" = "{engine}のチェックアウトには、このゲームのビルドが指定されていません";
-"engines.build_unknown" = "{engine}はmainのビルド{builds}専用ですが、このフォルダのmainのビルドはビルドするまで判別できません（ダンプフォルダまたは抽出したファイルから読み取ります）";
-"engines.folder_build" = "{engine}はmainのビルド{builds}専用です。このフォルダには{build}があります（{where}）";
+"engines.build_unknown" = "{engine}はmainのビルドID{builds}専用ですが、このフォルダのmainのビルドIDはビルドするまで判別できません（ダンプフォルダまたは抽出したファイルから読み取ります）";
+"engines.folder_build" = "{engine}はmainのビルドID{builds}専用です。このフォルダには{build}があります（{where}）";
 "engines.variant_needs_macos" = "{engine}にはmacOS {version}以降が必要です";
 "engines.made_for_build" = "このビルド用です（{where}）";
 "engines.install_nxkit" = "./aethernx engines install nxkitは{url}からリリース{version}をダウンロードし、署名を確認します。ダウンロード済みのリリースの場合：./aethernx engines install nxkit <フォルダ>";
@@ -173,7 +173,7 @@
 "engines.wrong_revision" = "{folder}は{head}にあり、固定されたリビジョン{revision}ではありません：そこで{tag}をチェックアウトしてください";
 "engines.unreadable_revision" = "読み取れないリビジョン";
 /* An engine's status: AetherNX knows it and will adapt it later */
-"engines.deferred" = "延期";
+"engines.deferred" = "保留";
 "engines.verify_nxkit" = "nxkitのリリースキーによるSHA256SUMSのEd25519署名";
 "engines.verify_ed25519_manifest" = "リリースキーによるマニフェストのEd25519署名、続いてチームのApple Developer ID";
 "engines.verify_sparkle" = "アップデートキーによるディスクイメージのEdDSA署名";
@@ -222,33 +222,33 @@
 "engines.timed_out" = "{tool}が{seconds}秒以内に終了しませんでした（{name}）";
 "engines.no_listing" = "{folder}にコミット{revision}の一覧であるaethernx-tree.tsvがありません：{engine}を再インストールしてください";
 "engines.not_of_commit" = "{folder}の{path}はコミット{revision}のファイルではなく、その無視ルールにも含まれていません：{engine}を再インストールしてください";
-"engines.prewarm_url" = "DM_PREWARM_UPLOAD_URLを空に設定したにもかかわらず、{app}は事前準備のアップロードURL（{url}）付きでビルドされました：データを送信するため削除しました";
+"engines.prewarm_url" = "DM_PREWARM_UPLOAD_URLを空に設定したにもかかわらず、{app}は事前準備のアップロードURL（{url}）付きでビルドされました：データが送信されてしまうため、削除しました";
 "engines.reason_lasrecomp" = "リリースにチェックサムファイルも署名もありません：ここで0.6.4用に固定したGitHubのダイジェストが唯一のチェックです。セットアップはそのウインドウで行います";
 "engines.reason_skywardrecomp" = "Macでは実験的です。ほかのエンジンが記録していない1.0.0の本編にのみ提供されます";
-"engines.reason_sf2recomp" = "タイトルIDが明記されていないため、ゲームフォルダを対応付けられません。依頼があった場合にのみインストールし、独自の手順で実行します";
-"engines.reason_napple" = "ビルドにコンソールのファームウェアが必要ですが、AetherNXはそれを要求することも扱うこともありません。2026-11-14以降動きがなく、部分的な結果のみです";
+"engines.reason_sf2recomp" = "タイトルIDが明記されていないため、ゲームフォルダを対応付けられません。明示的に指定した場合にのみインストールし、独自の手順で実行します";
+"engines.reason_napple" = "ビルドにゲーム機のファームウェアが必要ですが、AetherNXはそれを要求することも扱うこともありません。2026-11-14以降動きがなく、部分的な結果のみです";
 "engines.reason_nxnative_app" = "独自のエンジンと自動アップデートを内蔵した完全なフロントエンドです（gui/README.md）。そのApplication Supportフォルダは、nxnative系のすべてのAppでも使用されます";
-"engines.reason_s2arm" = "操作インターフェイスは独自のGUIを制御し（launchers/macos/s2armctl.py:104-124）、iPhone向けの出力は電話上で再署名されるコンテナAppです";
+"engines.reason_s2arm" = "操作インターフェイスは独自のGUIを制御し（launchers/macos/s2armctl.py:104-124）、iPhone向けの出力はiPhone本体で再署名されるコンテナAppです";
 "engines.reason_hermit" = "固定バージョンがCIによって5分ごとに更新され、Appは開くたびにmainを取得します（AGENTS.md:16、app/ARCHITECTURE.md:31）：制御すると、固定されていないリモートコードを実行することになります";
-"engines.reason_d2r_mobile" = "進行状況がログテキストです。リポジトリに、ゲームから派生したテーブルや出所不明のパッチがあります（docs/DERIVED.md:23-39）";
+"engines.reason_d2r_mobile" = "進行状況はログテキストで出力されます。リポジトリに、ゲームから派生したテーブルや出所不明のパッチがあります（docs/DERIVED.md:23-39）";
 "engines.reason_nx2apple" = "複数のエンジンを扱う独自のフロントエンドです。動作を参考にするためにここで調査しています";
 "engines.reason_nx_port_studio" = "独自のエンジンスナップショットを持つスタジオです";
 "engines.reason_lumanx" = "ワーカーがnxnativeのコマンドラインではなく内部をインポートしています（Worker/build.py:241-270）";
 "engines.reason_nx_play" = "プレーヤー自身のnxnativeクローンを使うフロントエンドです。ゲームごとのnxnativeリンクはそのままにします";
 "engines.reason_cartouche" = "nxnativeを同梱し、prewarm inboxと独自の利用状況レポートがデフォルトでオンになっています（1つのスイッチで両方オフになります）。AGPL";
-"engines.reason_docked" = "prewarm inbox以前の固定バージョンのnxnativeを使う独自のフロントエンドと、ほかのコンソール用のRetroArch";
+"engines.reason_docked" = "prewarm inbox以前の固定バージョンのnxnativeを使う独自のフロントエンドと、ほかのゲーム機用のRetroArch";
 "engines.reason_nxnative_easy" = "prewarm inboxをオンのままにする、同梱のnxnativeコピー";
 "engines.reason_cartridge" = "自動エージェントによって3時間ごとにマージされる同梱エンジンで、prewarm inboxがオンのままです";
 "engines.reason_nxlaunch" = "使用するたびにnxnativeのmainをローカルクローンに取得します：固定されていないリモートコード";
 "engines.reason_ateliernx" = "nxnativeのmainを取得するフロントエンド";
-"engines.reason_ibuilder" = "NX2Appleのパッチを使って電話上でゲームをビルドするiPhone App（iOS 26、A14以降）：おすすめやリンクはできますが、Macから制御することはできません";
+"engines.reason_ibuilder" = "NX2Appleのパッチを使ってiPhone本体でゲームをビルドするiPhone App（iOS 26、A14以降）：おすすめやリンクはできますが、Macから制御することはできません";
 "engines.reason_kartnative" = "分岐したNVN2レイヤー（dm/gfx/nvn/nvn2_*.c）、Mario Kart World 1.0.0のみ、実行コマンドを出力するMac用の実行フォルダ。最終プッシュは2026-11-02";
-"engines.reason_hermit_builds" = "6a787668でフォークされたnxnativeの完全なコピーで、GPLのdm/gfx/tools/nx2_lowerを含み、独自の契約がありません";
+"engines.reason_hermit_builds" = "6a787668でフォークされたnxnativeの完全なコピーで、GPLのdm/gfx/tools/nx2_lowerを含み、独自のインターフェイス仕様がありません";
 "engines.reason_nxrt" = "すでに再コンパイルされたゲーム用のライブラリ：ゲームAppはまだリリースされておらず、2026-10-29以降変更がありません。ゲームAppがリリースされれば、その--describe/--status/--setupプロトコルがアダプタになる可能性があります";
-"engines.reason_nathsou_nx" = "LICENSE-LASRecompしかないため、作者自身の変更にはライセンスがありません。機械可読な契約もありません";
+"engines.reason_nathsou_nx" = "LICENSE-LASRecompしかないため、作者自身の変更にはライセンスがありません。機械可読なインターフェイス仕様もありません";
 "engines.reason_metalnx" = "どのチェックアウトも自身を固定済みとして記録し（install_nsp.py:15-17、376-379）、ツールをcurl | tarで取得し（:225-230）、エンジンが読み込まない設定キーを書き込みます（LauncherApp.swift:413-436）";
 "engines.reason_nxnative_easy_builder" = "ルートのライセンスがGPL-3.0、前提条件を確認なしでインストール（MacSetup.cs:49-100）、GitHub以外のホストにダウンロードバッジ";
-"engines.reason_tvport" = "tvOSは新しい出力先で、プレーヤー自身のXcodeチームでインストールされます。AetherNXはこれをプレーヤーの依頼があった場合にのみ行います：現時点ではエンジンとしてではなく、調査対象です";
+"engines.reason_tvport" = "tvOSは新しい出力先で、プレーヤー自身のXcodeチームでインストールされます。AetherNXはこれをプレーヤーが求めた場合にのみ行います：現時点ではエンジンとしてではなく、調査対象です";
 "engines.reason_ac_recomp" = "2026-10-22以降動きがなく、チェックサムのないプレリリースが1つ、MoltenVK";
 "engines.reason_recompia" = "Community Achievementsの共有がデフォルトでサードパーティのサーバに対してオンになっており、ランチャーのアップデート確認はオフにできません（PRIVACY.md:12,24,33）";
 "engines.reason_visionos_nxnative" = "visionOSはAetherNXのビルド対象プラットフォームではなく、ヘッドセットで実行されたこともありません";
@@ -281,10 +281,10 @@
 "recommend.none_mac" = "AetherNXが制御できるエンジンで、Macでの{asked}を記録しているものはありません";
 "recommend.none_ios" = "AetherNXが制御できるエンジンで、iPhoneまたはiPadでの{asked}を記録しているものはありません";
 "recommend.no_record" = "{none}。{fallback}";
-"recommend.no_record_others" = "{none}（ここにある記録：{names}。ただしAetherNXはこのゲームに使用できません）。{fallback}";
+"recommend.no_record_others" = "{none}（ここにある記録：{names}。ただしAetherNXはこれらをこのゲームには使用できません）。{fallback}";
 "recommend.builtin_untested" = "内蔵のHorizonNativeが、そのプロファイルまたは暫定プロファイルからビルドします（未テスト）";
 "recommend.builtin_cannot" = "HorizonNativeでもできません：{reason}";
-"recommend.match_build" = "mainのビルド";
+"recommend.match_build" = "mainのビルドID";
 "recommend.match_version" = "バージョン{version}";
 "recommend.match_title" = "ゲーム（バージョン指定なし）";
 "recommend.by_inherited" = "HorizonNativeが持つプロファイルを使って{engine}が検証済み。ここでは再現されていません";
@@ -322,7 +322,7 @@
 "install.no_device" = "iPhoneまたはiPadが接続されていません：ケーブルで接続してから（またはロックを解除して同じネットワークに置いてから）、./aethernx devicesを実行してください";
 "install.several_devices" = "複数のデバイスが接続されています：--device <UDIDまたは名前>で1台選択してください（{devices}）";
 "install.not_reachable" = "{device}はこのMacとペアリングされていますが、現在接続できません：ケーブルで接続するか、同じネットワーク上でロックを解除してください";
-"install.developer_mode_off" = "{device}でデベロッパモードがオフになっています：「設定」›「プライバシーとセキュリティ」›「デベロッパモード」でオンにしてから（電話が再起動します）、もう一度実行してください";
+"install.developer_mode_off" = "{device}でデベロッパモードがオフになっています：「設定」›「プライバシーとセキュリティ」›「デベロッパモード」でオンにしてから（デバイスが再起動します）、もう一度実行してください";
 "install.bad_team_id" = "チームIDはA1B2C3D4E5のような10文字の英数字です：{team}";
 "install.no_certificate" = "このMacにApple開発証明書がありません：Xcode › Settings › AccountsでAppleアカウントでサインインしてManage Certificates › + › Apple Developmentをクリックするか、--team <チームID>でチームを指定してください";
 "install.several_teams" = "このMacには複数の署名チームがあります：--teamで1つ選択してください（{teams}）";
@@ -339,7 +339,7 @@
 "install.installing_network" = "{device}（{model}、{os}、ネットワーク経由）にインストール中。チーム{team}で署名";
 "install.no_project" = "ビルドで{project}にXcodeプロジェクトが作成されませんでした";
 "install.other_team_bundle" = "{bundle_id}は別のチームに登録されています：{other}として署名します";
-"install.note_no_icloud" = "このチームでは使用できないiCloudコンテナなしで署名しました：代わりにApp内でクラウドセーブのフォルダを選択してください（クラウドセーブ）";
+"install.note_no_icloud" = "このチームでは使用できないiCloudコンテナなしで署名しました：代わりにApp内の「クラウドセーブ」でフォルダを選択してください";
 "install.no_icloud" = "このチームではiCloudコンテナで署名できません：コンテナなしで署名します";
 "install.note_no_memory" = "このチームのプロファイルに含めることができないIncreased Memory Limitなしで署名しました：大きなゲームはメモリ不足のためiOSによって終了される場合があります";
 "install.no_memory" = "チームのプロビジョニングプロファイルにIncreased Memory Limitを含めることができません：これなしで署名します（大きなゲームではメモリが不足する場合があります）";
@@ -353,5 +353,5 @@
 "install.files_failed" = "Appは{device}にありますが、ゲームファイルはありません：{reason}";
 "install.not_opened" = "Appが自動で開きませんでした（{reason}）：デバイスで開いてください";
 "install.no_reason" = "理由は示されていません";
-"install.done" = "完了：{game}は{bundle_id}として{device}にあります。初回は、デバイスの「設定」›「一般」›「VPNとデバイス管理」でデベロッパを信頼してください";
-"install.prewarm_url" = "DM_PREWARM_UPLOAD_URLを空に設定したにもかかわらず、{app}は事前準備のアップロードURL（{url}）を指定しています：Appがデータを送信するため削除し、何もインストールしません";
+"install.done" = "完了：{game}が{bundle_id}として{device}にインストールされました。初回は、デバイスの「設定」›「一般」›「VPNとデバイス管理」でデベロッパを信頼してください";
+"install.prewarm_url" = "DM_PREWARM_UPLOAD_URLを空に設定したにもかかわらず、{app}は事前準備のアップロードURL（{url}）を指定しています：Appがデータを送信してしまうため、削除して何もインストールしません";

@@ -81,18 +81,18 @@
 "step.arch_compiling" = "{arch}：コンパイル中";
 "step.generating_sources" = "ソースを生成中";
 "step.pipeline_archive" = "パイプラインアーカイブ（metal-tt）";
-"step.listing_files" = "ファイルを一覧表示中";
+"step.listing_files" = "ファイル一覧を作成中";
 "step.building" = "ビルド中";
 "step.shared_fonts" = "共有フォント";
 "step.pipeline_archive_arch" = "{arch}（metal-tt、入力が変更された場合は数分）";
-"step.starting" = "起動中";
+"step.starting" = "開始中";
 "step.packing_derived_data" = "Xcodeの派生データをパッケージング中";
 "summary.reused" = "再利用";
 /* note: what the stage made the last time, as it wrote it then (English) */
 "summary.reused_note" = "{note}、再利用（入力に変更なし）";
 "summary.nsz" = "変換：{converted}、再利用：{reused}（{folder}）";
 "summary.build_id_profile" = "main {build}はゲームプロファイル{profile}の{version}です";
-"summary.no_profile_build" = "mainのビルドを登録しているプロファイルはありません";
+"summary.no_profile_build" = "mainのビルドIDを登録しているプロファイルはありません";
 "summary.size" = "{size_ibytes}";
 "summary.size_reused" = "{size_ibytes}、再利用（入力に変更なし）";
 "summary.size_checked" = "{size_ibytes}、再利用（イメージ確認済み）";
@@ -135,14 +135,14 @@
 "build.command_line_tools" = "選択されているデベロッパフォルダはCommand Line Tools（{folder}）で、iOS SDKが含まれていません：sudo xcode-select -s /Applications/Xcode.appでXcodeを選択してください";
 "build.no_ios_sdk" = "iOS SDKがインストールされていません：Xcode → Settings → ComponentsでiOSプラットフォームをインストールするか、xcodebuild -downloadPlatform iOSを実行してください";
 "build.glslang_missing" = "glslangValidatorが見つかりません（brew install glslang）：OpenGLゲームのGLSLシェーダをコンパイルするツールです";
-"build.intel_mac" = "このステップでは、ゲーム自身のarm64コードをネイティブで実行するMacホストでゲームを起動します：Appleシリコン搭載のMacが必要ですが、このMacはIntelプロセッサです";
+"build.intel_mac" = "このステップでは、ゲーム自身のarm64コードをネイティブで実行するMacホストでゲームを起動します：Appleシリコン搭載のMacが必要ですが、このMacにはIntelプロセッサが搭載されています";
 /* gb: a whole number of gigabytes */
 "build.disk_full" = "{folder}のボリュームの空き容量が{gb} GB未満です";
 "build.no_game_name" = "{file}にもゲームプロファイルにもゲーム名がありません：--app-nameを指定してください";
 "build.no_game_name_old" = "本編の抽出データ（{file}）にゲーム名がありません（以前の抽出では保存されていませんでした：extract/を削除してもう一度実行するか、--app-nameを指定してください）";
 "build.version_missing" = "パッケージングするバージョン（-p / PACKAGE）がフォルダにありません。このフォルダには{versions}があります";
 "build.native_defaults_failed" = "{where}でネイティブのデフォルト値を設定できません（{error}）。元のゲームイメージを使用します。";
-"keys.too_old" = "{file}：prod.keysに{key}がありません（マスターキー{revision}、ファームウェア{firmware}で導入）：キーがゲームより古いです。ファームウェア{firmware}以降のコンソールからprod.keysをもう一度ダンプしてください";
-"keys.too_old_more" = "{file}（ほか{more}個のファイル）：prod.keysに{key}がありません（マスターキー{revision}、ファームウェア{firmware}で導入）：キーがゲームより古いです。ファームウェア{firmware}以降のコンソールからprod.keysをもう一度ダンプしてください";
+"keys.too_old" = "{file}：prod.keysに{key}がありません（マスターキー{revision}、ファームウェア{firmware}で導入）：キーがゲームより古いです。ファームウェア{firmware}以降のゲーム機からprod.keysをもう一度ダンプしてください";
+"keys.too_old_more" = "{file}（ほか{more}個のファイル）：prod.keysに{key}がありません（マスターキー{revision}、ファームウェア{firmware}で導入）：キーがゲームより古いです。ファームウェア{firmware}以降のゲーム機からprod.keysをもう一度ダンプしてください";
 "keys.no_title_key" = "{file}：rights ID {rights_id}のタイトルキーがありません：パッケージにそのcommon ticketがありません";
 "keys.no_title_key_more" = "{file}（ほか{more}個のファイル）：rights ID {rights_id}のタイトルキーがありません：パッケージにそのcommon ticketがありません";

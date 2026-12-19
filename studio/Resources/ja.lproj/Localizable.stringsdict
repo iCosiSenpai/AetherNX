@@ -27,7 +27,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%lld個のバックアップ。新しい順に並んでいます。</string>
+			<string>バックアップ%lld件（新しい順）</string>
 		</dict>
 	</dict>
 	<key>%lld cheats</key>
@@ -134,7 +134,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%1$lld個のModを%2$@に追加しました：次回の起動時にオンになります。</string>
+			<string>%1$lld個のModを%2$@に追加しました。次回の起動時にオンになります。</string>
 		</dict>
 	</dict>
 	<key>%lld of %lld on</key>
