@@ -7,6 +7,9 @@ import SwiftUI
 enum ApplePremium {
     /// View › Hide Sidebar (⌃⌘S): the sidebar down to its symbols. No dot in the key (`@AppStorage`).
     static let sidebarCollapsedKey = "applePremiumSidebarCollapsed"
+    /// View › Show Sidebar in a window narrower than `fullSidebarMinWindow`, which otherwise keeps the sidebar to its symbols: the
+    /// person's choice wins over the width (G26). No dot in the key.
+    static let sidebarExpandedKey = "applePremiumSidebarExpanded"
 
     // MARK: Colours
 

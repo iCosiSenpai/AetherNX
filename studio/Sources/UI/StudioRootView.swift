@@ -37,6 +37,10 @@ struct StudioRootView: View {
                 windowFocused = true
                 installGamepad()
                 settleSelection()
+                if presentation.entersFullScreenOnAppear {   // Couch Mode chosen while the window was closed
+                    presentation.entersFullScreenOnAppear = false
+                    DispatchQueue.main.async { FullScreen.toggleMainWindow() }
+                }
             }
             .background(WindowSizer())
             .studioPalette(palette)
@@ -49,6 +53,7 @@ struct StudioRootView: View {
                 settleSelection()
                 closeSheetOfMissingGame(Set(ids))
             }
+            .onChange(of: selection.hiddenGames) { _, _ in settleSelection() }   // a hidden selection is replaced at once (G10)
             .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
             .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
             .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
@@ -111,8 +116,10 @@ struct StudioRootView: View {
     /// The selected game when the page on screen shows it: Home (it features the selection), or a list that holds it. On a service page
     /// (Activity, Devices, Engines), or when a filter leaves it out, nothing: Return, Space and a controller act on nothing unseen.
     private var selectedOnScreen: Game.ID? {
-        guard let id = selection.selectedID, selection.route.showsGames else { return nil }
-        if selection.route == .home { return id }
+        guard selection.route.showsGames else { return nil }
+        // Home features the selection, else the game played last: that is the game on screen (G10)
+        if selection.route == .home { return ThemeLibrary.featured(model: model, selection: selection)?.id }
+        guard let id = selection.selectedID else { return nil }
         return ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation).contains { $0.id == id } ? id : nil
     }
 
@@ -168,38 +175,76 @@ struct StudioRootView: View {
     }
 
     /// A controller: the directions move, A runs the primary action (or what the theme's focus is on), B goes back, X opens Details,
-    /// Y adds or removes the favorite, ≡ switches full screen. Input reaches the window only while AetherNX is the active app.
+    /// Y adds or removes the favorite, ≡ switches full screen, the shoulder buttons go to the previous and the next place, the view button
+    /// opens Search. Input reaches the window only while AetherNX is the active app and the main window (or a sheet of its own) is in
+    /// front: never behind an open panel, another window, the gather sheet or a sheet a page opened (G07).
     private func installGamepad() {
         model.consoleHandler = { event in
-            guard NSApp.isActive else { return }
+            guard NSApp.isActive, let main = FullScreen.mainWindow, let key = NSApp.keyWindow, !(key is NSSavePanel) else { return }
+            let ownSheet = key !== main && key.sheetParent === main
+            guard key === main || ownSheet else { return }
             // A message on screen: A or B closes it (a person with only a controller is never stuck behind it)
             if model.errorMessage != nil, event == .primary || event == .back { model.errorMessage = nil; return }
             // Nothing behind an alert or the first-run sheet: A would run the selected game's action under it
             guard model.companion.request == nil, model.confirmation == nil, model.errorMessage == nil,
                   UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
+            // The plan of an Add: B cancels it; nothing else reaches the page under it (moving files stays a click or Return)
+            if model.gatherRequest != nil {
+                if event == .back { model.gatherRequest = nil }
+                return
+            }
+            if let sheet = presentation.sheet {
+                sheetInput(event, sheet)
+                return
+            }
+            // A sheet a page opened (pairing a phone, a removal plan): it answers its own keys, the controller leaves it alone
+            guard !ownSheet else { return }
             switch event {
             case .left: step(.left)
             case .right: step(.right)
             case .up: step(.up)
             case .down: step(.down)
             case .primary:
-                guard presentation.sheet == nil else { return }
                 if presentation.navigate(.primary) { return }
-                // Only a game the page shows: never one hidden by the page (Activity, Devices, Engines) or by its list's filter
+                // Only a game the page shows: never one hidden by the page (Activity, Devices, Engines, Settings) or by its list's filter
                 guard let id = selectedOnScreen, let game = model.games.first(where: { $0.id == id }) else { return }
                 presentation.perform(presentation.action(for: game), for: game)
             case .back:
-                if presentation.sheet != nil { presentation.close() } else { _ = back() }
+                _ = back()
             case .secondary:
-                guard presentation.sheet == nil, let id = selectedOnScreen else { return }
+                guard let id = selectedOnScreen else { return }
                 presentation.open(.details(id))
             case .favorite:
-                guard presentation.sheet == nil, let id = selectedOnScreen else { return }
+                guard let id = selectedOnScreen else { return }
                 selection.toggleFavorite(id)
             case .menu:   // ≡: full screen on and off (the couch mode); the theme stays the one the person chose
-                guard presentation.sheet == nil else { return }
                 FullScreen.toggleMainWindow()
+            case .previousPlace, .nextPlace:
+                let places = StudioRoute.allCases
+                let index = places.firstIndex(of: selection.route) ?? 0
+                selection.route = places[(index + (event == .nextPlace ? 1 : places.count - 1)) % places.count]
+            case .search:
+                if !model.games.isEmpty { presentation.open(.search) }
             }
+        }
+    }
+
+    /// A controller over one of the window's sheets: B closes it; in Details up and down change the section; in Search up and down move
+    /// along the results and A chooses one.
+    private func sheetInput(_ event: Gamepad.Event, _ sheet: StudioSheet) {
+        switch (event, sheet) {
+        case (.back, _):
+            presentation.close()
+        case (.up, .details), (.up, .detailsSection), (.down, .details), (.down, .detailsSection):
+            let all = DetailsSection.allCases
+            let index = all.firstIndex(of: presentation.detailsSection) ?? 0
+            presentation.detailsSection = all[min(max(index + (event == .down ? 1 : -1), 0), all.count - 1)]
+        case (.up, .search), (.down, .search):
+            presentation.moveSearchHighlight(event == .down ? 1 : -1)
+        case (.primary, .search):
+            presentation.chooseSearchResult(presentation.searchHighlight ?? presentation.searchResults.first?.id)
+        default:
+            break
         }
     }
 

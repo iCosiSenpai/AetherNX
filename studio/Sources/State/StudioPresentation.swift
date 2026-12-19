@@ -33,6 +33,11 @@ final class StudioPresentation {
     /// The section Details shows: set when Details opens (Overview, or the section a theme's button asked for), then the sheet's own list
     /// and a controller's up and down move it.
     var detailsSection: DetailsSection = .overview
+    /// The window is narrower than Apple Premium's full sidebar wants (`ApplePremium.fullSidebarMinWindow`): View › Show Sidebar says
+    /// what it will do there.
+    var windowIsNarrow = false
+    /// Couch Mode asked while the window was closed: the window goes full screen once it is open (G20).
+    @ObservationIgnored var entersFullScreenOnAppear = false
     /// Bumped when a sheet closes, so the view that opened it takes keyboard focus back.
     private(set) var focusReturn = 0
 

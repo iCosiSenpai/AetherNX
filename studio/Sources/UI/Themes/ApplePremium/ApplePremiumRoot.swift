@@ -14,10 +14,11 @@ struct ApplePremiumRoot: View {
     /// The person's choice to keep the sidebar to its symbols (⌃⌘S), kept between launches. (Not SceneStorage: a view hosted outside the
     /// app's scenes — the snapshot tool, the checks — must not depend on one; the key has no dot, so @AppStorage observes only it.)
     @AppStorage(ApplePremium.sidebarCollapsedKey) private var sidebarCollapsed = false
+    @AppStorage(ApplePremium.sidebarExpandedKey) private var sidebarExpanded = false
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = Layout(windowWidth: proxy.size.width, collapsed: sidebarCollapsed)
+            let layout = Layout(windowWidth: proxy.size.width, collapsed: sidebarCollapsed, expanded: sidebarExpanded)
             HStack(spacing: 0) {
                 ApplePremiumSidebar(compact: layout.compactSidebar)
                     .frame(width: layout.sidebarWidth)
@@ -32,7 +33,11 @@ struct ApplePremiumRoot: View {
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: selection.route)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .onChange(of: proxy.size.width, initial: true) { _, width in windowWidth = width }
+            .onChange(of: proxy.size.width, initial: true) { _, width in
+                windowWidth = width
+                let narrow = width < ApplePremium.fullSidebarMinWindow
+                if presentation.windowIsNarrow != narrow { presentation.windowIsNarrow = narrow }   // View › Show/Hide Sidebar reads it
+            }
         }
         .background(ApplePremium.window)
         .ignoresSafeArea()
@@ -47,8 +52,8 @@ struct ApplePremiumRoot: View {
         /// The content between its margins.
         var contentWidth: CGFloat
 
-        init(windowWidth: CGFloat, collapsed: Bool) {
-            compactSidebar = collapsed || windowWidth < ApplePremium.fullSidebarMinWindow
+        init(windowWidth: CGFloat, collapsed: Bool, expanded: Bool = false) {
+            compactSidebar = collapsed || (windowWidth < ApplePremium.fullSidebarMinWindow && !expanded)
             sidebarWidth = compactSidebar ? ApplePremium.railWidth : ApplePremium.sidebarWidth
             contentWidth = max(1, windowWidth - sidebarWidth - 2 * ApplePremium.margin)
         }
@@ -97,7 +102,7 @@ struct ApplePremiumRoot: View {
                 columns = list.count
             } else {
                 list = ThemeLibrary.games(for: route, model: model, selection: selection, presentation: presentation)
-                columns = ApplePremium.columns(for: Layout(windowWidth: windowWidth, collapsed: sidebarCollapsed).contentWidth)
+                columns = ApplePremium.columns(for: Layout(windowWidth: windowWidth, collapsed: sidebarCollapsed, expanded: sidebarExpanded).contentWidth)
             }
             guard !list.isEmpty else { return false }
             guard let index = list.firstIndex(where: { $0.id == selection.selectedID }) else {

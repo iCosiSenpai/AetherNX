@@ -1211,3 +1211,6 @@
 "Add a game with its heart, with ⌘D, or with Y on a controller." = "Aggiungi un gioco con il suo cuore, con ⌘D o con Y sul controller.";
 "Clear the filters to see every game again." = "Togli i filtri per rivedere tutti i giochi.";
 "The library could not be read again: the games listed are those of the last read." = "Non è stato possibile rileggere la libreria: i giochi in elenco sono quelli dell'ultima lettura.";
+
+/* GUI mandate (2026-12-19): menus and a controller */
+"Filter" = "Filtro";

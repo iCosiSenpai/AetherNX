@@ -82,6 +82,7 @@ struct StudioCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     @AppStorage(ApplePremium.sidebarCollapsedKey) private var sidebarCollapsed = false
+    @AppStorage(ApplePremium.sidebarExpandedKey) private var sidebarExpanded = false
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
@@ -115,7 +116,17 @@ struct StudioCommands: Commands {
 
         CommandGroup(replacing: .sidebar) {
             // Apple Premium's sidebar; the other themes have none
-            Button(sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar") { sidebarCollapsed.toggle() }
+            // In a narrow window the sidebar shows its symbols unless the person asked for it whole: the item says and does what shows
+            let shown = !sidebarCollapsed && (!presentation.windowIsNarrow || sidebarExpanded)
+            Button(shown ? "Hide Sidebar" : "Show Sidebar") {
+                if shown {
+                    sidebarCollapsed = true
+                    sidebarExpanded = false
+                } else {
+                    sidebarCollapsed = false
+                    sidebarExpanded = presentation.windowIsNarrow
+                }
+            }
                 .keyboardShortcut("s", modifiers: [.control, .command])
                 .disabled(StudioTheme.effective(storedTheme) != .applePremium)
         }
@@ -142,7 +153,11 @@ struct StudioCommands: Commands {
             Button("Devices") { openWindow(id: "main"); selection.route = .devices }
             Button("Engines") { openWindow(id: "main"); selection.route = .engines }
             Button("Couch Mode") {
-                if !FullScreen.toggleMainWindow() { openWindow(id: "main") }
+                // A closed window opens first, and goes full screen once it is there (G20)
+                if !FullScreen.toggleMainWindow() {
+                    presentation.entersFullScreenOnAppear = true
+                    openWindow(id: "main")
+                }
             }
             .keyboardShortcut("c", modifiers: [.control, .command])
             Divider()
@@ -152,6 +167,33 @@ struct StudioCommands: Commands {
             Picker("Destination", selection: Binding(get: { selection.destination }, set: { selection.destination = $0 })) {
                 ForEach(Destination.allCases) { Text($0.title).tag($0) }
             }
+            // The library's filters and order from the menu bar too (G28): they apply to Library and Favorites
+            Menu("Filter") {
+                Picker("System", selection: Binding(get: { selection.gallery.generation }, set: { selection.gallery.generation = $0 })) {
+                    Text("All Systems").tag(GalleryOptions.Generation.all)
+                    Text(verbatim: "Switch 1").tag(GalleryOptions.Generation.switch1)
+                    Text(verbatim: "Switch 2").tag(GalleryOptions.Generation.switch2)
+                }
+                Picker("State", selection: Binding(get: { selection.gallery.status }, set: { selection.gallery.status = $0 })) {
+                    Text("Any State").tag(GalleryOptions.Status.all)
+                    Text("Ready").tag(GalleryOptions.Status.ready)
+                    Text("To Prepare").tag(GalleryOptions.Status.needsBuild)
+                    Text("In Progress").tag(GalleryOptions.Status.inProgress)
+                    Text("Needs Attention").tag(GalleryOptions.Status.attention)
+                }
+                Toggle("Only Games for This Destination", isOn: Binding(get: { selection.gallery.compatibleOnly }, set: { selection.gallery.compatibleOnly = $0 }))
+                Toggle("Only Favorites", isOn: Binding(get: { selection.gallery.favoritesOnly }, set: { selection.gallery.favoritesOnly = $0 }))
+                Divider()
+                Button("Clear Filters") { selection.gallery.resetFilters(); selection.query = "" }
+                    .disabled(!selection.gallery.isFiltering && selection.query.isEmpty)
+            }
+            .disabled(model.games.isEmpty)
+            Picker("Sort By", selection: Binding(get: { selection.gallery.sort }, set: { selection.gallery.sort = $0 })) {
+                Text("Title").tag(GalleryOptions.Sort.title)
+                Text("Recently Played").tag(GalleryOptions.Sort.recentlyPlayed)
+                Text("Size").tag(GalleryOptions.Sort.size)
+            }
+            .disabled(model.games.isEmpty)
             Divider()
         }
 
@@ -183,9 +225,10 @@ struct StudioCommands: Commands {
             }
             Button("Unpack") { if let game { model.unpack(game) } }
                 .disabled(game?.kind != .archives || !model.canStartJob)
+            // Not while an alert is up: ⌘. is its Cancel (the companion's Don't Install), and the menu would take it first (G33)
             Button("Stop") { model.job?.cancel() }
                 .keyboardShortcut(".")
-                .disabled(model.job?.isRunning != true)
+                .disabled(model.job?.isRunning != true || model.companion.request != nil || model.confirmation != nil || model.errorMessage != nil)
             Divider()
             Button("Show in Finder") { if let game { Finder.reveal(game.kind == .archives ? game.id : game.folder) } }
                 .keyboardShortcut("r", modifiers: [.command, .option])

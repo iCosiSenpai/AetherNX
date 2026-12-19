@@ -138,8 +138,12 @@ struct NeoJapaneseRoot: View {
                 return false
             }
         case .primary:
-            guard [.library, .favorites, .recents].contains(selection.route), let id = selection.selectedID,
-                  let game = model.games.first(where: { $0.id == id }) else { return false }
+            // Only a game the page lists: never one a filter, a search or Favorites leaves out (G08). Elsewhere the window decides
+            // (on Home the hero's button is the default one and takes Return itself)
+            guard [.library, .favorites, .recents].contains(selection.route) else { return false }
+            guard let id = selection.selectedID,
+                  let game = ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation).first(where: { $0.id == id })
+            else { return true }
             presentation.perform(presentation.action(for: game), for: game)
             return true
         case .back:

@@ -27,8 +27,13 @@ struct StudioMenuBarContent: View {
         Divider()
         Button("Open AetherNX") { showWindow() }
         Button("Couch Mode") {
-            showWindow()
-            if !FullScreen.isMainWindowFullScreen { FullScreen.toggleMainWindow() }
+            if FullScreen.mainWindow == nil {
+                presentation.entersFullScreenOnAppear = true   // full screen once the window is there (G20)
+                showWindow()
+            } else {
+                showWindow()
+                if !FullScreen.isMainWindowFullScreen { FullScreen.toggleMainWindow() }
+            }
         }
         Button("Activity") {
             showWindow()
