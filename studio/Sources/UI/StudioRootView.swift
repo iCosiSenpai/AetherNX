@@ -50,6 +50,7 @@ struct StudioRootView: View {
         .studioUpdateNotice()
         .studioCompanionRequests()
         .onChange(of: model.setup == nil) { _, gone in if gone { windowFocused = true } }
+        .onChange(of: model.setup.map { !$0.isHandingOff } ?? false, initial: true) { _, covers in gate.setThemeCovered(covers) }
         .onChange(of: model.hasScanned) { _, _ in settleSelection() }
         .onChange(of: model.games.map(\.id)) { _, ids in
             settleSelection()
@@ -128,9 +129,9 @@ struct StudioRootView: View {
             }
             .allowsHitTesting(flow == nil)
             .accessibilityHidden(flow != nil)
-            // Not drawn under the stage, whose backdrop is opaque: it comes forward at the hand-off, a little closer at first and settling.
+            // Under the stage's opaque backdrop (its ambient motion held, MotionGate.themeCovered), a little closer, and settling at the
+            // hand-off. Still drawn: the stage fades in over it, and a theme taken away at once showed the bare window for that moment.
             // No blur: a blurred copy of the whole window took a picture the size of the screen for as long as the setup was up
-            .opacity(covered ? 0 : 1)
             .scaleEffect(covered ? 1.03 : 1)
     }
 

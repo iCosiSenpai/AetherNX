@@ -50,6 +50,8 @@ final class MotionGate {
     private(set) var appActive: Bool
     /// Input seen in the last `settleAfter` (themes' ambient motion only).
     private(set) var inputRecent = true
+    /// The setup's opaque stage covers the theme (StudioRootView): the theme's ambient motion holds where it is, unseen.
+    private(set) var themeCovered = false
 
     @ObservationIgnored private let playLog: PlayLog?
     @ObservationIgnored private weak var window: NSWindow?
@@ -92,7 +94,7 @@ final class MotionGate {
         Self.ambientRuns(level: level, windowVisible: windowVisible, miniaturized: miniaturized, appActive: appActive, gameRunning: playLog?.isPlaying ?? false)
     }
     /// A theme's ambient motion: as `ambientRuns`, and settled to a still frame after a minute without input.
-    var themeAmbientRuns: Bool { Self.themeAmbientRuns(ambientRuns: ambientRuns, inputRecent: inputRecent) }
+    var themeAmbientRuns: Bool { Self.themeAmbientRuns(ambientRuns: ambientRuns, inputRecent: inputRecent, covered: themeCovered) }
     /// Finite motion (transitions, presses, hovers) is drawn; off, every change is immediate.
     var interactionMotion: Bool { level != .off }
 
@@ -135,7 +137,10 @@ final class MotionGate {
         level == .full && windowVisible && !miniaturized && appActive && !gameRunning
     }
 
-    nonisolated static func themeAmbientRuns(ambientRuns: Bool, inputRecent: Bool) -> Bool { ambientRuns && inputRecent }
+    nonisolated static func themeAmbientRuns(ambientRuns: Bool, inputRecent: Bool, covered: Bool = false) -> Bool { ambientRuns && inputRecent && !covered }
+
+    /// The window's coordinator says whether the setup's stage covers the theme now.
+    func setThemeCovered(_ covered: Bool) { set(\.themeCovered, covered) }
 
     /// The input was long enough ago that a theme's ambient motion settles to a still frame.
     nonisolated static func settled(since lastInput: ContinuousClock.Instant, now: ContinuousClock.Instant) -> Bool {
@@ -146,7 +151,12 @@ final class MotionGate {
 
     /// Follows the window the probe sits in: its occlusion (covered, ordered out, on another Space), the Dock, and its closing.
     fileprivate func attach(_ window: NSWindow?) {
-        guard window !== self.window else { return }
+        // The same window again (closed and reopened, SwiftUI kept it): its observers are in place, but what it shows now is read at once,
+        // not at its next occlusion change (the close had set it not visible)
+        guard window !== self.window else {
+            readWindow()
+            return
+        }
         windowObservers.forEach(NotificationCenter.default.removeObserver)
         windowObservers = []
         self.window = window

@@ -1410,6 +1410,7 @@ for (what, visible, miniaturized, active, game, level) in [("occluded or ordered
 }
 expect(MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true) && !MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: false)
        && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and input in the last minute")
+expect(!MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true, covered: true), "and holds while the setup's stage covers the theme")
 let lastInput = ContinuousClock.now
 expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(59))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(60))),
        "a theme's ambient motion settles to a still frame a minute after the last input")
