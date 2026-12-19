@@ -356,11 +356,11 @@ struct LuxuryEmptyCard: View {
     var margin: CGFloat = 50
 
     var body: some View {
-        LibraryEmptyPage(state: state, route: route,
-                         style: WelcomeStyle(titleFont: ThemeFont.georgia(34), titleTracking: -1, accent: Luxury.gold, accentLabel: Luxury.onGold,
-                                             text: Luxury.ivory, buttonRadius: 9))
-            .padding(.horizontal, margin)
-            .padding(.top, 120)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        PageScroll(insets: EdgeInsets(top: 120, leading: margin, bottom: 40, trailing: margin)) {
+            LibraryEmptyPage(state: state, route: route,
+                             style: WelcomeStyle(titleFont: ThemeFont.georgia(34), titleTracking: -1, accent: Luxury.gold, accentLabel: Luxury.onGold,
+                                                 text: Luxury.ivory, buttonRadius: 9))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

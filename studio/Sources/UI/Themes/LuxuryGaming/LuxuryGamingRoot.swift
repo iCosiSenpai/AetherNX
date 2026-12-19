@@ -68,9 +68,8 @@ struct LuxuryGamingRoot: View {
             LuxuryServicePage(route: route, margin: layout.margin)
         } else if route == .home, state.isWelcome {   // the Welcome page is Home's only (G06)
             WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.georgia(44), titleTracking: -1.5, accent: Luxury.gold, accentLabel: Luxury.onGold,
-                                            text: Luxury.ivory, buttonRadius: 9))
-                .padding(.horizontal, layout.margin)
-                .padding(.top, 40)
+                                            text: Luxury.ivory, buttonRadius: 9),
+                        insets: EdgeInsets(top: 40, leading: layout.margin, bottom: 40, trailing: layout.margin))
         } else if state != .games {
             LuxuryEmptyCard(state: state, route: route, margin: layout.margin)
         } else if let game = shownGame(in: games) {

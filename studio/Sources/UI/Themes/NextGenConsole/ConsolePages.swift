@@ -41,15 +41,16 @@ struct ConsoleGridPage: View {
                 .offset(x: ConsoleStyle.margin, y: ConsoleStyle.pageTop)
             Group {
                 if games.isEmpty {
-                    VStack(alignment: .leading, spacing: 28) {
-                        empty
-                        if Self.hasStatus(route: route, model: model) {
-                            status(showsProblems: !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
+                    PageScroll(insets: EdgeInsets(top: 20, leading: ConsoleStyle.margin, bottom: 28, trailing: ConsoleStyle.margin)) {
+                        VStack(alignment: .leading, spacing: 28) {
+                            empty
+                            if Self.hasStatus(route: route, model: model) {
+                                status(showsProblems: !LibraryPageState.of(route, model: model, selection: selection, presentation: presentation).showsScanProblems)
+                            }
                         }
                     }
-                    .padding(.horizontal, ConsoleStyle.margin)
-                    .padding(.top, 20)
-                    .frame(width: width, alignment: .topLeading)
+                    .mask { ConsolePageMask() }
+                    .frame(width: width, height: max(0, metrics.footerTop - gridTop))
                 } else {
                     grid(games, columns: columns, tile: tile)
                         .frame(width: width, height: max(0, metrics.footerTop - gridTop))
@@ -321,28 +322,37 @@ struct ConsoleEmptyHome: View {
     @Environment(StudioPresentation.self) private var presentation
 
     var body: some View {
-        LibraryEmptyPage(state: LibraryPageState.of(.home, model: model, selection: selection, presentation: presentation), route: .home,
-                         style: ConsoleStyle.emptyPage)
-            .frame(maxWidth: 860, alignment: .leading)
-            .padding(.leading, ConsoleStyle.margin)
-            .padding(.trailing, 24)
-            .padding(.top, ConsoleStyle.pageTop + 24)
-            .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
+        PageScroll(insets: ConsoleWelcome.insets) {
+            LibraryEmptyPage(state: LibraryPageState.of(.home, model: model, selection: selection, presentation: presentation), route: .home,
+                             style: ConsoleStyle.emptyPage)
+        }
+        .mask { ConsoleWelcome.underNav }
+        .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
     }
 }
 
 /// No game to show: the shared first-run content (reading the library, Add Games, what a first build needs) on the theme's dark
-/// picture-less backdrop, in white with the white capsule.
+/// picture-less backdrop, in white with the white capsule. It scrolls across the whole window, under the nav (where it fades out), its
+/// scroller at the window's edge and its content in line with the pages' titles.
 struct ConsoleWelcome: View {
     let metrics: ConsoleMetrics
 
+    static let insets = EdgeInsets(top: ConsoleStyle.pageTop + 24, leading: ConsoleStyle.margin, bottom: 40, trailing: ConsoleStyle.margin)
+
+    /// The content fades out where the nav is, instead of running under its words.
+    static var underNav: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: ConsoleStyle.navHeight - 10)
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 24)
+            Color.black
+        }
+    }
+
     var body: some View {
         WelcomeView(style: WelcomeStyle(titleFont: ThemeFont.system(metrics.titleSize * 0.75, weight: 700), titleTracking: -2.2,
-                                        accent: .white, accentLabel: ConsoleStyle.ink, text: .white, buttonRadius: 999))
-            .frame(maxWidth: 860, alignment: .leading)
-            .padding(.leading, ConsoleStyle.margin)
-            .padding(.trailing, 24)
-            .padding(.top, ConsoleStyle.pageTop + 24)
+                                        accent: .white, accentLabel: ConsoleStyle.ink, text: .white, buttonRadius: 999),
+                    insets: Self.insets)
+            .mask { Self.underNav }
             .frame(width: metrics.size.width, height: metrics.size.height, alignment: .topLeading)
     }
 }

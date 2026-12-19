@@ -63,14 +63,11 @@ struct ApplePremiumRoot: View {
             ServicePage(route: route, layout: StudioFormLayout(leading: ApplePremium.margin, trailing: ApplePremium.margin, top: 4))
         } else if route == .home, case let state = LibraryPageState.of(route, model: model, selection: selection, presentation: presentation), state != .games {
             // Home: the Welcome page with no game at all; every game hidden says so, with Show All Again
+            let insets = EdgeInsets(top: 8, leading: ApplePremium.margin, bottom: 40, trailing: ApplePremium.margin)
             if state.isWelcome {
-                WelcomeView(style: ApplePremium.welcome)
-                    .padding(.horizontal, ApplePremium.margin)
+                WelcomeView(style: ApplePremium.welcome, insets: insets)
             } else {
-                LibraryEmptyPage(state: state, route: route, style: ApplePremium.emptyPage)
-                    .padding(.horizontal, ApplePremium.margin)
-                    .padding(.top, 8)
-                    .frame(maxHeight: .infinity, alignment: .top)
+                PageScroll(insets: insets) { LibraryEmptyPage(state: state, route: route, style: ApplePremium.emptyPage) }
             }
         } else if route == .home {
             ApplePremiumHome(width: contentWidth, windowHeight: windowHeight)

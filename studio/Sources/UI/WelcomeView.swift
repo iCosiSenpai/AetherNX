@@ -17,9 +17,12 @@ struct WelcomeStyle {
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     let style: WelcomeStyle
+    /// The margins inside the scroll view, which fills the page: its scroller is at the page's edge, its content in line with the
+    /// theme's titles.
+    var insets = EdgeInsets(top: 8, leading: 0, bottom: 40, trailing: 0)
 
     var body: some View {
-        ScrollView {
+        PageScroll(insets: insets) {
             VStack(alignment: .leading, spacing: 28) {
                 if !model.hasScanned || (model.isScanning && model.games.isEmpty) {
                     HStack(spacing: 14) {
@@ -46,11 +49,7 @@ struct WelcomeView: View {
                 }
             }
             .foregroundStyle(style.text)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollIndicators(.automatic)
         .task { model.refreshPrerequisites() }
     }
 
@@ -68,6 +67,24 @@ struct WelcomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 640, alignment: .leading)
         }
+    }
+}
+
+/// A page's content in a scroll view that fills the page: the margins and the width cap are inside it, so the scroller sits at the page's
+/// edge (never in the middle of the window) and the content scrolls under a theme's transparent head.
+struct PageScroll<Content: View>: View {
+    var insets: EdgeInsets
+    var maxWidth: CGFloat = 860
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ScrollView(.vertical) {
+            content()
+                .frame(maxWidth: maxWidth, alignment: .leading)
+                .padding(insets)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.automatic)
     }
 }
 

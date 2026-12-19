@@ -57,9 +57,8 @@ struct NeoJapaneseRoot: View {
     /// No game yet (or the library still being read): the shared welcome, in the page's type and its near-black button.
     private var welcome: some View {
         WelcomeView(style: WelcomeStyle(titleFont: NeoType.pageTitle, titleTracking: -1.6, accent: NeoPalette.button, accentLabel: .white,
-                                        text: NeoPalette.ink, buttonRadius: 4))
-            .padding(.horizontal, NeoMetrics.margin + 15)
-            .padding(.top, 36)
+                                        text: NeoPalette.ink, buttonRadius: 4),
+                    insets: EdgeInsets(top: 36, leading: NeoMetrics.margin, bottom: 48, trailing: NeoMetrics.margin))
     }
 
     // MARK: Home's row
