@@ -570,6 +570,7 @@ enum Symbols {
         "DM_HDR": "sun.max",
         "DM_LANG": "globe",
         "DM_LDN": "wifi",
+        "DM_AUDIO_MUTE": "speaker.slash",
         "DM_FULLSCREEN": "macwindow",
         "DM_PAUSE_ON_FOCUS_LOSS": "pause.circle",
         "DM_VIEWPORT_CUSTOM": "rectangle.inset.filled",

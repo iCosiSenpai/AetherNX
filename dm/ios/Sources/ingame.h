@@ -1,6 +1,7 @@
 // The in-game menu's view of the front end and the host (InGameMenu.swift calls these through the bridging header).
 // Picture options: nvn_mtl.m (dm_present_*); touch controls: DmGamepad.m (dm_pad_*); the rest: front_ios.m (front_*). All are called on the main thread.
 #pragma once
+#include <stdbool.h>
 
 // The present (nvn_mtl.m): each change shows on the next frame
 void dm_present_set_upscale(int metalfx);   // MetalFX where the picture is shown larger than the game renders it (1), or bilinear (0)
@@ -12,6 +13,8 @@ void dm_present_set_nearest(int on);        // sharp pixels (1) or smooth (0)
 int dm_present_nearest(void);
 void dm_present_set_stretch(int on);        // the picture over the whole screen (1) or the game's aspect ratio (0)
 int dm_present_stretch(void);
+
+bool dm_setting_live(const char *env, const char *value);   // front_ios.m: a launcher setting the running game takes at once (Mute sound); value NULL only asks
 
 // The touch controls (DmGamepad.m), kept per game in NSUserDefaults
 int dm_pad_layout(void);                    // 0 = 2D, 1 = 3D, 2 = Tap

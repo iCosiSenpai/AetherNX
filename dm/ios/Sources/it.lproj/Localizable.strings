@@ -108,6 +108,7 @@
 "Mods and Cheats" = "Mod e trucchi";
 "Mods higher in the list win when two change the same file." = "Se due mod cambiano lo stesso file, vince quella più in alto.";
 "Move the controls…" = "Sposta i comandi…";
+"Mute sound" = "Disattiva l'audio";
 "Name (blank for default)" = "Nome (vuoto per quello predefinito)";
 "Name (optional)" = "Nome (facoltativo)";
 "Names must be 1 to 32 UTF-8 bytes without control characters." = "I nomi devono avere da 1 a 32 byte UTF-8, senza caratteri di controllo.";
@@ -153,6 +154,7 @@
 "Opens in the browser" = "Si apre nel browser";
 "Optional nickname (up to 32 UTF-8 bytes). Leave blank for Player %lld." = "Nome facoltativo (fino a 32 byte UTF-8). Lascialo vuoto per Giocatore %lld.";
 "Other" = "Altro";
+"Other apps' music and podcasts can play meanwhile." = "Intanto possono suonare la musica e i podcast di altre app.";
 "Other players' addresses set" = "Indirizzi degli altri giocatori impostati";
 "Packed into the app (Contents/Resources%@)" = "Incluso nell'app (Contents/Resources%@)";
 "Packed into the app (dm/env.txt)" = "Incluso nell'app (dm/env.txt)";
@@ -223,6 +225,7 @@
 "Size" = "Dimensione";
 "Skip" = "Salta";
 "Smooth" = "Morbidi";
+"Sound" = "Audio";
 "Source, updates and bug reports" = "Sorgente, aggiornamenti e segnalazioni di errori";
 "Standard" = "Standard";
 "Starting %@…" = "Avvio di %@…";

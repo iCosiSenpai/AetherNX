@@ -9,7 +9,7 @@ The screen, the Mac window and the in-game menu follow the system language: Engl
 **With a game controller**: up and down move through the page, left and right change the setting that is selected (on **User**, the next user), A chooses (a menu's next value, a switch on or off, a button, **Advanced settings**, the address field of the other players), B goes back (to **Play** on the main page, out of the Advanced page), and + (Menu) starts the game from anywhere. The selected item has a ring in the game's colour, and a line under **Play** shows the buttons in your controller's own symbols. The same works in the Mac window, where the controller also reaches **Show this window at launch** and **Quit**.
 
 - [Tested defaults](#tested-defaults)
-- [Game](#game): [Frame rate](#frame-rate), [Frame generation](#frame-generation), [Render scale](#render-scale), [Console mode](#console-mode), [TV resolution](#tv-resolution), [Upscaling](#upscaling), [Game's upscaler](#games-upscaler), [Sharpness](#sharpness), [Pixels](#pixels), [Screen](#screen), [HDR](#hdr), [Game language](#game-language), [Local wireless](#local-wireless), [Custom viewport](#custom-viewport), [Rotation](#rotation), [Frame-rate counter](#frame-rate-counter), [Texture filtering](#texture-filtering)
+- [Game](#game): [Frame rate](#frame-rate), [Frame generation](#frame-generation), [Render scale](#render-scale), [Console mode](#console-mode), [TV resolution](#tv-resolution), [Upscaling](#upscaling), [Game's upscaler](#games-upscaler), [Sharpness](#sharpness), [Pixels](#pixels), [Screen](#screen), [HDR](#hdr), [Game language](#game-language), [Local wireless](#local-wireless), [Mute sound](#mute-sound), [Custom viewport](#custom-viewport), [Rotation](#rotation), [Frame-rate counter](#frame-rate-counter), [Texture filtering](#texture-filtering)
 - [Controls](#controls): [Controllers](#controllers), [Button layout](#button-layout), [Stick dead zone](#stick-dead-zone), [All controllers are player 1](#all-controllers-are-player-1), [Motion controls](#motion-controls), [Touch feedback](#touch-feedback), [Menu button](#menu-button), [Game rumble](#game-rumble), [Rumble strength](#rumble-strength), [Rumble cutoff](#rumble-cutoff), [Press a button to join](#press-a-button-to-join), [Keyboard mode](#keyboard-mode), [Controllers in the background](#controllers-in-the-background)
 - [Performance](#performance): [Frame buffering](#frame-buffering), [Metal 4 pipelines](#metal-4-pipelines), [Pipeline prebuild](#pipeline-prebuild), [Startup shader limit](#startup-shader-limit), [Encode thread](#encode-thread), [Hold frames when late](#hold-frames-when-late), [Performance HUD](#performance-hud), [Reset to tested defaults](#reset-to-tested-defaults)
 - [The in-game menu](#the-in-game-menu): [Controllers during play](#controllers-during-play), [Touch controls](#touch-controls)
@@ -132,6 +132,10 @@ The game's own languages. The app was packed with one of them; pick another here
 ### Local wireless
 
 Games that play local wireless (several consoles in the same room, without the internet). Off by default (`DM_LDN=off`). On (`lan`), the game's local wireless plays with other Macs, iPhones and iPads that run the same game on the same Wi-Fi network: one player creates a room in the game and the others find it and join, as on a Switch. The system asks once for access to the local network. It applies when the game starts, and it is off for a start that plays online. What works and what does not yet: [Local wireless](online.md#local-wireless).
+
+### Mute sound
+
+Off by default. Silences the game's audio while keeping the game running at normal pace. Toggle it while playing from **Window › Mute Sound** (⌘⇧M) on the Mac or **Mute sound** in the iPhone and iPad in-game menu (which also lets other apps' music or podcasts keep playing). Your choice is remembered for the next start; `DM_AUDIO_MUTE` in `env.txt` or the launch environment still takes precedence.
 
 ### Custom viewport
 
@@ -300,7 +304,7 @@ Built in the background while playing instead, the stand-ins took an iPhone 17 P
 
 ### Startup shader limit
 
-Caps how many shaders and pipelines from the prewarm lists are prepared before the first frame behind the **Preparing shaders** screen. Defaults to **No limit** (`0`). Even with **No limit**, live launches prepare your device's own list (`pso_user.tsv`) first, stop early under OS memory pressure or low iOS memory headroom, and promote skipped shaders built during play into your device's list for the next launch. Choosing a lower limit (such as `6000`) adds a fixed row cap on top of that guard. Any custom integer can also be set with `DM_PSO_WARM_MAX=<n>` in `env.txt`.
+Caps how many shaders and pipelines from the prewarm lists are prepared before the first frame behind the **Preparing shaders** screen when **Metal 4 pipelines** or the pipeline archive is off (`MTLDevice` path). Defaults to **No limit** (`0`). Even with **No limit**, live launches on that path prepare your device's own list (`pso_user.tsv`) first, stop early under OS memory pressure or low memory headroom, and promote skipped shaders built during play into your device's list for the next launch. Choosing a lower limit (such as `6000`) adds a fixed row cap on top of that guard. With **Metal 4 pipelines** and a writable pipeline archive, startup only checks the archive index and compiles missing rows to disk without holding pipelines in memory, so this limit is not needed and does not cap archive compilation. Any custom integer can also be set with `DM_PSO_WARM_MAX=<n>` in `env.txt`.
 
 - **When to change it:** set a limit (for example `6000`) on tighter-memory devices when a large community prewarm list makes startup slow or pushes the app into out-of-memory crashes.
 - **Cost:** lowering the limit shortens startup and uses less upfront memory, at the cost of compiling skipped shaders while playing (stutters until your device's list grows).
@@ -453,6 +457,7 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | TV resolution | `DM_DISPLAY_RES` | `auto`, `720`, `1080`, `1440`, `2160` (docked Switch 2 games: what `vi` and `oe` report as the TV) |
 | Game language | `DM_LANG` | a language code, such as `ja` |
 | Local wireless | `DM_LDN` | `lan`, `off` |
+| Mute sound | `DM_AUDIO_MUTE` | `1` muted, `0` unmuted |
 | Display mode (Mac) | `DM_FULLSCREEN` | `1` fullscreen, `0` a window |
 | Pause when the game window loses focus (Mac) | `DM_PAUSE_ON_FOCUS_LOSS` | `1` on, `0` off |
 | Screen (Mac) | `DM_SCREEN` | the screen the window opens and goes fullscreen on: its display ID (`NSScreenNumber`), `#<n>` for its 0-based index in macOS's screen list (`#0` the main one), or a part of its name, any case (`DELL`); unset, macOS places it |

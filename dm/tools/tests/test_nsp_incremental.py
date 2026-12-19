@@ -244,17 +244,18 @@ class DeriveProfile(Base):
         with self.assertRaises(nsp.BuildError): nsp.derive_profile(game.Game(self.src), self.tmp / 'games', 'v65536', self.ex, ['main'])
         self.assertEqual({p.name: p.read_bytes() for p in self.src.iterdir()}, before)
 
-    def test_shader_only_derivation_preserves_builds_and_registered_patch_file(self):
+    def test_shader_only_derivation_preserves_builds_without_linking_patches(self):
         source = self.src / 'game.tsv'
         source.write_text(source.read_text() + f'build\tv65536\t1.1.0\tmain={BID2}\nshader_versions\tv0 v65536\n')
         patch = self.src / 'patches.py'; patch.write_text(f'CUTS = {{"{BID}": []}}\n')
         g = game.Game(self.src)
-        nsp.derive_profile(g, self.pdir, 'v65536', self.ex, ['main'], shader_only=True)
+        with mock.patch.object(Path, 'symlink_to', side_effect=OSError('no symlinks')):
+            nsp.derive_profile(g, self.pdir, 'v65536', self.ex, ['main'], shader_only=True)
         derived = game.Game(self.pdir)
         self.assertEqual(derived.rows, g.rows)
         self.assertEqual(derived.builds(), g.builds())
-        self.assertTrue((self.pdir / 'patches.py').is_symlink())
-        self.assertEqual((self.pdir / 'patches.py').resolve(), patch.resolve())
+        self.assertFalse((self.pdir / 'patches.py').exists())
+        self.assertFalse((self.pdir / 'patches.py').is_symlink())
         derived.table('shader_map.tsv').write_text('generated DLC shader rows\n')
         nsp.derive_profile(g, self.pdir, 'v65536', self.ex, ['main'], shader_only=True)
         self.assertEqual(derived.table('shader_map.tsv').read_text(), 'generated DLC shader rows\n')
@@ -871,7 +872,8 @@ class SplitShaders(Base):
         self.assertFalse(self.pkg.with_name('pkg.dlc.key').exists())
         derived = game.Game(self.pdir)
         self.assertEqual(derived.rows, g.rows)
-        self.assertEqual((self.pdir / 'patches.py').resolve(), patch.resolve())
+        self.assertFalse((self.pdir / 'patches.py').exists())
+        self.assertFalse((self.pdir / 'patches.py').is_symlink())
         for n in self.NAMES:
             self.assertEqual(g.table(n).read_text(), old[n])
             self.assertEqual(derived.table(n).read_text(), self.tables[n])

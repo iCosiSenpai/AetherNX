@@ -117,7 +117,8 @@ static void hidpad_attach(hid_pad *d) { ((__bridge TestDev *)d->hid).attached++;
 static void hidpad_detach(hid_pad *d) { ((__bridge TestDev *)d->hid).detached++; }
 static void hidpad_read(hid_pad *d) { TestDev *t = (__bridge TestDev *)d->hid; t.reads++; t.buttons = pad_hid_buttons(&d->st); }
 static void hidpad_motion(hid_pad *d, const float acc[3], const float rot[3], uint64_t ns) { (void)d; (void)acc; (void)rot; (void)ns; }
-static int hidpad_player(const hid_pad *d) { (void)d; return -1; }   // no player slots here: a pad has none before it joins
+static int hidpad_player(const hid_pad *d) { (void)d; return -1; }
+static int hidpad_can_compare(TestGC *c) { (void)c; return 0; }   // front_mac.m: no virtual-profile comparison in these cases   // no player slots here: a pad has none before it joins
 static void hidpad_models_changed(void) { hidpad_twins_eval(nil); hidpad_twins_release(); hidpad_twins_take(nil); }   // front_mac.m's pads_changed, without its slots
 
 static int checks, fails, told;

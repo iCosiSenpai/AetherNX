@@ -191,7 +191,7 @@ int main(int argc, char **argv) { @autoreleasepool {
         EXPECT("tool: file name", 1, [files[i] isEqualToString:want]);
         EXPECT("tool: file is an archive", 1, arch_file_ok([bundle stringByAppendingPathComponent:files[i]]));
     }
-    EXPECT("tool: log names the bases", 1, [log1 containsString:@"5 render pipelines (bases 5 compiled, 0 from the archives)"]);
+    EXPECT("tool: log names the bases", 1, [log1 containsString:@"5 render pipelines (bases 5 compiled, 0 already archived)"]);
     NSString *stamp = slurp([bundle stringByAppendingPathComponent:@"prewarm.tsv"]);
     EXPECT("tool: stamp, depth near=-w", 1, [stamp containsString:@"depth\tnear=-w\n"] && [stamp containsString:@"files\t3\n"] && [stamp containsString:@"lines\t5\n"]);
     for (NSUInteger i = 0; i < files.count; i++) {   // each period is also a pipelines script, for metal-tt and the other GPUs
@@ -203,7 +203,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     // the tool again on the same work folder: the bases are in its files, nothing is compiled, the output is the same
     EXPECT("tool again: exit 0", 0, run_self(@[@"--tool", root], tool, [root stringByAppendingPathComponent:@"tool1b.log"]));
     NSString *log1b = slurp([root stringByAppendingPathComponent:@"tool1b.log"]);
-    EXPECT("tool again: none compiled", 1, [log1b containsString:@"(bases 0 compiled, 5 from the archives)"]);
+    EXPECT("tool again: none compiled", 1, [log1b containsString:@"(bases 0 compiled, 5 already archived)"]);
     EXPECT("tool again: same files", 3, mtl4a(bundle).count);
     // the device's own base (offset 4), made by the tool for the zero depth mode into another folder and used as a device archive file
     NSString *devout = [root stringByAppendingPathComponent:@"devout"], *dev = [root stringByAppendingPathComponent:@"dev"], *list2 = [root stringByAppendingPathComponent:@"two.tsv"];
@@ -226,12 +226,12 @@ int main(int argc, char **argv) { @autoreleasepool {
     // the device form (the NSP script's --platform mac, regress.py): the lists' bases go into the device's archive, with no pipelines script and no files for an app
     NSString *devarch = [root stringByAppendingPathComponent:@"devarch"];
     EXPECT("device form: exit 0", 0, run_self(@[@"--tool", root], @{@"DM_PSO_PREBUILD": @"tool", @"DM_PSO_ARCHIVE": devarch, @"DM_PSO_PREBUILD_OUT": @"", @"DM_PSO_MANIFEST": @"", @"DM_PSO_BUNDLE": @"off"}, [root stringByAppendingPathComponent:@"tool4.log"]));
-    EXPECT("device form: the 5 bases compiled into the device's archive", 1, [slurp([root stringByAppendingPathComponent:@"tool4.log"]) containsString:@"(bases 5 compiled, 0 from the archives)"] && mtl4a(devarch).count > 0);
+    EXPECT("device form: the 5 bases compiled into the device's archive", 1, [slurp([root stringByAppendingPathComponent:@"tool4.log"]) containsString:@"(bases 5 compiled, 0 already archived)"] && mtl4a(devarch).count > 0);
     EXPECT("device form: no pipelines script", 0, [[NSFileManager.defaultManager contentsOfDirectoryAtPath:devarch error:nil] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self ENDSWITH '.mtl4-json'"]].count);
     // the timer during the lists (g_pre_lists): one file of the 5 bases, not one per flush, or a long list leaves more than PSO_ARCH_COMPACT small files and the next start compacts them
     NSString *timed = [root stringByAppendingPathComponent:@"timed"];
     EXPECT("timer in the lists: exit 0", 0, run_self(@[@"--tool", root], @{@"DM_PSO_PREBUILD": @"tool", @"DM_PSO_PREBUILD_THREADS": @"1", @"DM_PSO_ARCHIVE": timed, @"DM_PSO_PREBUILD_OUT": @"", @"DM_PSO_MANIFEST": @"", @"T_TIMER": @"1", @"DM_PSO_BUNDLE": @"off"}, [root stringByAppendingPathComponent:@"tool7.log"]));
-    EXPECT("timer in the lists: the 5 bases in one file", 1, [slurp([root stringByAppendingPathComponent:@"tool7.log"]) containsString:@"(bases 5 compiled, 0 from the archives)"] && mtl4a(timed).count == 1);
+    EXPECT("timer in the lists: the 5 bases in one file", 1, [slurp([root stringByAppendingPathComponent:@"tool7.log"]) containsString:@"(bases 5 compiled, 0 already archived)"] && mtl4a(timed).count == 1);
     // DM_PSO_PREBUILD_WARM=0: the lists are left to the first start
     NSString *nowarm = [root stringByAppendingPathComponent:@"nowarm"];
     EXPECT("warm 0: exit 0", 0, run_self(@[@"--tool", root], @{@"DM_PSO_PREBUILD": @"tool", @"DM_PSO_PREBUILD_WARM": @"0", @"DM_PSO_ARCHIVE": nowarm, @"DM_PSO_PREBUILD_OUT": @"", @"DM_PSO_MANIFEST": @"", @"DM_PSO_BUNDLE": @"off"}, [root stringByAppendingPathComponent:@"tool5.log"]));

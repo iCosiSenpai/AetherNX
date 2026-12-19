@@ -38,7 +38,7 @@ import GameController
     func save(_ env: String, on: Bool) { save(env, on ? (byEnv[env]?.onValue ?? "1") : (byEnv[env]?.offValue ?? "0")) }
 }
 
-enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset }
+enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, mute, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset }
 
 /// The menu's values. Each change goes to the host or the touch controls at once (ingame.h) and is kept
 @MainActor @Observable final class InGameMenuModel {
@@ -54,6 +54,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
     var metalHUD = front_metal_hud() != 0 { didSet { front_set_metal_hud(metalHUD ? 1 : 0); choices.save("DM_METAL_HUD", on: metalHUD) } }
     var aniso: String { didSet { choices.save("DM_ANISO", aniso) } }   // next start
     var metal4: Bool { didSet { choices.save("DM_PSO_MTL4", on: metal4) } }   // next start
+    var muted: Bool { didSet { guard !choices.isFixed("DM_AUDIO_MUTE") else { return }; choices.save("DM_AUDIO_MUTE", on: muted); _ = dm_setting_live("DM_AUDIO_MUTE", muted ? "1" : "0") } }   // at once (front_ios.m)
 
     var buttonsByLabel = dm_pad_buttons() != 0 { didSet { guard !choices.isFixed("DM_PAD_BUTTONS") else { return }; dm_pad_set_buttons(buttonsByLabel ? 1 : 0); choices.save("DM_PAD_BUTTONS", buttonsByLabel ? "label" : "position") } }
     var deadzone = Double(dm_pad_deadzone()) { didSet { guard !choices.isFixed("DM_PAD_DEADZONE") else { return }; dm_pad_set_deadzone(Float(deadzone)); choices.save("DM_PAD_DEADZONE", String(format: "%.2f", deadzone)) } }
@@ -74,6 +75,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         let c = choices
         aniso = c.current("DM_ANISO") ?? "0"
         metal4 = c.isOn("DM_PSO_MTL4")
+        muted = c.isOn("DM_AUDIO_MUTE")
     }
 
     /// Differs from the game's tested default: the launcher's 7 pt tint dot, for the rows both screens have
@@ -88,6 +90,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         var o: [MenuItem] = [.resume, .screenshot, .upscale, .sharpen, .pixels, .fit, .fps]
         if choices.offers("DM_METAL_HUD") { o.append(.hud) }
         if !anisoOptions.isEmpty { o.append(.aniso) }
+        if choices.offers("DM_AUDIO_MUTE") { o.append(.mute) }
         o += [.buttons, .deadzone, .layout, .opacity, .size, .edit]
         if layout != 2 { o += [.swapFace, .leftStick, .dpad, .rightStick] }   // Tap draws no controls
         o += [.haptics, .shown, .reset]
@@ -115,6 +118,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         case .fps: if !choices.isFixed("DM_SHOW_FPS") { fpsCounter = d > 0 }
         case .hud: if !choices.isFixed("DM_METAL_HUD") { metalHUD = d > 0 }
         case .metal4: if !choices.isFixed("DM_PSO_MTL4") { metal4 = d > 0 }
+        case .mute: if !choices.isFixed("DM_AUDIO_MUTE") { muted = d > 0 }
         case .haptics: if !choices.isFixed("DM_TOUCH_HAPTICS") { haptics = d > 0 }
         case .shown: controlsShown = d > 0
         case .swapFace: swapFace = d > 0
@@ -333,6 +337,7 @@ struct InGameMenuView: View {
                 case .fps: model.step(.fps, model.fpsCounter ? -1 : 1)
                 case .hud: model.step(.hud, model.metalHUD ? -1 : 1)
                 case .metal4: model.step(.metal4, model.metal4 ? -1 : 1)
+                case .mute: model.step(.mute, model.muted ? -1 : 1)
                 case .haptics: model.step(.haptics, model.haptics ? -1 : 1)
                 case .shown: model.controlsShown.toggle()
                 case .swapFace: model.swapFace.toggle()
@@ -373,6 +378,11 @@ struct InGameMenuView: View {
                         .accessibilityHint("Resumes the game and saves its next picture to Photos")
                         sectionTitle("Picture")
                         pictureRows
+                        if model.choices.offers("DM_AUDIO_MUTE") {
+                            sectionTitle("Sound")
+                            MenuToggle(title: "Mute sound", isOn: $model.muted, note: fixedNote("DM_AUDIO_MUTE") ?? String(localized: "Other apps' music and podcasts can play meanwhile."),
+                                       disabled: model.choices.isFixed("DM_AUDIO_MUTE"), changed: model.changed("DM_AUDIO_MUTE", on: model.muted), focused: nav.isFocused(.mute), tint: tint).id(MenuItem.mute)
+                        }
                         sectionTitle("Controllers")
                         controllerRows
                         sectionTitle("Touch controls", note: controllers.rows.contains(where: { $0.player >= 0 }) ? String(localized: "Hidden while a controller is connected.") : nil)
