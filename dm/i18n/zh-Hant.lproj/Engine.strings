@@ -49,7 +49,7 @@
 "stage.app_build" = "建置 App";
 "stage.acnh_60fps" = "準備 Animal Crossing 60 fps";
 "step.reading_modules" = "讀取程式碼模組";
-"step.main_of_base" = "本體遊戲的 main";
+"step.main_of_base" = "遊戲本體的 main";
 "step.main_of_update" = "更新 v{version} 的 main";
 /* A step of a build stage */
 "step.reading" = "讀取";
@@ -93,7 +93,7 @@
 "summary.reused_note" = "{note}，已沿用（輸入未變更）";
 "summary.nsz" = "已轉換 {converted} 個，已沿用 {reused} 個（{folder}）";
 "summary.build_id_profile" = "main {build} 是遊戲設定檔 {profile} 的 {version}";
-"summary.no_profile_build" = "沒有設定檔登錄其 main 建置";
+"summary.no_profile_build" = "沒有設定檔登錄其 main 建置 ID";
 "summary.size" = "{size_ibytes}";
 "summary.size_reused" = "{size_ibytes}，已沿用（輸入未變更）";
 "summary.size_checked" = "{size_ibytes}，已沿用（映像已檢查）";
@@ -115,7 +115,7 @@
 "build.no_readable_meta" = "{folder} 中沒有可讀取 content meta 的遊戲包";
 "build.no_such_title" = "{folder} 中沒有遊戲 {title_id}（--title-id / TITLE_ID），該檔案夾包含 {titles}";
 "build.several_games" = "檔案夾中有多款遊戲：{titles}；請每個檔案夾只放一款遊戲，或使用 --title-id / TITLE_ID 指定要封裝的遊戲（適用於包含兩款遊戲的卡帶傾印）";
-"build.no_base" = "在 {folder} 中找不到本體遊戲的 NSP（Title ID {title_id}）";
+"build.no_base" = "在 {folder} 中找不到遊戲本體的 NSP（Title ID {title_id}）";
 "build.no_update_nsp" = "沒有更新 {version} 的 NSP（遊戲設定檔需要這些版本：{versions}）";
 "build.not_a_folder_or_nup" = "不是檔案夾或 NUP 檔案：{path}";
 "build.several_nups" = "{folder} 中有多個 NUP：{files}；請每個檔案夾只放一款遊戲，或指定要封裝的 .nup 檔案來取代檔案夾";
@@ -140,7 +140,7 @@
 /* gb: a whole number of gigabytes */
 "build.disk_full" = "{folder} 所在卷宗的可用空間少於 {gb} GB";
 "build.no_game_name" = "{file} 或遊戲設定檔中沒有遊戲名稱：請提供 --app-name";
-"build.no_game_name_old" = "本體遊戲的擷取結果中沒有遊戲名稱（{file}；較舊的擷取不會儲存名稱：請刪除 extract/ 後重新執行，或提供 --app-name）";
+"build.no_game_name_old" = "遊戲本體的擷取結果中沒有遊戲名稱（{file}；較舊的擷取不會儲存名稱：請刪除 extract/ 後重新執行，或提供 --app-name）";
 "build.version_missing" = "要封裝的版本（-p / PACKAGE）不在檔案夾中，該檔案夾包含 {versions}";
 "build.native_defaults_failed" = "無法在 {where} 中設定原生預設值（{error}）。將使用原始遊戲映像。";
 "keys.too_old" = "{file}：prod.keys 中沒有 {key}（主金鑰 {revision}，隨韌體 {firmware} 推出）：金鑰比遊戲舊；請從韌體 {firmware} 或以上版本的主機重新傾印 prod.keys";

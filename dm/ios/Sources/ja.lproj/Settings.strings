@@ -30,7 +30,7 @@
 "All controllers are player 1" = "すべてのコントローラがプレーヤー1";
 "American English" = "英語（アメリカ）";
 "Applies when the game starts." = "ゲームの起動時に適用されます。";
-"Auto-hide" = "自動的に隠す";
+"Auto-hide" = "自動的に非表示";
 "Automatic" = "自動";
 "BT.2446" = "BT.2446";
 "Brazilian Portuguese" = "ポルトガル語（ブラジル）";
@@ -39,13 +39,13 @@
 "Button layout" = "ボタン配置";
 "Canadian French" = "フランス語（カナダ）";
 "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play." = "最初のフレームの前に準備するシェーダの数を制限します（お使いのデバイスのリストが最初に準備され、「制限なし」でもメモリの制限によって事前準備が早めに停止されることがあります）。値を小さくすると起動時間とメモリを節約できますが、プレイ中のシェーダのコンパイルが増えます。";
-"Console mode" = "コンソールモード";
+"Console mode" = "プレイモード";
 "Controllers in the background" = "バックグラウンドでのコントローラ";
 "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop." = "別のウインドウが前面にあっても、コントローラでゲームを操作し続けられます。キーボードとマウスは停止します。";
 "Controls" = "コントロール";
 "Custom viewport" = "カスタムビューポート";
 "Default" = "デフォルト";
-"Dimmed" = "暗め";
+"Dimmed" = "薄く表示";
 "Display mode" = "表示モード";
 "Docked" = "TVモード";
 "Dutch" = "オランダ語";
@@ -81,7 +81,7 @@
 "Latin American Spanish" = "スペイン語（ラテンアメリカ）";
 "Left stick dead zone" = "左スティックのデッドゾーン";
 "Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "ゲームがマイクの音声を受け取れるようにします。これを有効にして起動すると、macOSからアクセスを求められます。";
-"Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "負荷が高いときにゲームが解像度を下げられるようにします。選択したコンソールモードのフル解像度を維持するにはオフにしてください。";
+"Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "負荷が高いときにゲームが解像度を下げられるようにします。選択したプレイモードのフル解像度を維持するにはオフにしてください。";
 "Local wireless" = "ローカル通信";
 "Menu button" = "メニューボタン";
 "Metal 4 pipelines" = "Metal 4パイプライン";

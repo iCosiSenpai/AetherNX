@@ -80,7 +80,7 @@
 "Landscape" = "橫向";
 "Latin American Spanish" = "拉丁美洲西班牙文";
 "Left stick dead zone" = "左類比搖桿死區";
-"Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "讓遊戲聽到你的麥克風。啟用此選項後啟動遊戲時，macOS 會要求存取權限。";
+"Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "讓遊戲使用你的麥克風。啟用此選項後啟動遊戲時，macOS 會要求存取權限。";
 "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "讓遊戲在負載高時降低解析度。關閉即可維持所選主機模式的完整解析度。";
 "Local wireless" = "本地無線通訊";
 "Menu button" = "選單按鈕";
@@ -103,7 +103,7 @@
 "Pipeline prebuild" = "預先建置管線";
 "Pixels" = "像素";
 "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access." = "透過藍牙使用 Joy-Con 2 與 Pro Controller 2：在遊戲中按住其中一個控制器的同步按鈕即可配對（在 iPhone 與 iPad 上，每次啟動後都要配對）。系統會詢問一次藍牙存取權限。";
-"Plays with other players on the same Wi-Fi: the game's LAN play and local wireless, also with other nxnative-family apps and a Switch running ldn_mitm; not with online play. The system asks for local network access when this is turned on. If a player does not appear, add their address." = "與同一個 Wi-Fi 上的其他玩家一起玩：支援遊戲的 LAN 遊玩與本地無線通訊，也可與其他 nxnative 系列 App 及執行 ldn_mitm 的 Switch 連線；不適用於線上遊戲。開啟此選項時，系統會要求區域網路存取權限。若某位玩家沒有出現，請加入其位址。";
+"Plays with other players on the same Wi-Fi: the game's LAN play and local wireless, also with other nxnative-family apps and a Switch running ldn_mitm; not with online play. The system asks for local network access when this is turned on. If a player does not appear, add their address." = "與同一個 Wi-Fi 上的其他玩家一起玩：支援遊戲的 LAN 遊玩與本地無線通訊，也可與其他 nxnative 系列 App 及執行 ldn_mitm 的 Switch 連線；不適用於線上遊玩。開啟此選項時，系統會要求區域網路存取權限。若某位玩家沒有出現，請加入其位址。";
 "Polish" = "波蘭文";
 "Portrait" = "直向";
 "Portuguese" = "葡萄牙文";
@@ -122,7 +122,7 @@
 "Sharp pixels" = "銳利像素";
 "Sharper textures seen at an angle; uses a little more GPU time." = "從斜角觀看的材質更清晰；會多用一點 GPU 時間。";
 "Sharpness" = "銳利度";
-"Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear." = "遊戲繪製每秒 30 個影格時，在每兩個呈現的影格之間合成一個影格，以顯示每秒 60 個影格。比 60 fps 更省工作量、發熱更少，但輸入延遲比真正的 60 fps 多；快速移動時可能出現殘影。";
+"Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear." = "遊戲每秒繪製 30 個影格時，在每兩個呈現的影格之間合成一個影格，以顯示每秒 60 個影格。負擔與發熱都比 60 fps 低，但輸入延遲比真正的 60 fps 多；快速移動時可能出現殘影。";
 "Simplified Chinese" = "簡體中文";
 "Sizes and moves the landscape picture while keeping its shape and the touch controls in place." = "調整橫向畫面的大小與位置，同時維持其比例，觸控控制項也維持在原位。";
 "Smooth" = "平滑";

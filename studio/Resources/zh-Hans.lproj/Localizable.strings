@@ -1,6 +1,6 @@
 /* AetherNX Studio, Simplified Chinese. Keys are the English text in the Swift sources. */
 
-"%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@（%@），由 AetherNX 管理。\n\n• 存档通过此处的 %@ 文件夹同步（在 iPhone 或 iPad 上，在游戏的云存档中选择此文件夹）。\n• 模组：Mods 中每个模组一个文件夹，其中包含 romfs 文件夹（模组替换的文件）。在 AetherNX 中游戏的页面上开启或关闭模组，并选择它们的顺序。\n• 金手指：Cheats 中的 Atmosphère 金手指文件（<build ID>.txt）。游玩时可从游戏的“金手指”菜单中开启或关闭单个金手指。";
+"%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@（%@），由 AetherNX 管理。\n\n• 存档通过此处的 %@ 文件夹同步（在 iPhone 或 iPad 上，在游戏的“云存档”中选择此文件夹）。\n• 模组：Mods 中每个模组一个文件夹，其中包含 romfs 文件夹（模组替换的文件）。在 AetherNX 的游戏页面上开启或关闭模组，并调整它们的顺序。\n• 金手指：Cheats 中的 Atmosphère 金手指文件（<build ID>.txt）。游玩时可从游戏的“金手指”菜单中开启或关闭单个金手指。";
 "%@ (the library's setting)" = "%@（资料库的设置）";
 "%@ already exists. Move it away or choose it as the AetherNX folder." = "%@ 已存在。将其移到别处，或将其选作 AetherNX 文件夹。";
 "%@ asked for it through AetherNX Companion. It is the same install as the Install button's." = "%@ 通过 AetherNX Companion 发出了请求。这与“安装”按钮执行的安装相同。";
@@ -8,8 +8,8 @@
 "%@ Asks to Install %@…" = "%@ 请求安装 %@…";
 "%@ finished without what it makes: %@" = "%@ 已结束，但未生成应有的结果：%@";
 "%@ free" = "%@ 可用";
-"%@ free now." = "现在可用 %@。";
-"%@ free on %@" = "%2$@ 上可用 %1$@";
+"%@ free now." = "现在有 %@ 可用。";
+"%@ free on %@" = "%2$@ 上有 %1$@ 可用";
 "%@ free, and macOS can free %@ more when it is needed." = "%@ 可用，需要时 macOS 还可再释放 %@。";
 "%@ in the build folder. The next build translates every shader again, which can take a long time." = "构建文件夹中有 %@。下次构建会重新转换所有着色器，可能需要很长时间。";
 "%@ is a Switch 2 game: it builds and plays on the Mac only." = "%@ 是 Switch 2 游戏：只能在 Mac 上构建和游玩。";
@@ -19,7 +19,7 @@
 "%@ is not in the library any more: its queued build is skipped." = "%@ 已不在资料库中：已跳过其排队的构建。";
 "%@ is on %@" = "%@ 位于 %@";
 "%@ is on %@." = "%@ 位于 %@。";
-"%@ is open. Quit it to change its options: it reads them when it starts, and its own menus change the same choices." = "%@ 已打开。退出它才能更改其选项：它在启动时读取选项，它自己的菜单也会更改相同的选择。";
+"%@ is open. Quit it to change its options: it reads them when it starts, and its own menus change the same choices." = "%@ 已打开。退出后才能更改其选项：它在启动时读取选项，其自身的菜单也可以更改这些选项。";
 "%@ is open: quit it before removing it." = "%@ 已打开：先退出再移除。";
 "%@ is open: quit it, then move its build." = "%@ 已打开：退出它，然后移动其构建。";
 "%@ is paired." = "%@ 已配对。";
@@ -60,15 +60,15 @@
 /* Progress of a build step: 312 of about 1,024 files */
 "%@ of about %@ %@" = "%@ / 约 %@ %@";
 "%lld DLC" = "%lld 个 DLC";
-"%lld of %lld" = "%lld / %lld";
+"%lld of %lld" = "第 %lld 个，共 %lld 个";
 "[a line that looks like a key is hidden]" = "[已隐藏一行疑似密钥的内容]";
 "A bug report reads what the build extracted: build the game once first." = "错误报告会读取构建提取的内容：请先构建一次游戏。";
 "A choice kept for an earlier build is not offered by this one: the game uses the value shown." = "为早期构建保留的选项在此构建中不可用：游戏将使用显示的值。";
 "A cloud sync of this save was cut off: start the game once, so it puts the save back, before restoring a backup." = "此存档的一次云同步被中断：请先启动一次游戏，让它将存档放回原处，然后再恢复备份。";
 "A cloud sync of this save was cut off: start the game once, so it puts the save back, then try again." = "此存档的一次云同步被中断：请先启动一次游戏，让它将存档放回原处，然后重试。";
 "A Developer ID Application identity from your keychain lets the Mac app open on other Macs. Left empty, the app is signed ad hoc and opens on this Mac only." = "钥匙串中的 Developer ID Application 身份可让 Mac App 在其他 Mac 上打开。留空时，App 将进行 ad hoc 签名，只能在这台 Mac 上打开。";
-"A game without a profile is surveyed: its files, modules and what it asks of the system, to propose a starting profile." = "没有配置文件的游戏会接受分析：分析其文件、模块以及它对系统的需求，以提出初始配置文件。";
-"A game's build folder holds its extracted files, shaders and Xcode project, tens of GB for a large game, and its Mac app is written beside it. In a folder on an external drive or a network share they take no room on this Mac. A build already made stays where it is until you move it." = "游戏的构建文件夹包含提取的文件、着色器和 Xcode 项目，大型游戏可达数十 GB，其 Mac App 也写在旁边。如果放在外置磁盘或网络共享上的文件夹中，它们不会占用这台 Mac 的空间。已完成的构建会留在原处，直到你移动它。";
+"A game without a profile is surveyed: its files, modules and what it asks of the system, to propose a starting profile." = "会对没有配置文件的游戏进行分析：检查其文件、模块以及它对系统的需求，以便提出初始配置文件。";
+"A game's build folder holds its extracted files, shaders and Xcode project, tens of GB for a large game, and its Mac app is written beside it. In a folder on an external drive or a network share they take no room on this Mac. A build already made stays where it is until you move it." = "游戏的构建文件夹包含提取的文件、着色器和 Xcode 项目，大型游戏可达数十 GB，其 Mac App 也会生成在旁边。如果放在外置磁盘或网络共享上的文件夹中，它们不会占用这台 Mac 的空间。已完成的构建会留在原处，直到你移动它。";
 "A job" = "一个任务";
 "A job for %@ is running: wait for it to end, or stop it in Activity." = "%@ 的任务正在运行：等待其结束，或在“活动”中停止它。";
 "A job is running: add the games again when it has ended." = "有任务正在运行：任务结束后请重新添加这些游戏。";
@@ -119,7 +119,7 @@
 "AetherNX Companion now gives each device a key of its own: %@ must pair again." = "AetherNX Companion 现在为每台设备分配独立的密钥：%@ 必须重新配对。";
 "AetherNX Companion: %@ asks to install %@ on %@." = "AetherNX Companion：%1$@ 请求在 %3$@ 上安装 %2$@。";
 "AetherNX Companion: %@ is paired with this Mac." = "AetherNX Companion：%@ 已与这台 Mac 配对。";
-"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion：%1$@ 仅在你允许的设备上无需询问即可安装，而不是 %2$@：因此在此询问。";
+"AetherNX Companion: %@ installs without asking only on the device you allowed it for, not on %@: it is asked here." = "AetherNX Companion：%1$@ 仅可在你允许的设备上无需询问即安装，%2$@ 不在此列，因此需在此确认。";
 "AetherNX Companion: no one answered %@'s request to install %@ in time; nothing was installed." = "AetherNX Companion：没有人及时回应 %@ 安装 %@ 的请求；未安装任何内容。";
 "AetherNX Companion: the link's file could not be read. It is kept as %@, and each device has to pair again." = "AetherNX Companion：无法读取连接文件。它已保留为 %@，每台设备都需要重新配对。";
 "AetherNX Companion: the link's file could not be written (%@). A device paired now has to pair again after AetherNX restarts." = "AetherNX Companion：无法写入连接文件（%@）。现在配对的设备在 AetherNX 重新启动后需要重新配对。";
@@ -131,17 +131,17 @@
 "AetherNX runs from a place it cannot replace itself in (its disk image, or a downloaded copy not yet moved): move it to Applications to update in place." = "AetherNX 正从无法替换自身的位置运行（其磁盘映像，或尚未移动的下载副本）：将其移到“应用程序”文件夹以就地更新。";
 "AetherNX: %@" = "AetherNX：%@";
 "AetherNX: an update is available" = "AetherNX：有可用更新";
-"All Systems" = "所有系统";
+"All Systems" = "所有机型";
 "Already in place" = "已就位";
 "Also forgets the preferences of %@." = "同时清除 %@ 的偏好设置。";
-"Also on the network" = "网络上的其他设备";
+"Also on the network" = "其他联网功能";
 "Always Allow %@" = "始终允许 %@";
 "Ambient Motion" = "环境动效";
-"An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 密钥（AuthKey_….p8，及其 Issuer ID）无需在 Xcode 中登录 Apple 账户即可签名。安装过程仅在其环境中获取密钥文件的位置和 Issuer ID，因此两者都不会写入活动日志。AetherNX 从不显示密钥本身。";
+"An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 密钥（AuthKey_….p8，及其 Issuer ID）无需在 Xcode 中登录 Apple 账户即可签名。安装过程只通过环境变量获取密钥文件的位置和 Issuer ID，因此两者都不会写入活动日志。AetherNX 从不显示密钥本身。";
 "An empty save folder." = "空的存档文件夹。";
 "An engine update is available" = "引擎更新现已推出";
 "An env.txt of this game sets DM_SAVED_CHOICES=0: the game starts with its tested defaults and leaves these choices unused." = "此游戏的某个 env.txt 设置了 DM_SAVED_CHOICES=0：游戏以经过测试的默认值启动，不使用这些选择。";
-"An iCloud container your team owns gives the installed games automatic iCloud saves. Without one, choose a folder in each game's Cloud saves on the device." = "你的团队拥有的 iCloud 容器可让已安装的游戏自动使用 iCloud 存档。如果没有，请在设备上每款游戏的云存档中选择一个文件夹。";
+"An iCloud container your team owns gives the installed games automatic iCloud saves. Without one, choose a folder in each game's Cloud saves on the device." = "你的团队拥有的 iCloud 容器可让已安装的游戏自动使用 iCloud 存档。如果没有，请在设备上每款游戏的“云存档”中选择一个文件夹。";
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloud 容器的名称以“iCloud.”开头，与 Apple Developer 网站标识符列表中的一致。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "已配对设备请求的安装会等待你在这台 Mac 上确认，除非该设备开启了“无需询问即安装”。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "它请求的安装会等待你在这台 Mac 上确认，直到你为它选择“始终允许”。";
@@ -174,7 +174,7 @@
 "Back Up Now" = "立即备份";
 "Backups" = "备份";
 "Banner light" = "横幅光效";
-"Base game" = "本体游戏";
+"Base game" = "游戏本体";
 "Before the first build" = "首次构建前";
 "Beside each game" = "在每款游戏旁边";
 "Both folders sit next to the game's save: in iCloud Drive › AetherNX › the game's name when the cloud is on, so every Mac, iPhone and iPad of yours plays with the same ones (an iPhone or iPad app reads them when that folder is its Cloud saves); else on this Mac. Code mods (exefs) and mods that need a loader do not work with the engine." = "两个文件夹都位于游戏存档旁边：云存档开启时位于 iCloud Drive › AetherNX › 游戏名称，因此你的每台 Mac、iPhone 和 iPad 都使用相同的内容（当该文件夹被设为 iPhone 或 iPad App 的云存档时，App 会读取它们）；否则位于这台 Mac 上。代码模组（exefs）和需要加载器的模组无法与引擎配合使用。";
@@ -198,7 +198,7 @@
 "Builds %@ for this destination" = "为此目标构建 %@";
 "Builds and Mac Apps" = "构建与 Mac App";
 "Built apps" = "已构建的 App";
-"Built games: %lld. Following this setting: %lld. With a folder of their own: %lld. Off for themselves: %lld." = "已构建的游戏：%lld。遵循此设置：%lld。有自己的文件夹：%lld。自行关闭：%lld。";
+"Built games: %lld. Following this setting: %lld. With a folder of their own: %lld. Off for themselves: %lld." = "已构建的游戏：%lld。遵循此设置：%lld。使用独立文件夹：%lld。单独关闭：%lld。";
 "by cable" = "通过线缆";
 "C translation (nxrt)" = "C 语言转换（nxrt）";
 "Cancel" = "取消";
@@ -215,7 +215,7 @@
 "Check for Updates…" = "检查更新…";
 "Check Now" = "立即检查";
 "Check Now looks for a new version of the app and of the engine that builds your games." = "“立即检查”会查找 App 以及构建游戏的引擎的新版本。";
-"Checked %@" = "已检查 %@";
+"Checked %@" = "上次检查：%@";
 "Checked again after the install, and in place: %@" = "安装后已重新检查，已就位：%@";
 "Checked again after the install, still missing: %@" = "安装后已重新检查，仍缺少：%@";
 "Checking for updates…" = "正在检查更新…";
@@ -256,7 +256,7 @@
 "Cloud saves are off for the library." = "资料库的云存档已关闭。";
 "Cloud saves are off: nothing syncs until you choose a folder below." = "云存档已关闭：在下方选择文件夹之前不会同步任何内容。";
 "Cloud saves are on: games without a choice of their own sync through %@." = "云存档已开启：未单独设置的游戏通过 %@ 同步。";
-"Cloud saves are set for the Mac app: build it first. An iPhone or iPad app chooses its folder in its own Cloud saves." = "云存档针对 Mac App 设置：请先构建它。iPhone 或 iPad App 在其自己的云存档中选择文件夹。";
+"Cloud saves are set for the Mac app: build it first. An iPhone or iPad app chooses its folder in its own Cloud saves." = "云存档针对 Mac App 设置：请先构建它。iPhone 或 iPad App 则在其自身的“云存档”中选择文件夹。";
 "Collecting shaders" = "正在收集着色器";
 "Collection" = "合集";
 "Companion" = "Companion";
@@ -266,21 +266,21 @@
 "compiling" = "正在编译";
 "Compressed packages (.nsz, .xcz) are turned into plain ones, once: the next builds reuse them." = "压缩的游戏包（.nsz、.xcz）会被转换为普通游戏包，只需一次：之后的构建会重复使用它们。";
 "Compresses and decompresses the game data and the caches quickly." = "快速压缩和解压游戏数据及缓存。";
-"Confirm your e-mail address on nextendo.network to play online." = "在 nextendo.network 上确认你的电子邮件地址以进行在线游戏。";
+"Confirm your e-mail address on nextendo.network to play online." = "请在 nextendo.network 上确认你的电子邮件地址以进行在线游戏。";
 "Connect %@ to install it again." = "连接 %@ 以重新安装。";
 "Connect the build disk to remove the selected items." = "连接构建所在的磁盘以移除所选项目。";
-"Connect the disk to build the games whose build is there, and to play their Mac apps." = "连接该磁盘，以构建那些构建位于其上的游戏，并运行它们的 Mac App。";
+"Connect the disk to build the games whose build is there, and to play their Mac apps." = "连接该磁盘后，构建文件夹位于其上的游戏才能构建，其 Mac App 也才能运行。";
 "Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "用线缆连接 iPhone 或 iPad，解锁并选择“信任”；之后它也可以通过同一网络连接。在设备的“设置”›“隐私与安全性”中打开开发者模式。";
 "Connected now" = "当前已连接";
 "Continue" = "继续";
 "Controller" = "控制器";
 "Converts the system fonts the games ask for." = "转换游戏所需的系统字体。";
-"Copied" = "已拷贝";
-"Copied (another disk)" = "已拷贝（另一磁盘）";
+"Copied" = "拷贝";
+"Copied (another disk)" = "拷贝（另一磁盘）";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "将 Atmosphère 金手指文件（.txt，以游戏的构建 ID 命名）拷贝到游戏的 Cheats 文件夹中。";
 "Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "将模组文件夹（每个文件夹内含 romfs 文件夹）或其 .zip 文件拷贝到游戏的 Mods 文件夹中。";
 "Copies the save into its backups; the save itself is not touched." = "将存档拷贝到其备份中；存档本身不受影响。";
-"Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "将存档连同其设备存档和每个本地用户拷贝到你选择的文件夹中。副本会逐个文件进行检查。";
+"Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "将存档（包括设备存档和所有本地用户的存档）拷贝到你选择的文件夹中。副本会逐个文件进行检查。";
 "Copy" = "拷贝";
 "Copy instead of moving" = "拷贝而不移动";
 "Copy Log" = "拷贝日志";
@@ -367,13 +367,13 @@
 "for iPhone and iPad" = "适用于 iPhone 与 iPad";
 "for iPhone and iPad, game files separate" = "适用于 iPhone 与 iPad，游戏文件分离";
 "For reverse engineering and decompilation work on your own copy. The results stay in the game's build folder; keep them private." = "用于对你自己的副本进行逆向工程和反编译工作。结果保留在游戏的构建文件夹中；请勿公开。";
-"Forget" = "忽略";
-"Forget %@?" = "要忽略 %@ 吗？";
+"Forget" = "忘记";
+"Forget %@?" = "要忘记 %@ 吗？";
 "Forgets the choices kept for this game, so it starts with its tested defaults." = "清除为此游戏保留的选择，使其以经过测试的默认值启动。";
-"Forget…" = "忽略…";
+"Forget…" = "忘记…";
 "Format" = "格式";
 "Found" = "已找到";
-"Found or studied, not driven by AetherNX" = "已发现或已研究，但不由 AetherNX 驱动";
+"Found or studied, not driven by AetherNX" = "已发现或已研究，但不由 AetherNX 管理";
 "Free space" = "可用空间";
 "Free the space held by Time Machine snapshots?" = "要释放时间机器快照占用的空间吗？";
 "Freeing the old disk" = "正在释放旧磁盘";
@@ -404,7 +404,7 @@
 "Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it." = "隐藏游戏并保留所有文件，或者将游戏文件移到废纸篓，并让 AetherNX 不再记住它。";
 "Hides the game and keeps its files, or moves its files to the Trash and forgets it." = "隐藏游戏并保留其文件，或者将其文件移到废纸篓并不再记住它。";
 "Hides this notice until something newer is out" = "隐藏此通知，直到有更新的版本推出";
-"Higher: wins over the mods below" = "较高：优先于下方的模组";
+"Higher: wins over the mods below" = "靠上：优先于下方的模组";
 "Homebrew is not installed: install it from brew.sh first (one command in Terminal), then try again." = "未安装 Homebrew：请先从 brew.sh 安装（在“终端”中运行一条命令），然后重试。";
 "How these options apply" = "这些选项的应用方式";
 "iCloud" = "iCloud";
@@ -434,7 +434,7 @@
 "Install with Homebrew" = "使用 Homebrew 安装";
 "Install Xcode from the App Store and open it once." = "从 App Store 安装 Xcode 并打开一次。";
 "Installed" = "已安装";
-"Installed %@" = "已安装 %@";
+"Installed %@" = "安装于 %@";
 "Installing %@" = "正在安装 %@";
 "Installing nxkit" = "正在安装 nxkit";
 "Installing on %@" = "正在安装到 %@";
@@ -456,7 +456,7 @@
 "Issuer ID" = "Issuer ID";
 "It belongs to another game than the folder it is in." = "它属于与所在文件夹不同的游戏。";
 "It holds parts of two games." = "它包含两款游戏的部分内容。";
-"Its %@ build is the one on this Mac." = "这台 Mac 上的是它的 %@ 构建。";
+"Its %@ build is the one on this Mac." = "这台 Mac 上的构建是用 %@ 生成的。";
 "Its disk, %@, is not connected." = "其磁盘 %@ 未连接。";
 "Its file changes are used; its code patches (exefs) are not." = "会使用其更改的文件；不会使用其代码补丁（exefs）。";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "其文件夹的路径包含冒号（:），游戏 App 无法接受：请重命名该文件夹。";
@@ -480,11 +480,11 @@
 "Left where they are" = "保留在原处";
 "Library" = "资料库";
 "Library Folders" = "资料库文件夹";
-"Link a Discord account on nextendo.network to play online." = "在 nextendo.network 上关联 Discord 账户以进行在线游戏。";
+"Link a Discord account on nextendo.network to play online." = "请在 nextendo.network 上关联 Discord 账户以进行在线游戏。";
 "linking" = "正在链接";
 "Live link with AetherNX Companion" = "与 AetherNX Companion 实时连接";
 "Local wireless" = "本地通信";
-"Local wireless plays with Macs, iPhones and iPads on the same network. It needs no account and no internet, and it is never on together with online play: a start with both plays online. Its traffic is not encrypted, so another device on the same Wi-Fi can read it. No game has been played over local wireless yet." = "本地通信可与同一网络中的 Mac、iPhone 和 iPad 一起游玩。它无需账户和互联网，且永远不会与在线游戏同时开启：两者都开启时将以在线方式启动。其流量未加密，因此同一 Wi-Fi 上的其他设备可以读取。目前尚无游戏经过本地通信测试。";
+"Local wireless plays with Macs, iPhones and iPads on the same network. It needs no account and no internet, and it is never on together with online play: a start with both plays online. Its traffic is not encrypted, so another device on the same Wi-Fi can read it. No game has been played over local wireless yet." = "使用本地通信可与同一网络中的 Mac、iPhone 和 iPad 联机游玩。它无需账户和互联网，且永远不会与在线游戏同时开启：两者都开启时将以在线方式启动。其流量未加密，因此同一 Wi-Fi 上的其他设备可以读取。目前尚无游戏经过本地通信测试。";
 "Location" = "位置";
 "Log, caches and launcher settings" = "日志、缓存和启动器设置";
 "Looking for devices…" = "正在查找设备…";
@@ -499,7 +499,7 @@
 "Make" = "创建";
 "Make a bug report" = "创建错误报告";
 "Make Bug Report…" = "创建错误报告…";
-"Make this the device that Install puts games on" = "将此设备设为“安装”按钮安装游戏的设备";
+"Make this the device that Install puts games on" = "将此设备设为“安装”的目标设备";
 "Making a bug report" = "正在创建错误报告";
 "Making function tables" = "正在创建函数表";
 "Making the Mac app" = "正在创建 Mac App";
@@ -527,7 +527,7 @@
 "Move to Trash lets you put things back, and frees the space when you empty the Trash. Delete Permanently frees it now and cannot be undone." = "“移到废纸篓”可让你将内容放回原处，并在倒空废纸篓时释放空间。“永久删除”会立即释放空间，且无法撤销。";
 "Move to Trash…" = "移到废纸篓…";
 "Move Up" = "上移";
-"Moved" = "已移动";
+"Moved" = "移动";
 "Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "将游戏的文件（%@）移到废纸篓，AetherNX 将不再记住该游戏。";
 "Moves the game's files to the Trash, and AetherNX forgets the game." = "将游戏的文件移到废纸篓，AetherNX 将不再记住该游戏。";
 "Moving %@ of %@ to the Trash…" = "正在将 %2$@ 的 %1$@ 移到废纸篓…";
@@ -536,14 +536,14 @@
 "Moving the build of %@ to this Mac" = "正在将 %@ 的构建移到这台 Mac";
 "Needed only for iPhone and iPad builds: the system libraries the app is compiled against." = "仅 iPhone 与 iPad 构建需要：编译 App 所依据的系统库。";
 "Needs a newer AetherNX" = "需要更新版本的 AetherNX";
-"Needs attention" = "需要注意";
-"Needs Attention" = "需要注意";
+"Needs attention" = "需要处理";
+"Needs Attention" = "需要处理";
 "Needs your keys" = "需要你的密钥";
 "New folder: %@" = "新文件夹：%@";
 "Nextendo Account" = "Nextendo 账户";
 "Nextendo asks to wait a little before trying again." = "Nextendo 要求稍等片刻再重试。";
-"Nextendo did not sign you in (%@)." = "Nextendo 未能让你登录（%@）。";
-"Nextendo did not sign you in: the access was not allowed." = "Nextendo 未能让你登录：访问未获允许。";
+"Nextendo did not sign you in (%@)." = "未能通过 Nextendo 登录（%@）。";
+"Nextendo did not sign you in: the access was not allowed." = "未能通过 Nextendo 登录：访问未获允许。";
 "Nextendo does not accept AetherNX right now (%@)." = "Nextendo 目前不接受 AetherNX（%@）。";
 "Nextendo does not allow online play for this account right now." = "Nextendo 目前不允许此账户进行在线游戏。";
 "Nextendo ended this sign-in. Sign in again." = "Nextendo 已结束此次登录。请重新登录。";
@@ -587,7 +587,7 @@
 "No update or DLC in the game's folder." = "游戏文件夹中没有更新或 DLC。";
 "None" = "无";
 "none" = "无";
-"None of the games in your library is on Nextendo Network." = "你的资料库中没有游戏在 Nextendo Network 上。";
+"None of the games in your library is on Nextendo Network." = "你的资料库中没有 Nextendo Network 收录的游戏。";
 "None of this is on this Mac." = "这台 Mac 上没有这些内容。";
 "None yet. Cloud saves keep one before they replace a save." = "尚无。云存档在替换存档之前会保留一个备份。";
 "Not a game package." = "不是游戏包。";
@@ -599,9 +599,9 @@
 "not found" = "未找到";
 "Not found." = "未找到。";
 "Not found. Download it, or choose the folder you already have." = "未找到。下载它，或选择你已有的文件夹。";
-"Not known yet" = "尚未知";
+"Not known yet" = "尚不清楚";
 "Not made yet" = "尚未创建";
-"Not on Nextendo" = "不在 Nextendo 上";
+"Not on Nextendo" = "未被 Nextendo 收录";
 "Not on the network now: %@" = "当前不在网络上：%@";
 "Not prepared for iPhone and iPad" = "尚未为 iPhone 与 iPad 准备";
 "Not prepared for Mac" = "尚未为 Mac 准备";
@@ -620,14 +620,14 @@
 "Notifications" = "通知";
 "Notify me when a build finishes" = "构建完成时通知我";
 "Off" = "关";
-"Off for this game" = "此游戏已关闭";
-"Off: AetherNX contacts no online service for its games, and every game starts offline." = "关：AetherNX 不会为其游戏联系任何在线服务，每款游戏都以离线模式启动。";
+"Off for this game" = "已为此游戏关闭";
+"Off: AetherNX contacts no online service for its games, and every game starts offline." = "已关闭：AetherNX 不会为其游戏联系任何在线服务，每款游戏都以离线模式启动。";
 "OK" = "好";
 "On" = "开";
 "On %@" = "在 %@ 上";
 "On %@, installed %@" = "在 %@ 上，安装于 %@";
-"On for this game" = "此游戏已开启";
-"On iPhone and iPad, the game's app signs in to Nextendo by itself, in the Online section of its settings screen." = "在 iPhone 和 iPad 上，游戏 App 会自行登录 Nextendo，位于其设置屏幕的“在线”部分。";
+"On for this game" = "已为此游戏开启";
+"On iPhone and iPad, the game's app signs in to Nextendo by itself, in the Online section of its settings screen." = "在 iPhone 和 iPad 上，游戏 App 会在其设置屏幕的“在线”部分自行登录 Nextendo。";
 "On the device, copied once" = "在设备上，拷贝一次";
 "On the device, the game files are copied once and stay there: installing again (after an engine update, say) copies only the app, minutes less for a large game. Automatic does that with afcclient installed (brew install libimobiledevice) when the device is on a cable, or on Wi-Fi once it already holds the files; otherwise the files go inside the app. A first copy over Wi-Fi is slow (about an hour for 27 GB): choose On the device to make it anyway." = "在设备上，游戏文件只拷贝一次并保留在那里：重新安装（例如引擎更新后）时只拷贝 App，大型游戏可节省数分钟。“自动”会在安装了 afcclient（brew install libimobiledevice）且设备通过线缆连接时，或设备已有这些文件且通过 Wi-Fi 连接时这样做；否则文件会放在 App 内。首次通过 Wi-Fi 拷贝很慢（27 GB 约需一小时）：选择“在设备上”以强制执行。";
 "On the local network as %@" = "在本地网络上显示为 %@";
@@ -667,7 +667,7 @@
 "Pairing code %@" = "配对码 %@";
 "Patches the game's code (exefs): the engine does not run code mods." = "修补游戏代码（exefs）：引擎不运行代码模组。";
 "Paused after a stop" = "停止后已暂停";
-"Paused on Nextendo" = "在 Nextendo 上已暂停";
+"Paused on Nextendo" = "已在 Nextendo 上暂停";
 "Places the game's memory where Apple's systems allow it, as the console laid it out." = "按照主机的布局，将游戏的内存放在 Apple 系统允许的位置。";
 "Play" = "开始游戏";
 "Play online with Nextendo Network" = "使用 Nextendo Network 进行在线游戏";
@@ -709,7 +709,7 @@
 "Refresh" = "刷新";
 "Release Notes" = "发布说明";
 "Release Page" = "发行版本页面";
-"Released" = "发行";
+"Released" = "发行日期";
 "Remove" = "移除";
 "Remove %@ from the library?" = "要从资料库中移除 %@ 吗？";
 "Remove %@ from the queue" = "从队列中移除 %@";
@@ -796,7 +796,7 @@
 "Stop the Update" = "停止更新";
 "Stop “%@” and quit?" = "要停止“%@”并退出吗？";
 "Stopped. The next build picks up the finished steps." = "已停止。下次构建会从已完成的步骤继续。";
-"Stops the download or its check: this version of AetherNX stays as it is" = "停止下载或其检查：此版本的 AetherNX 保持不变";
+"Stops the download or its check: this version of AetherNX stays as it is" = "停止下载或校验：此版本的 AetherNX 保持不变";
 "Stops the job safely. Finished steps are kept for the next build." = "安全地停止任务。已完成的步骤会保留到下次构建。";
 "Storage and Removal" = "存储与移除";
 "Stored on this Mac" = "存储在这台 Mac 上";
@@ -806,7 +806,7 @@
 "Switch 2 NUP: no keys needed" = "Switch 2 NUP：无需密钥";
 "Switch games get their icon and banner from nlib.cc, which is sent only the game's title ID. Other games, Switch 2 ones among them, get box art from Wikipedia, which is sent only the game's name. Neither is asked anything while this is off. Without a picture online, the icon in the game's own files is used." = "Switch 游戏从 nlib.cc 获取图标和横幅，仅会向其发送游戏的 Title ID。其他游戏（包括 Switch 2 游戏）从维基百科获取封面，仅会向其发送游戏名称。此选项关闭时不会向两者发出任何请求。没有在线图片时，将使用游戏文件中的图标。";
 "Sync saves through" = "同步存档的位置";
-"System" = "系统";
+"System" = "机型";
 "Team" = "团队";
 "Team ID" = "团队 ID";
 "Tested default: %@" = "经过测试的默认值：%@";
@@ -817,7 +817,7 @@
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "App 正在拷贝到设备。大型游戏需要几分钟：请保持设备解锁并靠近 Mac（使用线缆最快）。";
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "App 使用你自己的 Apple 团队（免费或付费）签名。列出的团队在这台 Mac 上有开发证书：要获取证书，请在 Xcode › Settings › Accounts 中使用你的 Apple 账户登录。免费账户的 App 会在 7 天后无法打开：重新安装即可续期。";
 "The app's list of options could not be read: %@" = "无法读取 App 的选项列表：%@";
-"The base game, updates and DLC, or the archive or dump they came in." = "本体游戏、更新和 DLC，或它们所在的压缩包或转储。";
+"The base game, updates and DLC, or the archive or dump they came in." = "游戏本体、更新和 DLC，或它们所在的压缩包或转储。";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "构建文件夹和已构建的 App 会被移除。存档、日志和游戏文件会保留；下次构建将从头开始。";
 "The build folder and the built apps (%@). The saves, the log and the game's files stay." = "构建文件夹和已构建的 App（%@）。存档、日志和游戏文件会保留。";
 "The build folder and the built apps. The saves, the log and the game's files stay." = "构建文件夹和已构建的 App。存档、日志和游戏文件会保留。";
@@ -834,7 +834,7 @@
 "The Cheats folder already has %@. Replacing them loses the cheats in the files there now." = "Cheats 文件夹中已有 %@。替换后将丢失其中现有文件中的金手指。";
 "The check asks GitHub for a newer app and the engine's Git remote for a newer engine. Nothing is installed before you choose Update Now." = "检查会向 GitHub 询问是否有新版 App，并向引擎的 Git 远程仓库询问是否有新版引擎。在你选择“立即更新”之前不会安装任何内容。";
 "The check for updates did not work: %@" = "检查更新失败：%@";
-"The cloud's save, kept by a cloud sync before it replaced it" = "云端的存档，云同步替换它之前保留";
+"The cloud's save, kept by a cloud sync before it replaced it" = "云端的存档，由云同步在替换前保留";
 "The code is good for one device and for two minutes. Paired devices that are not connected yet wait while it shows." = "此代码仅对一台设备有效，有效期两分钟。代码显示期间，尚未连接的已配对设备会等待。";
 "The command-line tools must be Xcode's own, not the smaller Command Line Tools package, which has no Metal compiler and no iOS SDK." = "命令行工具必须是 Xcode 自带的，而不是较小的 Command Line Tools 软件包，后者没有 Metal 编译器和 iOS SDK。";
 "The copy does not match the save (%@). It was removed; try again with the game closed." = "副本与存档不一致（%@）。副本已移除；请在关闭游戏后重试。";
@@ -850,14 +850,14 @@
 "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed." = "下载的 App 未经 AetherNX 发布者签名，或者是其他版本：未安装。";
 "Apple could not confirm that the publisher's certificate is still valid: the update was not installed. Try again later." = "Apple 无法确认发布者的证书仍然有效：未安装更新。请稍后再试。";
 "The engine chosen for this game cannot make it for this destination: choose Automatic or another engine." = "为此游戏选择的引擎无法为此目标构建它：请选择“自动”或其他引擎。";
-"The engine is the AetherNX folder that builds your games. Its updates come from AetherNX's Git repository; changes from nxnative reach it once AetherNX has adopted them." = "引擎即构建你的游戏的 AetherNX 文件夹。其更新来自 AetherNX 的 Git 仓库；nxnative 的更改会在 AetherNX 采纳后到达。";
+"The engine is the AetherNX folder that builds your games. Its updates come from AetherNX's Git repository; changes from nxnative reach it once AetherNX has adopted them." = "引擎即构建你的游戏的 AetherNX 文件夹。其更新来自 AetherNX 的 Git 仓库；nxnative 的更改须经 AetherNX 采纳后才会进入引擎。";
 "The engine lists the devices: choose or download it in Library." = "设备由引擎列出：在“资料库”中选择或下载引擎。";
 "The file cannot be read." = "无法读取该文件。";
 "The file is not there any more." = "该文件已不存在。";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "文件已更改或无法再次读取，因此未移动任何内容。请重新添加。";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "显示方案后文件发生了更改。以下是新方案：尚未移动任何内容。";
 "The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次构建需要其磁盘上约有 %@ 可用空间，而当前只有 %@。请释放一些空间，例如在你不再玩的游戏的“存储与移除”中，或将游戏移到空间更大的磁盘。";
-"The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@ 的首次构建需要约 %@ 可用空间，而磁盘上有 %@。macOS 在过去 24 小时内删除的文件的本地时间机器快照中另外保留了 %@。移除这些快照可立即释放空间；其他磁盘上的备份会保留。";
+"The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@ 的首次构建需要约 %@ 可用空间，而磁盘上有 %@。macOS 还在本地时间机器快照中为过去 24 小时内删除的文件保留了 %@。移除这些快照可立即释放空间；其他磁盘上的备份会保留。";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "文件夹 %@ 将移到废纸篓。游戏从下次启动起不再使用它；它会保留在废纸篓中，直到你倒空废纸篓。";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "完整的环境检查随引擎提供：下载引擎，或选择你已有的文件夹。";
 "The game data goes to the app's own folder on the device, once: later installs of the app keep it there." = "游戏数据会一次性放入设备上 App 自己的文件夹：之后安装 App 时会将其保留在那里。";
@@ -914,7 +914,7 @@
 "The setup check did not run: %@" = "环境检查未运行：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "着色器转换已更改：每款游戏的着色器会在下次构建时重新转换，这一次会耗时更长。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "着色器使用 Apple Metal 编译器的某一版本测试：其他版本可能导致画面错误，因此构建会检查它。";
-"The sign-in was closed." = "登录已关闭。";
+"The sign-in was closed." = "登录窗口已关闭。";
 "The start of every file is read to be sure nothing is damaged or missing before the long steps." = "会读取每个文件的开头，以确保在耗时步骤之前没有任何内容损坏或缺失。";
 "The Switch GPU's shaders are translated for Apple's GPUs. The longest step the first time; later builds reuse the cache." = "Switch GPU 的着色器会被转换为适用于 Apple GPU 的着色器。首次构建时这是耗时最长的步骤；之后的构建会重复使用缓存。";
 "The tools' history could not be compared with %@." = "无法将工具的历史记录与 %@ 进行比较。";
@@ -924,14 +924,14 @@
 "There is no save to back up yet." = "尚无可备份的存档。";
 "There is no save to export yet." = "尚无可导出的存档。";
 "There is still not enough room: %@ free of about %@ needed." = "空间仍然不足：可用 %@，约需 %@。";
-"This account can play online." = "此账户可以在线游戏。";
+"This account can play online." = "此账户可以在线游玩。";
 "This account is online on another device right now." = "此账户目前正在另一台设备上在线。";
 "This build of the Mac app has no options to offer: it starts as it is. A new Mac build adds them." = "此 Mac App 构建没有可提供的选项：它会按原样启动。新的 Mac 构建会添加选项。";
 "This code is no longer good: its two minutes passed, or it met too many wrong tries." = "此代码已失效：两分钟已过，或错误尝试次数过多。";
 "This copy of AetherNX was built on this Mac, so it does not replace itself: Update Now opens the release page to download the new version." = "此 AetherNX 副本是在这台 Mac 上构建的，因此不会自行替换：“立即更新”会打开发行版本页面以下载新版本。";
 "This does not look like prod.keys: it has no header_key." = "这看起来不像 prod.keys：其中没有 header_key。";
 "This folder follows no remote branch (branch %@), so Update Now cannot bring it up to date: update it from Terminal with git." = "此文件夹未跟踪任何远程分支（分支 %@），因此“立即更新”无法将其更新：请在“终端”中使用 git 更新。";
-"This folder has changes of its own (branch %@): update it from Terminal with git." = "此文件夹有其自身的更改（分支 %@）：请在“终端”中使用 git 更新。";
+"This folder has changes of its own (branch %@): update it from Terminal with git." = "此文件夹有本地更改（分支 %@）：请在“终端”中使用 git 更新。";
 "This game does not use local wireless." = "此游戏不使用本地通信。";
 "This game is no longer in your library." = "此游戏已不在你的资料库中。";
 "This game is still in an archive. Unpack it into a game folder, then prepare it." = "此游戏仍在压缩包中。将其解压到游戏文件夹，然后再准备。";
@@ -940,10 +940,10 @@
 "This list is newer than this version of AetherNX: an option of a kind it does not know is shown, not changed." = "此列表比此版本的 AetherNX 更新：未知类型的选项只会显示，不会更改。";
 "this Mac" = "这台 Mac";
 "This Mac deletes the key it made for %@, so that key no longer opens a connection here, even if the device keeps it. The other devices keep their own keys and stay paired. %@ connects again only after it pairs with a new code. An install it asked for that waits for your OK is declined." = "这台 Mac 会删除它为 %@ 创建的密钥，因此即使设备保留该密钥，也无法再用它在此建立连接。其他设备保留各自的密钥并保持配对。%@ 只有在使用新代码配对后才能再次连接。它请求的、正在等待你确认的安装将被拒绝。";
-"This Mac's save, kept by a cloud sync before it replaced it" = "这台 Mac 上的存档，云同步替换它之前保留";
+"This Mac's save, kept by a cloud sync before it replaced it" = "这台 Mac 上的存档，云同步替换前留存";
 "This Mac's save, set aside by a restore" = "这台 Mac 上的存档，恢复时留存";
 "This Nextendo account is suspended." = "此 Nextendo 账户已被暂停。";
-"This sign-in does not allow online play. Sign in again and allow it." = "此登录不允许在线游戏。请重新登录并允许。";
+"This sign-in does not allow online play. Sign in again and allow it." = "本次登录未允许在线游戏。请重新登录并允许。";
 "This version of AetherNX cannot read this entry of the scan: %@" = "此版本的 AetherNX 无法读取扫描中的这个条目：%@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "此版本的 AetherNX 尚未在 Nextendo 注册，因此无法登录。";
 "Tick what goes; nothing is ticked at first. The game's files and its build stay." = "勾选要移除的内容；初始时均未勾选。游戏文件及其构建会保留。";
@@ -988,8 +988,8 @@
 "Version %@ is ready" = "版本 %@ 已就绪";
 "Versions, builds, saves and settings of %@" = "%@ 的版本、构建、存档和设置";
 "Waiting" = "正在等待";
-"Waiting in the queue" = "正在队列中等待";
-"Waiting in the queue: %lld" = "正在队列中等待：%lld";
+"Waiting in the queue" = "排队中";
+"Waiting in the queue: %lld" = "排队中：%lld";
 "Warning" = "警告";
 "What a game's main button makes follows the destination chosen in the main window's top bar: Mac, iPhone or iPad." = "游戏主按钮生成的内容取决于主窗口顶部栏中选择的目标：Mac、iPhone 或 iPad。";
 "What the builds made" = "构建生成的内容";
@@ -1033,7 +1033,7 @@
 "Clear Filters" = "清除过滤条件";
 "Details (⌘I)" = "详细信息（⌘I）";
 "Each theme is a whole way of moving through the same library: its own navigation, Home and pages. Your games, builds, saves and settings are the same in all four." = "每个主题都是浏览同一资料库的完整方式：有自己的导航、主页和页面。你的游戏、构建、存档和设置在四个主题中都相同。";
-"Filtering" = "正在过滤";
+"Filtering" = "已过滤";
 "Filters and Order" = "过滤与排序";
 "Filters and order" = "过滤与排序";
 "Full-window artwork, made for a controller" = "全窗口插图，专为控制器设计";
@@ -1082,7 +1082,7 @@
 "Show Covers Only" = "仅显示封面";
 "Show the Full List" = "显示完整列表";
 /* Four themes (2026-12-18): the themes' own strings */
-"%lld of %lld, %@" = "%lld / %lld，%@";
+"%lld of %lld, %@" = "第 %lld 个，共 %lld 个，%@";
 "Clear the search “%@”" = "清除搜索“%@”";
 "Double-click: %@" = "连按两次：%@";
 "Featured" = "精选";
@@ -1160,7 +1160,7 @@
 "Settings › Online checks whether the account can play now." = "“设置”›“在线”会检查该账户当前是否可以游玩。";
 "The library's folder is set in Settings › Saves, Mods & Cheats." = "资料库的文件夹在“设置”›“存档、模组与金手指”中设置。";
 "Saves Settings…" = "存档设置…";
-"The game leaves the library and its views; nothing on disk changes. Settings › Library shows the hidden games and brings one back." = "游戏会离开资料库及其视图；磁盘上的内容不会改变。“设置”›“资料库”会显示隐藏的游戏并可恢复它们。";
+"The game leaves the library and its views; nothing on disk changes. Settings › Library shows the hidden games and brings one back." = "游戏将不再出现在资料库及其视图中；磁盘上的内容不会改变。“设置”›“资料库”会显示隐藏的游戏并可将其恢复。";
 /* GUI mandate (2026-12-19): sheets in the theme's clothes */
 "Up and down to move, A to select" = "上下键移动，A 键选择";
 "Every game is hidden: Settings › Library shows them again." = "所有游戏都已隐藏：可在“设置”›“资料库”中重新显示。";
@@ -1171,7 +1171,7 @@
 "All your games are hidden" = "你的所有游戏都已隐藏";
 "Add the folder that holds your game files, or drop it on this window." = "添加存放游戏文件的文件夹，或将其拖到此窗口。";
 "A hidden game stays on disk with its builds and saves. Show them all again, or one by one in Settings › Library." = "隐藏的游戏及其构建和存档会保留在磁盘上。全部重新显示，或在“设置”›“资料库”中逐个显示。";
-"Add a game with its heart, with ⌘D, or with Y on a controller." = "使用游戏的心形按钮、⌘D 或控制器上的 Y 键添加游戏。";
+"Add a game with its heart, with ⌘D, or with Y on a controller." = "使用游戏的心形按钮、⌘D 或控制器上的 Y 键将游戏添加到个人收藏。";
 "Clear the filters to see every game again." = "清除过滤条件以重新查看所有游戏。";
 "The library could not be read again: the games listed are those of the last read." = "无法重新读取资料库：列出的游戏来自上次读取。";
 /* GUI mandate (2026-12-19): menus and a controller */
@@ -1193,7 +1193,7 @@
 "The same one the iPhone or iPad app uses in its Cloud saves." = "与 iPhone 或 iPad App 在其云存档中使用的文件夹相同。";
 "Choose where the copy of the save goes." = "选择存档副本的存放位置。";
 "AetherNX makes a folder there named after the game and today's date." = "AetherNX 会在那里创建一个以游戏名称和今天日期命名的文件夹。";
-"Choose where the copy of the save goes before it is removed." = "选择在移除存档前其副本的存放位置。";
+"Choose where the copy of the save goes before it is removed." = "在移除存档前，选择其副本的存放位置。";
 "Save a copy of the IPA of %@." = "存储 %@ 的 IPA 副本。";
 "To install it with a sideloading tool." = "以便使用侧载工具安装。";
 /* GUI mandate (2026-12-19): messages point to real places */
@@ -1212,7 +1212,7 @@
 "Welcome" = "欢迎";
 "Network" = "网络";
 "Get Started" = "开始使用";
-"Continue Without an Engine" = "在没有引擎的情况下继续";
+"Continue Without an Engine" = "不使用引擎继续";
 "Skip" = "跳过";
 "Start" = "开始";
 "Close Setup" = "关闭初始设置";
@@ -1283,7 +1283,7 @@
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@，%@ fps";
 "%@ did not pass its check (%@): %@" = "%@ 未通过检查（%@）：%@";
-"%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ 尚未在这台 Mac 上与此游戏一起试用过：在你游玩之前，它在此处未经测试。";
+"%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ 尚未在这台 Mac 上运行过此游戏：在你游玩之前，它在此处未经测试。";
 "%@ has the best recorded verification of this version." = "%@ 拥有此版本的最佳验证记录。";
 "%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game." = "%@ 无法创建 AetherNX 可安装到 iPhone 或 iPad 上的 App：请为此游戏选择“自动”或 HorizonNative。";
 "%@ passed every check." = "%@ 已通过所有检查。";
@@ -1316,7 +1316,7 @@
 "Downloaded from, and checked by" = "下载来源和检查方式";
 "Downloading %@" = "正在下载 %@";
 "Downloads it from its official repository, checks it and installs it" = "从其官方仓库下载、检查并安装";
-"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "每个引擎都来自其在 GitHub 上的官方仓库，并在安装前进行检查：有发布者签名时检查签名，否则检查 AetherNX 中固定的校验和，再否则检查其固定的提交。运行前会关闭其报告功能。不会发送任何关于你或你的游戏的信息。";
+"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "每个引擎都来自其在 GitHub 上的官方仓库，并在安装前进行检查：有发布者签名时检查签名，否则检查 AetherNX 中固定的校验和，若两者都没有则检查其固定的提交。运行前会关闭其报告功能。不会发送任何关于你或你的游戏的信息。";
 "Each with the reason it was left out." = "每项都附有被排除的原因。";
 "Each with the reason it was left out. AetherNX also never suggests, links or downloads the %lld repositories on its blocklist." = "每项都附有被排除的原因。AetherNX 也从不推荐、链接或下载其阻止列表中的 %lld 个仓库。";
 "Engine for iPhone and iPad" = "适用于 iPhone 与 iPad 的引擎";
@@ -1325,7 +1325,7 @@
 "Engine: %@, downloaded first" = "引擎：%@，需先下载";
 "Engine: %@, recommended for this version" = "引擎：%@，推荐用于此版本";
 "Engines AetherNX downloads" = "AetherNX 下载的引擎";
-"Every file matched its check, %@." = "每个文件都与其检查相符，%@。";
+"Every file matched its check, %@." = "每个文件都通过了检查，%@。";
 "Evidence" = "依据";
 "Excluded" = "已排除";
 "Files written before it runs" = "运行前写入的文件";
@@ -1391,7 +1391,7 @@
 "no version named" = "未指定版本";
 "nxnative's record counts for HorizonNative because both build this game from the same profile: it was not reproduced by AetherNX." = "nxnative 的记录适用于 HorizonNative，因为两者都根据同一配置文件构建此游戏：AetherNX 未复现该记录。";
 "recorded by AetherNX" = "由 AetherNX 记录";
-"this exact build" = "此确切构建";
+"this exact build" = "完全匹配此构建";
 "this version" = "此版本";
 "verified by %@" = "由 %@ 验证";
 "version %@" = "版本 %@";

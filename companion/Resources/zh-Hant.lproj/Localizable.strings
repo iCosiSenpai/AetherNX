@@ -12,7 +12,7 @@
 "Always on" = "永遠開啟";
 "Asking the Mac…" = "正在詢問 Mac…";
 "Back Up Now" = "立即備份";
-"Backups are copies of the cloud's save in this game's Backups folder. Each device also keeps the save a sync replaced. Restore puts a backup back as the cloud's save and keeps a copy of the one it replaces: each device takes it at the game's next start." = "備份是雲端存檔的複本，存放在此遊戲的 Backups 檔案夾中。每部裝置也會保留被同步取代的存檔。「回復」會將備份放回作為雲端存檔，並保留被取代存檔的複本：每部裝置會在遊戲下次啟動時取用它。";
+"Backups are copies of the cloud's save in this game's Backups folder. Each device also keeps the save a sync replaced. Restore puts a backup back as the cloud's save and keeps a copy of the one it replaces: each device takes it at the game's next start." = "備份是雲端存檔的複本，存放在此遊戲的 Backups 檔案夾中。每部裝置也會保留被同步取代的存檔。「回復」會以備份取代雲端存檔，並保留被取代存檔的複本：每部裝置會在遊戲下次啟動時取用該存檔。";
 "Build %@" = "建置 ID %@";
 "Building the app" = "正在建置 App";
 "Building the engine" = "正在建置引擎";
@@ -51,7 +51,7 @@
 "Installed on iPhone or iPad" = "已安裝在 iPhone 或 iPad 上";
 "Installing on the device" = "正在安裝到裝置";
 "Invented games, in this app's own folder" = "虛構的遊戲，存放在此 App 自己的檔案夾中";
-"It shows a pairing code" = "它會顯示配對碼";
+"It shows a pairing code" = "正在顯示配對碼";
 "It stopped with an error: AetherNX on the Mac says why." = "因錯誤而停止：Mac 上的 AetherNX 會說明原因。";
 "It was stopped on the Mac." = "已在 Mac 上停止。";
 "Its file changes are used; its code patches are not." = "會使用其檔案修改，但不會使用其程式碼修補。";
@@ -79,7 +79,7 @@
 "Not looking for a Mac" = "未在尋找 Mac";
 "Not paired" = "未配對";
 "Not the engine's save" = "不是引擎的存檔";
-"Not on iPhone or iPad yet" = "尚未在 iPhone 或 iPad 上";
+"Not on iPhone or iPad yet" = "尚未安裝在 iPhone 或 iPad 上";
 "OK" = "好";
 "On its way from iCloud: read again in a moment." = "正在從 iCloud 下載：請稍後重新讀取。";
 "On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "在 Mac 上的 AetherNX 中：「設定」→「一般」→「雲端存檔」→ iCloud Drive › AetherNX。";
@@ -121,7 +121,7 @@
 "The Mac did not take this device now. It may be showing a pairing code to another device: try again in a moment, and pair again if it goes on." = "Mac 目前不接受此裝置。它可能正在向另一部裝置顯示配對碼：請稍後再試，若問題持續，請重新配對。";
 "The Mac does not see this device: connect it with a cable, or unlock it on the same network." = "Mac 看不到此裝置：請用連接線連接，或在同一個網路上將其解鎖。";
 "The Mac is showing another request: answer it there first." = "Mac 正在顯示另一個要求：請先在 Mac 上回應。";
-"No one answered on the Mac in time. Ask again when someone is at the Mac." = "Mac 上沒有人及時回應。請在有人在 Mac 前時再次要求。";
+"No one answered on the Mac in time. Ask again when someone is at the Mac." = "Mac 上沒有人及時回應。請等有人在 Mac 前再提出要求。";
 "The Mac started the install." = "Mac 已開始安裝。";
 "The Mac's library does not have this game." = "Mac 的資料庫中沒有這款遊戲。";
 "The backup could not be read: it may not be on this device yet." = "無法讀取備份：它可能還不在此裝置上。";

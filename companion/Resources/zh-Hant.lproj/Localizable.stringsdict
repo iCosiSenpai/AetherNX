@@ -27,7 +27,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%1$lld 個檔案與檔案夾 · %2$@</string>
+			<string>%1$lld 個檔案或檔案夾 · %2$@</string>
 		</dict>
 	</dict>
 	<key>%lld games · %lld on iPhone or iPad</key>

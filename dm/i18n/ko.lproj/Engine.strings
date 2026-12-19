@@ -2,10 +2,10 @@
 
 "run.interrupted" = "중단됨";
 /* signal: SIGTERM (the app stopped it) or SIGHUP (its terminal closed) */
-"run.stopped" = "중지됨({signal})";
+"run.stopped" = "중단됨({signal})";
 /* The summary of a stage that was stopped */
-"run.stopped_word" = "중지됨";
-"run.install_stopped" = "설치가 중지되었어요({reason}). 아무것도 변경되지 않았어요";
+"run.stopped_word" = "중단됨";
+"run.install_stopped" = "설치가 중단되었어요({reason}). 아무것도 변경되지 않았어요";
 "run.tool_failed" = "{reason}(전체 출력: {log})";
 /* tool: a program's file name (nx_extract, xcodebuild); status: its exit code */
 "run.tool_exit" = "{tool} 종료 코드 {status}";
@@ -86,14 +86,14 @@
 "step.building" = "빌드 중";
 "step.shared_fonts" = "공유 서체";
 "step.pipeline_archive_arch" = "{arch}(metal-tt, 입력이 변경되었으면 몇 분 소요)";
-"step.starting" = "시작하는 중";
+"step.starting" = "시작 중";
 "step.packing_derived_data" = "Xcode 파생 데이터 패키징 중";
 "summary.reused" = "재사용됨";
 /* note: what the stage made the last time, as it wrote it then (English) */
 "summary.reused_note" = "{note}, 재사용됨(입력 변경 없음)";
 "summary.nsz" = "{converted}개 변환됨, {reused}개 재사용됨({folder})";
 "summary.build_id_profile" = "main {build}: 게임 프로필 {profile}의 {version}";
-"summary.no_profile_build" = "main 빌드를 등록한 프로필이 없어요";
+"summary.no_profile_build" = "main 빌드 ID를 등록한 프로필이 없어요";
 "summary.size" = "{size_ibytes}";
 "summary.size_reused" = "{size_ibytes}, 재사용됨(입력 변경 없음)";
 "summary.size_checked" = "{size_ibytes}, 재사용됨(이미지 확인됨)";
@@ -129,7 +129,7 @@
 /* report: the list of damaged files (English) */
 "build.damaged" = "{report}\n정상적인 게임 사본에서 다시 패키징하세요(--allow-damaged를 사용하면 이 파일들을 그대로 패키징해요)";
 "build.capstone" = "Capstone {version}은(는) 지원되지 않아요. 재작성기에는 Capstone 5.x가 필요해요. 실행: {command}";
-"build.python_modules" = "현재 Python({python})에 모듈이 없어요: {modules}(pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd; backports.zstd는 Python 3.14 이전에만 필요)";
+"build.python_modules" = "현재 Python({python})에 모듈이 없어요: {modules} (pip install lz4 \"capstone>=5,<6\" fonttools zbic backports.zstd; backports.zstd는 Python 3.14 이전에만 필요)";
 "build.python_modules_short" = "현재 Python({python})에 모듈이 없어요: {modules}";
 "build.tools_missing" = "도구를 찾을 수 없어요: {tools}";
 "build.metal_missing" = "Metal 컴파일러가 실행되지 않아요({error}). xcodebuild -downloadComponent MetalToolchain으로 설치하세요";

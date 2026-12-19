@@ -83,7 +83,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>已移除 {count} 個第二份複本</string>
+			<string>已移除 {count} 個重複複本</string>
 		</dict>
 	</dict>
 	<key>move.items_match</key>

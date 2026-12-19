@@ -40,10 +40,10 @@
 "Canadian French" = "加拿大法语";
 "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play." = "限制首帧前准备的着色器数量（你设备的列表会优先预热，即使选择“无限制”，内存限制仍可能提前停止预热）。较低的值可节省启动时间和内存，但游戏过程中会编译更多着色器。";
 "Console mode" = "主机模式";
-"Controllers in the background" = "后台控制器";
-"Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop." = "其他窗口位于前台时，控制器仍可继续操作游戏。键盘和鼠标仍会停止。";
+"Controllers in the background" = "后台使用控制器";
+"Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop." = "其他窗口位于前台时，控制器仍可继续操作游戏。键盘和鼠标则会停止响应。";
 "Controls" = "操控";
-"Custom viewport" = "自定义视口";
+"Custom viewport" = "自定义画面";
 "Default" = "默认";
 "Dimmed" = "调暗";
 "Display mode" = "显示模式";
@@ -64,7 +64,7 @@
 "Game's HDR" = "游戏的 HDR";
 "Game's own" = "游戏自带";
 "Game's shape" = "原始比例";
-"Game's upscaler" = "游戏自带放大";
+"Game's upscaler" = "游戏放大方式";
 "German" = "德语";
 "HDR" = "HDR";
 "Handheld" = "掌机模式";
@@ -80,7 +80,7 @@
 "Landscape" = "横屏";
 "Latin American Spanish" = "拉丁美洲西班牙语";
 "Left stick dead zone" = "左摇杆死区";
-"Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "允许游戏收听你的麦克风。启用此项后启动时，macOS 会请求访问权限。";
+"Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "允许游戏接收你的麦克风输入。启用此项后启动时，macOS 会请求访问权限。";
 "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "允许游戏在高负载时降低分辨率。关闭后将保持所选主机模式的完整分辨率。";
 "Local wireless" = "本地通信";
 "Menu button" = "菜单按钮";
@@ -128,7 +128,7 @@
 "Smooth" = "平滑";
 "Spanish" = "西班牙语";
 "Standard" = "标准";
-"Startup shader limit" = "启动着色器上限";
+"Startup shader limit" = "启动时着色器上限";
 "Stays above other apps' windows. Fullscreen still works." = "保持在其他 App 的窗口之上。全屏仍然可用。";
 "Stick dead zone" = "摇杆死区";
 "Suspends the game, graphics, and audio until its window is active again." = "暂停游戏、图形和音频，直到它的窗口重新激活。";
@@ -138,7 +138,7 @@
 "Texture filtering" = "纹理过滤";
 "Thai" = "泰语";
 "The first start waits a few minutes for it, once." = "首次启动会为此等待几分钟，仅此一次。";
-"This game's files do not list its languages, so some of these may not be in the game. It may then show another one." = "此游戏的文件未列出其语言，因此其中部分语言可能不在游戏中。届时游戏可能会显示另一种语言。";
+"This game's files do not list its languages, so some of these may not be in the game. It may then show another one." = "此游戏的文件未列出其语言，因此其中部分语言可能不在游戏中。这种情况下，游戏可能会显示另一种语言。";
 "Touch feedback" = "触感反馈";
 "Traditional Chinese" = "繁体中文";
 "Up to one frame more display latency." = "显示延迟最多增加一帧。";

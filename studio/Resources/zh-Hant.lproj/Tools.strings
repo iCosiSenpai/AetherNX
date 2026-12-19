@@ -71,7 +71,7 @@
 "gather.left" = "維持原樣：{path}（{why}）";
 "gather.why_itself" = "它就是遊戲檔案夾中的檔案";
 "gather.why_not_same" = "它與 {path} 不是同一個檔案";
-"gather.why_appeared" = "期間出現了 {path}";
+"gather.why_appeared" = "在此期間出現了 {path}";
 "gather.stage_gather" = "收集遊戲包";
 "gather.step_plan" = "要搬移 {moves} 個，要拷貝 {copies} 個（{size_bytes}）";
 "gather.step_copying" = "正在拷貝 {name}";
@@ -160,10 +160,10 @@
 "engines.devices_only" = "{engine} 僅適用於 {devices} 裝置";
 "engines.ports_only" = "{engine} 只有其列出的 {count} 款遊戲的移植版，不包含這款";
 "engines.titles_only" = "{engine} 僅為 {titles} 製作";
-"engines.builds_only" = "{engine} 僅為 main 建置 {builds} 製作；這款遊戲是 {build}";
+"engines.builds_only" = "{engine} 僅為 main 建置 ID {builds} 製作；這款遊戲是 {build}";
 "engines.no_build_named" = "{engine} 的簽出副本中沒有列出這款遊戲的任何建置";
-"engines.build_unknown" = "{engine} 僅為 main 建置 {builds} 製作，且在建置之前無法得知此檔案夾的 main 建置（需從傾印檔案夾或擷取結果讀取）";
-"engines.folder_build" = "{engine} 僅為 main 建置 {builds} 製作；此檔案夾包含 {build}（{where}）";
+"engines.build_unknown" = "{engine} 僅為 main 建置 ID {builds} 製作，且在建置之前無法得知此檔案夾的 main 建置 ID（需從傾印檔案夾或擷取結果讀取）";
+"engines.folder_build" = "{engine} 僅為 main 建置 ID {builds} 製作；此檔案夾包含 {build}（{where}）";
 "engines.variant_needs_macos" = "{engine} 需要 macOS {version} 或以上版本";
 "engines.made_for_build" = "為此建置製作（{where}）";
 "engines.install_nxkit" = "./aethernx engines install nxkit 會從 {url} 下載發行版本 {version} 並檢查其簽名；若是你已下載的發行版本：./aethernx engines install nxkit <檔案夾>";
@@ -195,7 +195,7 @@
 "engines.nxb_exit_6" = "prod.keys 缺少這款遊戲需要的金鑰";
 "engines.nxb_exit_130" = "已中斷";
 "engines.nxb_exit_other" = "nxb 已停止，結束代碼 {status}";
-"engines.not_an_app" = "nxb 結束時沒有錯誤，但 {app} 不是 nxkit 所製作的 App：{reason}";
+"engines.not_an_app" = "nxb 結束時沒有錯誤，但 {app} 不符合 nxkit 製作的 App 格式：{reason}";
 "engines.built" = "{app} 已使用 nxkit {version} 建置。此 Mac 上沒有它的執行記錄：在實際遊玩之前，請視為未測試";
 "engines.stage_verify_nxkit" = "驗證 nxkit 發行版本";
 "engines.stage_download" = "下載 {engine} {version}";
@@ -205,7 +205,7 @@
 "engines.step_revision" = "修訂版本";
 "engines.step_checksums" = "總和檢查碼";
 "engines.installed" = "{engine} {version} 已安裝在 {folder}；驗證後的檢查：{check}";
-"engines.opened" = "{app} 已打開：它自己的視窗會設定並建置 {game}；AetherNX 無法追蹤該建置，也不會記錄其執行";
+"engines.opened" = "{app} 正在執行：它自己的視窗會設定並建置 {game}；AetherNX 無法追蹤該建置，也不會記錄其執行";
 "engines.build_exit" = "{engine}：建置已停止，結束代碼 {status}（記錄：{log}）";
 "engines.build_exit_said" = "{engine}：建置已停止，結束代碼 {status}：{error}（記錄：{log}）";
 "engines.no_app" = "{engine} 結束時沒有錯誤，但沒有製作任何 App";
@@ -214,17 +214,17 @@
 "engines.stage_install_nxkit" = "安裝 nxkit {version}";
 "engines.nxkit_installed" = "nxkit {version} 已安裝在 {folder}。其程式已根據 nxkit 金鑰 {key} 的發行簽名進行檢查，因此該處的複本不帶有隔離標記；下載的檔案維持原樣";
 "engines.tree_collision" = "提交 {revision} 中的 {path} 與 {other} 在 Mac 上是同一個檔案，因為其磁碟在名稱中不區分大小寫與 Unicode 組合形式：aethernx 不會安裝它";
-"engines.tree_unsafe" = "提交 {revision} 中的 {path} 會透過連結、覆寫另一個檔案或在引擎資料夾之外寫入：aethernx 不會安裝它";
+"engines.tree_unsafe" = "提交 {revision} 中的 {path} 會透過連結、覆寫另一個檔案或在引擎檔案夾之外寫入：aethernx 不會安裝它";
 "engines.git_refs_failed" = "git 無法讀取 {repo} 的分支與標籤：{error}";
 "engines.commit_not_on_repo" = "提交 {revision} 不在 {repo} 的任何分支或標籤上：aethernx 只安裝引擎官方儲存庫的提交（GitHub 也會透過該儲存庫提供其分叉的提交）";
-"engines.latest_not_a_version" = "{repo} 的最新版本標籤為 {tag}，它沒有指出 aethernx 可以安裝的版本：請用 --version 指定其版本";
+"engines.latest_not_a_version" = "{repo} 最新發行版本的標籤為 {tag}，它沒有指出 aethernx 可以安裝的版本：請用 --version 指定其版本";
 "engines.no_digest" = "GitHub 沒有提供 {name} {version} 的摘要：未在 AetherNX 中固定的版本，只有在 {sums} 與 GitHub 的摘要一致時才會安裝（固定的版本是 {default}）";
 "engines.timed_out" = "{tool} 未在 {seconds} 秒內完成（{name}）";
 "engines.no_listing" = "{folder} 中沒有 aethernx-tree.tsv（提交 {revision} 的清單）：請重新安裝 {engine}";
 "engines.not_of_commit" = "{folder} 中的 {path} 不是提交 {revision} 的檔案，其忽略規則也未列出它：請重新安裝 {engine}";
-"engines.prewarm_url" = "儘管 DM_PREWARM_UPLOAD_URL 已設為空，{app} 仍帶有預熱上傳 URL（{url}）：它會傳送資料，已被移除";
+"engines.prewarm_url" = "儘管 DM_PREWARM_UPLOAD_URL 已設為空值，{app} 建置時仍帶有預熱上傳 URL（{url}）：由於它會傳送資料，已將其移除";
 "engines.reason_lasrecomp" = "其發行版本沒有總和檢查碼檔案或簽名：此處為 0.6.4 固定的 GitHub 摘要是唯一的檢查；其設定在其視窗中進行";
-"engines.reason_skywardrecomp" = "在 Mac 上為實驗性質；僅提供給 1.0.0 本體遊戲，其他引擎都未記錄該版本";
+"engines.reason_skywardrecomp" = "在 Mac 上為實驗性質；僅提供給 1.0.0 版遊戲本體，其他引擎都未記錄該版本";
 "engines.reason_sf2recomp" = "未註明其 Title ID，因此無法與任何遊戲檔案夾配對；僅依要求安裝，並依其自身說明執行";
 "engines.reason_napple" = "其建置需要主機韌體，而 AetherNX 從不要求或處理韌體；自 2026-11-14 起停滯，且僅有部分結果";
 "engines.reason_nxnative_app" = "完整的前端，內含自己的引擎與自動更新（gui/README.md）。其 Application Support 檔案夾也由所有 nxnative 系列 App 使用";
@@ -243,7 +243,7 @@
 "engines.reason_ateliernx" = "會拉取 nxnative main 的前端";
 "engines.reason_ibuilder" = "直接在手機上建置遊戲的 iPhone App（iOS 26、A14 或以上），使用 NX2Apple 的修補：可以建議與連結，但無法從 Mac 操控";
 "engines.reason_kartnative" = "分歧的 NVN2 層（dm/gfx/nvn/nvn2_*.c），僅支援 Mario Kart World 1.0.0，Mac 執行檔案夾附有印出的執行指令；最後推送於 2026-11-02";
-"engines.reason_hermit_builds" = "nxnative 的完整複本，從 6a787668 分岔出來，含 GPL 授權的 dm/gfx/tools/nx2_lower，且沒有自己的介面約定";
+"engines.reason_hermit_builds" = "nxnative 的完整複本，從 6a787668 分叉出來，含 GPL 授權的 dm/gfx/tools/nx2_lower，且沒有自己的介面約定";
 "engines.reason_nxrt" = "為已重新編譯的遊戲而設計的程式庫：尚無任何遊戲 App 推出，且自 2026-10-29 起沒有變更。遊戲 App 推出後，其 --describe/--status/--setup 協定可能成為轉接器";
 "engines.reason_nathsou_nx" = "只有 LICENSE-LASRecomp，因此作者自己的修改沒有任何授權；沒有機器可讀的介面約定";
 "engines.reason_metalnx" = "任何簽出副本都會自行標記為固定版本（install_nsp.py:15-17, 376-379），某個工具透過 curl | tar 取得（:225-230），且會寫入引擎不讀取的設定鍵（LauncherApp.swift:413-436）";
@@ -261,7 +261,7 @@
 "engines.blocked_ryriem_acnh_ios_nxnative" = "提交了遊戲的 ExeFS（main、sdk、subsdk0、rtld、main.npdm、control.nacp）；其 CI 會讀取 PROD_KEYS 機密";
 "engines.blocked_vastrilliant_lor_nx" = "其 CI 會下載遊戲包並讀取 PROD_KEYS 機密，且會公開衍生自遊戲的 IPA 與著色器封存檔";
 "engines.blocked_devzer0d4y_p4g_ios" = "公開了一個 IPA，而其 README 自己表示其中含有重新編譯的遊戲程式碼";
-"engines.blocked_littckerqiu_witchspringr_ios" = "公開的資料發行版本，內含以遊戲檔案製作的封存檔";
+"engines.blocked_littckerqiu_witchspringr_ios" = "公開的資料發行版本，內含以遊戲檔案製作的壓縮檔";
 "engines.blocked_eyasbzour_nxnative_online" = "其 CI 會接收金鑰與遊戲檔案";
 "engines.blocked_user99672223_rl_nxnative_a16" = "其 CI 會接收金鑰與遊戲檔案";
 "engines.blocked_rennan101us_nxnative_launcher" = "nxnative 的 README 所連結的前端名稱（rennan101/nxnative_Launcher，現已不存在），來自 2026-11-18 建立的帳號，指向 GitHub 以外的下載";
@@ -284,7 +284,7 @@
 "recommend.no_record_others" = "{none}（此處有其記錄的引擎：{names}，但 AetherNX 無法將它們用於此遊戲）；{fallback}";
 "recommend.builtin_untested" = "內建的 HorizonNative 會根據其設定檔或暫定設定檔建置，未經測試";
 "recommend.builtin_cannot" = "HorizonNative 也無法建置：{reason}";
-"recommend.match_build" = "其 main 建置";
+"recommend.match_build" = "其 main 建置 ID";
 "recommend.match_version" = "版本 {version}";
 "recommend.match_title" = "這款遊戲（未指定版本）";
 "recommend.by_inherited" = "由 {engine} 使用 HorizonNative 的對應設定檔驗證，尚未在此重現";
@@ -298,10 +298,10 @@
 "recommend.level_first_frame" = "第一個影格";
 "recommend.level_gameplay" = "可遊玩";
 /* engine: an engine's name; match: "its main build", "version 1.0.1"; level: "gameplay"; date: 2026-12-18; by: who recorded it; result: the record's own words (English) */
-"recommend.best_mac" = "{engine} 擁有 {match} 在 Mac 上的最佳驗證：{level}，{date}，{by}（「{result}」）";
-"recommend.best_mac_fps" = "{engine} 擁有 {match} 在 Mac 上的最佳驗證：{level}，{fps} fps，{date}，{by}（「{result}」）";
-"recommend.best_ios" = "{engine} 擁有 {match} 在 iPhone 或 iPad 上的最佳驗證：{level}，{date}，{by}（「{result}」）";
-"recommend.best_ios_fps" = "{engine} 擁有 {match} 在 iPhone 或 iPad 上的最佳驗證：{level}，{fps} fps，{date}，{by}（「{result}」）";
+"recommend.best_mac" = "{engine} 在 Mac 上對 {match} 的驗證結果最佳：{level}，{date}，{by}（「{result}」）";
+"recommend.best_mac_fps" = "{engine} 在 Mac 上對 {match} 的驗證結果最佳：{level}，{fps} fps，{date}，{by}（「{result}」）";
+"recommend.best_ios" = "{engine} 在 iPhone 或 iPad 上對 {match} 的驗證結果最佳：{level}，{date}，{by}（「{result}」）";
+"recommend.best_ios_fps" = "{engine} 在 iPhone 或 iPad 上對 {match} 的驗證結果最佳：{level}，{fps} fps，{date}，{by}（「{result}」）";
 "recommend.tie_inherited" = "{why}；{engine} 自己的記錄與其並列，因此由內建引擎建置，不會下載任何內容";
 "recommend.tie_other" = "{why}——與另一個引擎並列，因此選擇內建引擎";
 "install.stage_sign" = "為裝置簽署";
@@ -340,9 +340,9 @@
 "install.no_project" = "建置未在 {project} 留下 Xcode 專案";
 "install.other_team_bundle" = "{bundle_id} 已註冊給另一個團隊：將以 {other} 簽署";
 "install.note_no_icloud" = "簽署時未包含 iCloud 容器，因為此團隊無法使用：請改為在 App 中選擇雲端存檔檔案夾（「雲端存檔」）";
-"install.no_icloud" = "此團隊無法使用 iCloud 容器簽署：將不含它進行簽署";
+"install.no_icloud" = "此團隊無法使用 iCloud 容器簽署：將改為不含該容器簽署";
 "install.note_no_memory" = "簽署時未包含 Increased Memory Limit，因為此團隊的描述檔無法包含：大型遊戲可能會因記憶體不足被 iOS 關閉";
-"install.no_memory" = "團隊的佈建描述檔無法包含 Increased Memory Limit：將不含它進行簽署（大型遊戲可能會記憶體不足）";
+"install.no_memory" = "團隊的佈建描述檔無法包含 Increased Memory Limit：將改為不含此項簽署（大型遊戲可能會記憶體不足）";
 "install.screen_locked" = "此 Mac 的螢幕鎖定時，Xcode 無法讀取其 Apple 帳號：請解鎖 Mac，然後重新安裝";
 "install.xcodebuild_exit" = "xcodebuild 已停止，結束代碼 {status}";
 "install.sign_failed" = "為 {device} 簽署失敗：{reason}（完整輸出：{log}）";
@@ -354,4 +354,4 @@
 "install.not_opened" = "App 未自動打開（{reason}）：請在裝置上打開";
 "install.no_reason" = "未提供原因";
 "install.done" = "完成：{game} 已以 {bundle_id} 安裝在 {device} 上。第一次使用時，請在裝置的「設定」›「一般」›「VPN 與裝置管理」中信任開發者";
-"install.prewarm_url" = "儘管 DM_PREWARM_UPLOAD_URL 已設為空，{app} 仍指定了預熱上傳 URL（{url}）：App 會傳送資料，因此已將其移除，不會安裝任何內容";
+"install.prewarm_url" = "儘管 DM_PREWARM_UPLOAD_URL 已設為空值，{app} 仍指定了預熱上傳 URL（{url}）：App 會傳送資料，因此已將其移除，不會安裝任何內容";

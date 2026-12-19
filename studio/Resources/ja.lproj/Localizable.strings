@@ -1,6 +1,6 @@
 /* AetherNX Studio, Japanese. Keys are the English text in the Swift sources. */
 
-"%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@（%@）。AetherNXで管理されています。\n\n• セーブデータは、ここにある%@フォルダを通じて同期されます（iPhoneまたはiPadでは、ゲームの「クラウドセーブ」でこのフォルダを選択してください）。\n• Mod：Modsの中にModごとに1つのフォルダを置き、その中にromfsフォルダ（Modが置き換えるファイル）を入れます。オン/オフと順序は、AetherNXのゲームのページで選択します。\n• チート：CheatsにAtmosphèreのチートファイル（<build ID>.txt）を置きます。個々のチートのオン/オフは、プレイ中にゲームの「チート」メニューから切り替えます。";
+"%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@（%@）。AetherNXで管理されています。\n\n• セーブデータは、ここにある%@フォルダを通じて同期されます（iPhoneまたはiPadでは、ゲームの「クラウドセーブ」でこのフォルダを選択してください）。\n• Mod：Modsの中にModごとに1つのフォルダを置き、その中にromfsフォルダ（Modが置き換えるファイル）を入れます。オン/オフの切り替えと順序の変更は、AetherNXのゲームのページで行います。\n• チート：CheatsにAtmosphèreのチートファイル（<build ID>.txt）を置きます。個々のチートのオン/オフは、プレイ中にゲームの「チート」メニューから切り替えます。";
 "%@ (the library's setting)" = "%@（ライブラリの設定）";
 "%@ already exists. Move it away or choose it as the AetherNX folder." = "%@はすでに存在します。別の場所に移動するか、AetherNXフォルダとして選択してください。";
 "%@ asked for it through AetherNX Companion. It is the same install as the Install button's." = "%@がAetherNX Companionから要求しました。「インストール」ボタンと同じインストールです。";
@@ -16,7 +16,7 @@
 "%@ is not available on this Mac: check that its cloud service is signed in and syncing, then try again." = "%@はこのMacで利用できません。クラウドサービスにサインインしていて同期中であることを確認してから、もう一度お試しください。";
 "%@ is not connected" = "%@は接続されていません";
 "%@ is not connected now: connect it with a cable, or unlock it on the same network, then install again." = "%@は現在接続されていません。ケーブルで接続するか、同じネットワーク上でロックを解除してから、もう一度インストールしてください。";
-"%@ is not in the library any more: its queued build is skipped." = "%@はライブラリにありません。キュー内のビルドはスキップされます。";
+"%@ is not in the library any more: its queued build is skipped." = "%@はもうライブラリにありません。キュー内のビルドはスキップされます。";
 "%@ is on %@" = "%@は%@にあります";
 "%@ is on %@." = "%@は%@にあります。";
 "%@ is open. Quit it to change its options: it reads them when it starts, and its own menus change the same choices." = "%@が開いています。オプションを変更するには終了してください。オプションは起動時に読み込まれ、App自身のメニューでも同じ項目を変更できます。";
@@ -60,7 +60,7 @@
 /* Progress of a build step: 312 of about 1,024 files */
 "%@ of about %@ %@" = "約%2$@%3$@中%1$@";
 "%lld DLC" = "%lld個のDLC";
-"%lld of %lld" = "%2$lld中%1$lld";
+"%lld of %lld" = "%2$lld件中%1$lld件目";
 "[a line that looks like a key is hidden]" = "[キーと思われる行を非表示]";
 "A bug report reads what the build extracted: build the game once first." = "バグレポートはビルドで抽出されたファイルを読み取ります。先にゲームを一度ビルドしてください。";
 "A choice kept for an earlier build is not offered by this one: the game uses the value shown." = "以前のビルド用に保存された選択肢は、このビルドでは提供されていません。ゲームは表示されている値を使用します。";
@@ -89,7 +89,7 @@
 "Account" = "アカウント";
 "Activity" = "アクティビティ";
 "Ad-hoc" = "アドホック";
-"Adapting the game code" = "ゲームコードを適応中";
+"Adapting the game code" = "ゲームコードを調整中";
 "Add" = "追加";
 "Add a game folder, a folder of game folders or the game's files. When a game's parts are in different places, the main window shows how AetherNX puts them in one folder per game, and nothing moves before you say so. Remove from the List leaves the folder and its files on disk." = "ゲームフォルダ、ゲームフォルダをまとめたフォルダ、またはゲームのファイルを追加します。ゲームの構成ファイルが別々の場所にある場合は、AetherNXがそれらをゲームごとに1つのフォルダにまとめる方法がメインウインドウに表示され、指示するまで何も移動しません。「リストから削除」では、フォルダとそのファイルはディスクに残ります。";
 "Add as They Are" = "そのまま追加";
@@ -131,10 +131,10 @@
 "AetherNX runs from a place it cannot replace itself in (its disk image, or a downloaded copy not yet moved): move it to Applications to update in place." = "AetherNXは自身を置き換えられない場所（ディスクイメージ、またはまだ移動していないダウンロードしたコピー）から実行されています。その場でアップデートするには、「アプリケーション」に移動してください。";
 "AetherNX: %@" = "AetherNX：%@";
 "AetherNX: an update is available" = "AetherNX：アップデートが利用可能です";
-"All Systems" = "すべてのシステム";
+"All Systems" = "すべての機種";
 "Already in place" = "配置済み";
 "Also forgets the preferences of %@." = "%@の環境設定も消去します。";
-"Also on the network" = "ネットワーク上のその他";
+"Also on the network" = "ネットワークを使うその他の機能";
 "Always Allow %@" = "%@を常に許可";
 "Ambient Motion" = "アンビエントモーション";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect APIキー（AuthKey_….p8とIssuer ID）を使うと、XcodeにAppleアカウントを登録しなくても署名できます。インストール処理は、キーファイルの場所とIssuer IDを環境変数としてのみ受け取るため、どちらもアクティビティログには書き込まれません。AetherNXがキー自体を表示することはありません。";
@@ -181,10 +181,10 @@
 "Box art and publisher details for your games. Each game's title ID goes to nlib.cc; for a game nlib.cc does not list, the game's name goes to Wikipedia. The pictures are kept on this Mac." = "ゲームのパッケージアートとパブリッシャ情報です。各ゲームのタイトルIDがnlib.ccに送信され、nlib.ccに掲載されていないゲームの場合はゲーム名がWikipediaに送信されます。画像はこのMacに保存されます。";
 "Bug report" = "バグレポート";
 "Build" = "ビルド";
-"Build and install the game again on this device" = "このデバイスにゲームをもう一度ビルドしてインストール";
+"Build and install the game again on this device" = "ゲームをもう一度ビルドして、このデバイスにインストール";
 "Build folder" = "ビルドフォルダ";
 "Build for iPhone & iPad" = "iPhoneとiPad用にビルド";
-"Build for iPhone & iPad (Game Files Separate)" = "iPhoneとiPad用にビルド（ゲームファイル別）";
+"Build for iPhone & iPad (Game Files Separate)" = "iPhoneとiPad用にビルド（ゲームファイルは別途）";
 "Build Mac App" = "Mac Appをビルド";
 "Build the game once first: these tools read its extracted files." = "先にゲームを一度ビルドしてください。これらのツールは抽出されたファイルを読み取ります。";
 "Build tools" = "ビルドツール";
@@ -268,15 +268,15 @@
 "Compresses and decompresses the game data and the caches quickly." = "ゲームデータとキャッシュを高速に圧縮・解凍します。";
 "Confirm your e-mail address on nextendo.network to play online." = "オンラインでプレイするには、nextendo.networkでメールアドレスを確認してください。";
 "Connect %@ to install it again." = "もう一度インストールするには、%@を接続してください。";
-"Connect the build disk to remove the selected items." = "選択した項目を削除するには、ビルドのディスクを接続してください。";
+"Connect the build disk to remove the selected items." = "選択した項目を削除するには、ビルドがあるディスクを接続してください。";
 "Connect the disk to build the games whose build is there, and to play their Mac apps." = "そのディスクにビルドがあるゲームをビルドしたり、そのMac Appでプレイしたりするには、ディスクを接続してください。";
 "Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "iPhoneまたはiPadをケーブルで接続し、ロックを解除して「信頼」を選択してください。その後は、同じネットワーク上にあるだけでも使用できます。デバイスの「設定」›「プライバシーとセキュリティ」で、デベロッパモードをオンにしてください。";
 "Connected now" = "現在接続中";
 "Continue" = "続ける";
 "Controller" = "コントローラ";
 "Converts the system fonts the games ask for." = "ゲームが必要とするシステムフォントを変換します。";
-"Copied" = "コピー済み";
-"Copied (another disk)" = "コピー済み（別のディスク）";
+"Copied" = "コピー";
+"Copied (another disk)" = "コピー（別のディスク）";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "Atmosphèreのチートファイル（ゲームのビルドIDを名前に持つ.txt）を、ゲームのCheatsフォルダにコピーします。";
 "Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "Modフォルダ（それぞれ中にromfsフォルダがあるもの）またはその.zipファイルを、ゲームのModsフォルダにコピーします。";
 "Copies the save into its backups; the save itself is not touched." = "セーブデータをバックアップにコピーします。セーブデータ自体は変更されません。";
@@ -365,7 +365,7 @@
 "Folder" = "フォルダ";
 "For developers only: the tools of the decompilation work." = "デベロッパ専用：逆コンパイル作業用のツールです。";
 "for iPhone and iPad" = "iPhoneとiPad用";
-"for iPhone and iPad, game files separate" = "iPhoneとiPad用、ゲームファイル別";
+"for iPhone and iPad, game files separate" = "iPhoneとiPad用、ゲームファイルは別途";
 "For reverse engineering and decompilation work on your own copy. The results stay in the game's build folder; keep them private." = "ご自身が所有するコピーのリバースエンジニアリングと逆コンパイル作業用です。結果はゲームのビルドフォルダに保存されます。非公開にしておいてください。";
 "Forget" = "登録解除";
 "Forget %@?" = "%@の登録を解除しますか？";
@@ -398,7 +398,7 @@
 "GitHub could not be reached." = "GitHubに接続できませんでした。";
 "Google Drive › AetherNX" = "Google Drive › AetherNX";
 "Hidden Games" = "非表示のゲーム";
-"Hidden games that are no longer in the library: %lld" = "ライブラリにもうない非表示のゲーム：%lld本";
+"Hidden games that are no longer in the library: %lld" = "すでにライブラリにない非表示のゲーム：%lld本";
 "Hide from Library" = "ライブラリで非表示にする";
 "Hide from the Library: the files, the build and the saves stay" = "ライブラリで非表示にする：ファイル、ビルド、セーブデータは残ります";
 "Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it." = "ゲームを非表示にしてすべてのファイルを残すか、ゲームのファイルをゴミ箱に入れてAetherNXからゲームを消去してください。";
@@ -419,7 +419,7 @@
 "In iPhone and iPad builds and installs." = "iPhoneとiPad用のビルドとインストールに適用されます。";
 "In Progress" = "進行中";
 "In progress, the remaining time is not known" = "進行中、残り時間は不明";
-"In the cloud since %@" = "%@からクラウド上";
+"In the cloud since %@" = "%@からクラウドに保存";
 "Include pre-built shader pipelines" = "事前作成されたシェーダパイプラインを含める";
 "Inside the app" = "App内";
 "Install" = "インストール";
@@ -451,7 +451,7 @@
 "iPad" = "iPad";
 "iPhone" = "iPhone";
 "iPhone & iPad" = "iPhoneとiPad";
-"iPhone & iPad, Game Files Separate" = "iPhoneとiPad、ゲームファイル別";
+"iPhone & iPad, Game Files Separate" = "iPhoneとiPad、ゲームファイルは別途";
 "iPhone or iPad, Installed" = "iPhoneまたはiPad、インストール済み";
 "Issuer ID" = "Issuer ID";
 "It belongs to another game than the folder it is in." = "このファイルは、入っているフォルダとは別のゲームのものです。";
@@ -499,7 +499,7 @@
 "Make" = "作成";
 "Make a bug report" = "バグレポートを作成";
 "Make Bug Report…" = "バグレポートを作成…";
-"Make this the device that Install puts games on" = "「インストール」でゲームをインストールするデバイスにする";
+"Make this the device that Install puts games on" = "「インストール」でゲームを入れるデバイスにする";
 "Making a bug report" = "バグレポートを作成中";
 "Making function tables" = "関数テーブルを作成中";
 "Making the Mac app" = "Mac Appを作成中";
@@ -527,7 +527,7 @@
 "Move to Trash lets you put things back, and frees the space when you empty the Trash. Delete Permanently frees it now and cannot be undone." = "「ゴミ箱に入れる」では元に戻すことができ、ゴミ箱を空にしたときに領域が解放されます。「完全に削除」ではすぐに領域が解放され、取り消すことはできません。";
 "Move to Trash…" = "ゴミ箱に入れる…";
 "Move Up" = "上へ移動";
-"Moved" = "移動済み";
+"Moved" = "移動";
 "Moves the game's files (%@) to the Trash, and AetherNX forgets the game." = "ゲームのファイル（%@）をゴミ箱に入れ、AetherNXからゲームを消去します。";
 "Moves the game's files to the Trash, and AetherNX forgets the game." = "ゲームのファイルをゴミ箱に入れ、AetherNXからゲームを消去します。";
 "Moving %@ of %@ to the Trash…" = "%2$@の%1$@をゴミ箱に移動中…";
@@ -546,7 +546,7 @@
 "Nextendo did not sign you in: the access was not allowed." = "Nextendoにサインインできませんでした。アクセスが許可されませんでした。";
 "Nextendo does not accept AetherNX right now (%@)." = "現在、NextendoはAetherNXを受け付けていません（%@）。";
 "Nextendo does not allow online play for this account right now." = "現在、Nextendoはこのアカウントのオンラインプレイを許可していません。";
-"Nextendo ended this sign-in. Sign in again." = "Nextendoによってこのサインインが終了されました。もう一度サインインしてください。";
+"Nextendo ended this sign-in. Sign in again." = "Nextendoがこのサインインを終了しました。もう一度サインインしてください。";
 "Nextendo lists this game, but its online play is paused right now: the game starts offline." = "このゲームはNextendoに掲載されていますが、現在オンラインプレイは一時停止中です。ゲームはオフラインで起動します。";
 "Nextendo Network does not list this game, so it starts offline, as always." = "このゲームはNextendo Networkに掲載されていないため、通常どおりオフラインで起動します。";
 "Nextendo Network is a free online service run by its community, not by Nintendo. While this is off, AetherNX contacts no online service for its games. While it is on, a game Nextendo takes at its version starts with your account, so it can go online, without its mods and cheats; the others start offline." = "Nextendo Networkは、Nintendoではなくコミュニティが運営する無料のオンラインサービスです。この設定がオフの間、AetherNXはゲームのためにオンラインサービスに接続しません。オンの間は、Nextendoがそのバージョンで受け付けているゲームはModとチートなしでアカウントを使って起動し、オンラインに接続できます。それ以外のゲームはオフラインで起動します。";
@@ -651,8 +651,8 @@
 "Open the Website" = "Webサイトを開く";
 "Opens Activity" = "「アクティビティ」を開きます";
 "Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "ブラウザでこのゲームのGameBanana検索を開きます。ファイルMod（romfs）は動作しますが、ローダが必要なModやコードにパッチを当てるModは動作しません。";
-"Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "オプション、iPhoneとiPad用：大きなゲームをケーブル経由で最高速度でデバイスに1回だけコピーし、以降のインストールで再度コピーしないようにします。";
-"Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "オプション、iPhoneとiPad用：ご自身のAppleチームでAppに署名する証明書です。XcodeでAppleアカウントでサインインすると作成されます。";
+"Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "iPhoneとiPad用（オプション）：大きなゲームをケーブル経由で最高速度でデバイスに1回だけコピーし、以降のインストールで再度コピーしないようにします。";
+"Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "iPhoneとiPad用（オプション）：ご自身のAppleチームでAppに署名する証明書です。XcodeにAppleアカウントでサインインすると作成されます。";
 "Optional, not found" = "オプション、見つかりません";
 "Options appear after the first Mac build: they come from the Mac app the build makes." = "オプションは最初のMac用ビルドのあとに表示されます。ビルドで作成されるMac Appから読み込まれます。";
 "Overview" = "概要";
@@ -672,7 +672,7 @@
 "Play" = "プレイ";
 "Play online with Nextendo Network" = "Nextendo Networkでオンラインプレイ";
 "Play Options" = "プレイオプション";
-"Played" = "プレイ済み";
+"Played" = "プレイ記録";
 "Playing" = "プレイ中";
 "Playing now" = "現在プレイ中";
 "Prebuilding the graphics pipelines" = "グラフィックスパイプラインを事前作成中";
@@ -806,7 +806,7 @@
 "Switch 2 NUP: no keys needed" = "Switch 2のNUP：キーは不要";
 "Switch games get their icon and banner from nlib.cc, which is sent only the game's title ID. Other games, Switch 2 ones among them, get box art from Wikipedia, which is sent only the game's name. Neither is asked anything while this is off. Without a picture online, the icon in the game's own files is used." = "Switchのゲームは、アイコンとバナーをnlib.ccから取得します。nlib.ccに送信されるのはゲームのタイトルIDのみです。Switch 2のゲームを含むほかのゲームは、パッケージアートをWikipediaから取得します。Wikipediaに送信されるのはゲーム名のみです。この設定がオフの間は、どちらにも何も問い合わせません。オンラインに画像がない場合は、ゲームのファイル内のアイコンが使用されます。";
 "Sync saves through" = "セーブデータの同期先";
-"System" = "システム";
+"System" = "機種";
 "Team" = "チーム";
 "Team ID" = "チームID";
 "Tested default: %@" = "テスト済みのデフォルト：%@";
@@ -848,7 +848,7 @@
 "The download holds something other than the app: it was not installed." = "ダウンロードしたファイルにApp以外のものが含まれているため、インストールされませんでした。";
 "The download is not the size the release gives: it was not installed." = "ダウンロードしたファイルのサイズがリリースに記載されたサイズと異なるため、インストールされませんでした。";
 "The downloaded app is not signed by AetherNX's publisher, or is another version: it was not installed." = "ダウンロードしたAppはAetherNXの発行元によって署名されていないか、別のバージョンであるため、インストールされませんでした。";
-"Apple could not confirm that the publisher's certificate is still valid: the update was not installed. Try again later." = "Appleが発行元の証明書がまだ有効であることを確認できなかったため、アップデートはインストールされませんでした。あとでもう一度お試しください。";
+"Apple could not confirm that the publisher's certificate is still valid: the update was not installed. Try again later." = "発行元の証明書がまだ有効であることをAppleが確認できなかったため、アップデートはインストールされませんでした。あとでもう一度お試しください。";
 "The engine chosen for this game cannot make it for this destination: choose Automatic or another engine." = "このゲーム用に選択したエンジンでは、このビルド先用に作成できません。「自動」または別のエンジンを選択してください。";
 "The engine is the AetherNX folder that builds your games. Its updates come from AetherNX's Git repository; changes from nxnative reach it once AetherNX has adopted them." = "エンジンは、ゲームをビルドするAetherNXフォルダです。アップデートはAetherNXのGitリポジトリから提供されます。nxnativeの変更は、AetherNXが採用した時点で反映されます。";
 "The engine lists the devices: choose or download it in Library." = "デバイスはエンジンが一覧表示します。「ライブラリ」でエンジンを選択またはダウンロードしてください。";
@@ -914,7 +914,7 @@
 "The setup check did not run: %@" = "環境チェックを実行できませんでした：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "シェーダの変換方法が変更されました。各ゲームのシェーダは次回のビルド時に再度変換されるため、その1回だけ時間が長くかかります。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "シェーダは特定のバージョンのApple Metalコンパイラでテストされています。ほかのバージョンでは正しく描画されない可能性があるため、ビルド時に確認します。";
-"The sign-in was closed." = "サインインが閉じられました。";
+"The sign-in was closed." = "サインイン画面が閉じられました。";
 "The start of every file is read to be sure nothing is damaged or missing before the long steps." = "時間のかかるステップの前に、すべてのファイルの先頭を読み込んで、破損や欠落がないことを確認します。";
 "The Switch GPU's shaders are translated for Apple's GPUs. The longest step the first time; later builds reuse the cache." = "SwitchのGPU用シェーダをApple GPU用に変換します。初回は最も時間のかかるステップですが、以降のビルドではキャッシュが再利用されます。";
 "The tools' history could not be compared with %@." = "ツールの履歴を%@と比較できませんでした。";
@@ -928,7 +928,7 @@
 "This account is online on another device right now." = "このアカウントは現在、別のデバイスでオンラインです。";
 "This build of the Mac app has no options to offer: it starts as it is. A new Mac build adds them." = "このビルドのMac Appには提供できるオプションがありません。そのまま起動します。新しいMac用ビルドでオプションが追加されます。";
 "This code is no longer good: its two minutes passed, or it met too many wrong tries." = "このコードはもう有効ではありません。2分が経過したか、誤った入力が多すぎました。";
-"This copy of AetherNX was built on this Mac, so it does not replace itself: Update Now opens the release page to download the new version." = "このAetherNXはこのMacでビルドされたため、自身を置き換えません。「今すぐアップデート」を選択すると、新しいバージョンをダウンロードするためのリリースページが開きます。";
+"This copy of AetherNX was built on this Mac, so it does not replace itself: Update Now opens the release page to download the new version." = "このAetherNXはこのMacでビルドされたため、自動では置き換わりません。「今すぐアップデート」を選択すると、新しいバージョンをダウンロードするためのリリースページが開きます。";
 "This does not look like prod.keys: it has no header_key." = "prod.keysではないようです。header_keyがありません。";
 "This folder follows no remote branch (branch %@), so Update Now cannot bring it up to date: update it from Terminal with git." = "このフォルダはリモートブランチを追跡していないため（ブランチ%@）、「今すぐアップデート」で最新の状態にできません。「ターミナル」でgitを使ってアップデートしてください。";
 "This folder has changes of its own (branch %@): update it from Terminal with git." = "このフォルダには独自の変更があります（ブランチ%@）。「ターミナル」でgitを使ってアップデートしてください。";
@@ -940,8 +940,8 @@
 "This list is newer than this version of AetherNX: an option of a kind it does not know is shown, not changed." = "このリストはこのバージョンのAetherNXより新しいものです。認識できない種類のオプションは表示されますが、変更はできません。";
 "this Mac" = "このMac";
 "This Mac deletes the key it made for %@, so that key no longer opens a connection here, even if the device keeps it. The other devices keep their own keys and stay paired. %@ connects again only after it pairs with a new code. An install it asked for that waits for your OK is declined." = "このMacは%@用に作成したキーを削除するため、デバイスがそのキーを保持していても、ここでは接続できなくなります。ほかのデバイスはそれぞれのキーを保持し、ペアリングされたままです。%@は、新しいコードでペアリングするまで再接続できません。このデバイスから要求され、承認待ちになっているインストールは拒否されます。";
-"This Mac's save, kept by a cloud sync before it replaced it" = "このMacのセーブデータ。クラウド同期で置き換えられる前に保存されたもの";
-"This Mac's save, set aside by a restore" = "このMacのセーブデータ。復元時に退避されたもの";
+"This Mac's save, kept by a cloud sync before it replaced it" = "クラウド同期による置き換えの前に保存された、このMacのセーブデータ";
+"This Mac's save, set aside by a restore" = "復元時に退避された、このMacのセーブデータ";
 "This Nextendo account is suspended." = "このNextendoアカウントは停止されています。";
 "This sign-in does not allow online play. Sign in again and allow it." = "このサインインではオンラインプレイが許可されていません。もう一度サインインして許可してください。";
 "This version of AetherNX cannot read this entry of the scan: %@" = "このバージョンのAetherNXでは、スキャンのこの項目を読み込めません：%@";
@@ -1004,7 +1004,7 @@
 "Writes the project that Xcode signs for your device: the engine, the shaders, the icon and the game's own settings." = "Xcodeがお使いのデバイス用に署名するプロジェクトを書き出します：エンジン、シェーダ、アイコン、ゲーム独自の設定。";
 "Xcode does nothing from the command line until its license is accepted and its first-launch components are installed." = "使用許諾契約に同意し、初回起動時のコンポーネントをインストールするまで、Xcodeはコマンドラインから何も実行しません。";
 "Xcode Project" = "Xcodeプロジェクト";
-"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them." = "Xcodeプロジェクト、デバイスへのインストール、ゲームファイル別のiPhone用ビルドでは、抽出したファイルから作成されるため、常にそれらのファイルが保持されます。";
+"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them." = "Xcodeプロジェクト、デバイスへのインストール、ゲームファイルを別にしたiPhone用ビルドでは、抽出したファイルから作成されるため、常にそれらのファイルが保持されます。";
 "Xcode signs the app with your Apple team for the chosen iPhone or iPad, and makes the provisioning profile it needs." = "Xcodeが、選択したiPhoneまたはiPad用にAppleチームでAppに署名し、必要なプロビジョニングプロファイルを作成します。";
 "Xcode's command-line tools selected" = "Xcodeのコマンドラインツールが選択されています";
 "You sign in on Nextendo's own page: your password goes to Nextendo, never to AetherNX, which keeps only the sign-in it gets back, in this Mac's Keychain. Online play needs a Nextendo account with a confirmed e-mail address and a linked Discord account, and is open on one device at a time." = "サインインはNextendo自身のページで行います。パスワードはNextendoに送信され、AetherNXに送信されることはありません。AetherNXは返されたサインイン情報のみを、このMacのキーチェーンに保存します。オンラインプレイには、メールアドレスが確認済みでDiscordアカウントがリンクされたNextendoアカウントが必要です。また、一度に1台のデバイスでのみ利用できます。";
@@ -1036,7 +1036,7 @@
 "Filtering" = "フィルタ適用中";
 "Filters and Order" = "フィルタと並び順";
 "Filters and order" = "フィルタと並び順";
-"Full-window artwork, made for a controller" = "ウインドウ全体のアートワーク、コントローラ向け";
+"Full-window artwork, made for a controller" = "コントローラ向けの、ウインドウいっぱいのアートワーク";
 "Home" = "ホーム";
 "In use" = "使用中";
 "No games match these filters." = "これらのフィルタに一致するゲームはありません。";
@@ -1080,9 +1080,9 @@
 "Not known" = "不明";
 "Play Time" = "プレイ時間";
 "Show Covers Only" = "カバーのみ表示";
-"Show the Full List" = "完全なリストを表示";
+"Show the Full List" = "リスト全体を表示";
 /* Four themes (2026-12-18): the themes' own strings */
-"%lld of %lld, %@" = "%2$lld中%1$lld、%3$@";
+"%lld of %lld, %@" = "%2$lld件中%1$lld件目、%3$@";
 "Clear the search “%@”" = "検索「%@」を消去";
 "Double-click: %@" = "ダブルクリック：%@";
 "Featured" = "注目";
@@ -1090,29 +1090,29 @@
 /* Four themes (2026-12-18): review fixes */
 "Checked so far: %@" = "これまでに確認済み：%@";
 "Games: %lld" = "ゲーム：%lld本";
-"Not in this list" = "このリストにない";
+"Not in this list" = "このリストにはありません";
 "Opens your recent games" = "最近のゲームを開きます";
 "batches" = "バッチ";
 "built in" = "内蔵";
 "compiled" = "コンパイル済み";
 "compiling mesh libraries" = "メッシュライブラリをコンパイル中";
 "declared by its authors" = "作者による申告";
-"deferred" = "延期";
+"deferred" = "保留";
 "detected" = "検出";
-"engine for many games" = "多数のゲーム用エンジン";
+"engine for many games" = "多くのゲームに対応するエンジン";
 "excluded" = "除外";
 "files" = "ファイル";
-"first frame drawn" = "最初のフレームを描画";
+"first frame drawn" = "最初のフレームを描画済み";
 "front end" = "フロントエンド";
 "gameplay" = "ゲームプレイ";
 "installed" = "インストール済み";
 "launched" = "起動済み";
-"listing the files" = "ファイルを一覧表示中";
+"listing the files" = "ファイル一覧を作成中";
 "modules" = "モジュール";
 "not detected" = "未検出";
 "not installed" = "未インストール";
 "pairs" = "ペア";
-"port of one game" = "1本のゲームの移植";
+"port of one game" = "特定のゲームの移植版";
 "reading the code modules" = "コードモジュールを読み込み中";
 "reading the files' headers" = "ファイルのヘッダを読み込み中";
 "removing old libraries and cache entries" = "古いライブラリとキャッシュエントリを削除中";
@@ -1121,7 +1121,7 @@
 "splitting" = "分割中";
 "starting the game" = "ゲームを起動中";
 "translating" = "変換中";
-"variant for one game" = "1本のゲーム用の派生版";
+"variant for one game" = "特定のゲーム向けの派生版";
 "writing" = "書き込み中";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "設定";
@@ -1135,7 +1135,7 @@
 "The engine is not set up yet: see Settings › Requirements." = "エンジンがまだ設定されていません。「設定」›「必要条件」を確認してください。";
 "Choose your prod.keys in Settings › Library before building." = "ビルドする前に、「設定」›「ライブラリ」でprod.keysを選択してください。";
 "Choose the iPhone or iPad to install on in Settings › iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed." = "「設定」›「iPhoneとiPad」で、インストール先のiPhoneまたはiPadを選択してください。リストにない場合は、ケーブルで接続してロックを解除し、「信頼」を選択してください。";
-"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad." = "署名に使用するAppleのチームがありません。Xcode › Settings › AccountsでAppleアカウントでサインインするか、「設定」›「iPhoneとiPad」でチームIDを入力してください。";
+"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad." = "署名に使用するAppleのチームがありません。Xcode › Settings › AccountsでAppleアカウントにサインインするか、「設定」›「iPhoneとiPad」でチームIDを入力してください。";
 "Choose the team that signs the app in Settings › iPhone & iPad." = "「設定」›「iPhoneとiPad」で、Appに署名するチームを選択してください。";
 "The extra build options in Settings › Building have a quote that is not closed." = "「設定」›「ビルド」の追加のビルドオプションに、閉じられていない引用符があります。";
 "AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library." = "ゲームを準備するには、AetherNXのエンジンフォルダが必要です。「設定」›「ライブラリ」で選択またはダウンロードしてください。";
@@ -1153,7 +1153,7 @@
 "Games whose build is in another folder and can move back beside the game: %lld. Move each one with Move Build, in its Details under Builds." = "ビルドが別のフォルダにあり、ゲームの隣に戻せるゲーム：%lld本。各ゲームの「詳細」の「ビルド」で、「ビルドを移動」を使って1本ずつ移動してください。";
 "Games whose build is still elsewhere and can move to this folder: %lld. Move each one with Move Build, in its Details under Builds." = "ビルドがまだ別の場所にあり、このフォルダに移動できるゲーム：%lld本。各ゲームの「詳細」の「ビルド」で、「ビルドを移動」を使って1本ずつ移動してください。";
 "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings › iPhone & iPad." = "ゲームをビルドし、Appleチームで署名して、「設定」›「iPhoneとiPad」で選択したデバイスにインストールします。";
-"%@ starts offline: sign in with Nextendo in Settings › Online to play it online." = "%@はオフラインで起動します。オンラインでプレイするには、「設定」›「オンライン」でNextendoでサインインしてください。";
+"%@ starts offline: sign in with Nextendo in Settings › Online to play it online." = "%@はオフラインで起動します。オンラインでプレイするには、「設定」›「オンライン」でNextendoにサインインしてください。";
 "Online Settings…" = "オンライン設定…";
 "Turn it on in Settings › Online to see whether Nextendo Network takes this game. While it is off, AetherNX does not contact Nextendo." = "Nextendo Networkがこのゲームに対応しているかどうかを確認するには、「設定」›「オンライン」でオンにしてください。オフの間、AetherNXはNextendoに接続しません。";
 "Sign in to Nextendo in Settings › Online: until then, every game starts offline." = "「設定」›「オンライン」でNextendoにサインインしてください。サインインするまで、すべてのゲームはオフラインで起動します。";
@@ -1171,20 +1171,20 @@
 "All your games are hidden" = "すべてのゲームが非表示になっています";
 "Add the folder that holds your game files, or drop it on this window." = "ゲームファイルが入っているフォルダを追加するか、このウインドウにドロップしてください。";
 "A hidden game stays on disk with its builds and saves. Show them all again, or one by one in Settings › Library." = "非表示のゲームは、ビルドやセーブデータと一緒にディスクに残ります。すべてを再表示するか、「設定」›「ライブラリ」で1本ずつ再表示してください。";
-"Add a game with its heart, with ⌘D, or with Y on a controller." = "ハートのアイコン、⌘D、またはコントローラのYボタンでゲームを追加してください。";
+"Add a game with its heart, with ⌘D, or with Y on a controller." = "ゲームのハートのアイコン、⌘D、またはコントローラのYボタンで、ゲームをお気に入りに追加してください。";
 "Clear the filters to see every game again." = "すべてのゲームを再び表示するには、フィルタを消去してください。";
 "The library could not be read again: the games listed are those of the last read." = "ライブラリを再度読み込めませんでした。表示されているのは前回読み込んだときのゲームです。";
 /* GUI mandate (2026-12-19): menus and a controller */
 "Filter" = "フィルタ";
 /* GUI mandate (2026-12-19): open panels with a short message and a note */
 "Choose update or DLC packages for %@." = "%@のアップデートまたはDLCのパッケージを選択してください。";
-"Or the folders they are in. AetherNX shows where they go before moving anything." = "またはそれらが入っているフォルダ。AetherNXは、何かを移動する前に移動先を表示します。";
-"Choose a folder for builds and Mac apps, on another disk." = "別のディスク上で、ビルドとMac App用のフォルダを選択してください。";
+"Or the folders they are in. AetherNX shows where they go before moving anything." = "パッケージが入っているフォルダを選択することもできます。AetherNXは、何かを移動する前に移動先を表示します。";
+"Choose a folder for builds and Mac apps, on another disk." = "別のディスク上にある、ビルドとMac App用のフォルダを選択してください。";
 "On an external drive or a network share, they take no room on this Mac. Each game gets a folder of its own in it." = "外部ドライブやネットワーク共有上なら、このMacの容量は使いません。その中にゲームごとのフォルダが作成されます。";
 "Choose an archive with a game's packages." = "ゲームのパッケージが入っているアーカイブを選択してください。";
 "It is extracted into a folder next to it." = "アーカイブの隣のフォルダに展開されます。";
 "Choose the nxkit release you downloaded: its folder or ZIP." = "ダウンロードしたnxkitのリリース（フォルダまたはZIP）を選択してください。";
-"With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "SHA256SUMSとSHA256SUMS.sigを含むもの。AetherNXは、何かをコピーする前に署名を確認します。";
+"With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "SHA256SUMSとSHA256SUMS.sigも含まれている必要があります。AetherNXは、何かをコピーする前に署名を確認します。";
 "Choose mod folders or .zip files of them." = "Modフォルダまたはその.zipファイルを選択してください。";
 "Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "各Modフォルダの中にはromfsフォルダがあります。ゲームのModsフォルダにコピーされます。";
 "Choose Atmosphère cheat files (.txt)." = "Atmosphèreのチートファイル（.txt）を選択してください。";
@@ -1219,7 +1219,7 @@
 "Close the setup?" = "セットアップを閉じますか？";
 "Keep Going" = "セットアップを続ける";
 "What you changed so far stays as it is." = "これまでに変更した内容はそのまま残ります。";
-"Step %lld of %lld" = "ステップ%lld/%lld";
+"Step %lld of %lld" = "%2$lldステップ中%1$lldステップ目";
 "Current step" = "現在のステップ";
 "Visited" = "表示済み";
 "Checking" = "確認中";
@@ -1272,7 +1272,7 @@
 "Checked, and moved to %@" = "確認済み、%@に移動しました";
 "Next Step" = "次のステップ";
 /* GUI mandate (2026-12-19): the setup says Settings */
-"Shows the setup of the first launch again, each step from what is set now: nothing is erased. Help › Setup Assistant… does the same." = "初回起動時のセットアップを、各ステップ現在の設定から再表示します。何も消去されません。「ヘルプ」›「セットアップアシスタント…」でも同じことができます。";
+"Shows the setup of the first launch again, each step from what is set now: nothing is erased. Help › Setup Assistant… does the same." = "初回起動時のセットアップをもう一度表示します。各ステップは現在の設定から始まり、何も消去されません。「ヘルプ」›「セットアップアシスタント…」でも同じことができます。";
 "Here is how AetherNX is set up. Everything can be changed later in Settings." = "AetherNXの設定内容は次のとおりです。すべてあとで「設定」から変更できます。";
 "Here is how AetherNX is set up. What is left for later is one click away, here or in Settings." = "AetherNXの設定内容は次のとおりです。あとで設定する項目は、ここまたは「設定」からワンクリックで設定できます。";
 "Off unless you turn it on. You can change it later in Settings › General." = "オンにしない限りオフです。あとで「設定」›「一般」で変更できます。";
@@ -1283,13 +1283,13 @@
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@（%@ fps）";
 "%@ did not pass its check (%@): %@" = "%@は確認に合格しませんでした（%@）：%@";
-"%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@はこのMacでこのゲームを試したことがありません。プレイするまで、ここでは未テストです。";
+"%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@は、このMacではまだこのゲームで試されていません。プレイするまで、ここでは未テストです。";
 "%@ has the best recorded verification of this version." = "%@は、このバージョンについて記録されている検証結果が最も良好です。";
 "%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game." = "%@は、AetherNXがiPhoneまたはiPadにインストールできるAppを作成しません。このゲームでは「自動」またはHorizonNativeを選択してください。";
 "%@ passed every check." = "%@はすべての確認に合格しました。";
 "%@, downloaded first" = "%@、先にダウンロード";
 "%@: not usable here now" = "%@：現在ここでは使用できません";
-"%lld of %lld on this Mac" = "このMac上に%2$lld中%1$lld";
+"%lld of %lld on this Mac" = "%2$lld個中%1$lld個がこのMac上にあります";
 "A job is running: installs, checks and removals wait until it ends." = "ジョブを実行中です。インストール、確認、削除は、ジョブが終了するまで待機します。";
 "About %@ from %@, checked before it is installed." = "%2$@から約%1$@。インストール前に確認されます。";
 "AetherNX first downloads %@ (about %@) from %@, checks it and installs it, then builds the game with it." = "AetherNXはまず%3$@から%1$@（約%2$@）をダウンロードして確認とインストールを行い、それを使ってゲームをビルドします。";
@@ -1302,21 +1302,21 @@
 "Built in" = "内蔵";
 "Cannot run on this Mac" = "このMacでは実行できません";
 "Check" = "確認";
-"Checked so far: %@, by AetherNX" = "これまでに確認済み：%@、AetherNXによる";
-"Checked so far: %@, its project's own claim" = "これまでに確認済み：%@、プロジェクト自身の申告";
+"Checked so far: %@, by AetherNX" = "これまでに確認済み：%@（AetherNXによる）";
+"Checked so far: %@, its project's own claim" = "これまでに確認済み：%@（プロジェクト自身の申告）";
 "Checking %@" = "%@を確認中";
 "Checking the nxkit release" = "nxkitのリリースを確認中";
 "Checks its installed files again against what was checked at its install" = "インストール済みのファイルを、インストール時に確認した内容と再度照合します";
 "Choose Engine…" = "エンジンを選択…";
 "Compiled" = "コンパイル済み";
 "Declared by its authors" = "作者による申告";
-"Deferred" = "延期";
+"Deferred" = "保留";
 "Download %@ first?" = "先に%@をダウンロードしますか？";
 "Download and Build" = "ダウンロードしてビルド";
 "Downloaded from, and checked by" = "ダウンロード元と確認方法";
 "Downloading %@" = "%@をダウンロード中";
 "Downloads it from its official repository, checks it and installs it" = "公式リポジトリからダウンロードし、確認してインストールします";
-"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "それぞれGitHub上の公式リポジトリから入手され、インストール前に確認されます。発行元の署名があればその署名、なければAetherNXに固定されたチェックサム、それもなければ固定されたコミットで確認します。実行前にレポート機能はオフにされます。あなたやあなたのゲームに関する情報は何も送信されません。";
+"Each comes from its official repository on GitHub and is checked before it is installed: its publisher's signature where there is one, else the checksums pinned in AetherNX, else its pinned commit. Its reports are switched off before it runs. Nothing is sent about you or your games." = "それぞれGitHub上の公式リポジトリから入手され、インストール前に確認されます。発行元の署名があればその署名、なければAetherNXに固定されたチェックサム、それもなければ固定されたコミットで確認します。実行前にレポート機能はオフにされます。ユーザやゲームに関する情報は何も送信されません。";
 "Each with the reason it was left out." = "それぞれ除外された理由を記載しています。";
 "Each with the reason it was left out. AetherNX also never suggests, links or downloads the %lld repositories on its blocklist." = "それぞれ除外された理由を記載しています。また、AetherNXはブロックリストにある%lld個のリポジトリを提案、リンク、ダウンロードすることはありません。";
 "Engine for iPhone and iPad" = "iPhoneとiPad用のエンジン";
@@ -1325,11 +1325,11 @@
 "Engine: %@, downloaded first" = "エンジン：%@、先にダウンロード";
 "Engine: %@, recommended for this version" = "エンジン：%@、このバージョンにおすすめ";
 "Engines AetherNX downloads" = "AetherNXがダウンロードするエンジン";
-"Every file matched its check, %@." = "すべてのファイルが確認内容と一致しました、%@。";
+"Every file matched its check, %@." = "すべてのファイルが確認内容と一致しました（%@）。";
 "Evidence" = "根拠";
 "Excluded" = "除外";
 "Files written before it runs" = "実行前に書き込まれるファイル";
-"First frame drawn" = "最初のフレームを描画";
+"First frame drawn" = "最初のフレームを描画済み";
 "For each game version AetherNX recommends the engine with the best recorded verification, and HorizonNative on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "AetherNXは、ゲームのバージョンごとに記録されている検証結果が最も良好なエンジンをおすすめし、同等の場合はHorizonNativeをおすすめします。このMacにないエンジンがゲームに必要な場合は、準備時にまず公式リポジトリからエンジンをダウンロードし、確認してインストールします。現在インストールが必要なものはありません。";
 "For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another." = "AetherNXは、ゲームのバージョンごとに記録されている検証結果が最も良好なエンジンをおすすめし、同等の場合は内蔵エンジンをおすすめします。このMacにないエンジンを使うゲームを準備するときは、AetherNXがまず公式リポジトリからエンジンをダウンロードし、確認してインストールします。ゲームの「詳細」›「エンジン」に理由が表示され、別のエンジンを選択することもできます。";
 "Found on this Mac" = "このMac上で検出";
@@ -1357,7 +1357,7 @@
 "Not on this Mac" = "このMacにはありません";
 "Not prepared for Mac · gets %@ first" = "Mac用は未準備 · 先に%@を入手";
 "Not prepared for iPhone and iPad · gets %@ first" = "iPhoneとiPad用は未準備 · 先に%@を入手";
-"Not recommended yet: it waits on its maturity or a decision. It can still be installed on request." = "まだおすすめではありません：完成度の向上または判断を待っています。リクエストに応じてインストールすることはできます。";
+"Not recommended yet: it waits on its maturity or a decision. It can still be installed on request." = "まだおすすめではありません。完成度の向上または判断を待っています。指定すればインストールすることはできます。";
 "Offered only for the games and builds it was made for, on the devices it asks for." = "対象として作られたゲームとビルドに対してのみ、必要なデバイス上で提供されます。";
 "On Mac" = "Mac上";
 "On iPhone and iPad" = "iPhoneとiPad上";
@@ -1381,7 +1381,7 @@
 "This game plays with its %@ build. Choose %@ above to build it with that engine." = "このゲームは%@のビルドでプレイされます。そのエンジンでビルドするには、上で%@を選択してください。";
 "Update to %@" = "%@にアップデート";
 "What it needs" = "必要なもの";
-"With a controller, left and right change the engine for the destination chosen in the window." = "コントローラでは、左右でウインドウで選択したビルド先のエンジンを切り替えます。";
+"With a controller, left and right change the engine for the destination chosen in the window." = "コントローラの左右で、ウインドウで選択したビルド先のエンジンを切り替えます。";
 "Wrong revision" = "リビジョンが違います";
 "cannot run on this Mac" = "このMacでは実行できません";
 "iPhone and iPad" = "iPhoneとiPad";
