@@ -41,6 +41,8 @@ void dm_audio_suspend(int on) { (void)on; }
 void guest_clock_freeze_for(int reason, int on) { (void)reason; (void)on; }
 void dm_gfx_suspend(int on) { (void)on; }
 void dm_hid_opmode_changed(void) {}   // hle_oe.c dm_set_opmode: the npads follow the console mode (hle_hid.c); not exercised here
+int dm_sdk_ounce(void) { return 0; }   // loader.c and hle_vi.c (oe::GetDefaultDisplayResolution); not exercised here
+int dm_vi_docked_res(int *w, int *h) { (void)w; (void)h; return 0; }
 static _Atomic int g_quit_begun;   // hle_oe.c oe_start: the pipeline archive starts writing as a program ends (hle_nvn.c); a restart in the process is no end
 void dm_gfx_quit_begin(void) { atomic_fetch_add(&g_quit_begun, 1); }
 unsigned dm_account_pushed_users(void) { return 0; }   // hle_oe.c oe_plan: users account::PushOpenUsers left for the next program (hle_account.c); none here
