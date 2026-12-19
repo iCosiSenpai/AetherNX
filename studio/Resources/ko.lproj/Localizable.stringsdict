@@ -148,7 +148,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%2$lld개 중 %1$lld개 켜짐</string>
+			<string>%2$lld개 중 %1$lld개 켬</string>
 		</dict>
 	</dict>
 	<key>%lld options of the list could not be read and are not shown.</key>
@@ -176,7 +176,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%lld개 실행 중 또는 대기 중</string>
+			<string>%lld개 실행 또는 대기 중</string>
 		</dict>
 	</dict>
 	<key>%lld steps finished</key>
@@ -190,7 +190,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%lld단계 완료</string>
+			<string>단계 %lld개 완료</string>
 		</dict>
 	</dict>
 	<key>Cloud saves: %lld games now sync through %@.</key>

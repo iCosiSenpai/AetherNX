@@ -36,7 +36,7 @@
 "Automatic" = "자동";
 "BT.2446" = "BT.2446";
 "Brazilian Portuguese" = "브라질 포르투갈어";
-"Brighter picture on an HDR (EDR) screen. A brighter screen uses more power." = "HDR(EDR) 화면에서 화면이 더 밝아져요. 화면이 밝을수록 전력을 더 많이 사용해요.";
+"Brighter picture on an HDR (EDR) screen. A brighter screen uses more power." = "HDR(EDR) 화면에서 이미지가 더 밝아져요. 화면이 밝을수록 전력을 더 많이 사용해요.";
 "British English" = "영국 영어";
 "Button layout" = "버튼 배치";
 "Canadian French" = "캐나다 프랑스어";
@@ -47,7 +47,7 @@
 "Controls" = "컨트롤";
 "Custom viewport" = "사용자 지정 뷰포트";
 "Default" = "기본값";
-"Dimmed" = "어둡게";
+"Dimmed" = "흐리게";
 "Display mode" = "디스플레이 모드";
 "Docked" = "TV 모드";
 "Dutch" = "네덜란드어";
@@ -64,7 +64,7 @@
 "Game language" = "게임 언어";
 "Game rumble" = "게임 진동";
 "Game's HDR" = "게임 HDR";
-"Game's own" = "게임 자체 설정";
+"Game's own" = "게임 자체";
 "Game's shape" = "게임 원본 비율";
 "Game's upscaler" = "게임 업스케일러";
 "German" = "독일어";

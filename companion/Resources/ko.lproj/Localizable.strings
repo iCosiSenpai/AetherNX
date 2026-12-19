@@ -1,6 +1,6 @@
 /* AetherNX Companion, Korean. Keys are the English text in the Swift sources. */
 
-"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Mac의 AetherNX가 여기에 게임 폴더를 만들면 게임이 나타나요. Mac의 AetherNX에서 설정 → 일반 → 클라우드 세이브에서 iCloud Drive › AetherNX를 선택한 다음, 게임을 빌드하거나 설치하세요.";
+"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Mac의 AetherNX가 여기에 게임 폴더를 만들면 게임이 나타나요. AetherNX의 설정 → 일반 → 클라우드 세이브에서 iCloud Drive › AetherNX를 선택한 다음, 게임을 빌드하거나 설치하세요.";
 "A scripted Mac, for the demo: nothing here is on the network." = "데모용으로 시뮬레이션한 Mac이에요. 여기서는 아무것도 네트워크를 거치지 않아요.";
 "Adapting the game code" = "게임 코드 조정 중";
 "Add-on content" = "추가 콘텐츠";
@@ -107,7 +107,7 @@
 "Restored from a backup %@" = "%@에 백업에서 복원됨";
 "Coming from iCloud…" = "iCloud에서 받는 중…";
 "Running on the Mac" = "Mac에서 실행 중";
-"Saved %@ on %@ (%@)" = "%@에 %@에서 저장됨(%@)";
+"Saved %@ on %@ (%@)" = "%1$@에 %2$@(%3$@)에서 저장됨";
 "Saves" = "세이브 데이터";
 "Share" = "공유";
 "Signing for your device" = "기기용으로 서명 중";
