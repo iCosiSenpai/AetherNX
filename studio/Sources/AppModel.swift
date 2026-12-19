@@ -842,7 +842,7 @@ final class AppModel {
                     }
                 }
             } else {
-                errorMessage = String(localized: "The first build of \(game.name) needs about \(need) free on its disk, and there is \(free). Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room.")
+                errorMessage = String(localized: "The first build of \(game.name) needs about \(need) free on its disk, and there is \(free). Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room.")
             }
             return
         }

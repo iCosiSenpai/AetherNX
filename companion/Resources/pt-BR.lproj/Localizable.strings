@@ -18,7 +18,7 @@
 "Building the engine" = "Compilando o motor";
 "Cancel" = "Cancelar";
 "Cheats" = "Trapaças";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "As trapaças valem para uma única versão do jogo: o nome do arquivo é o build ID dela. O jogo as lê ao iniciar; enquanto ele estiver aberto, use Recarregar trapaças no menu do jogo. O app para iPhone e iPad lê esta pasta quando você pressiona Jogar, se ela for a pasta de Salvamentos na nuvem dele.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "As trapaças valem para uma única versão do jogo: o nome do arquivo é o build ID dela. O jogo as lê ao iniciar; enquanto ele estiver aberto no Mac, o menu de trapaças dele as recarrega. O app para iPhone e iPad lê esta pasta quando você pressiona Jogar, se ela for a pasta de Salvamentos na nuvem dele.";
 "Checking memory use" = "Verificando o uso de memória";
 "Checking the game files" = "Verificando os arquivos do jogo";
 "Choose Another Folder…" = "Escolher outra pasta…";

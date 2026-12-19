@@ -18,7 +18,7 @@
 "Building the engine" = "Compilation du moteur";
 "Cancel" = "Annuler";
 "Cheats" = "Triches";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Les triches correspondent à une seule version du jeu : le nom du fichier est son build ID. Le jeu les lit au démarrage ; pendant qu'il tourne, rechargez-les depuis son menu Triches. L'app iPhone et iPad lit ce dossier quand vous appuyez sur Jouer, lorsque c'est son dossier Sauvegardes cloud.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Les triches correspondent à une seule version du jeu : le nom du fichier est son build ID. Le jeu les lit au démarrage ; pendant qu'il tourne sur le Mac, son menu Triches les recharge. L'app iPhone et iPad lit ce dossier quand vous appuyez sur Jouer, lorsque c'est son dossier Sauvegardes cloud.";
 "Checking memory use" = "Vérification de l'utilisation de la mémoire";
 "Checking the game files" = "Vérification des fichiers du jeu";
 "Choose Another Folder…" = "Choisir un autre dossier…";

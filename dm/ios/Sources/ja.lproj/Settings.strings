@@ -108,7 +108,7 @@
 "Portrait" = "縦向き";
 "Portuguese" = "ポルトガル語";
 "Press a button to join" = "ボタンを押して参加";
-"Relative to Fit, in landscape." = "横向きで、画面に合わせた映像を基準にします。";
+"Relative to the picture fitted to the screen, in landscape." = "横向きで、画面に合わせた映像を基準にします。";
 "Render scale" = "レンダリングスケール";
 "Right stick dead zone" = "右スティックのデッドゾーン";
 "Rotation" = "回転";

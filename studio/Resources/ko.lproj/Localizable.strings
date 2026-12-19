@@ -847,7 +847,7 @@
 "The file is not there any more." = "파일이 더 이상 없어요.";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "파일이 변경되었거나 다시 읽을 수 없어 아무것도 이동하지 않았어요. 다시 추가하세요.";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "계획이 표시된 후 파일이 변경되었어요. 새 계획은 다음과 같아요. 아직 아무것도 이동하지 않았어요.";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "%@의 첫 빌드에는 디스크에 약 %@의 여유 공간이 필요한데, 현재 %@ 있어요. 더 이상 플레이하지 않는 게임의 ‘위험 구역’ 등에서 공간을 확보하거나, 공간이 더 넉넉한 디스크로 게임을 이동하세요.";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@의 첫 빌드에는 디스크에 약 %@의 여유 공간이 필요한데, 현재 %@ 있어요. 더 이상 플레이하지 않는 게임의 ‘저장 공간 및 제거’ 등에서 공간을 확보하거나, 공간이 더 넉넉한 디스크로 게임을 이동하세요.";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@의 첫 빌드에는 약 %@의 여유 공간이 필요한데, 디스크에는 %@ 있어요. macOS는 지난 24시간 동안 삭제된 파일의 로컬 Time Machine 스냅샷에 %@을(를) 더 보관하고 있어요. 이 스냅샷을 제거하면 즉시 공간이 확보되며, 다른 디스크의 백업은 그대로 남아요.";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "%@ 폴더가 휴지통으로 이동해요. 게임은 다음에 시작할 때부터 이 폴더를 사용하지 않으며, 휴지통을 비울 때까지 휴지통에 남아 있어요.";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "전체 환경 검사는 엔진과 함께 제공돼요. 엔진을 다운로드하거나 이미 가지고 있는 폴더를 선택하세요.";

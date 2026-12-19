@@ -18,7 +18,7 @@
 "Building the engine" = "Erstellen der Engine";
 "Cancel" = "Abbrechen";
 "Cheats" = "Cheats";
-"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Cheats passen zu einer Version des Spiels: Der Name der Datei ist ihre Build-ID. Das Spiel liest sie beim Start; während es läuft, verwende dort „Cheats neu laden“. Die App für iPhone und iPad liest diesen Ordner bei „Spielen“, wenn er ihr Ordner für Cloud-Spielstände ist.";
+"Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Cheats passen zu einer Version des Spiels: Der Name der Datei ist ihre Build-ID. Das Spiel liest sie beim Start; während es auf dem Mac läuft, lädt sein Cheats-Menü sie neu. Die App für iPhone und iPad liest diesen Ordner bei „Spielen“, wenn er ihr Ordner für Cloud-Spielstände ist.";
 "Checking memory use" = "Prüfen der Speichernutzung";
 "Checking the game files" = "Prüfen der Spieldateien";
 "Choose Another Folder…" = "Anderen Ordner auswählen …";

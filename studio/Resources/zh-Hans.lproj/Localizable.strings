@@ -847,7 +847,7 @@
 "The file is not there any more." = "该文件已不存在。";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "文件已更改或无法再次读取，因此未移动任何内容。请重新添加。";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "显示方案后文件发生了更改。以下是新方案：尚未移动任何内容。";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次构建需要其磁盘上约有 %@ 可用空间，而当前只有 %@。请释放一些空间，例如在你不再玩的游戏的“危险区域”中，或将游戏移到空间更大的磁盘。";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次构建需要其磁盘上约有 %@ 可用空间，而当前只有 %@。请释放一些空间，例如在你不再玩的游戏的“存储与移除”中，或将游戏移到空间更大的磁盘。";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@ 的首次构建需要约 %@ 可用空间，而磁盘上有 %@。macOS 在过去 24 小时内删除的文件的本地时间机器快照中另外保留了 %@。移除这些快照可立即释放空间；其他磁盘上的备份会保留。";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "文件夹 %@ 将移到废纸篓。游戏从下次启动起不再使用它；它会保留在废纸篓中，直到你倒空废纸篓。";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "完整的环境检查随引擎提供：下载引擎，或选择你已有的文件夹。";

@@ -847,7 +847,7 @@
 "The file is not there any more." = "檔案已不存在。";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "檔案已變更或無法重新讀取，因此未搬移任何內容。請重新加入。";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "顯示計畫後檔案已有變更。以下是新的計畫：尚未搬移任何內容。";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次建置需要其磁碟上約 %@ 的可用空間，而目前只有 %@。請釋放一些空間，例如在不再遊玩的遊戲的「危險區域」中清理，或將遊戲搬移到空間較大的磁碟。";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@ 的首次建置需要其磁碟上約 %@ 的可用空間，而目前只有 %@。請釋放一些空間，例如在不再遊玩的遊戲的「儲存空間與移除」中清理，或將遊戲搬移到空間較大的磁碟。";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@ 的首次建置需要約 %@ 的可用空間，而磁碟只有 %@。macOS 在過去 24 小時內刪除之檔案的本機時光機快照中另外保留了 %@。移除這些快照可立即釋放空間；其他磁碟上的備份會保留。";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "%@ 檔案夾會被丟到垃圾桶。遊戲下次啟動時將不再使用它；它會留在垃圾桶中，直到你清空垃圾桶。";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "完整的環境檢查隨引擎提供：請下載引擎，或選擇你已有的檔案夾。";

@@ -847,7 +847,7 @@
 "The file is not there any more." = "ファイルがもうありません。";
 "The files changed or could not be read again, so nothing was moved. Add them again." = "ファイルが変更されたか再度読み込めなかったため、何も移動されませんでした。もう一度追加してください。";
 "The files changed since the plan was shown. Here is the new plan: nothing has moved yet." = "計画を表示したあとでファイルが変更されました。新しい計画は次のとおりです。まだ何も移動していません。";
-"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in the Danger Zone of a game you no longer play, or move the game to a disk with more room." = "%@の最初のビルドには、ディスクに約%@の空き容量が必要ですが、空きは%@です。もうプレイしないゲームの「ストレージと削除」などで空き容量を増やすか、より容量の大きいディスクにゲームを移動してください。";
+"The first build of %@ needs about %@ free on its disk, and there is %@. Free some space, for example in Storage and Removal of a game you no longer play, or move the game to a disk with more room." = "%@の最初のビルドには、ディスクに約%@の空き容量が必要ですが、空きは%@です。もうプレイしないゲームの「ストレージと削除」などで空き容量を増やすか、より容量の大きいディスクにゲームを移動してください。";
 "The first build of %@ needs about %@ free, and the disk has %@. macOS keeps %@ more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay." = "%@の最初のビルドには約%@の空き容量が必要ですが、ディスクの空きは%@です。macOSは、過去24時間以内に削除されたファイルのTime Machineローカルスナップショットに、さらに%@を保持しています。これらのスナップショットを削除するとすぐに解放されます。ほかのディスク上のバックアップは残ります。";
 "The folder %@ goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it." = "フォルダ%@はゴミ箱に入れられます。ゲームは次回の起動時からこのフォルダを使用しなくなります。フォルダはゴミ箱を空にするまでゴミ箱に残ります。";
 "The full setup check comes with the engine: download it, or choose the folder you already have." = "完全な環境チェックはエンジンに含まれています。エンジンをダウンロードするか、すでにあるフォルダを選択してください。";

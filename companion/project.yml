@@ -49,7 +49,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         # The live link with AetherNX Studio on the Mac (docs/companion.md, How it talks to the Mac): iOS asks for the local network with this
         # sentence the first time the Mac's page looks for it, and lets the app browse only for the services named here
-        NSLocalNetworkUsageDescription: AetherNX finds AetherNX on your Mac on the local network, to follow its builds and installs and to ask for an install.
+        NSLocalNetworkUsageDescription: Finds AetherNX on your Mac over the local network, to follow its builds and installs and to ask it for an install.
         NSBonjourServices:
           - _aethernx._tcp
     settings:

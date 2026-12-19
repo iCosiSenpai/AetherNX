@@ -305,7 +305,7 @@ private struct CheatsSections: View {
                     .font(.footnote.monospaced())
             } footer: {
                 if file.id == game.cheats.last?.id {
-                    Text("Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs, use its Reload Cheats. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder.")
+                    Text("Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder.")
                 }
             }
             .disabled(!game.cheatsMasterOn)
