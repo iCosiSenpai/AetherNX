@@ -92,6 +92,10 @@ def default_keys():
     return p if p.is_file() else None
 
 
+def keys_given(args):   # the prod.keys -k names, or None: then the scan and the build take default_keys() ($AETHERNX_KEYS, else ~/.switch/prod.keys)
+    return Path(args.keys).expanduser() if getattr(args, 'keys', None) else None
+
+
 def size_of(p):
     try: return p.stat().st_size if p.is_file() else sum(f.stat().st_size for f in p.rglob('*') if f.is_file())
     except OSError: return 0
@@ -284,7 +288,7 @@ def package_contents(paths):
             out[p] = T('packages.cannot_read', reason=e.strerror); continue
         if not tids and (m := re.search(r'\[([0-9A-Fa-f]{16})\]', p.name)): tids.append(int(m[1], 16))
         if not tids: out[p] = T('packages.no_title_id'); continue
-        m = re.search(r'\[v(\d+)\]', p.name) or re.search(r'(?<![0-9A-Za-z])v(\d{5,}|0)(?![0-9])(?!\.\d)', p.name)   # [v327680], else a bare v327680 (versions are 0 or multiples of 65536)
+        m = version_tag(p)
         v = int(m[1]) if m else 0
         out[p] = [('Application' if t & 0xFFF == 0 else 'Patch' if t & 0xFFF == 0x800 else 'AddOnContent', t, v) for t in dict.fromkeys(tids)]
     # A cartridge dump (XCI / XCZ) has no ticket, and No-Intro names ("Game (USA, Europe) (En,Ja,...).xci") carry no title ID. Beside the update or DLC of one game it is
@@ -295,16 +299,22 @@ def package_contents(paths):
     return out
 
 
+def version_tag(path):   # the version a package's name gives: [v327680], else a bare v327680 (versions are 0 or multiples of 65536); None when it gives none
+    return re.search(r'\[v(\d+)\]', path.name) or re.search(r'(?<![0-9A-Za-z])v(\d{5,}|0)(?![0-9])(?!\.\d)', path.name)
+
+
 def keyed_contents(b, keys):
-    """package_contents, and for each package it cannot name (an NSP with no ticket and no [title ID] in its name, as a base game in standard crypto is) its content metas
-    read with the player's prod.keys, as the build reads them (package_reader: nx_extract --contents), when there are keys. Without keys, or when they cannot open the
-    package, the package keeps its keyless reason, with the keys' answer after it"""
+    """package_contents, and with the player's prod.keys the content metas, as the build reads them (package_reader: nx_extract --contents), of each package it
+    cannot name (an NSP with no ticket and no [title ID] in its name, as a base game in standard crypto is) and of each update whose name gives no version (a
+    ticketed update NSP without [v<N>]: else version 0, and the scan's version and recommendation would be the base game's). Without keys, or when they cannot
+    open a package, an unnamed one keeps its keyless reason, with the keys' answer after it, and an update its keyless reading"""
     def contents_of(paths):
         out = package_contents(paths)
-        unnamed = [p for p, m in out.items() if isinstance(m, str) and not m.startswith('cannot be read')]
-        if not unnamed or not keys or not Path(keys).is_file(): return out
+        unnamed = [p for p, m in out.items() if isinstance(m, str) and getattr(m, 'code', None) != 'packages.cannot_read']
+        unversioned = [p for p, m in out.items() if not isinstance(m, str) and any(t == 'Patch' for t, _, _ in m) and not version_tag(p)]
+        if not (unnamed or unversioned) or not keys or not Path(keys).is_file(): return out
         try:
-            with b.package_reader(ROOT, str(keys), os.environ.copy()) as reader: read = reader.contents(unnamed)
+            with b.package_reader(ROOT, str(keys), os.environ.copy()) as reader: read = reader.contents([*unnamed, *unversioned])
         except b.BuildError as e:
             first = (str(e).splitlines() or [type(e).__name__])[0]
             if isinstance(e.args[0] if e.args else None, messages.Message) and '\n' not in e.args[0]: first = e.args[0]
@@ -313,6 +323,8 @@ def keyed_contents(b, keys):
         for p in unnamed:
             m = read.get(p)
             out[p] = m if m and not isinstance(m, str) else T('packages.with_keys', why=out[p], answer=m or T('packages.no_content_meta'))
+        for p in unversioned:
+            if (m := read.get(p)) and not isinstance(m, str): out[p] = m   # what its content metas say; else its keyless reading stands
         return out
     return contents_of
 
@@ -649,10 +661,10 @@ def work_dir_option(rest):
     return known.work_dir
 
 
-def with_work_dir(folder, rest):   # the build script's arguments with --work-dir when the game's build folder is not beside it (a builds folder, a recorded one)
+def with_work_dir(folder, rest, keys=None):   # the build script's arguments with --work-dir when the game's build folder is not beside it (a builds folder, a recorded one)
     if work_dir_option(rest) is not None: return rest
     with contextlib.redirect_stdout(sys.stderr):
-        try: g = scan_game(folder)
+        try: g = scan_game(folder, keys)
         except CliError: return rest   # the build script says what is wrong with the folder
     if not g or not g.get('title_id'): return rest
     work = Path(g['work_dir'])
@@ -669,7 +681,7 @@ def cmd_build(args, rest):
     keys = []
     if args.keys: keys = ['-k', str(Path(args.keys).expanduser())]
     elif (k := default_keys()) is not None: keys = ['-k', str(k)]
-    rest = with_work_dir(folder, rest)
+    rest = with_work_dir(folder, rest, keys_given(args))
     cmd = [sys.executable, str(ROOT / 'scripts' / 'build_ipa_from_nsp.py'), str(folder), *keys, *TARGETS[args.target], *rest]
     sys.stdout.flush()
     os.execv(sys.executable, cmd)
@@ -684,7 +696,7 @@ def build_with_nxkit(args, rest):
         with engine_adapters.stop_on_signals():   # a stop before nxb starts ends here as one while it runs does (nxb's run forwards them instead)
             folder = Path(args.folder).expanduser().resolve()
             if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
-            with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
+            with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
             if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=folder))
             place = wanted_work(folder, g['title_id']).parent
             if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=volume_of(place).name))
@@ -704,7 +716,7 @@ def build_with_nxkit(args, rest):
 def game_for(args):   # (game folder, its scan, where an engine's app and work folder go): refused for a folder with no game or one on a disk not connected
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
-    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
+    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
     if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=folder))
     place = wanted_work(folder, g['title_id']).parent
     if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=volume_of(place).name))
@@ -808,7 +820,7 @@ def cmd_install(args, rest):
         work = Path(given).expanduser().resolve()
     else:
         with contextlib.redirect_stdout(sys.stderr):
-            g = scan_game(folder)
+            g = scan_game(folder, keys_given(args))
         if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
         work = Path(g['work_dir'])
         prepare_work(folder, g['title_id'], work)
@@ -830,7 +842,7 @@ def install_with_engine(args, rest, folder):
     import engine_sources
     as_json = args.progress == 'json'
     ev = engine_adapters.Events(as_json, n=3)
-    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
+    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
     if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
     engine = args.engine
     if engine == 'auto':
