@@ -40,6 +40,9 @@ final class StudioPresentation {
     @ObservationIgnored var entersFullScreenOnAppear = false
     /// Bumped when a sheet closes, so the view that opened it takes keyboard focus back.
     private(set) var focusReturn = 0
+    /// The last game started from the window (Play), for the theme's launch motion: which game, and a count that changes at each start.
+    /// The motion never waits for the start, nor the start for it.
+    private(set) var launch: LaunchMoment?
 
     @ObservationIgnored let model: AppModel
     @ObservationIgnored let selection: StudioSelection
@@ -218,6 +221,7 @@ final class StudioPresentation {
     func perform(_ action: GameAction, for game: Game) {
         switch action {
         case .play, .playing:
+            if action == .play, !model.playLog.isRunning(game) { launch = LaunchMoment(gameID: game.id, serial: (launch?.serial ?? 0) + 1) }
             model.play(game, app: engine(for: game).app)
         case .prepare(let target):
             let engine = engine(for: game).engine
@@ -283,4 +287,10 @@ struct ThemeNavigator {
     }
 
     var handle: @MainActor (Input) -> Bool
+}
+
+/// A start of a game from the window: the theme plays its launch motion once for each.
+struct LaunchMoment: Equatable, Sendable {
+    let gameID: Game.ID
+    let serial: Int
 }

@@ -28,25 +28,27 @@ struct GameDetailsSheet: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 10)
                 Rectangle().fill(palette.separator).frame(width: 1).accessibilityHidden(true)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        switch section {
-                        case .overview: OverviewSection(game: game)
-                        case .builds: BuildsSection(game: game)
-                        case .playOptions: PlayOptionsDetails(game: game)
-                        case .saves: SavesDetails(game: game)
-                        case .extras: ExtrasDetails(game: game)
-                        case .online: OnlineDetails(game: game)
-                        case .storage: StorageDetails(game: game)
-                        case .advanced: AdvancedDetails(game: game)
+                // Each section starts at its top, and comes in with the theme's page move as the one before leaves
+                MotionStack(key: section) { section in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            switch section {
+                            case .overview: OverviewSection(game: game)
+                            case .builds: BuildsSection(game: game)
+                            case .playOptions: PlayOptionsDetails(game: game)
+                            case .saves: SavesDetails(game: game)
+                            case .extras: ExtrasDetails(game: game)
+                            case .online: OnlineDetails(game: game)
+                            case .storage: StorageDetails(game: game)
+                            case .advanced: AdvancedDetails(game: game)
+                            }
                         }
+                        .buttonStyle(StudioControlButtonStyle())
+                        .padding(24)
+                        .frame(maxWidth: 760, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(StudioControlButtonStyle())
-                    .padding(24)
-                    .frame(maxWidth: 760, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .id(section)   // each section starts at its top
                 // Saves and Storage show the model's alerts themselves; the other sections through this
                 .modifier(SheetAlerts(model: model, enabled: section != .saves && section != .storage))
             }

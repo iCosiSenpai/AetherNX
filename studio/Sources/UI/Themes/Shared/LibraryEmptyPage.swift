@@ -44,21 +44,25 @@ struct LibraryEmptyPage: View {
                     Text("Reading your library…").font(.title3)
                 }
             } else {
+                // The parts arrive one after another with the theme's entrance (none with less motion)
                 Text(title)
                     .font(style.titleFont)
                     .tracking(style.titleTracking)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
+                    .entrance(0)
                 if let message {
                     Text(message)
                         .font(.title3)
                         .opacity(0.8)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 620, alignment: .leading)
+                        .entrance(1)
                 }
                 actions
                     .padding(.top, 6)
-                if state.showsScanProblems { LibraryScanProblems() }
+                    .entrance(2)
+                if state.showsScanProblems { LibraryScanProblems().entrance(3) }
             }
         }
         .foregroundStyle(style.text)

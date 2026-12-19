@@ -31,8 +31,11 @@ struct WelcomeView: View {
                     }
                     .padding(.top, 40)
                 } else {
+                    // The parts arrive one after another with the theme's entrance (none with less motion)
                     header
+                        .entrance(0)
                     LibraryScanProblems()
+                        .entrance(1)
                     HStack(spacing: 12) {
                         Button { model.chooseLibraryFolder(selectsGames: true) } label: { Label("Add Games…", systemImage: "plus") }
                             .buttonStyle(WelcomeButtonStyle(style: style))
@@ -44,8 +47,10 @@ struct WelcomeView: View {
                                 .disabled(model.engine == nil || model.isScanning)
                         }
                     }
+                    .entrance(1)
                     RequirementsSummary()
                         .frame(maxWidth: 720, alignment: .leading)
+                        .entrance(2)
                 }
             }
             .foregroundStyle(style.text)

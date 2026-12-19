@@ -13,14 +13,18 @@ struct SettingsPaneList: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(\.studioPalette) private var palette
+    @Environment(\.themeMotion) private var motion
+    @Namespace private var groundSpace
+    /// The pane whose row has the selection's ground: it follows the open pane with the theme's standard timing and slides between rows.
+    @State private var grounded: PreferencesPane?
 
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(PreferencesPane.allCases.enumerated()), id: \.element) { index, pane in
                     SettingsPaneRow(pane: pane, number: numbered ? index + 1 : nil, badge: pane.badge(model),
-                                    isCurrent: selection.settingsPane == pane, focused: focused && selection.settingsPane == pane,
-                                    height: rowHeight) {
+                                    isCurrent: selection.settingsPane == pane, grounded: (grounded ?? selection.settingsPane) == pane,
+                                    groundSpace: groundSpace, focused: focused && selection.settingsPane == pane, height: rowHeight) {
                         selection.settingsPane = pane
                     }
                 }
@@ -30,6 +34,7 @@ struct SettingsPaneList: View {
         .scrollIndicators(.never)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Settings"))
+        .onChange(of: selection.settingsPane) { _, pane in withAnimation(motion.standard) { grounded = pane } }
     }
 }
 
@@ -37,13 +42,18 @@ private struct SettingsPaneRow: View {
     let pane: PreferencesPane
     let number: Int?
     let badge: Int
+    /// The open pane (for VoiceOver, at once).
     let isCurrent: Bool
+    /// The selection's ground is under this row now: the row's colours follow it, so the words are never white on nothing.
+    let grounded: Bool
+    let groundSpace: Namespace.ID
     let focused: Bool
     let height: CGFloat
     let choose: () -> Void
     @Environment(\.studioPalette) private var palette
 
     var body: some View {
+        let isCurrent = grounded
         Button(action: choose) {
             HStack(spacing: 10) {
                 if let number {
@@ -75,12 +85,19 @@ private struct SettingsPaneRow: View {
             .padding(.horizontal, 10)
             .frame(height: height)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if grounded {
+                    RoundedRectangle(cornerRadius: min(palette.radius, 10), style: .continuous)
+                        .fill(palette.selection)
+                        .matchedGeometryEffect(id: "settingsGround", in: groundSpace)
+                }
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(SettingsRowButtonStyle(isCurrent: isCurrent, focused: focused))
+        .buttonStyle(SettingsRowButtonStyle(isCurrent: isCurrent, focused: focused, drawsGround: false))
         .accessibilityLabel(Text(pane.title))
         .accessibilityValue(badge > 0 ? Text("Needs a look") : Text(verbatim: ""))
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .accessibilityAddTraits(self.isCurrent ? .isSelected : [])
         .help(Text(pane.title))
     }
 }
@@ -90,9 +107,11 @@ private struct SettingsPaneRow: View {
 struct SettingsRowButtonStyle: ButtonStyle {
     var isCurrent: Bool
     var focused = false
+    /// False where the row draws its own sliding ground (the Settings list).
+    var drawsGround = true
 
     func makeBody(configuration: Configuration) -> some View {
-        SettingsRowBody(configuration: configuration, isCurrent: isCurrent, focused: focused)
+        SettingsRowBody(configuration: configuration, isCurrent: isCurrent, focused: focused, drawsGround: drawsGround)
     }
 }
 
@@ -100,6 +119,7 @@ private struct SettingsRowBody: View {
     let configuration: ButtonStyleConfiguration
     let isCurrent: Bool
     let focused: Bool
+    let drawsGround: Bool
     @Environment(\.studioPalette) private var palette
     @State private var hovering = false
 
@@ -108,7 +128,7 @@ private struct SettingsRowBody: View {
         configuration.label
             .background {
                 if isCurrent {
-                    shape.fill(palette.selection)
+                    if drawsGround { shape.fill(palette.selection) }
                 } else if hovering || configuration.isPressed {
                     shape.fill(palette.ink.opacity(configuration.isPressed ? 0.1 : 0.05))
                 }
@@ -129,16 +149,24 @@ struct SettingsPaneContent: View {
     @Environment(\.studioPalette) private var palette
 
     var body: some View {
+        // A pane's scroll position and state are its own; the next one comes in with the theme's page move as this one leaves
+        MotionStack(key: pane) { pane in
+            pane.titledForm(layout, palette: palette)
+        }
+    }
+}
+
+extension PreferencesPane {
+    /// The pane's content in the theme's form, its name heading it.
+    @MainActor fileprivate func titledForm(_ layout: StudioFormLayout, palette: StudioPalette) -> some View {
         var titled = layout
-        titled.title = pane.title
-        return content
-            .studioForm(titled, palette: palette)
-            .id(pane)   // a pane's scroll position and state are its own
+        titled.title = title
+        return content.studioForm(titled, palette: palette)
     }
 
-    @ViewBuilder
-    private var content: some View {
-        switch pane {
+    @MainActor @ViewBuilder
+    fileprivate var content: some View {
+        switch self {
         case .general: PreferencesGeneralPane()
         case .appearance: PreferencesAppearancePane()
         case .library: PreferencesLibraryPane()
