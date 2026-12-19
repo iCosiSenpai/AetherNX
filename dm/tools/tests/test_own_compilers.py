@@ -29,7 +29,7 @@ with open(dmsh_chain.LOCK) as _f: LOCKED = dict(l.rstrip('\n').split('\t', 1) fo
 OLDER = 'Apple metal version 32023.850 (metalfe-32023.850.10)'   # below minimum (Xcode 26's, say)
 AT_MIN = 'Apple metal version 32023.920 (metalfe-32023.920.1)'   # at minimum (Xcode 27.0)
 ACCEPTED_OLD = 'Apple metal version 32023.921 (metalfe-32023.921.6)'   # above minimum, below recommended (Xcode 27.1)
-NEWER = 'Apple metal version 32023.925 (metalfe-32023.925.2)'   # above recommended (Xcode 27.3)
+NEWER = 'Apple metal version 32023.930 (metalfe-32023.930.2)'   # above recommended (the lock's Xcode 27.3, 32023.928)
 
 
 def mismatch(key, actual): return f'{key}: lock {LOCKED[key]} / actual {actual}'
@@ -37,7 +37,7 @@ def mismatch(key, actual): return f'{key}: lock {LOCKED[key]} / actual {actual}'
 
 class VersionParsing(unittest.TestCase):
     def test_parse_metal_version(self):
-        self.assertEqual(own_compilers.parse_metal_version(LOCKED['metal_macosx']), (32023, 922, 4))
+        self.assertEqual(own_compilers.parse_metal_version(LOCKED['metal_macosx']), (32023, 928, 1))
         self.assertEqual(own_compilers.parse_metal_version(ACCEPTED_OLD), (32023, 921, 6))
         self.assertEqual(own_compilers.parse_metal_version('Apple metal version 32023.920'), (32023, 920))
         self.assertIsNone(own_compilers.parse_metal_version('missing'))
