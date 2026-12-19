@@ -90,6 +90,21 @@ class Reading(unittest.TestCase):
         self.assertEqual(vg.platform_of('iOS (Mac not hand-run)')[0], 'ios')
 
 
+class MainBuild(unittest.TestCase):
+    def test_another_main_build_is_another_game_whatever_its_version(self):   # docs/engines.md: the main build decides when both name one
+        row = {**{k: '' for k in vg.COLUMNS}, 'title_id': '0100AAAA00000000', 'name': 'G', 'engine': 'nxnative', 'version': '1.1.0', 'version_number': '131072',
+               'main_build': '1111111111111111', 'platform': 'mac', 'date': '2026-12-01', 'level': 'gameplay', 'result': 'played', 'by': 'source project',
+               'source': 'https://github.com/x/y'}
+        other = '2222222222222222'
+        for number, display in (('131072', ''), ('', '1.1.0'), ('', '')):
+            with self.subTest(number=number, display=display): self.assertEqual(vg.version_match(row, number, display, other), 0)
+        self.assertEqual(vg.version_match(row, '', '', '11111111' + '0' * 24), 0)   # the same first 8 digits, then another build
+        self.assertEqual(vg.version_match(row, '65536', '', '1111111111111111' + 'ab' * 8), 3)   # the record's build, fuller: its version number does not count
+        with mock.patch.object(vg, 'rows', return_value=[row]), mock.patch.object(vg, 'profile_builds', return_value=[]):
+            r = vg.recommend('0100AAAA00000000', 'mac', '131072', '', other, offer=lambda e: (True, None, False))
+        self.assertEqual((r['engine'], r['candidates']), ('horizonnative', []))
+
+
 class ScanCapabilities(unittest.TestCase):
     def test_the_recommendation_is_additive_to_capabilities(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {'AETHERNX_ENGINES': tmp, 'HOME': tmp}), \

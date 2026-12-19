@@ -354,9 +354,11 @@ def dotted(v):
 
 
 def version_match(r, number, display, build):
-    """3: the main build; 2: the version (number, display version, or a range holding it); 1: the record or the game names no version; 0: another version"""
-    if build and r['main_build'] and (build.startswith(r['main_build']) or r['main_build'].startswith(build[:len(r['main_build'])])):
-        return 3 if build[:8] == r['main_build'][:8] else 0
+    """3: the main build; 2: the version (number, display version, or a range holding it); 1: the record or the game names no version; 0: another version.
+    When both name a main build, it decides (docs/engines.md, The rule): another build is another game whatever version number either names"""
+    if build and r['main_build']:
+        mb = r['main_build']
+        return 3 if (build.startswith(mb) or mb.startswith(build)) and build[:8] == mb[:8] else 0
     if not (number or display or build) or not (r['version'] or r['version_number'] or r['main_build']): return 1
     if number and r['version_number']: return 2 if number == r['version_number'] else 0
     if display and r['version']:
