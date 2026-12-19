@@ -1580,7 +1580,8 @@ def capabilities(title_id, kind, has_profile, nup=False, main_build=None, versio
         r = recommend_for(title_id, where, gen, str(version) if version is not None else '', display_version or '', build or '', kind, nup)
         recommended[where] = None if r['engine'] is None else {'engine': r['engine'], 'name': r['name'], 'installed': r['installed'], 'why': r['why'],
                                                                    'level': (r['record'] or {}).get('level'), 'date': (r['record'] or {}).get('date'),
-                                                                   'source': (r['record'] or {}).get('source'), 'install': r['install']}
+                                                                   'source': (r['record'] or {}).get('source'), 'install': r['install'],
+                                                                   'inherited_from': (r['record'] or {}).get('inherited_from') or None}
     return {'generation': gen, 'generation_source': source, 'engines': engines, 'recommended': recommended}
 
 

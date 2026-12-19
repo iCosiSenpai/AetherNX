@@ -10,6 +10,8 @@
                                                                              revision (its games table and game.tsv build rows; its README's games table; its
                                                                              recomplauncher.json), the other engines' rows kept
   python3 scripts/verified_games.py check                                    the file's format (the tests run it too)
+  python3 scripts/verified_games.py list [--title TID] [--json]              the records as the recommendation reads them: with those HorizonNative inherits from
+                                                                             nxnative where its profile covers them (inherited_from)
   The recommendation (recommend()): among the records of the game's version (its main build, else its version) on the platform asked for, from engines that can
     make that output here, the best by evidence level, then a measured frame rate, then a record that names the platform, then the most recent date;
     HorizonNative on a tie. No record of that version:
@@ -369,12 +371,43 @@ def platform_match(r, platform):   # 2: the record names this platform; 1: it na
 
 
 RANK = {lv: i for i, lv in enumerate(LEVELS)}
+INHERITS = {'nxnative': 'horizonnative'}   # an engine whose records the built-in engine inherits where its profile covers them (owner's decision, 2026-12-19)
+
+
+def has_profile(tid): return (ROOT / 'dm' / 'games' / tid.upper() / 'game.tsv').is_file()
+
+
+def profile_covers(r):
+    """Whether this repository's profile of the record's title (dm/games/<title ID>/game.tsv) covers the game the record verified: the title has a profile; a
+    record that names a main build needs a build row with that main; one that names only a version needs a build row of that version when the profile has build
+    rows; a record that names neither is covered by the title"""
+    tid = r['title_id']
+    if not has_profile(tid): return False
+    builds = profile_builds(tid)
+    if r['main_build']: return any(m and m[:len(r['main_build'])] == r['main_build'] for _, _, m in builds)
+    if builds and r['version_number']: return any(n == r['version_number'] for n, _, _ in builds)
+    if builds and r['version']: return any(d == r['version'] for _, d, _ in builds)
+    return True
+
+
+def with_inherited(rs):
+    """The rows, each with inherited_from ('' for a source's own record), and after each nxnative record that HorizonNative's profile covers, the same record
+    as HorizonNative's with inherited_from 'nxnative' and by 'source project': verified by nxnative with the profile HorizonNative shares, not reproduced
+    here. Worked out from the profiles as they are, so a sync of nxnative's profiles moves it without regenerating the file"""
+    out = []
+    for r in rs:
+        out.append({**r, 'inherited_from': ''})
+        if r['engine'] in INHERITS and profile_covers(r):
+            out.append({**r, 'engine': INHERITS[r['engine']], 'inherited_from': r['engine'], 'by': 'source project'})
+    return out
 
 
 def recommend(title_id, platform='mac', number='', display='', build='', offer=None, names=None):
     """The engine to build title_id at that version with for platform ('mac' or 'ios'): {engine, why, record, candidates}. offer(engine id) → (offered, reason,
     installed) says whether an engine can make it here (engine_adapters.offer); names(engine id) its name. Records of another version or platform do not count.
-    Ranked by (version match, level, measured, platform named, date); a tie goes to HorizonNative, then to an installed engine"""
+    Ranked by (version match, level, measured, platform named, date); a tie goes to HorizonNative, then to an installed engine. HorizonNative also holds the
+    nxnative records its profile covers (with_inherited), so nxnative wins only where it is ahead: a version or build that profile does not cover, or a title
+    with no profile here"""
     tid = title_id.upper()
     number, build = number_of(number), (build or '').lower()
     prof = profile_builds(tid)   # this repository's profile names a version's number and display version: either finds the other
@@ -383,8 +416,7 @@ def recommend(title_id, platform='mac', number='', display='', build='', offer=N
     offer = offer or (lambda e: (e == 'horizonnative', None, e == 'horizonnative'))
     names = names or (lambda e: e)
     cands = []
-    for r in rows():
-        if r['title_id'] != tid: continue
+    for r in with_inherited(r for r in rows() if r['title_id'] == tid):
         vm, pm = version_match(r, number, display, build), platform_match(r, platform)
         if not vm or not pm: continue
         offered, reason, inst = offer(r['engine'])
@@ -397,7 +429,8 @@ def recommend(title_id, platform='mac', number='', display='', build='', offer=N
         best = next((c for c in tied if c['engine'] == 'horizonnative'), None) or next((c for c in tied if c['installed']), None) or tied[0]
     out_c = [{'engine': c['engine'], 'name': c['name'], 'offered': c['offered'], 'reason': c['reason'], 'installed': c['installed'],
               'match': ('main build', 'version', 'title')[3 - c['key'][0]], **{k: c['record'][k] for k in ('version', 'version_number', 'main_build', 'platform', 'device',
-                                                                                                          'date', 'level', 'fps', 'errors', 'result', 'by', 'source')}} for c in cands]
+                                                                                                          'date', 'level', 'fps', 'errors', 'result', 'by', 'source',
+                                                                                                          'inherited_from')}} for c in cands]
     asked = f'{display or (f"v{number}" if number else "")}' or 'this game'
     if best is None:
         hn_ok, hn_reason, _ = offer('horizonnative')
@@ -408,11 +441,15 @@ def recommend(title_id, platform='mac', number='', display='', build='', offer=N
     r = best['record']
     match = ('its main build' if best['key'][0] == 3 else f'version {r["version"] or "v" + r["version_number"]}' if best['key'][0] == 2 else 'the game (no version named)')
     others = [c for c in cands if c['offered'] and c is not best]
-    tie = any(c['key'] == best['key'] for c in others)
+    tied = [c for c in others if c['key'] == best['key']]
+    by = f'verified by {r["inherited_from"]} with the profile HorizonNative has of it, not reproduced here' if r['inherited_from'] else r['by']
     why = (f'{best["name"]} has the best verification of {match} on {"a Mac" if platform == "mac" else "an iPhone or iPad"}: {r["level"]}'
-           + (f' at {r["fps"]} fps' if r['fps'] else '') + f', {r["date"]}, {r["by"]} ("{r["result"]}")'
-           + (' — tied with another engine, so the built-in engine is chosen' if tie and best['engine'] == 'horizonnative' else ''))
-    return {'engine': best['engine'], 'why': why, 'record': {k: r[k] for k in COLUMNS}, 'candidates': out_c}
+           + (f' at {r["fps"]} fps' if r['fps'] else '') + f', {r["date"]}, {by} ("{r["result"]}")')
+    if best['engine'] == 'horizonnative' and tied:
+        own = r['inherited_from'] and all(c['engine'] == r['inherited_from'] for c in tied)
+        why += (f'; {r["inherited_from"]}\'s own record of it ties, so the built-in engine builds it and nothing is downloaded' if own
+                else ' — tied with another engine, so the built-in engine is chosen')
+    return {'engine': best['engine'], 'why': why, 'record': {**{k: r[k] for k in COLUMNS}, 'inherited_from': r['inherited_from']}, 'candidates': out_c}
 
 
 def main(argv=None):
@@ -424,6 +461,9 @@ def main(argv=None):
     r.add_argument('--engine', choices=('nxnative', 'skywardrecomp', 'retri'), required=True)
     r.add_argument('--revision', help='the commit to read (default: the one the catalog pins)')
     sub.add_parser('check', help="the file's format")
+    ls = sub.add_parser('list', help='the records of a title as the recommendation reads them, with those HorizonNative inherits (inherited_from)')
+    ls.add_argument('--title', help='a title ID (default: every title)')
+    ls.add_argument('--json', action='store_true')
     a = ap.parse_args(argv)
     if a.cmd == 'generate':
         n = write(from_report(Path(a.report).read_text(encoding='utf-8')) + other_rows())
@@ -436,6 +476,11 @@ def main(argv=None):
         for x in new: x['version'], x['version_number'], x['main_build'] = enrich(x['title_id'], x['version'], x['version_number'], x['main_build'])
         n = write(merge(old, new, a.engine))
         print(f'{DB.relative_to(ROOT)}: {n} rows ({len(new)} of {a.engine})'); return 0
+    if a.cmd == 'list':
+        out = with_inherited(r for r in read() if not a.title or r['title_id'] == a.title.upper())
+        if a.json: print(json.dumps({'schema': 1, 'records': out}, ensure_ascii=False, indent=1)); return 0
+        for r in out: print('\t'.join([r['title_id'], r['engine'], r['version'] or '-', r['level'], r['date'], f'inherited from {r["inherited_from"]}' if r['inherited_from'] else r['by']]))
+        return 0
     problems = check()
     for p in problems: print(p)
     print(f'{DB.relative_to(ROOT)}: {len(read())} rows, ' + (f'{len(problems)} problems' if problems else 'the format holds'))
