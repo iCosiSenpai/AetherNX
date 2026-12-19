@@ -58,8 +58,11 @@ struct LuxuryGamingList: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeMotion) private var motion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Namespace private var markSpace
+    /// The row the gold mark is on: it follows the selection with the theme's curve and glides from row to row.
+    @State private var markedID: Game.ID?
     @State private var position = ScrollPosition(idType: Game.ID.self)
     /// What the list shows of its rows, kept out of the view's state: scrolling does not redraw the list.
     @State private var viewport = LuxuryViewport()
@@ -76,7 +79,8 @@ struct LuxuryGamingList: View {
                         let facts = presentation.facts(for: game)
                         LuxuryGamingRow(game: game, facts: facts, title: shared.contains(facts.shortTitle) ? facts.title : facts.shortTitle,
                                         note: homonyms[game.id], rail: rail,
-                                        isSelected: game.id == selection.selectedID) { choose(game) }
+                                        isSelected: game.id == selection.selectedID, marked: game.id == (markedID ?? selection.selectedID),
+                                        markSpace: markSpace) { choose(game) }
                     }
                 }
                 .padding(.horizontal, rail ? 6 : 25)
@@ -99,7 +103,10 @@ struct LuxuryGamingList: View {
                 viewport.rect = rect
                 if first { reveal(animated: false, centred: true) }   // a new structure, or a theme change: the selection is in sight
             }
-            .onChange(of: selection.selectedID) { _, _ in reveal(animated: !reduceMotion, centred: false) }
+            .onChange(of: selection.selectedID) { _, id in
+                withAnimation(motion.standard) { markedID = id }
+                reveal(animated: motion.quick != nil, centred: false)
+            }
             .onChange(of: rail) { _, _ in reveal(animated: false, centred: true) }
             .onChange(of: route) { _, _ in
                 // Another list: its selected row in sight, or its top when the selection is not in it
@@ -202,7 +209,7 @@ struct LuxuryGamingList: View {
         let target: CGFloat
         if centred { target = max(0, top - (visible.height - height) / 2) } else if top < visible.minY { target = top } else { target = bottom - visible.height + 1 }
         if animated {
-            withAnimation(.easeOut(duration: 0.16)) { position.scrollTo(y: target) }
+            withAnimation(motion.quick) { position.scrollTo(y: target) }
         } else {
             position.scrollTo(y: target)
         }
@@ -225,10 +232,16 @@ struct LuxuryGamingRow: View {
     let note: String?
     let rail: Bool
     let isSelected: Bool
+    /// The gold mark at the row's edge is here now (it glides between rows in `markSpace`).
+    var marked = false
+    var markSpace: Namespace.ID?
     let action: () -> Void
     @Environment(StudioPresentation.self) private var presentation
     @Environment(StudioSelection.self) private var selection
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
+    @State private var hovering = false
 
     var body: some View {
         let detail = facts.playTime ?? presentation.status(for: game)
@@ -245,12 +258,20 @@ struct LuxuryGamingRow: View {
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Luxury.hairline(0.063, contrast)).frame(height: 1)
                 }
-                .overlay(alignment: .leading) {
-                    if isSelected { Rectangle().fill(Luxury.gold).frame(width: 3) }
-                }
                 .clipShape(isSelected ? AnyShape(shape) : AnyShape(Rectangle()))   // only the selected row is rounded
+                .overlay(alignment: .leading) {
+                    // Outside the clip, so it is seen on its way from the row it leaves
+                    if marked {
+                        let mark = UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2, style: .continuous)
+                            .fill(Luxury.gold)
+                            .frame(width: 3)
+                            .padding(.bottom, 1)
+                        if let markSpace { mark.matchedGeometryEffect(id: "listMark", in: markSpace) } else { mark }
+                    }
+                }
         }
         .buttonStyle(LuxuryRowButtonStyle(isSelected: isSelected))
+        .onHover { inside in withAnimation(motion.quick) { hovering = inside } }
         .focusable(false)   // the arrow keys move along the list; Tab goes to the card's buttons
         .gameItem(game, presentation: presentation)
         .accessibilityElement(children: .ignore)
@@ -269,9 +290,11 @@ struct LuxuryGamingRow: View {
             HStack(alignment: .top, spacing: 15) {
                 cover.padding(.top, 11)
                 VStack(alignment: .leading, spacing: 5) {
+                    // Under the pointer the ivory brightens and the title moves four points right
                     Text(verbatim: title)
                         .font(ThemeFont.system(15, weight: 510))
-                        .foregroundStyle(isSelected ? Luxury.gold : Luxury.ivory)
+                        .foregroundStyle(isSelected ? Luxury.gold : hovering ? Color.white : Luxury.ivory)
+                        .offset(x: hovering && !isSelected && gate.level == .full ? 4 : 0)
                     Text(verbatim: note.map { "\(detail) · \($0)" } ?? detail)
                         .truncationMode(note == nil ? .tail : .middle)   // a folder's name differs at its end
                         .font(ThemeFont.system(13))
