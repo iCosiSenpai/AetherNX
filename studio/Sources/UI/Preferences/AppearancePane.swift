@@ -4,6 +4,8 @@ import SwiftUI
 /// a running build, the selection, the search and an open sheet. View › Theme (⌃⌘1–4) does the same from the menu.
 struct PreferencesAppearancePane: View {
     @AppStorage(StudioTheme.key) private var storedTheme: String?
+    /// How much the themes and the setup move: "full", "reduced" or "off" (MotionGate's setting; the raw key and values, no dot in the key).
+    @AppStorage("studioMotion") private var motion = "full"
     @Environment(StudioPresentation.self) private var presentation
 
     var body: some View {
@@ -22,6 +24,19 @@ struct PreferencesAppearancePane: View {
                         Text("No theme chosen yet: \(StudioTheme.proposed.displayName) is shown.")
                     }
                 }
+            }
+            Section {
+                LabeledContent("Motion") {
+                    Picker("Motion", selection: $motion) {
+                        Text("Full").tag("full")
+                        Text("Reduced").tag("reduced")
+                        Text("Off").tag("off")
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            } footer: {
+                Text("How much the themes and the setup move: as designed, only short cross-fades, or nothing. macOS's accessibility and energy settings can lower it too.")
             }
             Section {
                 @Bindable var presentation = presentation

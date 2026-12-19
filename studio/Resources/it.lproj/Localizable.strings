@@ -1162,10 +1162,10 @@
 "This game is a package (NSP or XCI), which needs the keys from your own console to unpack. Choose your prod.keys file in Settings › Library." = "Questo gioco è un pacchetto (NSP o XCI): per estrarlo servono le chiavi della tua console. Scegli il file prod.keys in Impostazioni › Libreria.";
 "Needs your prod.keys (Settings › Library)." = "Servono le tue prod.keys (Impostazioni › Libreria).";
 "Other engines appear here once installed in Settings › Engines." = "Gli altri motori compaiono qui dopo averli installati in Impostazioni › Motori.";
-"First-run setup" = "Configurazione iniziale";
-"Run Setup Again…" = "Ripeti la configurazione…";
-"Setup" = "Configurazione";
-"Shows the setup of the first launch again: what AetherNX sends over the network, the artwork and the look." = "Mostra di nuovo la configurazione del primo avvio: cosa AetherNX invia in rete, le illustrazioni e l'aspetto.";
+"First-run setup" = "Setup iniziale";
+"Run Setup Again…" = "Ripeti il setup…";
+"Setup" = "Setup";
+"Shows the setup of the first launch again: what AetherNX sends over the network, the artwork and the look." = "Mostra di nuovo il setup del primo avvio: cosa AetherNX invia in rete, le illustrazioni e l'aspetto.";
 "App language" = "Lingua dell'app";
 "Follows macOS" = "Segue macOS";
 "Language & Region…" = "Lingua e zona…";
@@ -1232,3 +1232,9 @@
 "Install %@ Again" = "Installa di nuovo %@";
 "The engine folder is not set: choose or download it in Settings › Library." = "La cartella del motore non è impostata: sceglila o scaricala in Impostazioni › Libreria.";
 "%@: not usable on this Mac now" = "%@: ora non utilizzabile su questo Mac";
+
+/* GUI mandate (2026-12-19): Motion, and the setup's words as the setup's */
+"Motion" = "Animazioni";
+"Full" = "Complete";
+"Reduced" = "Ridotte";
+"How much the themes and the setup move: as designed, only short cross-fades, or nothing. macOS's accessibility and energy settings can lower it too." = "Quanto si muovono i temi e il setup: come previsto, solo brevi dissolvenze, oppure per niente. Anche le impostazioni di accessibilità e di energia di macOS possono ridurle.";
