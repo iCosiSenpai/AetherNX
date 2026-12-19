@@ -928,7 +928,7 @@ class App(unittest.TestCase):
         self.assertNotIn('DMSettings', p)   # launcher.json is the single source of truth; no duplicate Info.plist rules
         self.assertRegex(p['DMCommit'], r'^[0-9a-f]{12}(\+dirty)?$')   # the packing checkout (scripts/bug_report.py, the host's start line)
         self.assertEqual(p['DMChain'], '0123456789ab')   # the chain of the libraries packed (msl/b-<chain>)
-        self.assertEqual((p['CFBundleDevelopmentRegion'], p['CFBundleLocalizations']), ('en', ['en', 'it', 'ja']))   # the languages of Resources/<language>.lproj
+        self.assertEqual((p['CFBundleDevelopmentRegion'], p['CFBundleLocalizations']), ('en', ['en', 'it', 'ja', 'zh-Hans']))   # the languages of Resources/<language>.lproj
 
     def test_library_given_as_its_image(self):
         lib = self.tmp / 'packed/b-0123456789ab'

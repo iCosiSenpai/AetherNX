@@ -9,6 +9,7 @@
         <string>en</string>
         <string>it</string>
         <string>ja</string>
+        <string>zh-Hans</string>
     </array>
     <key>CFBundleExecutable</key>
     <string>AetherNX</string>
