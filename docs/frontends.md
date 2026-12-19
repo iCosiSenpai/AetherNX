@@ -8,6 +8,7 @@ A graphical app can pack games, keep a library and start them using HorizonNativ
 - [Other engines](#other-engines)
 - [The settings list](#the-settings-list)
 - [Starting a game](#starting-a-game)
+- [Session events](#session-events)
 - [An app that hosts the engine](#an-app-that-hosts-the-engine)
 - [Microphone input on Mac](#microphone-input-on-mac)
 - [Following main](#following-main)
@@ -119,6 +120,17 @@ A Mac game quits when the player holds a controller's Home button for 2 seconds 
 Settings a player chose in a front end and wants kept, also for a start from Finder or the Dock, go in the app's saved choices ([Saved choices](#saved-choices)), not in its environment.
 
 **An IPA** is installed by the player (sideloading); its own settings screen starts the game. Lines in the app's `Documents/env.txt` win over that screen ([Settings in a file](settings.md#settings-in-a-file)). The save, `log.txt` and exported album PNGs (`Documents/album/`, overridable with `DM_ALBUM_DIR`) are in the app's Documents folder.
+
+## Session events
+
+When `DM_EVENTS` is set in the launch environment (or an `env.txt`), the host and launchers append newline-delimited JSON objects to that path on both macOS and iOS (nothing is opened or written when unset or empty; on iOS a relative path resolves under `Documents`, including before `chdir` on boot failure). Every line has `schema` (`1`), `ev`, `t` (Unix time in seconds, millisecond precision), and `pid`:
+
+| `ev` | Fields | When |
+|---|---|---|
+| `start` | `title_id` (`DMTitleID` in `Info.plist`, else the profile ID), `version` (`CFBundleShortVersionString` or `null`), `commit` (`DMCommit` or `null`), `chain` (`DMChain` or `null`; `null` for Vulkan/GL apps) | once, immediately before the game runs (after any settings window, pre-flight checks, and host module load). Cancelling the settings window emits neither `start` nor `end`. |
+| `end` | `outcome`: `quit`, `crash`, `gpu_lost`, or `boot_failed`; `sig` (POSIX signal number on signal crashes); `exit_code` (on non-signal fatal host exits such as `svcBreak` 42, memory watchdog 86, or guest-file low-disk guard 87); plus `title_id`, `version`, `commit`, `chain` whenever no `start` preceded it (`boot_failed` or a crash during preload) | at most once per process. A `start` with no matching `end` for that `pid` means the system killed the process (memory/Jetsam or background termination). |
+
+The file descriptor is pre-opened with `O_APPEND | O_CLOEXEC` and metadata is pre-formatted at startup, so `end` writes directly through `write(2)` without allocation or locks, including from crash signal handlers before the crash dump touches `stderr`. Schema 1 grows only by optional fields; readers ignore unknown fields.
 
 ## Local users and the account selector
 
@@ -244,7 +256,7 @@ An app that links the host and the front end's game view into its own process (a
 
 A front end that replaces HorizonNative's own game view (`front_mac.m`, `front_ios.m`) and wants the [HDR](settings.md#hdr) setting (`DM_HDR=1` or `2`) to work implements two more functions of `dm/host/front.h`. Without them the graphics layer's weak defaults keep the SDR present, and vi reports SDR to the game.
 
-- **`front_layer_hdr(mode)`**: the present thread asks for a layer: 0 SDR (`BGRA8Unorm`, no colour space), 1 HDR for both HDR routes, the BT.2446 inverse tone map and a PQ window (`RGBA16Float`, `wantsExtendedDynamicRangeContent`, extended linear colour space: on the Mac the screen's own through `CGColorSpaceCreateExtendedLinearized`, with `kCGColorSpaceExtendedLinearDisplayP3` when the screen is not known; on iOS `kCGColorSpaceExtendedLinearSRGB` when the game view's `displayGamut` is sRGB, such as a TV, and `kCGColorSpaceExtendedLinearDisplayP3` otherwise). The present writes BT.709 values in either route, shown in the panel's primaries as the SDR layer shows its bytes. Never leave an `RGBA16Float` layer without a colour space. No `CAEDRMetadata`. Apply it on the main thread without blocking the caller. The present reads the drawable's format at every frame and, as its last step before presenting, drops a drawable whose format the layer no longer has; a change that lands after that check can still show one frame at the wrong brightness.
+- **`front_layer_hdr(mode)`**: the present thread asks for a layer: 0 SDR (`BGRA8Unorm` in `kCGColorSpaceSRGB`, set by the front end when it makes the layer and again whenever it leaves HDR, never left to the format's default; never NULL, which turns colour matching off), 1 HDR for both HDR routes, the BT.2446 inverse tone map and a PQ window (`RGBA16Float`, `wantsExtendedDynamicRangeContent`, `kCGColorSpaceExtendedLinearSRGB` on any screen). The present writes BT.709 values in either route, and a PQ window's colours outside BT.709 as negative values, shown as the SDR layer shows its bytes. Change the format, colour space and extended range in one `CATransaction` with actions disabled. Never leave an `RGBA16Float` layer without a colour space. No `CAEDRMetadata`. Apply it on the main thread without blocking the caller. The present reads the drawable's format at every frame and, as its last step before presenting, drops a drawable whose format the layer no longer has; a change that lands after that check can still show one frame at the wrong brightness.
 - **`front_edr_poll()`**: read the game view's screen's EDR headroom on the main thread and pass it to `mtl_present_edr(potential, live)` (`dm/gfx/nvn/nvn_mtl.h`): on the Mac `NSScreen`'s `maximumPotentialExtendedDynamicRangeColorComponentValue` and `maximumExtendedDynamicRangeColorComponentValue`, on iOS `UIScreen`'s `potentialEDRHeadroom` and `currentEDRHeadroom`. It is called every 32 presents while `DM_HDR` is set. Both bundled views also push the headroom on screen refresh before boot so games querying HDR once at startup see it.
 
 A front end that lets the player switch the HDR mode while the game runs, as the Mac app's Window › HDR menu does (`front_mac.m` `DmHdrMenu`), calls `mtl_hdr_set_requested(mode)` (`0` Off, `1` BT.2446, `2` Game's HDR) instead of mutating `DM_HDR` in the process's environment: the present and vi read it atomically at every frame, so it takes effect at once. It reads the menu's state from `dm/gfx/nvn/nvn_mtl.h`, any thread:
@@ -297,4 +309,4 @@ Most commits have none, and commits from before this section have none either. A
 
 ## What a front end cannot see yet
 
-While a game runs, the host says what happens only in its log, as text meant for people: a controller that connects or goes away, the preparing of shaders before the first frame, a red line. A front end that reads the log to show these would break when a line's wording changes. Events a program can read (one JSON object per line, as the NSP script's) would be the next piece of this interface; until then, treat log lines as diagnostics, not as an interface.
+Session start and final outcomes have the `DM_EVENTS` JSON-lines interface above. Everything else while a game runs—periodic frame-rate and timing summaries, a controller that connects or goes away, shader/pipeline preparation progress (outside an embedded `front_progress_hook`), and red diagnostic lines—is still written only to the log as text meant for people; treat those log lines as diagnostics, not as a stable interface.

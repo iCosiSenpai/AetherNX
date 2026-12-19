@@ -425,8 +425,11 @@ private struct LauncherView: View {
                         CloudSavesSection(state: cloud, name: name, tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), autoFocused: nav.isFocused(.cloudAuto), checking: checking)
                         GameExtrasSection(state: extras, titleID: String(cString: dm_save_title()))
                         OnlineSection(online: online, tint: tint, focused: nav.isFocused(.online), accountFocused: nav.isFocused(.onlineAccount), signIn: signInOnline)
-                        if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
-                            Section { PrewarmUploadSetting() }
+                        if PrewarmManifestUpdate.available || PrewarmUpload.available {
+                            Section {
+                                if PrewarmManifestUpdate.available { PrewarmManifestSetting() }   // this game's prewarm list from AetherNX's repository (PrewarmUpload.swift)
+                                if PrewarmUpload.available { PrewarmUploadSetting() }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+                            }
                         }
                         SupportSection(tint: tint) { nav.isFocused(.support($0.rawValue)) }
                     }

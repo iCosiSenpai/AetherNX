@@ -386,6 +386,10 @@ struct LauncherView: View {
                     }
                 case .cloud:
                     CloudSavesSection(tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), choose: $choosing)
+                    if PrewarmManifestUpdate.available {   // this game's prewarm list from AetherNX's repository (PrewarmUpload.swift)
+                        Divider().opacity(0.65)
+                        PrewarmManifestSetting().padding(.vertical, 10)
+                    }
                     if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
                         Divider().opacity(0.65)
                         PrewarmUploadSetting().padding(.vertical, 10)
