@@ -952,7 +952,6 @@
 "Unpacking %@" = "A descomprimir %@";
 "Up to date" = "Atualizado";
 "Update" = "Atualização";
-"Update check" = "Verificação de atualizações";
 "Update notice" = "Aviso de atualização";
 "Update Now" = "Atualizar agora";
 "Update v%lld" = "Atualização v%lld";
@@ -1247,7 +1246,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "Ao iniciar, o AetherNX pergunta ao GitHub qual é a sua versão mais recente, e a pasta do motor pergunta ao seu remoto Git no GitHub se há alterações novas. Podes desativar isto em Definições › Atualizações.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Desativado até o ativares em Definições › Online. Depois, o AetherNX inicia a tua sessão na Nextendo, e os jogos que jogas online ligam-se a ela.";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Desativado até o ativares em Definições › Companion. Depois, este Mac pode ser encontrado na tua rede local pelo iPhone ou iPad que emparelhares.";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "Quatro formas de percorrer a mesma biblioteca. Podes mudá-lo a qualquer momento em Definições › Aspeto ou Visualização → Tema.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "Quatro formas de percorrer a mesma biblioteca. Podes mudá-lo a qualquer momento em Definições › Aspeto ou Visualização › Tema.";
 "%@ at %@ fps" = "%@ a %@ fps";
 "%@ did not pass its check (%@): %@" = "%@ não passou na verificação (%@): %@";
 "%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ não foi experimentado com este jogo neste Mac: aqui fica não testado até o jogares.";

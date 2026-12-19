@@ -957,7 +957,6 @@
 "Unpacking %@" = "%@ 압축 해제 중";
 "Up to date" = "최신 상태";
 "Update" = "업데이트";
-"Update check" = "업데이트 확인";
 "Update notice" = "업데이트 알림";
 "Update Now" = "지금 업데이트";
 "Update v%lld" = "업데이트 v%lld";
@@ -1269,7 +1268,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "실행 시 AetherNX는 GitHub에 최신 릴리스를 요청하고, 엔진 폴더는 GitHub에 있는 Git 원격 저장소에 새 변경 사항을 요청해요. 설정 › 업데이트에서 끌 수 있어요.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "설정 › 온라인에서 켜기 전까지는 꺼져 있어요. 켜면 AetherNX가 Nextendo에 로그인하며, 온라인으로 플레이하는 게임이 Nextendo에 연결돼요.";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "설정 › Companion에서 켜기 전까지는 꺼져 있어요. 켜면 페어링한 iPhone 또는 iPad가 로컬 네트워크에서 이 Mac을 찾을 수 있어요.";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "같은 보관함을 둘러보는 네 가지 방식이에요. 설정 › 모양 또는 보기 → 테마에서 언제든 변경할 수 있어요.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "같은 보관함을 둘러보는 네 가지 방식이에요. 설정 › 모양 또는 보기 › 테마에서 언제든 변경할 수 있어요.";
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%1$@, %2$@ fps";
 "%@ did not pass its check (%@): %@" = "%1$@이(가) 확인을 통과하지 못했어요(%2$@): %3$@";

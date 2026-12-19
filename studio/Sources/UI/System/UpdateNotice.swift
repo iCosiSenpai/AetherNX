@@ -28,7 +28,7 @@ enum UpdateFinding {
 private struct UpdateNoticeModifier: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(MotionGate.self) private var gate
     @AppStorage(Pref.setupCompleted) private var setupCompleted = false
     @AppStorage(Pref.setupVersion) private var setupVersion = 0
     @AppStorage(Pref.seenUpdates) private var seen = ""
@@ -52,24 +52,29 @@ private struct UpdateNoticeModifier: ViewModifier {
                                            symbol: "sparkles", primary: Text("Set Up Now"),
                                            primaryHint: Text("Opens the setup at its first new step"), details: setUpNow,
                                            laterHint: Text("Hides this offer; Help › Setup Assistant… still opens the setup"), later: model.declineNewSetupSteps)
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            .transition(bannerTransition)
                     }
                     if let text {
                         UpdateNoticeBanner(text: text, details: details, later: later)
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            .transition(bannerTransition)
                     }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }
-            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .easeOut(duration: 0.25), value: text != nil)
-            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .easeOut(duration: 0.25), value: offer)
+            .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: text != nil)
+            .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: offer)
             .onAppear { start() }
             .onChange(of: updates.lastChecked) { _, _ in
                 guard awaitsLaunchCheck else { return }
                 awaitsLaunchCheck = false
                 launchFindings = model.updates.findings
             }
+    }
+
+    /// The app's Motion setting, Reduce Motion and the rest (MotionGate): a slide at full motion, a fade when reduced, nothing when off.
+    private var bannerTransition: AnyTransition {
+        gate.level == .full ? .move(edge: .bottom).combined(with: .opacity) : .opacity
     }
 
     private func start() {
@@ -86,7 +91,7 @@ private struct UpdateNoticeModifier: ViewModifier {
 
     private func notice(_ updates: UpdateCenter) -> String? {
         guard let found = launchFindings, !found.isEmpty, found == updates.findings, found != seen,
-              setupCompleted, !isFirstRunSession,
+              setupCompleted, !isFirstRunSession, model.setup == nil,
               presentation.sheet == nil, model.gatherRequest == nil, model.companion.request == nil,
               model.confirmation == nil, model.errorMessage == nil,
               !updates.isInstalling, !model.isUpdatingEngine else { return nil }
@@ -100,7 +105,7 @@ private struct UpdateNoticeModifier: ViewModifier {
     }
 
     private func setUpNow() {
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.4)) { model.runNewSetupSteps() }
+        withAnimation(gate.animation(.smooth(duration: 0.4))) { model.runNewSetupSteps() }
     }
 
     private func details() {

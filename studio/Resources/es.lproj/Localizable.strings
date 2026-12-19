@@ -952,7 +952,6 @@
 "Unpacking %@" = "Extrayendo %@";
 "Up to date" = "Actualizado";
 "Update" = "Actualización";
-"Update check" = "Comprobación de actualizaciones";
 "Update notice" = "Aviso de actualización";
 "Update Now" = "Actualizar ahora";
 "Update v%lld" = "Actualización v%lld";
@@ -1247,7 +1246,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "Al abrirse, AetherNX pregunta a GitHub por su última versión, y la carpeta del motor pregunta a su remoto de Git en GitHub si hay cambios nuevos. Puedes desactivarlo en Ajustes › Actualizaciones.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Desactivado hasta que lo actives en Ajustes › En línea. Entonces AetherNX inicia tu sesión en Nextendo, y los juegos a los que juegas en línea se conectan a él.";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Desactivado hasta que lo actives en Ajustes › Companion. Entonces el iPhone o iPad que enlaces puede encontrar este Mac en tu red local.";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "Cuatro formas de moverte por la misma biblioteca. Puedes cambiarlo cuando quieras en Ajustes › Aspecto o en Visualización → Tema.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "Cuatro formas de moverte por la misma biblioteca. Puedes cambiarlo cuando quieras en Ajustes › Aspecto o en Visualización › Tema.";
 "%@ at %@ fps" = "%1$@ a %2$@ fps";
 "%@ did not pass its check (%@): %@" = "%1$@ no ha superado su comprobación (%2$@): %3$@";
 "%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ no se ha probado con este juego en este Mac: aquí está sin probar hasta que juegues con él.";

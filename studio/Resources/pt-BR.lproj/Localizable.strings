@@ -952,7 +952,6 @@
 "Unpacking %@" = "Descompactando %@";
 "Up to date" = "Atualizado";
 "Update" = "Atualização";
-"Update check" = "Verificação de atualizações";
 "Update notice" = "Aviso de atualização";
 "Update Now" = "Atualizar agora";
 "Update v%lld" = "Atualização v%lld";
@@ -1247,7 +1246,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "Ao abrir, o AetherNX pergunta ao GitHub qual é a versão mais recente dele, e a pasta do motor pergunta ao remoto Git dela no GitHub se há mudanças novas. Você pode desativar isso em Ajustes › Atualizações.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Desativado até você ativar em Ajustes › Online. Então o AetherNX inicia sua sessão na Nextendo, e os jogos que você joga online se conectam a ela.";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Desativado até você ativar em Ajustes › Companion. Então este Mac pode ser encontrado na sua rede local pelo iPhone ou iPad que você emparelhar.";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "Quatro maneiras de navegar pela mesma biblioteca. Você pode mudar quando quiser em Ajustes › Aparência ou Visualizar → Tema.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "Quatro maneiras de navegar pela mesma biblioteca. Você pode mudar quando quiser em Ajustes › Aparência ou Visualizar › Tema.";
 "%@ at %@ fps" = "%@ a %@ fps";
 "%@ did not pass its check (%@): %@" = "%@ não passou na verificação (%@): %@";
 "%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ não foi testado com este jogo neste Mac: ele fica como não testado aqui até você jogá-lo.";

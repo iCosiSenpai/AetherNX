@@ -6,6 +6,7 @@ import UserNotifications
 /// which follows macOS, and the one the games are built in), and the setup to run again. The update check at launch is in Updates.
 struct PreferencesGeneralPane: View {
     @Environment(AppModel.self) private var model
+    @Environment(MotionGate.self) private var gate
     @AppStorage(Pref.downloadArtwork) private var downloadArtwork = true
     @AppStorage(Pref.notifyBuilds) private var notifyBuilds = true
     @AppStorage(Pref.showsMenuBarItem) private var showsMenuBarItem = true
@@ -103,7 +104,7 @@ struct PreferencesGeneralPane: View {
             Section {
                 LabeledContent("First-run setup") {
                     Button("Run Setup Again…") {
-                        withAnimation(.easeInOut(duration: 0.3)) { model.runSetupAgain() }   // as Help › Setup Assistant…
+                        withAnimation(gate.animation(.easeInOut(duration: 0.3))) { model.runSetupAgain() }   // as Help › Setup Assistant…
                     }
                     .disabled(model.setup != nil)
                 }

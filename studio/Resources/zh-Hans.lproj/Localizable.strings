@@ -957,7 +957,6 @@
 "Unpacking %@" = "正在解压 %@";
 "Up to date" = "已是最新";
 "Update" = "更新";
-"Update check" = "更新检查";
 "Update notice" = "更新通知";
 "Update Now" = "立即更新";
 "Update v%lld" = "更新 v%lld";
@@ -1269,7 +1268,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "启动时，AetherNX 会向 GitHub 查询其最新发行版本，引擎文件夹会向其在 GitHub 上的 Git 远程仓库查询新的更改。你可以在“设置”›“更新”中关闭此功能。";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "在你于“设置”›“在线”中开启之前保持关闭。开启后，AetherNX 会让你登录 Nextendo，你在线游玩的游戏会连接到 Nextendo。";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "在你于“设置”›“Companion”中开启之前保持关闭。开启后，你配对的 iPhone 或 iPad 可以在本地网络上找到这台 Mac。";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "以四种方式浏览同一资料库。你可以随时在“设置”›“外观”或“显示”→“主题”中更改。";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "以四种方式浏览同一资料库。你可以随时在“设置”›“外观”或“显示”›“主题”中更改。";
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@，%@ fps";
 "%@ did not pass its check (%@): %@" = "%@ 未通过检查（%@）：%@";

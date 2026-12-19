@@ -957,7 +957,6 @@
 "Unpacking %@" = "%@ uitpakken";
 "Up to date" = "Bijgewerkt";
 "Update" = "Update";
-"Update check" = "Updatecontrole";
 "Update notice" = "Updatemelding";
 "Update Now" = "Werk nu bij";
 "Update v%lld" = "Update v%lld";
@@ -1269,7 +1268,7 @@
 "At launch, AetherNX asks GitHub for its latest release, and the engine folder asks its Git remote on GitHub for new changes. You can turn this off in Settings › Updates." = "Bij het starten vraagt AetherNX GitHub om de nieuwste release, en vraagt de enginemap zijn Git-remote op GitHub om nieuwe wijzigingen. Je kunt dit uitzetten in Instellingen › Updates.";
 "Off until you turn it on in Settings › Online. Then AetherNX signs you in to Nextendo, and the games you play online connect to it." = "Uit tot je het aanzet in Instellingen › Online. Dan logt AetherNX je in bij Nextendo, en maken de games die je online speelt er verbinding mee.";
 "Off until you turn it on in Settings › Companion. Then this Mac can be found on your local network by the iPhone or iPad you pair." = "Uit tot je het aanzet in Instellingen › Companion. Dan kan de iPhone of iPad die je koppelt deze Mac vinden op je lokale netwerk.";
-"Four ways to move through the same library. You can change it any time in Settings › Appearance or View → Theme." = "Vier manieren om door dezelfde bibliotheek te gaan. Je kunt dit altijd wijzigen in Instellingen › Weergave of Weergave → Thema.";
+"Four ways to move through the same library. You can change it any time in Settings › Appearance or View › Theme." = "Vier manieren om door dezelfde bibliotheek te gaan. Je kunt dit altijd wijzigen in Instellingen › Weergave of Weergave › Thema.";
 /* Engines (2026-12-19): Settings › Engines, Details › Engine, the setup's Engine step, a build that installs its engine first */
 "%@ at %@ fps" = "%@ bij %@ fps";
 "%@ did not pass its check (%@): %@" = "%@ heeft de controle niet doorstaan (%@): %@";

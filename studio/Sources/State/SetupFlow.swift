@@ -26,6 +26,21 @@ enum SetupStep: Int, CaseIterable, Identifiable, Comparable, Sendable {
         }
     }
 
+    /// The step's name as VoiceOver says it when the walk arrives there (the rail's `title`, as a string).
+    var spokenTitle: String {
+        switch self {
+        case .welcome: String(localized: "Welcome")
+        case .network: String(localized: "Network")
+        case .engine: String(localized: "Engine")
+        case .keys: String(localized: "Keys")
+        case .library: String(localized: "Library")
+        case .builds: String(localized: "Builds")
+        case .theme: String(localized: "Theme")
+        case .companion: String(localized: "Companion")
+        case .done: String(localized: "Done")
+        }
+    }
+
     /// The symbol at the head of the step; one morphs into the next as the steps change.
     var symbol: String {
         switch self {
@@ -62,7 +77,7 @@ final class SetupFlow {
     /// The version of the steps: an install whose `setupVersion` is lower is offered the steps it has not seen (never forced).
     static let version = 2
     /// The first step a person who set up an earlier version has not seen.
-    static let firstNewStep: SetupStep = .engine
+    nonisolated static let firstNewStep: SetupStep = .engine
 
     let mode: Mode
     private(set) var step: SetupStep
@@ -126,6 +141,15 @@ final class SetupFlow {
     }
 
     func beginHandoff() { isHandingOff = true }
+
+    /// A walk that closes having shown this version's new steps: the one the update's offer opened, or a walk again that reached them.
+    nonisolated static func seesNewSteps(mode: Mode, visited: Set<SetupStep>) -> Bool {
+        switch mode {
+        case .firstRun: false   // Done writes the version
+        case .newSteps: true
+        case .again: visited.contains(firstNewStep)
+        }
+    }
 
     /// What a walk leaves behind once it ended: the place it was at, and the held artwork choice.
     static func forgetWalk(in defaults: UserDefaults = .standard) {

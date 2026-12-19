@@ -468,6 +468,32 @@ def main():
             report('choosing a theme every 2 s (View › Theme)', sample(studio.pid, span, choose), studio.pid)
             rest(studio, 'Theme step after the choices, at rest', span)
             hidden_states(studio, 'Theme step', span)
+        if 'changes' in phases:
+            # The step-change budget (spec §3.1: ≤ 5 % averaged, ≤ 15 % peak), three runs each and the median, at each motion level
+            for level in ('full', 'reduced', 'off'):
+                print(f'-- step changes, Motion {level}: three runs of {span:g} s each, the median')
+                studio.reset(FIRST_RUN)
+                studio.launch('-studioMotion', level)
+                rest(studio, 'Welcome at rest', span)
+                runs = []
+                for _ in range(3):
+                    studio.front()
+                    time.sleep(1)
+                    state = {'next': 1.2, 'forward': True}
+
+                    def press(now):
+                        if now >= state['next']:
+                            studio.menu('Next Step' if state['forward'] else 'Previous Step')
+                            state['forward'] = not state['forward']
+                            state['next'] += 1.2
+
+                    runs.append(sample(studio.pid, span, press))
+                    if not state['forward']:
+                        studio.menu('Previous Step')
+                total = sorted(r[0] for r in runs)[1]
+                peak = sorted(r[1] for r in runs)[1]
+                print(f'   runs: ' + ', '.join(f'{r[0]:.1f} % (peak {r[1]:.1f} %)' for r in runs))
+                report(f'Motion {level}: Welcome <-> Network, median', (total, peak, sorted(r[2] for r in runs)[1]), studio.pid)
         if 'walk' in phases:
             print('-- first run, a walk forward through the nine steps, one every 1.2 s (each step seen for the first time)')
             studio.reset(FIRST_RUN)

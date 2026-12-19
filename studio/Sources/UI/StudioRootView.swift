@@ -88,7 +88,7 @@ struct StudioRootView: View {
             Text(verbatim: confirmation.message)
         }
         .alert(Text("AetherNX"), isPresented: errorShown) {
-            if let pane = model.errorSettingsPane {
+            if let pane = model.errorSettingsPane, presentation.canOpenSettings {
                 Button("Open Settings") { presentation.openSettings(pane) }
             }
             Button("OK", role: .cancel) {}
@@ -128,8 +128,9 @@ struct StudioRootView: View {
             }
             .allowsHitTesting(flow == nil)
             .accessibilityHidden(flow != nil)
-            // A little closer under the stage's veil, and settling at the hand-off. No blur: a blurred copy of the whole window took
-            // a picture the size of the screen for as long as the setup was up, and the hand-off blurred it again at every frame
+            // Not drawn under the stage, whose backdrop is opaque: it comes forward at the hand-off, a little closer at first and settling.
+            // No blur: a blurred copy of the whole window took a picture the size of the screen for as long as the setup was up
+            .opacity(covered ? 0 : 1)
             .scaleEffect(covered ? 1.03 : 1)
     }
 
@@ -347,7 +348,7 @@ struct SheetAlerts: ViewModifier {
                 Text(verbatim: confirmation.message)
             }
             .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { enabled && model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
-                if let pane = model.errorSettingsPane {
+                if let pane = model.errorSettingsPane, presentation.canOpenSettings {
                     Button("Open Settings") { presentation.openSettings(pane) }
                 }
                 Button("OK", role: .cancel) {}

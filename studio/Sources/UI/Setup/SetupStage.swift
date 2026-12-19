@@ -60,7 +60,23 @@ struct SetupSkin: Equatable {
         }
     }
 
-    var secondaryText: Color { text.opacity(0.68) }
+    /// How strongly secondary text shows: stronger with Increase Contrast.
+    var secondaryOpacity = 0.68
+    var secondaryText: Color { text.opacity(secondaryOpacity) }
+
+    /// The skin as the person's display settings want it. Increase Contrast: secondary text, hairlines and card edges stronger.
+    /// Reduce Transparency: cards are solid, nothing in them is a tint of what lies under. The stage itself is always opaque.
+    func adjusted(contrast: ColorSchemeContrast, reduceTransparency: Bool) -> SetupSkin {
+        var skin = self
+        if contrast == .increased {
+            skin.secondaryOpacity = 0.9
+            skin.line = text.opacity(0.55)
+        }
+        if reduceTransparency || contrast == .increased {
+            skin.card = palette.base.mix(with: text, by: dark ? 0.12 : 0.06)
+        }
+        return skin
+    }
 }
 
 extension EnvironmentValues {
@@ -75,6 +91,8 @@ extension EnvironmentValues {
 struct SetupStage: View {
     @Environment(AppModel.self) private var model
     @Environment(MotionGate.self) private var gate
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AppStorage(StudioTheme.key) private var storedTheme: String?
     let flow: SetupFlow
     @Namespace private var space
@@ -93,9 +111,16 @@ struct SetupStage: View {
     @State private var leavingGone = false
 
     private var theme: StudioTheme { StudioTheme.effective(storedTheme) }
-    private var skin: SetupSkin { flow.mode != .firstRun || flow.step > .theme || flow.themeChosen ? .theme(theme) : .aether }
-    /// How much of the stage's backdrop covers the theme under it: the theme shows at a fifth once it is there, all of it at the hand-off.
-    private var veil: Double { flow.isHandingOff ? 0 : flow.showsTheme ? 0.8 : 1 }
+    private var skin: SetupSkin {
+        let base: SetupSkin = flow.mode != .firstRun || flow.step > .theme || flow.themeChosen ? .theme(theme) : .aether
+        return base.adjusted(contrast: contrast, reduceTransparency: reduceTransparency)
+    }
+    /// How much of the stage's backdrop covers the theme under it: all of it until the hand-off. A see-through veil showed the theme's
+    /// headings, buttons and brand ghosting behind the step's own; the stage takes the chosen theme's colours instead.
+    private var veil: Double { Self.veil(handingOff: flow.isHandingOff) }
+    nonisolated static func veil(handingOff: Bool) -> Double { handingOff ? 0 : 1 }
+    /// The widest the stage's column and its footer get: on an ultrawide window they stay together in the middle.
+    nonisolated static let columnWidth: CGFloat = 1100
     private var full: Bool { gate.level == .full }
 
     var body: some View {
@@ -183,10 +208,11 @@ struct SetupStage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: Self.columnWidth - 144, alignment: .leading)
             .padding(.horizontal, 72)
             .padding(.top, 20)
             .padding(.bottom, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.automatic)
         .scrollContentBackground(.hidden)
@@ -199,17 +225,26 @@ struct SetupStage: View {
         if let leaving, leaving != flow.step { [leaving, flow.step] } else { [flow.step] }
     }
 
-    /// How a step's parts come in, in the stage's skin: forward from the right, back from the left; enter slower than leave.
+    /// How a step's parts come in, in the stage's skin: forward from the right, back from the left; enter slower than leave. Every part
+    /// arrives together, inside one short window shared with the rail, the hero and the old step's fade: each frame of a change costs the
+    /// same however many things move in it, so a stagger or a longer curve that outlasts the others is frames paid for one part.
     private func entrance(_ skin: SetupSkin) -> MotionEntrance? {
         guard full else { return nil }
-        let side = CGFloat(flow.direction)
-        let duration = flow.direction > 0 ? 0.45 : 0.35
-        switch skin.kind {
-        case .aether: return MotionEntrance(offset: CGSize(width: 36 * side, height: 0), duration: duration)
-        case .theme(.applePremium): return MotionEntrance(offset: CGSize(width: 0, height: 8), scale: 0.98, duration: duration * 0.8)
-        case .theme(.nextGenConsole): return MotionEntrance(offset: CGSize(width: 56 * side, height: 0), duration: duration, bounce: 0.12)
-        case .theme(.luxuryGaming): return MotionEntrance(offset: CGSize(width: 0, height: 6), duration: duration + 0.1, expoOut: true)
-        case .theme(.neoJapanese): return MotionEntrance(offset: CGSize(width: 24 * side, height: 0), duration: duration * 0.7, stagger: 0.05)
+        return Self.entrance(skin.kind, direction: flow.direction)
+    }
+
+    /// The window every animation of a step change fits in (spec §3.1: ≤ 5 % CPU averaged over a change every 1.2 s, ≤ 15 % at its peak).
+    nonisolated static let changeWindow = 0.3
+
+    nonisolated static func entrance(_ kind: SetupSkin.Kind, direction: Int) -> MotionEntrance {
+        let side = CGFloat(direction)
+        let duration = direction > 0 ? changeWindow : changeWindow - 0.05
+        switch kind {
+        case .aether: return MotionEntrance(offset: CGSize(width: 36 * side, height: 0), duration: duration, stagger: 0)
+        case .theme(.applePremium): return MotionEntrance(offset: CGSize(width: 0, height: 8), scale: 0.98, duration: duration * 0.85, stagger: 0)
+        case .theme(.nextGenConsole): return MotionEntrance(offset: CGSize(width: 56 * side, height: 0), duration: duration, stagger: 0, bounce: 0.12)
+        case .theme(.luxuryGaming): return MotionEntrance(offset: CGSize(width: 0, height: 6), duration: duration, stagger: 0, expoOut: true)
+        case .theme(.neoJapanese): return MotionEntrance(offset: CGSize(width: 24 * side, height: 0), duration: duration * 0.8, stagger: 0, easeOut: true)
         }
     }
 
@@ -247,7 +282,9 @@ struct SetupStage: View {
             .keyboardShortcut(.defaultAction)
             .disabled(flow.isHandingOff)
         }
+        .frame(maxWidth: Self.columnWidth - 144)
         .padding(.horizontal, 72)
+        .frame(maxWidth: .infinity)
         .padding(.top, 14)
         .padding(.bottom, 22)
     }
@@ -298,14 +335,25 @@ struct SetupStage: View {
             leavingGone = false
             flow.go(to: target)
         }
+        announce(target)
         guard fades else { return }
         // Enter slower than leave: the old step is gone before the new one has fully arrived
-        withAnimation(gate.animation(.easeOut(duration: forward ? 0.26 : 0.22), reduced: .easeInOut(duration: 0.18))) {
+        withAnimation(gate.animation(.easeOut(duration: forward ? 0.15 : 0.13), reduced: .easeInOut(duration: 0.15))) {
             leavingGone = true
         } completion: {
             guard leaving == old else { return }
             Self.withoutAnimation { leaving = nil }
         }
+    }
+
+    /// VoiceOver says where the walk is now: the new step's place and name (Continue keeps the focus, so nothing else would).
+    private func announce(_ step: SetupStep) {
+        AccessibilityNotification.Announcement(Self.announcement(step)).post()
+    }
+
+    nonisolated static func announcement(_ step: SetupStep) -> String {
+        let number = step.rawValue + 1, total = SetupStep.allCases.count
+        return String(localized: "Step \(number) of \(total): \(step.spokenTitle)")
     }
 
     static func withoutAnimation(_ change: () -> Void) {
@@ -441,7 +489,7 @@ private struct SetupHero: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: step) { _, step in
-            withAnimation(gate.animation(.settling(0.35), reduced: .easeInOut(duration: 0.18))) { self.shown = step }
+            withAnimation(gate.animation(.settling(SetupStage.changeWindow - 0.05), reduced: .easeInOut(duration: 0.15))) { self.shown = step }
         }
         .accessibilityHidden(true)
     }
@@ -527,7 +575,7 @@ private struct SetupHeader: View {
         .frame(height: 68)
         .background(Color.clear.contentShape(Rectangle()).windowDragArea())
         .onChange(of: flow.step) { _, step in
-            withAnimation(gate.animation(.spring(duration: 0.45, bounce: 0.15), reduced: .easeInOut(duration: 0.18))) { railStep = step }
+            withAnimation(gate.animation(.settling(SetupStage.changeWindow), reduced: .easeInOut(duration: 0.15))) { railStep = step }
         }
     }
 
@@ -613,6 +661,7 @@ struct SetupButtonStyle: ButtonStyle {
     let skin: SetupSkin
     let prominent: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(MotionGate.self) private var gate
 
     func makeBody(configuration: Configuration) -> some View {
         let radius = min(skin.buttonRadius, 20)
@@ -631,6 +680,6 @@ struct SetupButtonStyle: ButtonStyle {
             .contentShape(Rectangle())   // rectangles: the window unions every control's shape into its drag regions at each frame of a change
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(gate.animation(.easeOut(duration: 0.12), reduced: .easeOut(duration: 0.12)), value: configuration.isPressed)
     }
 }

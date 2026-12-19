@@ -130,7 +130,7 @@ struct SetupEngineStep: View {
                 }
             }
         }
-        .keyframeAnimator(initialValue: 0.0, trigger: ready) { card, lift in
+        .keyframeAnimator(initialValue: 0.0, trigger: gate.level == .full && ready) { card, lift in   // Motion reduced or off: no lift
             card.offset(y: -lift)
         } keyframes: { _ in
             // The card lifts a little and settles as the engine arrives
