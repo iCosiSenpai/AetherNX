@@ -23,9 +23,9 @@
 "scan.pointer_ignored" = "{pointer} indica {folder}, que não é uma pasta de compilação deste jogo ({expected}): ignorado";
 "unpack.not_an_archive" = "{name} não é um arquivo compactado (.zip, .rar, .7z, .tar)";
 "unpack.no_archives" = "nenhum arquivo compactado em {folder}";
-"unpack.failed" = "não foi possível extrair {archive}: {output}";
-"unpack.failed_rar5" = "não foi possível extrair {archive} (para arquivos compactados RAR 5: brew install sevenzip): {output}";
-"unpack.failed_encrypted" = "não foi possível extrair {archive} (ele está criptografado: extraia-o com a senha dele, depois descompacte ou adicione a pasta): {output}";
+"unpack.failed" = "não foi possível descompactar {archive}: {output}";
+"unpack.failed_rar5" = "não foi possível descompactar {archive} (para arquivos compactados RAR 5: brew install sevenzip): {output}";
+"unpack.failed_encrypted" = "não foi possível descompactar {archive} (ele está criptografado: extraia-o com a senha dele, depois descompacte ou adicione a pasta): {output}";
 "move.not_connected" = "a compilação de {game} está em {disk}, que não está conectado";
 "move.nothing_yet" = "{game} ainda não tem uma compilação para mover: a próxima compilação dele vai para {folder}";
 "move.no_builds_folder" = "nenhuma pasta de compilações: indique --to <pasta> (ou defina AETHERNX_BUILDS), ou --here para trazer a compilação de volta para junto do jogo";
@@ -192,7 +192,7 @@
 "engines.stage_install" = "instalar {engine} {version}";
 "engines.step_signature" = "assinatura";
 "engines.step_revision" = "revisão";
-"engines.step_checksums" = "somas de verificação";
+"engines.step_checksums" = "checksums";
 "engines.installed" = "{engine} {version} está instalado em {folder}; a checagem dele após a verificação: {check}";
 "engines.opened" = "{app} está aberto: a própria janela dele configura e compila {game}; o AetherNX não pode acompanhar essa compilação e não registra nenhuma execução dela";
 "engines.build_exit" = "{engine}: a compilação parou com o código de saída {status} (registro: {log})";
@@ -221,7 +221,7 @@
 "engines.reason_hermit" = "as versões fixadas dele são movidas pela CI a cada 5 minutos e o app baixa o main a cada abertura (AGENTS.md:16, app/ARCHITECTURE.md:31): controlá-lo executaria código remoto não fixado";
 "engines.reason_d2r_mobile" = "progresso como texto de registro; tabelas derivadas do jogo e patches de procedência desconhecida no repositório (docs/DERIVED.md:23-39)";
 "engines.reason_nx2apple" = "uma interface própria sobre vários motores, estudada aqui pelo comportamento dela";
-"engines.reason_nx_port_studio" = "um estúdio com um snapshot próprio do motor";
+"engines.reason_nx_port_studio" = "um estúdio com um instantâneo próprio do motor";
 "engines.reason_lumanx" = "o worker dele importa as partes internas do nxnative em vez de usar a linha de comando dele (Worker/build.py:241-270)";
 "engines.reason_nx_play" = "uma interface sobre o clone do nxnative do próprio jogador; os links do nxnative por jogo dele ficam como estão";
 "engines.reason_cartouche" = "inclui o nxnative com a prewarm inbox e os próprios relatórios de uso ativados por padrão (um único interruptor desativa os dois); AGPL";
@@ -283,11 +283,11 @@
 "recommend.level_compiled" = "compilado";
 "recommend.level_launched" = "iniciado";
 "recommend.level_first_frame" = "primeiro quadro";
-"recommend.level_gameplay" = "jogabilidade";
-"recommend.best_mac" = "{engine} tem a melhor verificação de {match} em um Mac: {level}, {date}, {by} (\"{result}\")";
-"recommend.best_mac_fps" = "{engine} tem a melhor verificação de {match} em um Mac: {level} a {fps} fps, {date}, {by} (\"{result}\")";
-"recommend.best_ios" = "{engine} tem a melhor verificação de {match} em um iPhone ou iPad: {level}, {date}, {by} (\"{result}\")";
-"recommend.best_ios_fps" = "{engine} tem a melhor verificação de {match} em um iPhone ou iPad: {level} a {fps} fps, {date}, {by} (\"{result}\")";
+"recommend.level_gameplay" = "gameplay";
+"recommend.best_mac" = "{engine} tem a melhor verificação de {match} em um Mac: {level}, {date}, {by} (“{result}”)";
+"recommend.best_mac_fps" = "{engine} tem a melhor verificação de {match} em um Mac: {level} a {fps} fps, {date}, {by} (“{result}”)";
+"recommend.best_ios" = "{engine} tem a melhor verificação de {match} em um iPhone ou iPad: {level}, {date}, {by} (“{result}”)";
+"recommend.best_ios_fps" = "{engine} tem a melhor verificação de {match} em um iPhone ou iPad: {level} a {fps} fps, {date}, {by} (“{result}”)";
 "recommend.tie_inherited" = "{why}; o próprio registro de {engine} empata, então o motor integrado o compila e nada é baixado";
 "recommend.tie_other" = "{why} — empatado com outro motor, então o motor integrado é escolhido";
 "install.stage_sign" = "assinar para o dispositivo";

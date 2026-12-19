@@ -11,9 +11,9 @@
 "All Cheats" = "Todos los trucos";
 "Always on" = "Siempre activo";
 "Asking the Mac…" = "Preguntando al Mac…";
-"Back Up Now" = "Copia de seguridad ahora";
+"Back Up Now" = "Realizar copia de seguridad ahora";
 "Backups are copies of the cloud's save in this game's Backups folder. Each device also keeps the save a sync replaced. Restore puts a backup back as the cloud's save and keeps a copy of the one it replaces: each device takes it at the game's next start." = "Las copias de seguridad son copias de la partida de la nube en la carpeta Backups de este juego. Cada dispositivo también conserva la partida que una sincronización ha sustituido. Restaurar vuelve a poner una copia de seguridad como partida de la nube y conserva una copia de la que sustituye: cada dispositivo la recibe en el próximo inicio del juego.";
-"Build %@" = "Build %@";
+"Build %@" = "Compilación %@";
 "Building the app" = "Compilando la app";
 "Building the engine" = "Compilando el motor";
 "Cancel" = "Cancelar";
@@ -21,8 +21,8 @@
 "Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder." = "Los trucos sirven para una sola versión del juego: el nombre del archivo es su build ID. El juego los lee al iniciarse; mientras está abierto en el Mac, su menú de trucos los vuelve a cargar. La app para iPhone y iPad lee esta carpeta al pulsar Jugar, cuando es su carpeta de Partidas en la nube.";
 "Checking memory use" = "Comprobando el uso de memoria";
 "Checking the game files" = "Comprobando los archivos del juego";
-"Choose Another Folder…" = "Elegir otra carpeta…";
-"Choose the AetherNX Folder" = "Elegir la carpeta AetherNX";
+"Choose Another Folder…" = "Seleccionar otra carpeta…";
+"Choose the AetherNX Folder" = "Seleccionar la carpeta AetherNX";
 "Code" = "Código";
 "Collecting shaders" = "Recopilando los shaders";
 "Coming from iCloud" = "En camino desde iCloud";
@@ -38,7 +38,7 @@
 "Extracting the game files" = "Extrayendo los archivos del juego";
 "Finding the shaders" = "Buscando los shaders";
 "Folder" = "Carpeta";
-"Forget" = "Olvidar";
+"Forget" = "Omitir";
 "Forget This Library" = "Olvidar esta biblioteca";
 "From %@ · %@" = "De %@ · %@";
 "Here, choose iCloud Drive › AetherNX. Each game you built or installed from the Mac has a folder there." = "Aquí, elige iCloud Drive › AetherNX. Cada juego que has compilado o instalado desde el Mac tiene allí una carpeta.";
@@ -61,14 +61,14 @@
 "Library" = "Biblioteca";
 "Look at a Demo Library" = "Ver una biblioteca de demostración";
 "Look at the Demo Library" = "Ver la biblioteca de demostración";
-"Looking for Macs on this network…" = "Buscando Macs en esta red…";
+"Looking for Macs on this network…" = "Buscando Mac en esta red…";
 "Looking for your Mac…" = "Buscando tu Mac…";
 "Mac" = "Mac";
 "Making the Mac app" = "Creando la app para Mac";
 "Mapping the address space" = "Mapeando el espacio de direcciones";
 "Mods" = "Mods";
 "No Games Here Yet" = "Aún no hay juegos aquí";
-"No Mac found yet." = "Aún no se ha encontrado ningún Mac.";
+"No Mac found yet." = "Ningún Mac encontrado aún.";
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "No hay archivos de trucos. Pon archivos de trucos de Atmosphère, con el build ID del juego como nombre (<build ID>.txt), en la carpeta Cheats de este juego.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "Aquí no hay game.json: AetherNX en el Mac lo escribe en el próximo análisis de la biblioteca, con el nombre, la versión y la imagen del juego.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "No hay mods. Añádelos en el Mac (página del juego → Mods → Añadir…) o pon la carpeta de un mod, con una carpeta romfs dentro, en Mods con la app Archivos.";
@@ -83,7 +83,7 @@
 "OK" = "OK";
 "On its way from iCloud: read again in a moment." = "En camino desde iCloud: vuelve a leerlo en un momento.";
 "On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "En el Mac, en AetherNX: Ajustes → General → Partidas en la nube → iCloud Drive › AetherNX.";
-"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "En el Mac, abre AetherNX → Dispositivos y activa AetherNX Companion. El Mac y este dispositivo deben estar en la misma red. Desliza un Mac enlazado para olvidarlo.";
+"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "En el Mac, abre AetherNX → Dispositivos y activa AetherNX Companion. El Mac y este dispositivo deben estar en la misma red. Desliza un Mac enlazado para omitirlo.";
 "On this network" = "En esta red";
 "Open Settings" = "Abrir Ajustes";
 "Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "Ábrela desde la pantalla de inicio. Las apps de juegos compiladas por una versión posterior de AetherNX se abren desde aquí: aprenden el enlace aethernx-%@://.";

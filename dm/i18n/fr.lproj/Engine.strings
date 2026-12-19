@@ -33,7 +33,7 @@
 "stage.jit_capture" = "capture JIT";
 /* A stage of the build; api: a graphics API (GL, Vulkan) */
 "stage.shader_capture" = "capture des shaders {api}";
-"stage.heap_check" = "vérification du tas";
+"stage.heap_check" = "contrôle du tas";
 "stage.address_regions" = "régions d'adresses";
 "stage.shader_split" = "découpage des shaders";
 "stage.mac_shaders" = "Shaders Mac";
@@ -54,7 +54,7 @@
 /* A step of a build stage */
 "step.reading" = "lecture";
 "step.rewrite_sites" = "sites à réécrire dans {module}";
-"step.reading_file_heads" = "lecture des en-têtes de fichiers";
+"step.reading_file_heads" = "lecture des en-têtes";
 "step.checking_inputs" = "vérification des entrées";
 "step.copying_images" = "copie des images";
 "step.unpacking" = "désempaquetage";

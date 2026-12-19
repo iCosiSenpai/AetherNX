@@ -54,7 +54,7 @@
 "Frame buffering" = "Buffer de fotogramas";
 "Frame generation" = "Geração de fotogramas";
 "Frame rate" = "Taxa de fotogramas";
-"Frame-rate counter" = "Contador de fotogramas por segundo";
+"Frame-rate counter" = "Contador de fps";
 "French" = "Francês";
 "Fullscreen" = "Ecrã completo";
 "Game" = "Jogo";
@@ -67,7 +67,7 @@
 "German" = "Alemão";
 "HDR" = "HDR";
 "Handheld" = "Portátil";
-"Higher renders more pixels: slower and warmer." = "Valores mais altos desenham mais píxeis: mais lentidão e mais calor.";
+"Higher renders more pixels: slower and warmer." = "Valores mais altos desenham mais píxeis: o jogo fica mais lento e aquece mais.";
 "Hold frames when late" = "Reter fotogramas atrasados";
 "Horizontal position" = "Posição horizontal";
 "Italian" = "Italiano";
@@ -80,8 +80,8 @@
 "Latin American Spanish" = "Espanhol da América Latina";
 "Left stick dead zone" = "Zona morta do manípulo esquerdo";
 "Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "Permite que o jogo ouça o teu microfone. O macOS pede acesso quando abres o jogo com esta opção ativada.";
-"Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "Permite que o jogo baixe a resolução quando está sob carga. Desativa para manter a resolução máxima do modo da consola selecionado.";
-"Local wireless" = "Sem fios local";
+"Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "Permite que o jogo reduza a resolução quando está sob carga. Desativa para manter a resolução máxima do modo da consola selecionado.";
+"Local wireless" = "Modo local sem fios";
 "Menu button" = "Botão do menu";
 "Metal 4 pipelines" = "Pipelines Metal 4";
 "MetalFX" = "MetalFX";
@@ -102,7 +102,7 @@
 "Pipeline prebuild" = "Pré-compilação de pipelines";
 "Pixels" = "Píxeis";
 "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access." = "Usa Joy-Con 2 e Pro Controller 2 por Bluetooth: mantém premido Sync num deles durante o jogo para o emparelhar (no iPhone e iPad, após cada arranque). O sistema pede acesso ao Bluetooth uma vez.";
-"Plays with other players on the same Wi-Fi: the game's LAN play and local wireless, also with other nxnative-family apps and a Switch running ldn_mitm; not with online play. The system asks for local network access when this is turned on. If a player does not appear, add their address." = "Joga com outros jogadores na mesma rede Wi-Fi: o jogo em LAN e o modo sem fios local do jogo, também com outras apps da família nxnative e com uma Switch com ldn_mitm; não com o jogo online. O sistema pede acesso à rede local quando ativas esta opção. Se um jogador não aparecer, adiciona o endereço dele.";
+"Plays with other players on the same Wi-Fi: the game's LAN play and local wireless, also with other nxnative-family apps and a Switch running ldn_mitm; not with online play. The system asks for local network access when this is turned on. If a player does not appear, add their address." = "Joga com outros jogadores na mesma rede Wi-Fi: o jogo em LAN e o modo local sem fios do jogo, também com outras aplicações da família nxnative e com uma Switch com ldn_mitm; não com o jogo online. O sistema pede acesso à rede local quando ativas esta opção. Se um jogador não aparecer, adiciona o endereço dele.";
 "Polish" = "Polaco";
 "Portrait" = "Vertical";
 "Portuguese" = "Português";

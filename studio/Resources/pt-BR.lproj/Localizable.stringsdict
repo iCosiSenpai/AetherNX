@@ -316,7 +316,7 @@
 			<key>many</key>
 			<string>Pastas não reconhecidas como jogos: %1$lld. A primeira diz: %2$@</string>
 			<key>one</key>
-			<string>Pasta não reconhecida como jogo: %1$lld. Ela diz: %2$@</string>
+			<string>Uma pasta não é reconhecida como jogo. Ela diz: %2$@</string>
 			<key>other</key>
 			<string>Pastas não reconhecidas como jogos: %1$lld. A primeira diz: %2$@</string>
 		</dict>

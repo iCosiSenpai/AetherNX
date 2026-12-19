@@ -139,11 +139,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>{count} ficheiros comprimidos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump</string>
+			<string>{count} arquivos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump</string>
 			<key>one</key>
-			<string>{count} ficheiro comprimido extraído para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump</string>
+			<string>{count} arquivo extraído para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump</string>
 			<key>other</key>
-			<string>{count} ficheiros comprimidos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump</string>
+			<string>{count} arquivos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump</string>
 		</dict>
 	</dict>
 	<key>unpack.no_game_kept</key>
@@ -157,11 +157,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>{count} ficheiros comprimidos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump: os ficheiros comprimidos são mantidos</string>
+			<string>{count} arquivos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump: os arquivos são mantidos</string>
 			<key>one</key>
-			<string>{count} ficheiro comprimido extraído para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump: o ficheiro comprimido é mantido</string>
+			<string>{count} arquivo extraído para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump: o arquivo é mantido</string>
 			<key>other</key>
-			<string>{count} ficheiros comprimidos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump: os ficheiros comprimidos são mantidos</string>
+			<string>{count} arquivos extraídos para {folder}, e não há lá nenhum pacote de jogo (.nsp, .xci, .nsz, .xcz, .nup) nem pasta de dump: os arquivos são mantidos</string>
 		</dict>
 	</dict>
 </dict>

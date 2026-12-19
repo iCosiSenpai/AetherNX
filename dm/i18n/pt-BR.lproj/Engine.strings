@@ -104,7 +104,7 @@
 "build.no_base" = "nenhum NSP do jogo base encontrado em {folder} (title ID {title_id})";
 "build.no_update_nsp" = "nenhum NSP para a atualização {version} (o perfil do jogo precisa destas versões: {versions})";
 "build.not_a_folder_or_nup" = "não é uma pasta nem um arquivo NUP: {path}";
-"build.several_nups" = "mais de um NUP em {folder}: {files}; mantenha um jogo por pasta, ou indique o arquivo .nup a empacotar no lugar da pasta";
+"build.several_nups" = "mais de um NUP em {folder}: {files}; mantenha um jogo por pasta, ou indique o arquivo .nup para empacotar no lugar da pasta";
 "build.not_a_folder" = "não é uma pasta: {folder}";
 "build.no_such_file" = "arquivo inexistente: {path}";
 "build.not_given_json" = "{what} não informado: o modo JSON não faz perguntas; informe-o na linha de comando (-h para ver o uso)";

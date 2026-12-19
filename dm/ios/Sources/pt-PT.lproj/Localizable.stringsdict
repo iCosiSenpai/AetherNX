@@ -13,11 +13,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>A transferir (%lld ficheiros)</string>
+			<string>A descarregar (%lld ficheiros)</string>
 			<key>one</key>
-			<string>A transferir (%lld ficheiro)</string>
+			<string>A descarregar (%lld ficheiro)</string>
 			<key>other</key>
-			<string>A transferir (%lld ficheiros)</string>
+			<string>A descarregar (%lld ficheiros)</string>
 		</dict>
 	</dict>
 </dict>

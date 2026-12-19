@@ -77,9 +77,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld von %2$lld an</string>
+			<string>%1$lld von %2$lld aktiv</string>
 			<key>other</key>
-			<string>%1$lld von %2$lld an</string>
+			<string>%1$lld von %2$lld aktiv</string>
 		</dict>
 	</dict>
 	<key>About %lld min left in this step</key>

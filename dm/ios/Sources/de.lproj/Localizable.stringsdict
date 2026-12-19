@@ -13,9 +13,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Wird heruntergeladen (%lld Datei)</string>
+			<string>Wird geladen (%lld Datei)</string>
 			<key>other</key>
-			<string>Wird heruntergeladen (%lld Dateien)</string>
+			<string>Wird geladen (%lld Dateien)</string>
 		</dict>
 	</dict>
 </dict>
