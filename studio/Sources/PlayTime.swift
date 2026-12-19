@@ -15,7 +15,11 @@ final class PlayLog {
     private(set) var records: [String: PlayRecord]
     /// Mac app bundle path → the key of its game (title ID, else the game's folder); kept current by each scan.
     @ObservationIgnored var knownApps: [String: String] = [:]
-    @ObservationIgnored private var running: [pid_t: (key: String, start: Date)] = [:]
+    @ObservationIgnored private var running: [pid_t: (key: String, start: Date)] = [:] {
+        didSet { if isPlaying != !running.isEmpty { isPlaying = !running.isEmpty } }
+    }
+    /// A game of the library is running now (motion pauses: MotionGate).
+    private(set) var isPlaying = false
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     private static let defaultsKey = "playLog"
 

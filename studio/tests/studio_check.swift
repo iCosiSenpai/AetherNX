@@ -1193,5 +1193,25 @@ expect(abs(cover.width - 1115) < 0.01 && abs(cover.minY - (412 - 1115) * 0.2) < 
 let fit = ArtworkImage(path: nil, mode: .fit, position: .center).place(CGSize(width: 442, height: 577), in: CGSize(width: 600, height: 535))
 expect(abs(fit.height - 535) < 0.01 && abs(fit.width - 442 * 535 / 577) < 0.01, "fit keeps the whole picture \(fit)")
 
+// MARK: Motion
+
+expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .nominal) == .full, "full motion by default")
+expect(MotionGate.level(preference: .full, reduceMotion: true, lowPower: false, thermal: .nominal) == .reduced, "Reduce Motion reduces it")
+expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: true, thermal: .nominal) == .reduced, "Low Power Mode reduces it")
+expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .serious) == .reduced
+       && MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .critical) == .reduced
+       && MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .fair) == .full, "a hot Mac reduces it, a warm one does not")
+expect(MotionGate.level(preference: .off, reduceMotion: true, lowPower: true, thermal: .critical) == .off
+       && MotionGate.level(preference: .reduced, reduceMotion: false, lowPower: false, thermal: .nominal) == .reduced, "the setting is never raised")
+expect(MotionGate.Level(stored: nil) == .full && MotionGate.Level(stored: "reduced") == .reduced && MotionGate.Level(stored: "off") == .off
+       && MotionGate.Level(stored: "later") == .full && MotionGate.Level.off.stored == "off", "the Motion setting as stored")
+expect(MotionGate.ambientRuns(level: .full, windowVisible: true, miniaturized: false, appActive: true, gameRunning: false), "ambient motion runs in a window that is seen")
+for (what, visible, miniaturized, active, game, level) in [("occluded or ordered out", false, false, true, false, MotionGate.Level.full),
+                                                            ("miniaturized", true, true, true, false, .full), ("in an inactive app", true, false, false, false, .full),
+                                                            ("while a game runs", true, false, true, true, .full), ("with reduced motion", true, false, true, false, .reduced),
+                                                            ("with motion off", true, false, true, false, .off)] {
+    expect(!MotionGate.ambientRuns(level: level, windowVisible: visible, miniaturized: miniaturized, appActive: active, gameRunning: game), "and stops \(what)")
+}
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)
