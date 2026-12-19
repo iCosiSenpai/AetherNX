@@ -309,7 +309,7 @@
 "install.not_reachable" = "{device} está emparelhado com este Mac, mas agora não está acessível: liga-o com um cabo ou desbloqueia-o na mesma rede";
 "install.developer_mode_off" = "o Modo de programador está desativado em {device}: ativa-o em Definições › Privacidade e segurança › Modo de programador (o telefone reinicia-se) e depois executa isto novamente";
 "install.bad_team_id" = "um ID de equipa tem dez letras e algarismos, por exemplo A1B2C3D4E5: {team}";
-"install.no_certificate" = "nenhum certificado de desenvolvimento da Apple neste Mac: inicia sessão com o teu ID Apple em Xcode › Definições › Contas e prime Gerir certificados › + › Apple Development, ou indica a tua equipa com --team <ID de equipa>";
+"install.no_certificate" = "nenhum certificado de desenvolvimento da Apple neste Mac: inicia sessão com o teu ID Apple em Xcode › Settings › Accounts e prime Manage Certificates › + › Apple Development, ou indica a tua equipa com --team <ID de equipa>";
 "install.several_teams" = "há várias equipas de assinatura neste Mac: escolhe uma com --team ({teams})";
 "install.api_key_alone" = "--api-key-id e --api-issuer usam-se com --api-key <AuthKey_….p8>";
 "install.no_api_key_file" = "ficheiro de chave da API inexistente: {path}";
