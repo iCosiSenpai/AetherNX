@@ -245,6 +245,20 @@ TEXTS = {
     'engines.stage_install_nxkit': 'install nxkit {version}',
     'engines.nxkit_installed': "nxkit {version} is installed in {folder}. Its programs were checked against the release signature of nxkit's key {key}, so the copies "
                                'there carry no quarantine flag; the downloaded files are left as they were',
+    'engines.tree_collision': '{path} and {other} in commit {revision} are one file on a Mac, whose disk ignores letter case and Unicode composition in names: '
+                              'aethernx does not install it',
+    'engines.tree_unsafe': "{path} in commit {revision} would be written through a link, over another file or outside the engine's folder: aethernx does not "
+                           'install it',
+    'engines.git_refs_failed': 'git could not read the branches and tags of {repo}: {error}',
+    'engines.commit_not_on_repo': "commit {revision} is on no branch or tag of {repo}: aethernx installs only commits of an engine's official repository (GitHub "
+                                  "serves its forks' commits through it too)",
+    'engines.latest_not_a_version': 'the newest release of {repo} is tagged {tag}, which names no version aethernx can install: give its version with --version',
+    'engines.no_digest': "GitHub gives no digest of {name} {version}: a version not pinned in AetherNX installs only when {sums} and GitHub's digest agree (the "
+                         'pinned version is {default})',
+    'engines.timed_out': '{tool} did not finish within {seconds} seconds ({name})',
+    'engines.no_listing': '{folder} has no aethernx-tree.tsv, the listing of commit {revision}: install {engine} again',
+    'engines.not_of_commit': '{path} in {folder} is not a file of commit {revision}, and its ignore rules do not name it: install {engine} again',
+    'engines.prewarm_url': '{app} was built with a prewarm upload URL ({url}) although DM_PREWARM_UPLOAD_URL was set empty: it was removed, since it would send data',
     # ---- the engine catalog's reasons (engine_adapters.py: why each record is driven, deferred, shown or excluded) and the blocklist's ----
     'engines.reason_lasrecomp': "its release has no checksum file or signature: GitHub's digest, pinned here for 0.6.4, is the only check; its setup is its window",
     'engines.reason_skywardrecomp': 'experimental on the Mac; offered only for the 1.0.0 base game, which no other engine records',
@@ -377,6 +391,8 @@ TEXTS = {
     'install.not_opened': 'the app did not open by itself ({reason}): open it on the device',
     'install.no_reason': 'no reason given',
     'install.done': 'done: {game} is on {device} as {bundle_id}. The first time, trust the developer on the device in Settings › General › VPN & Device Management',
+    'install.prewarm_url': '{app} names a prewarm upload URL ({url}) although DM_PREWARM_UPLOAD_URL was set empty: it was removed and nothing is installed, since '
+                           'the app would send data',
 }
 
 NOTES = {
@@ -397,6 +413,9 @@ NOTES = {
                           'result: the record\'s own words (English)',
     'recommend.level_first_frame': 'A level of verification: the game drew its first frame',
     'recommend.by_project': 'Who recorded a verification: the engine\'s own project, not AetherNX',
+    'engines.tree_collision': 'path, other: two paths of a git commit; revision: its SHA. On macOS "README" and "readme" are one file',
+    'engines.timed_out': 'tool: a program\'s name (hdiutil, codesign); seconds: a number; name: the file it worked on',
+    'engines.prewarm_url': 'The prewarm upload sends the shader pipelines a game used to a server; app: an app, an IPA or an Xcode project',
 }
 
 T = messages.Catalog('Tools', TEXTS, NOTES)

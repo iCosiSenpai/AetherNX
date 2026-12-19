@@ -213,6 +213,16 @@
 "engines.built_with" = "{app} is gebouwd met {engine} {version}. Op deze Mac is nog geen start ervan vastgelegd: beschouw de app als ongetest totdat de game speelbaar blijkt";
 "engines.stage_install_nxkit" = "nxkit {version} installeren";
 "engines.nxkit_installed" = "nxkit {version} is geïnstalleerd in {folder}. De programma's zijn gecontroleerd met de releasehandtekening van nxkit-sleutel {key}, dus hebben de kopieën daar geen quarantainemarkering; de gedownloade bestanden zijn gebleven zoals ze waren";
+"engines.tree_collision" = "{path} en {other} in commit {revision} zijn op een Mac één bestand, omdat de schijf hoofdletters, kleine letters en Unicode-samenstelling in namen niet onderscheidt: aethernx installeert hem niet";
+"engines.tree_unsafe" = "{path} in commit {revision} zou via een link, over een ander bestand of buiten de map van de engine worden geschreven: aethernx installeert hem niet";
+"engines.git_refs_failed" = "git kon de branches en tags van {repo} niet lezen: {error}";
+"engines.commit_not_on_repo" = "commit {revision} staat op geen enkele branch of tag van {repo}: aethernx installeert alleen commits uit de officiële repository van een engine (GitHub levert via die repository ook de commits van zijn forks)";
+"engines.latest_not_a_version" = "de nieuwste release van {repo} heeft de tag {tag}, die geen versie noemt die aethernx kan installeren: geef de versie op met --version";
+"engines.no_digest" = "GitHub geeft geen digest van {name} {version}: een versie die niet in AetherNX is vastgezet, wordt alleen geïnstalleerd als {sums} en de digest van GitHub overeenkomen (de vastgezette versie is {default})";
+"engines.timed_out" = "{tool} was niet binnen {seconds} seconden klaar ({name})";
+"engines.no_listing" = "{folder} heeft geen aethernx-tree.tsv, de lijst van commit {revision}: installeer {engine} opnieuw";
+"engines.not_of_commit" = "{path} in {folder} is geen bestand van commit {revision}, en de negeerregels ervan noemen het niet: installeer {engine} opnieuw";
+"engines.prewarm_url" = "{app} is gebouwd met een prewarm-upload-URL ({url}) hoewel DM_PREWARM_UPLOAD_URL leeg was ingesteld: het is verwijderd, omdat het gegevens zou versturen";
 "engines.reason_lasrecomp" = "de release heeft geen checksumbestand of handtekening: de digest van GitHub, hier vastgezet voor 0.6.4, is de enige controle; de configuratie gebeurt in een eigen venster";
 "engines.reason_skywardrecomp" = "experimenteel op de Mac; alleen aangeboden voor de basisgame 1.0.0, die geen andere engine vastlegt";
 "engines.reason_sf2recomp" = "de title-ID wordt niet vermeld, dus kan er geen gamemap aan worden toegewezen; alleen op verzoek geïnstalleerd, en gebruikt met de eigen instructies";
@@ -344,3 +354,4 @@
 "install.not_opened" = "de app is niet vanzelf geopend ({reason}): open hem op het apparaat";
 "install.no_reason" = "geen reden opgegeven";
 "install.done" = "klaar: {game} staat op {device} als {bundle_id}. De eerste keer: vertrouw de ontwikkelaar op het apparaat in Instellingen › Algemeen › VPN en apparaatbeheer";
+"install.prewarm_url" = "{app} noemt een prewarm-upload-URL ({url}) hoewel DM_PREWARM_UPLOAD_URL leeg was ingesteld: het is verwijderd en er wordt niets geïnstalleerd, omdat de app gegevens zou versturen";

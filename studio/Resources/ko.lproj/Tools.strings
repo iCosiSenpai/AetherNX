@@ -213,6 +213,16 @@
 "engines.built_with" = "{app}이(가) {engine} {version}(으)로 빌드되었어요. 이 Mac에는 실행 기록이 없어요. 플레이될 때까지 테스트되지 않은 것으로 간주하세요";
 "engines.stage_install_nxkit" = "nxkit {version} 설치";
 "engines.nxkit_installed" = "nxkit {version}이(가) {folder}에 설치되었어요. 프로그램을 nxkit 키 {key}의 릴리스 서명으로 확인했으므로, 그곳의 사본에는 격리 플래그가 없어요. 다운로드한 파일은 그대로 두었어요";
+"engines.tree_collision" = "커밋 {revision}의 {path}와(과) {other}은(는) 이름의 대소문자와 유니코드 조합 형식을 구분하지 않는 디스크를 쓰는 Mac에서 하나의 파일이에요. aethernx는 설치하지 않아요";
+"engines.tree_unsafe" = "커밋 {revision}의 {path}은(는) 링크를 거쳐, 다른 파일 위에 또는 엔진 폴더 밖에 쓰이게 돼요. aethernx는 설치하지 않아요";
+"engines.git_refs_failed" = "git이 {repo}의 브랜치와 태그를 읽지 못했어요: {error}";
+"engines.commit_not_on_repo" = "커밋 {revision}은(는) {repo}의 어떤 브랜치나 태그에도 없어요. aethernx는 엔진 공식 저장소의 커밋만 설치해요(GitHub는 그 저장소를 통해 포크의 커밋도 제공해요)";
+"engines.latest_not_a_version" = "{repo}의 최신 릴리스 태그는 {tag}(으)로, aethernx가 설치할 수 있는 버전을 나타내지 않아요. --version으로 버전을 지정하세요";
+"engines.no_digest" = "GitHub가 {name} {version}의 다이제스트를 제공하지 않아요. AetherNX에 고정되지 않은 버전은 {sums}와(과) GitHub의 다이제스트가 일치할 때만 설치돼요(고정된 버전은 {default})";
+"engines.timed_out" = "{tool}이(가) {seconds}초 안에 끝나지 않았어요({name})";
+"engines.no_listing" = "{folder}에 커밋 {revision}의 목록인 aethernx-tree.tsv가 없어요. {engine}을(를) 다시 설치하세요";
+"engines.not_of_commit" = "{folder}의 {path}은(는) 커밋 {revision}의 파일이 아니며, 그 무시 규칙에도 없어요. {engine}을(를) 다시 설치하세요";
+"engines.prewarm_url" = "DM_PREWARM_UPLOAD_URL을 비워 두었는데도 {app}이(가) 사전 준비 업로드 URL({url})과 함께 빌드되었어요. 데이터를 보낼 것이므로 제거했어요";
 "engines.reason_lasrecomp" = "릴리스에 체크섬 파일이나 서명이 없어요. 여기에서 0.6.4용으로 고정한 GitHub의 다이제스트가 유일한 확인 수단이에요. 설정은 자체 윈도우에서 해요";
 "engines.reason_skywardrecomp" = "Mac에서는 실험적이에요. 다른 엔진이 기록하지 않은 1.0.0 본편에만 제공돼요";
 "engines.reason_sf2recomp" = "타이틀 ID가 명시되어 있지 않아 어떤 게임 폴더와도 연결할 수 없어요. 요청할 때만 설치되며, 자체 지침에 따라 실행해요";
@@ -344,3 +354,4 @@
 "install.not_opened" = "앱이 자동으로 열리지 않았어요({reason}). 기기에서 여세요";
 "install.no_reason" = "이유가 제공되지 않음";
 "install.done" = "완료: {game}이(가) {device}에 {bundle_id}(으)로 설치되었어요. 처음에는 기기의 ‘설정’ › 일반 › VPN 및 기기 관리에서 개발자를 신뢰하세요";
+"install.prewarm_url" = "DM_PREWARM_UPLOAD_URL을 비워 두었는데도 {app}에 사전 준비 업로드 URL({url})이 지정되어 있어요. 앱이 데이터를 보낼 것이므로 제거했고 아무것도 설치하지 않아요";

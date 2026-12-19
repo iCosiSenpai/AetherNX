@@ -213,6 +213,16 @@
 "engines.built_with" = "{app}は{engine} {version}でビルドされました。このMacでの起動記録はありません：プレイできるまでは未テストとして扱ってください";
 "engines.stage_install_nxkit" = "nxkit {version}をインストール";
 "engines.nxkit_installed" = "nxkit {version}は{folder}にインストールされています。プログラムはnxkitのキー{key}によるリリース署名と照合済みのため、そこにあるコピーには隔離フラグが付いていません。ダウンロードしたファイルはそのままです";
+"engines.tree_collision" = "コミット{revision}の{path}と{other}は、名前の大文字と小文字およびUnicodeの合成を区別しないディスクを使うMacでは同じファイルになります：aethernxはインストールしません";
+"engines.tree_unsafe" = "コミット{revision}の{path}は、リンクを経由して、別のファイルの上に、またはエンジンのフォルダの外に書き込まれることになります：aethernxはインストールしません";
+"engines.git_refs_failed" = "gitが{repo}のブランチとタグを読み取れませんでした：{error}";
+"engines.commit_not_on_repo" = "コミット{revision}は{repo}のどのブランチにもタグにもありません：aethernxはエンジンの公式リポジトリのコミットのみをインストールします（GitHubはそのリポジトリ経由でフォークのコミットも提供します）";
+"engines.latest_not_a_version" = "{repo}の最新リリースのタグは{tag}で、aethernxがインストールできるバージョンを示していません：--versionでバージョンを指定してください";
+"engines.no_digest" = "GitHubは{name} {version}のダイジェストを提供していません：AetherNXに固定されていないバージョンは、{sums}とGitHubのダイジェストが一致する場合にのみインストールされます（固定されたバージョンは{default}です）";
+"engines.timed_out" = "{tool}が{seconds}秒以内に終了しませんでした（{name}）";
+"engines.no_listing" = "{folder}にコミット{revision}の一覧であるaethernx-tree.tsvがありません：{engine}を再インストールしてください";
+"engines.not_of_commit" = "{folder}の{path}はコミット{revision}のファイルではなく、その無視ルールにも含まれていません：{engine}を再インストールしてください";
+"engines.prewarm_url" = "DM_PREWARM_UPLOAD_URLを空に設定したにもかかわらず、{app}は事前準備のアップロードURL（{url}）付きでビルドされました：データを送信するため削除しました";
 "engines.reason_lasrecomp" = "リリースにチェックサムファイルも署名もありません：ここで0.6.4用に固定したGitHubのダイジェストが唯一のチェックです。セットアップはそのウインドウで行います";
 "engines.reason_skywardrecomp" = "Macでは実験的です。ほかのエンジンが記録していない1.0.0の本編にのみ提供されます";
 "engines.reason_sf2recomp" = "タイトルIDが明記されていないため、ゲームフォルダを対応付けられません。依頼があった場合にのみインストールし、独自の手順で実行します";
@@ -344,3 +354,4 @@
 "install.not_opened" = "Appが自動で開きませんでした（{reason}）：デバイスで開いてください";
 "install.no_reason" = "理由は示されていません";
 "install.done" = "完了：{game}は{bundle_id}として{device}にあります。初回は、デバイスの「設定」›「一般」›「VPNとデバイス管理」でデベロッパを信頼してください";
+"install.prewarm_url" = "DM_PREWARM_UPLOAD_URLを空に設定したにもかかわらず、{app}は事前準備のアップロードURL（{url}）を指定しています：Appがデータを送信するため削除し、何もインストールしません";

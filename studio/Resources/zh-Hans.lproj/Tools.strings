@@ -213,6 +213,16 @@
 "engines.built_with" = "{app} 已使用 {engine} {version} 构建。这台 Mac 上尚无其运行记录：在实际玩过之前，请将其视为未测试";
 "engines.stage_install_nxkit" = "安装 nxkit {version}";
 "engines.nxkit_installed" = "nxkit {version} 已安装到 {folder}。其程序已通过 nxkit 密钥 {key} 的发行签名验证，因此该处的副本不带隔离标记；下载的文件保持原样";
+"engines.tree_collision" = "提交 {revision} 中的 {path} 和 {other} 在 Mac 上是同一个文件，因为其磁盘在名称中不区分大小写和 Unicode 组合形式：aethernx 不会安装它";
+"engines.tree_unsafe" = "提交 {revision} 中的 {path} 将通过链接、覆盖另一个文件或在引擎文件夹之外写入：aethernx 不会安装它";
+"engines.git_refs_failed" = "git 无法读取 {repo} 的分支和标签：{error}";
+"engines.commit_not_on_repo" = "提交 {revision} 不在 {repo} 的任何分支或标签上：aethernx 只安装引擎官方仓库的提交（GitHub 也会通过该仓库提供其分叉的提交）";
+"engines.latest_not_a_version" = "{repo} 的最新版本标签为 {tag}，它没有指明 aethernx 可以安装的版本：请用 --version 指定其版本";
+"engines.no_digest" = "GitHub 没有提供 {name} {version} 的摘要：未在 AetherNX 中固定的版本，只有在 {sums} 与 GitHub 的摘要一致时才会安装（固定的版本是 {default}）";
+"engines.timed_out" = "{tool} 未在 {seconds} 秒内完成（{name}）";
+"engines.no_listing" = "{folder} 中没有 aethernx-tree.tsv（提交 {revision} 的清单）：请重新安装 {engine}";
+"engines.not_of_commit" = "{folder} 中的 {path} 不是提交 {revision} 的文件，其忽略规则也未列出它：请重新安装 {engine}";
+"engines.prewarm_url" = "尽管 DM_PREWARM_UPLOAD_URL 已设为空，{app} 仍带有预热上传 URL（{url}）：它会发送数据，已被移除";
 "engines.reason_lasrecomp" = "其发行版本没有校验和文件或签名：此处为 0.6.4 固定的 GitHub 摘要是唯一的检查；其设置在它自己的窗口中进行";
 "engines.reason_skywardrecomp" = "在 Mac 上为实验性；仅为 1.0.0 本体游戏提供，其他引擎均未记录该版本";
 "engines.reason_sf2recomp" = "其 Title ID 未说明，因此无法与任何游戏文件夹匹配；仅按需安装，并按其自身说明运行";
@@ -344,3 +354,4 @@
 "install.not_opened" = "App 未自动打开（{reason}）：请在设备上打开它";
 "install.no_reason" = "未提供原因";
 "install.done" = "完成：{game} 已以 {bundle_id} 安装到 {device}。首次使用时，请在设备的“设置”›“通用”›“VPN与设备管理”中信任开发者";
+"install.prewarm_url" = "尽管 DM_PREWARM_UPLOAD_URL 已设为空，{app} 仍指定了预热上传 URL（{url}）：App 会发送数据，因此已将其移除，不会安装任何内容";

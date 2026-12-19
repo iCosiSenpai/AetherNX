@@ -213,6 +213,16 @@
 "engines.built_with" = "{app} ist mit {engine} {version} erstellt. Auf diesem Mac ist kein Start davon erfasst: betrachte die App als ungetestet, bis sie spielbar ist";
 "engines.stage_install_nxkit" = "Installieren von nxkit {version}";
 "engines.nxkit_installed" = "nxkit {version} ist in {folder} installiert. Seine Programme wurden anhand der Release-Signatur des nxkit-Schlüssels {key} geprüft, daher tragen die Kopien dort kein Quarantäne-Attribut; die geladenen Dateien bleiben unverändert";
+"engines.tree_collision" = "{path} und {other} im Commit {revision} sind auf einem Mac eine einzige Datei, dessen Volume Groß- und Kleinschreibung und Unicode-Zusammensetzung in Namen nicht unterscheidet: aethernx installiert ihn nicht";
+"engines.tree_unsafe" = "{path} im Commit {revision} würde über einen Link, über eine andere Datei oder außerhalb des Ordners der Engine geschrieben: aethernx installiert ihn nicht";
+"engines.git_refs_failed" = "git konnte die Branches und Tags von {repo} nicht lesen: {error}";
+"engines.commit_not_on_repo" = "Commit {revision} liegt auf keinem Branch und keinem Tag von {repo}: aethernx installiert nur Commits aus dem offiziellen Repository einer Engine (GitHub liefert darüber auch die Commits seiner Forks aus)";
+"engines.latest_not_a_version" = "die neueste Release von {repo} trägt den Tag {tag}, der keine Version nennt, die aethernx installieren kann: gib ihre Version mit --version an";
+"engines.no_digest" = "GitHub gibt keinen Digest von {name} {version} an: eine Version, die nicht in AetherNX festgelegt ist, wird nur installiert, wenn {sums} und der Digest von GitHub übereinstimmen (die festgelegte Version ist {default})";
+"engines.timed_out" = "{tool} wurde nicht innerhalb von {seconds} Sekunden fertig ({name})";
+"engines.no_listing" = "{folder} hat keine aethernx-tree.tsv, die Liste von Commit {revision}: installiere {engine} erneut";
+"engines.not_of_commit" = "{path} in {folder} ist keine Datei von Commit {revision}, und seine Ignorier-Regeln nennen sie nicht: installiere {engine} erneut";
+"engines.prewarm_url" = "{app} wurde mit einer Prewarm-Upload-URL ({url}) erstellt, obwohl DM_PREWARM_UPLOAD_URL leer gesetzt war: es wurde entfernt, da es Daten senden würde";
 "engines.reason_lasrecomp" = "sein Release hat keine Prüfsummendatei und keine Signatur: der Digest von GitHub, hier für 0.6.4 festgelegt, ist die einzige Prüfung; die Einrichtung erfolgt in seinem Fenster";
 "engines.reason_skywardrecomp" = "experimentell auf dem Mac; nur für das Hauptspiel 1.0.0 angeboten, das keine andere Engine erfasst";
 "engines.reason_sf2recomp" = "seine Title-ID ist nicht angegeben, daher kann ihm kein Spielordner zugeordnet werden; nur auf Wunsch installiert und nach seiner eigenen Anleitung ausgeführt";
@@ -344,3 +354,4 @@
 "install.not_opened" = "die App hat sich nicht von selbst geöffnet ({reason}): öffne sie auf dem Gerät";
 "install.no_reason" = "kein Grund angegeben";
 "install.done" = "fertig: {game} ist auf {device} als {bundle_id}. Vertraue beim ersten Mal dem Entwickler auf dem Gerät unter Einstellungen › Allgemein › VPN & Geräteverwaltung";
+"install.prewarm_url" = "{app} nennt eine Prewarm-Upload-URL ({url}), obwohl DM_PREWARM_UPLOAD_URL leer gesetzt war: es wurde entfernt, und nichts wird installiert, da die App Daten senden würde";

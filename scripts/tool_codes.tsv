@@ -337,3 +337,14 @@ recommend.best_ios	-	by,date,engine,level,match,result
 recommend.best_ios_fps	-	by,date,engine,fps,level,match,result
 recommend.tie_inherited	-	engine,why
 recommend.tie_other	-	why
+engines.tree_collision	-	other,path,revision
+engines.tree_unsafe	-	path,revision
+engines.git_refs_failed	-	error,repo
+engines.commit_not_on_repo	-	repo,revision
+engines.latest_not_a_version	-	repo,tag
+engines.no_digest	-	default,name,sums,version
+engines.timed_out	-	name,seconds,tool
+engines.no_listing	-	engine,folder,revision
+engines.not_of_commit	-	engine,folder,path,revision
+engines.prewarm_url	-	app,url
+install.prewarm_url	-	app,url
