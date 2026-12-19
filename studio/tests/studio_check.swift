@@ -1255,8 +1255,12 @@ for theme in StudioTheme.allCases {
 }
 expect(PageMove.crossFade.arrive == .zero && PageMove.crossFade.leave == .zero && PageMove.crossFade.arriveScale == 1 && PageMove.crossFade.leaveScale == 1,
        "the reduced page move only fades")
-expect(ThemeMotion.tokens(for: .neoJapanese).pageMove?.arrive.width ?? 0 > 0 && ThemeMotion.tokens(for: .neoJapanese).pageMove?.leave.width ?? 0 < 0,
-       "Neo Japanese turns its pages: the new one from the right, the old one to the left")
+expect(ThemeMotion.tokens(for: .neoJapanese).pageMove?.arrive.width ?? 0 > 0, "Neo Japanese turns its pages: the new one comes from the right")
+for theme in StudioTheme.allCases {
+    let move = ThemeMotion.tokens(for: theme).pageMove
+    expect(move?.leave == .zero && move?.leaveScale == 1 && (move?.leaveDuration ?? 1) < (move?.duration ?? 0),
+           "\(theme.rawValue): the old page only fades, and faster than the new one arrives")
+}
 
 let setupDomain = "\(checkPreferences)/studio-check.setup"
 let setupDefaults = UserDefaults(suiteName: setupDomain)!

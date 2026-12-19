@@ -174,7 +174,7 @@ struct SetupStage: View {
                     ForEach(shownSteps) { step in
                         let isLeaving = step != flow.step
                         stepView(step)
-                            .modifier(SetupLeave(gone: isLeaving && leavingGone, shift: leaveShift(skin.kind), full: full))
+                            .modifier(SetupLeave(gone: isLeaving && leavingGone))
                             .allowsHitTesting(!isLeaving)
                             .accessibilityHidden(isLeaving)
                             .zIndex(isLeaving ? 0 : 1)
@@ -197,17 +197,6 @@ struct SetupStage: View {
     /// The step on screen, and under it the one leaving.
     private var shownSteps: [SetupStep] {
         if let leaving, leaving != flow.step { [leaving, flow.step] } else { [flow.step] }
-    }
-
-    /// How far a leaving step moves, toward where the person came from: none in the skins that only fade.
-    private func leaveShift(_ kind: SetupSkin.Kind) -> CGFloat {
-        let side = CGFloat(flow.direction)
-        switch kind {
-        case .aether: return -24 * side
-        case .theme(.nextGenConsole): return -40 * side
-        case .theme(.neoJapanese): return -16 * side
-        case .theme(.applePremium), .theme(.luxuryGaming): return 0
-        }
     }
 
     /// How a step's parts come in, in the stage's skin: forward from the right, back from the left; enter slower than leave.
@@ -400,17 +389,13 @@ struct SetupStage: View {
     }
 }
 
-/// How a step's content leaves: faded, and in the skins that travel moved toward where the person came from. Drawn only (opacity and a
-/// visual effect), so it lays out nothing while it plays.
+/// How a step's content leaves: it fades where it is (the new step's parts are the ones that travel). A moving step made SwiftUI hit-test
+/// the pointer's hover again at every frame, on top of the new step's own movement.
 private struct SetupLeave: ViewModifier {
     let gone: Bool
-    let shift: CGFloat
-    let full: Bool
 
     func body(content: Content) -> some View {
-        content
-            .opacity(gone ? 0 : 1)
-            .visualEffect { [gone, shift, full] effect, _ in effect.offset(x: gone && full ? shift : 0) }
+        content.opacity(gone ? 0 : 1)
     }
 }
 

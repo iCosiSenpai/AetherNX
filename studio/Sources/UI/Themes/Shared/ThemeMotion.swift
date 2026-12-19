@@ -31,16 +31,16 @@ struct ThemeMotion {
     static func tokens(for theme: StudioTheme) -> ThemeMotion {
         switch theme {
         case .applePremium:
-            // Restrained, system-like: no overshoot anywhere. A page rises a few points as it fades in, the old one fades a little up
-            ThemeMotion(quick: .snappy(duration: 0.15), standard: .smooth(duration: 0.25), page: .smooth(duration: 0.22), emphasis: .smooth(duration: 0.45),
-                        pageMove: PageMove(arrive: CGSize(width: 0, height: 8), arriveScale: 0.99, leave: CGSize(width: 0, height: -4), curve: .smooth,
-                                           duration: 0.22, leaveDuration: 0.15),
+            // Restrained, system-like: no overshoot anywhere. A page rises a few points as it fades in, the old one fades
+            // (`settling` is `.smooth`'s look without a spring's tail: the highlight and the ring stop updating the window when they stop)
+            ThemeMotion(quick: .snappy(duration: 0.15), standard: .settling(0.25), page: .settling(0.22), emphasis: .settling(0.45),
+                        pageMove: PageMove(arrive: CGSize(width: 0, height: 8), arriveScale: 0.99, curve: .smooth, duration: 0.22, leaveDuration: 0.15),
                         entrance: MotionEntrance(offset: CGSize(width: 0, height: 6), duration: 0.25, stagger: 0.04), ambient: nil)
         case .nextGenConsole:
-            // Console-like, focus first: a slight overshoot. A grid comes in from 96 %, the page it replaces grows away
+            // Console-like, focus first: a slight overshoot. A grid comes in from 96 %, the page it replaces fades
             ThemeMotion(quick: .snappy(duration: 0.12), standard: .spring(duration: 0.28, bounce: 0.18), page: .spring(duration: 0.32, bounce: 0.1),
                         emphasis: .spring(duration: 0.5, bounce: 0.12),
-                        pageMove: PageMove(arriveScale: 0.96, leaveScale: 1.02, curve: .spring(bounce: 0.1), duration: 0.32, leaveDuration: 0.16),
+                        pageMove: PageMove(arriveScale: 0.96, curve: .spring(bounce: 0.1), duration: 0.3, leaveDuration: 0.14),
                         entrance: MotionEntrance(offset: .zero, scale: 0.96, duration: 0.32, stagger: 0.05, bounce: 0.1), ambient: .kenBurns)
         case .luxuryGaming:
             // Unhurried: an expo-out curve, no springs. Parts rise a few points, one after another
@@ -49,10 +49,9 @@ struct ThemeMotion {
                         pageMove: PageMove(arrive: CGSize(width: 0, height: 6), curve: .expoOut, duration: 0.45, leaveDuration: 0.2),
                         entrance: MotionEntrance(offset: CGSize(width: 0, height: 6), duration: 0.45, stagger: 0.06, expoOut: true), ambient: nil)
         case .neoJapanese:
-            // Editorial: motion follows the rules and the columns. A page turn: the old page leaves to the left, the new one comes from the right
+            // Editorial: motion follows the rules and the columns. A page turn: the new page comes from the right as the old one fades
             ThemeMotion(quick: .easeOut(duration: 0.15), standard: .easeOut(duration: 0.22), page: .easeOut(duration: 0.28), emphasis: .easeInOut(duration: 0.5),
-                        pageMove: PageMove(arrive: CGSize(width: 24, height: 0), leave: CGSize(width: -16, height: 0), curve: .easeOut, duration: 0.28,
-                                           leaveDuration: 0.15),
+                        pageMove: PageMove(arrive: CGSize(width: 24, height: 0), curve: .easeOut, duration: 0.28, leaveDuration: 0.15),
                         entrance: MotionEntrance(offset: CGSize(width: 24, height: 0), duration: 0.28, stagger: 0.05, easeOut: true), ambient: nil)
         }
     }
@@ -74,10 +73,16 @@ extension Animation {
     /// The look of `.smooth` without its tail: a spring keeps the window updating until it has settled, often twice its nominal duration,
     /// where a curve ends on time. For the parts of a page, which arrive many at once.
     static func settling(_ duration: Double) -> Animation { .timingCurve(0.2, 0.85, 0.3, 1, duration: duration) }
+
+    /// A slight overshoot that ends on time (Next-Gen Console's pages and parts): a spring of a page-sized view went on updating the
+    /// window, its hover and its drag regions long after it looked still.
+    static func overshooting(_ duration: Double) -> Animation { .timingCurve(0.3, 1.22, 0.55, 1, duration: duration) }
 }
 
-/// How a page gives way to the next: the new one arrives from an offset and a scale while it fades in, the old one leaves toward an
-/// offset and a scale while it fades out, faster (enter slower than leave). Opacity and transforms only: a frame of it lays out nothing.
+/// How a page gives way to the next: the new one arrives from an offset and a scale while it fades in, the old one fades out, faster
+/// (enter slower than leave). Opacity and transforms only: a frame of it lays out nothing. The themes leave `leave` and `leaveScale` at
+/// rest: a page-sized view on the move makes SwiftUI hit-test the pointer's hover again at every frame (measured: 12 % instead of 8 % for
+/// Console's page changes every 1.2 s), and two pages moving at once doubled it.
 struct PageMove: Equatable {
     enum Curve: Equatable { case smooth, spring(bounce: Double), expoOut, easeOut, easeInOut }
 
@@ -95,7 +100,7 @@ struct PageMove: Equatable {
     func animation(_ duration: Double) -> Animation {
         switch curve {
         case .smooth: .settling(duration)
-        case .spring(let bounce): .spring(duration: duration, bounce: bounce)
+        case .spring: .overshooting(duration)
         case .expoOut: .timingCurve(0.22, 1, 0.36, 1, duration: duration)
         case .easeOut: .easeOut(duration: duration)
         case .easeInOut: .easeInOut(duration: duration)
@@ -140,7 +145,7 @@ struct MotionEntrance: Equatable {
     var scale: CGFloat = 1
     var duration: Double = 0.45
     var stagger: Double = 0.06
-    /// A spring with this bounce, or a smooth curve when nil.
+    /// A slight overshoot that ends on time when set (Next-Gen Console), else a settling curve.
     var bounce: Double? = nil
     /// An expo-out curve in place of the spring (Luxury Gaming).
     var expoOut = false
@@ -152,7 +157,7 @@ struct MotionEntrance: Equatable {
     func animation(at index: Int) -> Animation {
         let base: Animation = expoOut ? .timingCurve(0.22, 1, 0.36, 1, duration: duration)
             : easeOut ? .easeOut(duration: duration)
-            : bounce.map { .spring(duration: duration, bounce: $0) } ?? .settling(duration)
+            : bounce != nil ? .overshooting(duration) : .settling(duration)
         return base.delay(Double(min(index, Self.maxStagger)) * stagger)
     }
 }
@@ -170,6 +175,7 @@ private struct EntranceModifier: ViewModifier {
         let from = entrance.map { MotionEntrance(offset: offset ?? $0.offset, scale: $0.scale) } ?? MotionEntrance(offset: .zero)
         // Opacity and transforms only, the transforms as visual effects: they move what is drawn and leave the controls' geometry where it
         // rests, so the window does not work out its drag regions again at every frame (that, and a blur, were most of a step change's CPU)
+        // No hit until it rests: a hit test of a moving view (the pointer's hover above all) is done again at every frame
         content
             .opacity(atRest ? 1 : 0)
             .visualEffect { [atRest, from] effect, _ in
@@ -177,6 +183,7 @@ private struct EntranceModifier: ViewModifier {
                     .offset(atRest ? .zero : from.offset)
                     .scaleEffect(atRest ? 1 : from.scale)
             }
+            .allowsHitTesting(atRest)
             .onAppear {
                 guard arrived == nil else { return }
                 if let entrance { withAnimation(entrance.animation(at: index)) { arrived = true } } else { arrived = true }
@@ -271,6 +278,7 @@ private struct PageMoveEffect: ViewModifier {
         content
             .opacity(gone || !atRest ? 0 : 1)
             .visualEffect { [offset, scale] effect, _ in effect.offset(offset).scaleEffect(scale) }
+            .allowsHitTesting(atRest && !leaving)   // as a part's entrance: no hover hit test of a page on the move
             .onAppear {
                 guard arrived == nil else { return }
                 if arrives, let animation = self.move?.arriving {

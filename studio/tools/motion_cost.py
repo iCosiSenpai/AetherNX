@@ -492,8 +492,12 @@ def main():
                 rest(studio, f'{title} at rest', span, settle=4)
                 studio.menu('Library')
                 time.sleep(1.5)
-                alternate(studio, f'{title}: the selection moving, a cover every 1.2 s', span, GAMES[1][0], GAMES[2][0], studio.press_cover)
-                rest(studio, f'{title}: the library at rest after it', span, settle=2)
+                if studio.window_seen:
+                    alternate(studio, f'{title}: the selection moving, a cover every 1.2 s', span, GAMES[1][0], GAMES[2][0], studio.press_cover)
+                    rest(studio, f'{title}: the library at rest after it', span, settle=2)
+                else:
+                    # A cover is pressed through the window's accessibility elements, which a locked screen does not list
+                    print(f'{title}: the selection moving not measured: the window is not on screen (screen locked?)')
                 alternate(studio, f'{title}: the page changing every 1.2 s (Home, Library)', span, 'Home', 'Library', studio.menu)
                 rest(studio, f'{title}: at rest after the changes', span, settle=2)
                 hidden_states(studio, title, span)
