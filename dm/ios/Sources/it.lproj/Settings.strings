@@ -8,7 +8,6 @@
 "12000" = "12000";
 "1440p" = "1440p";
 "15%" = "15%";
-"16:9 (Switch)" = "16:9 (Switch)";
 "16×" = "16×";
 "20%" = "20%";
 "20000" = "20000";
@@ -84,8 +83,6 @@
 "Lets the game hear your microphone. macOS asks for access when you launch with this enabled." = "Permette al gioco di sentire il tuo microfono. macOS chiede l'accesso quando avvii il gioco con questa opzione attiva.";
 "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode." = "Permette al gioco di abbassare la risoluzione sotto carico. Disattivala per mantenere la risoluzione piena della modalità console selezionata.";
 "Local wireless" = "Wireless locale";
-"MacBook (16:10)" = "MacBook (16:10)";
-"Match screen" = "Come lo schermo";
 "Menu button" = "Pulsante del menu";
 "Metal 4 pipelines" = "Pipeline Metal 4";
 "MetalFX" = "MetalFX";
@@ -102,7 +99,6 @@
 "Per keyboard" = "Una per tastiera";
 "Performance" = "Prestazioni";
 "Performance HUD" = "HUD prestazioni";
-"Picture shape" = "Formato dell'immagine";
 "Picture size" = "Dimensione dell'immagine";
 "Pipeline prebuild" = "Precompilazione delle pipeline";
 "Pixels" = "Pixel";
@@ -138,7 +134,6 @@
 "Switch 2 controllers" = "Controller Switch 2";
 "Switch: A on the right" = "Switch: A a destra";
 "TV resolution" = "Risoluzione TV";
-"Taller shapes render more pixels and can increase GPU time and heat." = "I formati più alti disegnano più pixel e possono aumentare il tempo della GPU e il calore.";
 "Texture filtering" = "Filtro delle texture";
 "Thai" = "Thailandese";
 "The first start waits a few minutes for it, once." = "Il primo avvio la attende per qualche minuto, una volta sola.";
@@ -153,4 +148,3 @@
 "Vertical position" = "Posizione verticale";
 "Window" = "Finestra";
 "Xbox / PlayStation: A at the bottom" = "Xbox / PlayStation: A in basso";
-"iPhone Duo screen (1.43:1)" = "Schermo di iPhone Duo (1.43:1)";

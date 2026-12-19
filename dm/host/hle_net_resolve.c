@@ -1,5 +1,5 @@
-// Network-mode name resolution (net_socket.h): the guest's GetAddrInfo / GetHostByName on the system's DNS, IPv4 only.
-// Off by default: with DM_NETWORK off, hle_net.c and hle_offline.c keep their offline answers (EAI_FAIL, NULL with ENETDOWN) and never enter here.
+// Name resolution (net_socket.h): the guest's GetAddrInfo / GetHostByName on the system's DNS, IPv4 only.
+// Offline, GetHostByName can still parse numeric addresses for local UDP sockets. No DNS query or resolver queue is needed.
 // With DM_NETWORK=lan, numeric IPv4 literals and null-host passive/loopback queries resolve without external DNS traffic; hostnames fail with EAI_FAIL / ENETDOWN.
 // With DM_NETWORK=online, non-numeric hostnames run one IPv4 DNSServiceGetAddrInfo query (kDNSServiceFlagsTimeout: the system's own finite deadline) created, run, and
 // deallocated on one serial queue so the SDK's cancellable GetHostByName (RequestCancelHandle / Cancel) can retire it while the caller releases its guest core
@@ -121,7 +121,7 @@ static int res_dns(const char *name, uint32_t id, uint32_t *addresses, size_t *c
 static int res_lookup(const char *name, uint32_t id, uint32_t *addresses, size_t *count) {
     struct in_addr literal;
     if (inet_pton(AF_INET, name, &literal) == 1) { addresses[0] = literal.s_addr; *count = 1; return 0; }
-    if (!dm_net_online_enabled()) return NX_ENETDOWN;
+    if (!dm_net_online_enabled()) return dm_net_enabled() ? NX_ENETDOWN : NX_ENETDOWN_OFFLINE;
     if (!dm_online()) return res_dns(name, id, addresses, count);
     if (dm_online_route(name) != DM_ONLINE_DIRECT) {
         int n = dm_online_resolve(name, addresses, RES_ADDRESSES);
@@ -178,7 +178,6 @@ int dm_net_cancel(uint32_t id) {
 // The entry stays valid until the thread's next GetHostByName, as Horizon's does
 void *dm_net_gethostbyname(const char *name, uint32_t cancel_id) {
     static __thread struct { nx_hostent entry; char name[NI_MAXHOST]; char *aliases[1], *addresses[RES_ADDRESSES + 1]; uint32_t data[RES_ADDRESSES]; } h;
-    if (!dm_net_enabled()) { dm_sk_set_errno(NX_ENETDOWN_OFFLINE); return NULL; }
     if (!name || strnlen(name, NI_MAXHOST) == NI_MAXHOST) { dm_sk_set_errno(NX_EINVAL); return NULL; }
     uint32_t addresses[RES_ADDRESSES]; size_t count = 0;
     int error = res_lookup(name, cancel_id, addresses, &count);
