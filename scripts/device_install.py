@@ -429,8 +429,9 @@ def learn_depth_mode(dev, bundle_id, work, afcclient=None, run=None):
 
 
 def install(folder, work, *, build_args, keys=None, device=None, team=None, files='bundle', icloud_container='', launch=False, as_json=False,
-            api_key=None, api_key_id=None, api_issuer=None, python=sys.executable, environ=None):
-    """Build the game in `folder` for the device, sign it, install it and copy its files when they are separate. Returns the exit code"""
+            api_key=None, api_key_id=None, api_issuer=None, python=sys.executable, environ=None, script=None):
+    """Build the game in `folder` for the device, sign it, install it and copy its files when they are separate. Returns the exit code. script: another
+    engine's build_ipa_from_nsp.py of the same contract (an nxnative-family engine aethernx installed, scripts/engine_sources.py), run with environ"""
     environ = dict(os.environ if environ is None else environ)
     work = Path(work)
     dev = pick_device(list_devices(), device)
@@ -453,7 +454,7 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     report.say(f"installing on {dev['name']} ({dev['model'] or dev['kind']}, {dev['os']}; over the {'cable' if dev['connection'] == 'cable' else 'network'}), signed by team {team}")
 
     # 1: the game's Xcode project, with the identifier this team signed it with last time (another one would be a second app with its own saves)
-    cmd = [python, str(BUILD_SCRIPT), str(folder), *(['-k', str(keys)] if keys else []), '--prepare-xcode', '--keep-extracted',
+    cmd = [python, str(script or BUILD_SCRIPT), str(folder), *(['-k', str(keys)] if keys else []), '--prepare-xcode', '--keep-extracted',
            '--team-id', team, '--progress', 'json', *(['--romfs', 'separate'] if files == 'separate' else []), *build_args]
     if last.get('team') == team and last.get('bundle_id') and '--bundle-id' not in build_args: cmd += ['--bundle-id', last['bundle_id']]
     env = dict(environ)
