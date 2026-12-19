@@ -9,7 +9,7 @@
 "AetherNX on the Mac and this app speak different versions of the link. Update both." = "AetherNX auf dem Mac und diese App sprechen verschiedene Versionen der Verbindung. Aktualisiere beide.";
 "AetherNX on the Mac is not set up yet." = "AetherNX auf dem Mac ist noch nicht eingerichtet.";
 "All Cheats" = "Alle Cheats";
-"Always on" = "Immer an";
+"Always on" = "Immer ein";
 "Asking the Mac…" = "Mac wird gefragt …";
 "Back Up Now" = "Jetzt sichern";
 "Backups are copies of the cloud's save in this game's Backups folder. Each device also keeps the save a sync replaced. Restore puts a backup back as the cloud's save and keeps a copy of the one it replaces: each device takes it at the game's next start." = "Backups sind Kopien des Cloud-Spielstands im Ordner „Backups“ dieses Spiels. Jedes Gerät behält außerdem den Spielstand, den eine Synchronisierung ersetzt hat. „Wiederherstellen“ macht ein Backup wieder zum Cloud-Spielstand und behält eine Kopie des ersetzten: Jedes Gerät übernimmt ihn beim nächsten Start des Spiels.";
@@ -28,7 +28,7 @@
 "Coming from iCloud" = "Wird aus iCloud geladen";
 "Connected" = "Verbunden";
 "Connected to %@" = "Verbunden mit %@";
-"Connecting to %@…" = "Verbindung mit %@ wird hergestellt …";
+"Connecting to %@…" = "Wird mit %@ verbunden …";
 "Copying the game files to the device" = "Kopieren der Spieldateien auf das Gerät";
 "Declined on the Mac." = "Auf dem Mac abgelehnt.";
 "Decompressing the packages" = "Dekomprimieren der Pakete";
@@ -52,11 +52,11 @@
 "Installing on the device" = "Installation auf dem Gerät";
 "Invented games, in this app's own folder" = "Erfundene Spiele im eigenen Ordner dieser App";
 "It shows a pairing code" = "Er zeigt einen Kopplungscode an";
-"It stopped with an error: AetherNX on the Mac says why." = "Der Auftrag wurde mit einem Fehler gestoppt: AetherNX auf dem Mac nennt den Grund.";
+"It stopped with an error: AetherNX on the Mac says why." = "Der Auftrag wurde wegen eines Fehlers abgebrochen: AetherNX auf dem Mac nennt den Grund.";
 "It was stopped on the Mac." = "Der Auftrag wurde auf dem Mac gestoppt.";
-"Its file changes are used; its code patches are not." = "Ihre Dateiänderungen werden verwendet, ihre Code-Patches nicht.";
+"Its file changes are used; its code patches are not." = "Die Dateiänderungen werden verwendet, die Code-Patches nicht.";
 "Its folder is no longer in the library." = "Sein Ordner ist nicht mehr in der Bibliothek.";
-"Its lines are not code: the engine skips it." = "Ihre Zeilen sind kein Code: Die Engine überspringt sie.";
+"Its lines are not code: the engine skips it." = "Die Zeilen sind kein Code: Die Engine überspringt sie.";
 "Last on the Mac" = "Zuletzt auf dem Mac";
 "Library" = "Bibliothek";
 "Look at a Demo Library" = "Eine Demo-Bibliothek ansehen";
@@ -69,7 +69,7 @@
 "Mods" = "Mods";
 "No Games Here Yet" = "Noch keine Spiele";
 "No Mac found yet." = "Noch kein Mac gefunden.";
-"No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Keine Cheat-Dateien. Lege Atmosphère-Cheat-Dateien, benannt nach der Build-ID des Spiels (<Build-ID>.txt), in den Ordner „Cheats“ dieses Spiels.";
+"No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Keine Cheat-Dateien. Lege Atmosphère-Cheat-Dateien, benannt nach der Build-ID des Spiels (<build ID>.txt), in den Ordner „Cheats“ dieses Spiels.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "Hier ist keine game.json: AetherNX auf dem Mac schreibt sie beim nächsten Scan der Bibliothek, mit Name, Version und Bild des Spiels.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "Keine Mods. Füge sie auf dem Mac hinzu (Seite des Spiels → Mods → Hinzufügen …) oder lege den Ordner einer Mod mit einem romfs-Ordner darin mit der App „Dateien“ in „Mods“ ab.";
 "No romfs folder inside: not a mod the engine can use." = "Kein Ordner romfs darin: keine Mod, die die Engine nutzen kann.";
@@ -86,7 +86,7 @@
 "On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "Öffne auf dem Mac AetherNX → Geräte und aktiviere AetherNX Companion. Der Mac und dieses Gerät müssen im selben Netzwerk sein. Streiche über einen gekoppelten Mac, um ihn zu vergessen.";
 "On this network" = "In diesem Netzwerk";
 "Open Settings" = "Einstellungen öffnen";
-"Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "Öffne sie über den Home-Bildschirm. Spiel-Apps, die mit einer neueren Version von AetherNX erstellt wurden, lassen sich von hier öffnen: Sie kennen den Link aethernx-%@://.";
+"Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "Öffne sie über den Home-Bildschirm. Spiel-Apps, die mit einer neueren Version von AetherNX erstellt wurden, lassen sich von hier öffnen: Diese Apps kennen den Link aethernx-%@://.";
 "Packing the IPA" = "Packen der IPA";
 "Packing the game data" = "Packen der Spieldaten";
 "Pair" = "Koppeln";
@@ -137,7 +137,7 @@
 "The save could not be copied: it may not be on this device yet." = "Der Spielstand konnte nicht kopiert werden: Vielleicht ist er noch nicht auf diesem Gerät.";
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "Der Spielstand in iCloud konnte nicht zuerst nach „Backups“ kopiert werden (vielleicht ist er noch nicht auf diesem Gerät): Nichts wurde geändert.";
 "The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "Der Spielstand in iCloud wird durch diesen ersetzt, gespeichert am %@. Eine Kopie des ersetzten Spielstands bleibt in „Backups“. Jedes Gerät übernimmt den wiederhergestellten Spielstand beim nächsten Start des Spiels und behält seinen eigenen in seinen Backups; ein Gerät mit Fortschritt, den es noch nicht gesendet hat, fragt, welcher gespielt werden soll.";
-"This Game Is Gone" = "Dieses Spiel ist nicht mehr da";
+"This Game Is Gone" = "Spiel nicht mehr da";
 "This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "Dieser Mac zeigt gerade keinen Code. Öffne auf dem Mac AetherNX → Geräte und wähle „iPhone oder iPad koppeln“.";
 "This device is no longer paired with the Mac. Pair it again." = "Dieses Gerät ist nicht mehr mit dem Mac gekoppelt. Kopple es erneut.";
 "This game's app does not answer yet" = "Die App dieses Spiels antwortet noch nicht";
@@ -146,7 +146,7 @@
 "Title ID" = "Title-ID";
 "Translating the shaders to Metal" = "Übersetzen der Shader nach Metal";
 "Try Again" = "Erneut versuchen";
-"Turned off here, no cheat of the game runs, and each one keeps its switch for later." = "Ist dies hier ausgeschaltet, läuft kein Cheat des Spiels, und jeder behält seinen Schalter für später.";
+"Turned off here, no cheat of the game runs, and each one keeps its switch for later." = "Hier ausgeschaltet: Kein Cheat des Spiels läuft, und jeder behält seinen Schalter für später.";
 "Version %@" = "Version %@";
 "Waiting for your OK on the Mac." = "Wartet auf dein OK auf dem Mac.";
 "Your Mac is not connected: open AetherNX on it, on the same network as this device." = "Dein Mac ist nicht verbunden: Öffne AetherNX darauf, im selben Netzwerk wie dieses Gerät.";

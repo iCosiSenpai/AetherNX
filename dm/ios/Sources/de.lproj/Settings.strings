@@ -39,7 +39,7 @@
 "British English" = "Englisch (UK)";
 "Button layout" = "Tastenbelegung";
 "Canadian French" = "Französisch (Kanada)";
-"Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play." = "Begrenzt, wie viele Shader vor dem ersten Bild vorbereitet werden (die Liste deines Geräts wird zuerst vorgewärmt, und Speichergrenzen beenden das Vorwärmen auch mit „Unbegrenzt“ vorzeitig). Niedrigere Werte sparen Startzeit und Speicher, mit mehr Shader-Kompilierung während des Spiels.";
+"Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play." = "Begrenzt, wie viele Shader vor dem ersten Bild vorbereitet werden (die Liste deines Geräts wird zuerst vorbereitet, und Speichergrenzen beenden das Vorbereiten auch mit „Unbegrenzt“ vorzeitig). Niedrigere Werte sparen Startzeit und Speicher, mit mehr Shader-Kompilierung während des Spiels.";
 "Console mode" = "Konsolenmodus";
 "Controllers in the background" = "Controller im Hintergrund";
 "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop." = "Controller steuern das Spiel weiter, während ein anderes Fenster im Vordergrund ist. Tastatur und Maus halten trotzdem an.";
@@ -133,7 +133,7 @@
 "Texture filtering" = "Texturfilterung";
 "Thai" = "Thai";
 "The first start waits a few minutes for it, once." = "Der erste Start wartet einmalig einige Minuten darauf.";
-"This game's files do not list its languages, so some of these may not be in the game. It may then show another one." = "Die Dateien dieses Spiels listen seine Sprachen nicht auf, daher sind einige davon vielleicht nicht im Spiel. Es zeigt dann eventuell eine andere an.";
+"This game's files do not list its languages, so some of these may not be in the game. It may then show another one." = "Die Dateien dieses Spiels führen seine Sprachen nicht auf, daher sind einige davon vielleicht nicht im Spiel. Es zeigt dann eventuell eine andere an.";
 "Touch feedback" = "Haptisches Feedback";
 "Traditional Chinese" = "Chinesisch (traditionell)";
 "Up to one frame more display latency." = "Bis zu ein Bild mehr Anzeigelatenz.";

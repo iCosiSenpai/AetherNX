@@ -21,7 +21,7 @@
 "stage.check_files" = "Prüfen der Dateien von {version}";
 /* A stage of the build; name: the version whose RomFS image is packed */
 "stage.pack" = "Packen von {name}";
-"stage.external_dlc" = "Bereitstellen externer DLC";
+"stage.external_dlc" = "Vorbereiten externer DLC";
 "stage.unpack_dlc" = "Entpacken von DLC";
 "stage.pack_dlc" = "Packen von DLC";
 "stage.extract_dlc" = "Extrahieren von DLC";
@@ -42,7 +42,7 @@
 "stage.gl_shaders" = "GL-Shader";
 "stage.ipa_pack" = "Packen der IPA";
 "stage.mac_host" = "Mac-Host";
-"stage.pipeline_prebuild" = "Vorab-Erstellen der Pipelines";
+"stage.pipeline_prebuild" = "Vorbereiten der Pipelines";
 "stage.pipeline_archive" = "Pipeline-Archiv";
 "stage.mac_app" = "Mac-App";
 "stage.prepare_xcode" = "Vorbereiten von Xcode";
@@ -132,17 +132,17 @@
 "build.python_modules_short" = "dem aktuellen Python ({python}) fehlen Module: {modules}";
 "build.tools_missing" = "Tools nicht gefunden: {tools}";
 "build.metal_missing" = "der Metal-Compiler läuft nicht ({error}): installiere ihn mit xcodebuild -downloadComponent MetalToolchain";
-"build.command_line_tools" = "der ausgewählte Entwicklerordner sind die Command Line Tools ({folder}), die kein iOS SDK haben: wähle Xcode mit sudo xcode-select -s /Applications/Xcode.app";
-"build.no_ios_sdk" = "das iOS SDK ist nicht installiert: installiere die iOS-Plattform in Xcode → Settings → Components oder mit xcodebuild -downloadPlatform iOS";
+"build.command_line_tools" = "der ausgewählte Entwicklerordner gehört zu den Command Line Tools ({folder}), die kein iOS SDK haben: wähle Xcode mit sudo xcode-select -s /Applications/Xcode.app";
+"build.no_ios_sdk" = "das iOS SDK ist nicht installiert: installiere die iOS-Plattform in Xcode → Einstellungen → Komponenten oder mit xcodebuild -downloadPlatform iOS";
 "build.glslang_missing" = "glslangValidator nicht gefunden (brew install glslang): es kompiliert die GLSL-Shader eines OpenGL-Spiels";
 "build.intel_mac" = "dieser Schritt startet das Spiel im Mac-Host, der den eigenen arm64-Code des Spiels nativ ausführt: er braucht einen Mac mit Apple Silicon, und dieser Mac hat einen Intel-Prozessor";
 /* gb: a whole number of gigabytes */
-"build.disk_full" = "weniger als {gb} GB frei auf dem Volume von {folder}";
+"build.disk_full" = "weniger als {gb} GB frei auf dem Laufwerk von {folder}";
 "build.no_game_name" = "kein Spielname in {file} oder im Spielprofil: gib --app-name an";
 "build.no_game_name_old" = "kein Spielname in der Basis-Extraktion ({file}; eine ältere Extraktion hat ihn nicht gespeichert: lösche extract/ und führe es erneut aus, oder gib --app-name an)";
 "build.version_missing" = "die zu packende Version (-p / PACKAGE) ist nicht im Ordner, der {versions} enthält";
 "build.native_defaults_failed" = "Native Standardwerte in {where} können nicht gesetzt werden ({error}). Das ursprüngliche Spiel-Image wird verwendet.";
 "keys.too_old" = "{file}: prod.keys hat kein {key} (Master-Key {revision}, der mit Firmware {firmware} kam): die Schlüssel sind älter als das Spiel; lies prod.keys erneut von einer Konsole mit Firmware {firmware} oder neuer aus";
 "keys.too_old_more" = "{file} (und {more} weitere Dateien): prod.keys hat kein {key} (Master-Key {revision}, der mit Firmware {firmware} kam): die Schlüssel sind älter als das Spiel; lies prod.keys erneut von einer Konsole mit Firmware {firmware} oder neuer aus";
-"keys.no_title_key" = "{file}: kein Title-Key für Rights-ID {rights_id}: das Paket hat kein Common Ticket dafür";
-"keys.no_title_key_more" = "{file} (und {more} weitere Dateien): kein Title-Key für Rights-ID {rights_id}: das Paket hat kein Common Ticket dafür";
+"keys.no_title_key" = "{file}: kein Titelschlüssel für Rights-ID {rights_id}: das Paket hat kein Common Ticket dafür";
+"keys.no_title_key_more" = "{file} (und {more} weitere Dateien): kein Titelschlüssel für Rights-ID {rights_id}: das Paket hat kein Common Ticket dafür";

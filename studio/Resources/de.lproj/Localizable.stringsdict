@@ -168,9 +168,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld von %2$lld an</string>
+			<string>%1$lld von %2$lld aktiv</string>
 			<key>other</key>
-			<string>%1$lld von %2$lld an</string>
+			<string>%1$lld von %2$lld aktiv</string>
 		</dict>
 	</dict>
 	<key>%lld options of the list could not be read and are not shown.</key>
