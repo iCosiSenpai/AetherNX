@@ -11,6 +11,9 @@
         <string>fr</string>
         <string>de</string>
         <string>nl</string>
+        <string>es</string>
+        <string>pt-BR</string>
+        <string>pt-PT</string>
     </array>
     <key>CFBundleExecutable</key>
     <string>AetherNX</string>

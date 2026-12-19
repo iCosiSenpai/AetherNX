@@ -108,7 +108,7 @@ Every theme reaches the same things: Home, the whole library with **Search** (<k
 - **Privacy.** At the first start AetherNX says what it sends over the network and asks before looking up artwork (only the title ID goes to nlib.cc and the name to Wikipedia). Cloud saves stay off until you choose a folder.
 - **Accessibility.** Every control has a label for VoiceOver, the tiles say their state in words, and Reduce Motion, Increase Contrast and Reduce Transparency are respected.
 
-The app is in English and Italian.
+The app is in English, Italian, Spanish, and Brazilian and European Portuguese.
 
 | Shortcut | Action |
 |---|---|
