@@ -1,0 +1,1 @@
+/* Korean: a draft, not shipped until "ko" is in the app's CFBundleLocalizations. The keys are the keys of it.lproj/Settings.strings; python3 dm/tools/i18n_status.py --language ko lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */

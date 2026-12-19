@@ -32,7 +32,7 @@ struct ExtrasDetails: View {
         } message: { mod in
             Text("The folder \(Redaction.redact(mod.path)) goes to the Trash. The game no longer uses it from its next start; it stays in the Trash until you empty it.")
         }
-        .alert(String(localized: "Replace \(cheatConflicts?.urls.count ?? 0) cheat file(s)?"), isPresented: Binding(get: { cheatConflicts != nil }, set: { if !$0 { cheatConflicts = nil } }),
+        .alert(String(localized: "Replace \(cheatConflicts?.urls.count ?? 0) cheat files?"), isPresented: Binding(get: { cheatConflicts != nil }, set: { if !$0 { cheatConflicts = nil } }),
                presenting: cheatConflicts) { conflicts in
             Button("Replace", role: .destructive) { copyCheats(conflicts.urls, into: conflicts.folder, replacing: true) }
             Button("Keep the Existing Files", role: .cancel) {}
@@ -194,7 +194,7 @@ struct ExtrasDetails: View {
             problems = []
             let failures = await Task.detached(priority: .userInitiated) { ModInstaller.install(urls, into: folder) }.value
             for failure in failures { model.log(failure, kind: .error) }
-            if failures.isEmpty { model.log(String(localized: "\(urls.count) mod(s) added to \(game.name): on at its next start."), kind: .info) }
+            if failures.isEmpty { model.log(String(localized: "\(urls.count) mods added to \(game.name): on at its next start."), kind: .info) }
             problems = failures
             model.refreshExtras(game)
             working = false
@@ -211,7 +211,7 @@ struct ExtrasDetails: View {
             } else if let snapshot, let folder = snapshot.cheatsFolder {
                 DetailsItemRow(systemImage: "wand.and.stars",
                                title: snapshot.cheats.isEmpty ? Text("No cheat files yet")
-                                                              : Text("\(snapshot.cheats.reduce(0) { $0 + $1.cheats }) cheats in \(snapshot.cheats.count) file(s)"),
+                                                              : Text("\(snapshot.cheats.reduce(0) { $0 + $1.cheats }) cheats in \(snapshot.cheats.count) files"),
                                detail: Text(verbatim: CloudSaves.displayName(folder))) {
                     Button("Add…") { addCheats(into: folder) }
                         .disabled(working || Library.isReadOnly)

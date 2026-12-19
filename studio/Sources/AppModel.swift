@@ -841,8 +841,8 @@ final class AppModel {
             let changed = CloudSaves.applyLibraryFolders(targets)
             for game in games where game.macApp != nil { refreshExtras(game) }
             if changed > 0 {
-                log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) game(s) that followed the library's setting.")
-                                   : String(localized: "Cloud saves: \(changed) game(s) now sync through \(CloudSaves.displayName(folder))."), kind: .info)
+                log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) games that followed the library's setting.")
+                                   : String(localized: "Cloud saves: \(changed) games now sync through \(CloudSaves.displayName(folder))."), kind: .info)
             }
         }
     }

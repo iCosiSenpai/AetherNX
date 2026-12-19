@@ -181,16 +181,23 @@ private struct JobPanel: View {
         }
     }
 
-    /// "1.2 GB of about 4.0 GB", "312 of 1,024 files": a counted total, or an estimate said as one.
+    /// "1.2 GB of about 4.0 GB", "312 of 1,024 files": a counted total, or an estimate said as one. The unit is a word of its own in each sentence, so a
+    /// language puts it where it goes.
     static func describe(_ count: (done: Double, total: Double?, unit: String, estimated: Bool)) -> String {
         func amount(_ value: Double) -> String {
             count.unit == "B" ? Int64(value).formatted(.byteCount(style: .file)) : Int(value).formatted()
         }
-        let unit = count.unit == "B" || count.unit.isEmpty ? "" : " \(StageGuide.unit(count.unit))"
-        guard let total = count.total, total > 0 else { return amount(count.done) + unit }
-        return count.estimated
-            ? String(localized: "\(amount(count.done)) of about \(amount(total))\(unit)")
-            : String(localized: "\(amount(count.done)) of \(amount(total))\(unit)")
+        let done = amount(count.done)
+        let unit = count.unit == "B" || count.unit.isEmpty ? nil : StageGuide.unit(count.unit)
+        guard let total = count.total.map(amount), (count.total ?? 0) > 0 else {
+            return unit.map { String(localized: "\(done) \($0)", comment: "A count and what it counts, while a build runs: 312 files") } ?? done
+        }
+        switch (count.estimated, unit) {
+        case (true, let unit?): return String(localized: "\(done) of about \(total) \(unit)", comment: "Progress of a build step: 312 of about 1,024 files")
+        case (false, let unit?): return String(localized: "\(done) of \(total) \(unit)", comment: "Progress of a build step: 312 of 1,024 files")
+        case (true, nil): return String(localized: "\(done) of about \(total)", comment: "Progress of a build step: 1.2 GB of about 4.0 GB")
+        case (false, nil): return String(localized: "\(done) of \(total)", comment: "Progress of a build step: 1.2 GB of 4.0 GB")
+        }
     }
 }
 

@@ -19,7 +19,9 @@ import unittest
 REPO = Path(__file__).resolve().parents[3]
 SOURCES = REPO / 'dm/ios/Sources'
 MAC = REPO / 'dm/mac'
-LANGUAGES = ['it']   # besides English, the sources' own
+sys.path.insert(0, str(REPO / 'dm/tools'))
+import l10n_check   # noqa: E402 (every language's tables, the drafts included: test_l10n.py)
+LANGUAGES = [c for c in l10n_check.shipped(REPO / 'dm/ios/project.yml') if c != 'en']   # the languages the apps ship, besides English, the sources' own
 IOS_TARGET = 'arm64-apple-ios26.0'   # dm/ios/project.yml's deployment target
 
 
@@ -40,6 +42,11 @@ ARGUMENT = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|s|@|%)')
 
 def unescape(text):
     return re.sub(r'\\(.)', lambda m: ESCAPES[m.group(1)], text)
+
+
+def counted(code):
+    """The keys of a language's Localizable.stringsdict: counted texts, whose forms are there and not in Localizable.strings"""
+    return set(l10n_check.stringsdict(SOURCES / f'{code}.lproj/Localizable.stringsdict'))
 
 
 def table(path):
@@ -133,9 +140,10 @@ def c_keys():
 
 class Tables(unittest.TestCase):
     def test_each_language_has_both_tables_and_the_apps_list_it(self):
-        self.assertEqual(sorted(p.name for p in SOURCES.glob('*.lproj')), sorted(f'{code}.lproj' for code in ['en'] + LANGUAGES))
+        # Every language AetherNX is translated into has its folder (a draft until the app ships it: test_l10n.py checks its entries)
+        self.assertEqual(sorted(p.name for p in SOURCES.glob('*.lproj')), sorted(f'{code}.lproj' for code in l10n_check.LANGUAGES))
         for code in ['en'] + LANGUAGES:
-            self.assertEqual(sorted(p.name for p in (SOURCES / f'{code}.lproj').iterdir()), ['Localizable.strings', 'Settings.strings'])
+            self.assertEqual(sorted(p.name for p in (SOURCES / f'{code}.lproj').iterdir()), ['Localizable.strings', 'Localizable.stringsdict', 'Settings.strings'])
         # English is the sources' own: its tables say so and hold nothing, so a text without a translation shows as written
         for name in ('Localizable', 'Settings'): self.assertEqual(table(SOURCES / f'en.lproj/{name}.strings'), [])
         project = (REPO / 'dm/ios/project.yml').read_text(encoding='utf-8')
@@ -170,7 +178,7 @@ class Tables(unittest.TestCase):
         looked_up = {**objc_keys(), **c_keys()}
         self.assertGreater(len(objc_keys()), 10); self.assertEqual(len(c_keys()), 2)
         for code in LANGUAGES:
-            keys = {k for k, _ in table(SOURCES / f'{code}.lproj/Localizable.strings')}
+            keys = {k for k, _ in table(SOURCES / f'{code}.lproj/Localizable.strings')} | counted(code)
             self.assertEqual(sorted(f'{k!r} ({where})' for k, where in looked_up.items() if k not in keys), [], f'{code}: notices with no translation')
 
     def test_every_localized_literal_of_the_swift_sources(self):
@@ -182,7 +190,7 @@ class Tables(unittest.TestCase):
                 if before.endswith('String(localized:'): literals.setdefault(shape(literal, literal=True), path.name)
         self.assertGreater(len(literals), 50)
         for code in LANGUAGES:
-            shapes = {shape(k) for k, _ in table(SOURCES / f'{code}.lproj/Localizable.strings')}
+            shapes = {shape(k) for k, _ in table(SOURCES / f'{code}.lproj/Localizable.strings')} | {shape(k) for k in counted(code)}
             self.assertEqual(sorted(f'{k!r} ({where})' for k, where in literals.items() if k not in shapes), [], f'{code}: String(localized:) texts with no translation')
 
 
@@ -229,6 +237,7 @@ class CompilerKeys(unittest.TestCase):
             written = [k for k, _ in table(path)]
             keys = set(json.loads(subprocess.run(['plutil', '-convert', 'json', '-o', '-', str(path)], capture_output=True, text=True, check=True).stdout))
             self.assertEqual(keys, set(written), f'{code}: every key the file has is read back as written')
+            keys |= counted(code)
             self.assertEqual(sorted(f'{k!r} ({where})' for (_, k), where in self.used.items() if k not in keys), [], f'{code}: texts with no translation')
             if not self.complete: self.skipTest('no iPhone SDK: the keys only the iPhone app uses cannot be told from keys nothing uses')
             self.assertEqual(sorted(k for k in keys if ('Localizable', k) not in self.used), [], f'{code}: translations no source uses')

@@ -1,13 +1,7 @@
 /* AetherNX Companion, Italian. Keys are the English text in the Swift sources. */
 
-"%lld cheats" = "%lld trucchi";
-"%lld files and folders · %@" = "%lld file e cartelle · %@";
-"%lld games · %lld on iPhone or iPad" = "%lld giochi · %lld su iPhone o iPad";
-"%lld mods" = "%lld mod";
-"%lld of %lld on" = "%lld attivi su %lld";
 "A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Un gioco compare quando AetherNX sul Mac ha creato qui la sua cartella: scegli iCloud Drive › AetherNX in Impostazioni → Generali → Salvataggi cloud, poi compila o installa il gioco.";
 "A scripted Mac, for the demo: nothing here is on the network." = "Un Mac simulato, per la prova: qui nulla passa dalla rete.";
-"About %lld min left in this step" = "Circa %lld min rimasti per questo passo";
 "Adapting the game code" = "Adattamento del codice del gioco";
 "Add-on content" = "Contenuti aggiuntivi";
 "AetherNX" = "AetherNX";

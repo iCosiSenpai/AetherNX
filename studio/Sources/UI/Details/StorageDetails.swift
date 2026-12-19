@@ -323,7 +323,7 @@ struct RemovalPlanSheet: View {
             Button("Delete Permanently", role: .destructive) { run(permanently: true) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("\(selected.count) item(s) of \(current.name) are deleted now, without going to the Trash. This cannot be undone.")
+            Text("\(selected.count) items of \(current.name) are deleted now, without going to the Trash. This cannot be undone.")
         }
     }
 

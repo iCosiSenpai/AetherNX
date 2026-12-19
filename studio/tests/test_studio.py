@@ -17,6 +17,8 @@ import zipfile
 import zlib
 
 STUDIO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(STUDIO.parent / 'dm/tools'))
+import l10n_check   # noqa: E402 (every language's tables: their keys, arguments and plural forms)
 TITLE = '0100000000990000'
 TARGET = 'arm64-apple-macos26.0'   # studio/build.sh's
 # The live link's wire format and transport, and the tools' messages by code (ToolText.swift), which Studio shares with the companion, and the Nextendo client, which it shares with the game apps (studio/build.sh compiles them too)
@@ -266,8 +268,26 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(sorted(k for k in set(written) if written.count(k) > 1), [], 'keys given twice')
         keys = set(json.loads(subprocess.run(['plutil', '-convert', 'json', '-o', '-', str(italian)], capture_output=True, text=True, check=True).stdout))
         self.assertEqual(len(keys), len(written), 'every key the file has is read back')
+        keys |= set(l10n_check.stringsdict(italian.with_suffix('.stringsdict')))   # the counted texts, with their plural forms
         self.assertEqual(sorted(f'{k!r} ({where})' for (_, k), where in used.items() if k not in keys), [], 'strings with no Italian')
         self.assertEqual(sorted(k for k in keys if ('Localizable', k) not in used), [], 'Italian strings no source uses')
+
+
+class StringTables(unittest.TestCase):
+    """Every language's tables of the app (dm/tools/l10n_check.py): Localizable and InfoPlist, keyed by the sources' English, and Tools, the aethernx
+    tool's messages by code. A language the app ships (Info.plist CFBundleLocalizations) has every key the Italian table has (the test above holds that
+    one to the compiler's keys) and every message code, with the same arguments and complete plural forms; a draft language has only correct entries."""
+    def test_every_language(self):
+        shipped = l10n_check.shipped(STUDIO / 'Info.plist')
+        folder = STUDIO / 'Resources'
+        problems = []
+        for table, kind in (('Localizable', 'printf'), ('InfoPlist', 'printf'), ('Tools', 'fields')):
+            ref, counted = l10n_check.reference(folder, table, kind)
+            for code in l10n_check.LANGUAGES:
+                if code == 'en' and kind == 'printf': continue   # the sources' own (its plurals: dm/tools/tests/test_l10n.py)
+                strings, plurals = l10n_check.files_of(folder, table, code)
+                problems += [f'{code}: {p}' for p in l10n_check.check(code, kind, table, ref, counted, strings, plurals, complete=code in shipped)]
+        self.assertEqual(problems, [])
 
 
 if __name__ == '__main__':

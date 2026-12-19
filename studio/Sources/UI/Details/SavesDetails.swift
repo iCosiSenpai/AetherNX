@@ -60,7 +60,7 @@ struct SavesDetails: View {
                     }
                 }
                 if snapshot.otherUsers > 0 {
-                    Text("This save has \(snapshot.otherUsers) more local user(s) on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.")
+                    Text("This save has \(snapshot.otherUsers) more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -201,7 +201,7 @@ struct SavesDetails: View {
             if let snapshot, let dir = game.saveDir {
                 HStack(alignment: .firstTextBaseline) {
                     Text(snapshot.backups.isEmpty ? String(localized: "None yet. Cloud saves keep one before they replace a save.")
-                                                  : String(localized: "\(snapshot.backups.count) backup(s), newest first."))
+                                                  : String(localized: "\(snapshot.backups.count) backups, newest first."))
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                     Spacer()
                     Button("Back Up Now") { model.backUpSave(game) }
@@ -288,7 +288,7 @@ struct SavesDetails: View {
                 case .done(let folder, let files):
                     HStack(alignment: .firstTextBaseline) {
                         Label {
-                            Text("Exported \(files) file(s) to \(Redaction.redact(folder)), checked against the save.")
+                            Text("Exported \(files) files to \(Redaction.redact(folder)), checked against the save.")
                         } icon: {
                             Image(systemName: "checkmark.circle").foregroundStyle(.paletteOK)
                         }

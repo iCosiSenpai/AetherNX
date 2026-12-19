@@ -1,0 +1,1 @@
+/* Chinese (Traditional): a draft, not shipped until "zh-Hant" is in the app's CFBundleLocalizations. The keys are the keys of it.lproj/Localizable.strings and .stringsdict; python3 dm/tools/i18n_status.py --language zh-Hant lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */

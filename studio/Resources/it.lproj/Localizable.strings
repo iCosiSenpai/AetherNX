@@ -28,8 +28,6 @@
 "%@ is ready: press Play." = "%@ è pronto: premi Gioca.";
 "%@ makes Mac apps only." = "%@ crea solo app per Mac.";
 "%@ not connected" = "%@ non collegato";
-"%@ of %@%@" = "%1$@ di %2$@%3$@";
-"%@ of about %@%@" = "%1$@ di circa %2$@%3$@";
 "%@ of pictures in %@ are deleted, not moved to the Trash. Each game is looked up again when it shows." = "%1$@ di immagini in %2$@ vengono eliminati, non spostati nel Cestino. Ogni gioco viene cercato di nuovo quando compare.";
 "%@ of pictures in %@ are deleted, not moved to the Trash. Nothing is downloaded while Download game artwork is off." = "%1$@ di immagini in %2$@ vengono eliminati, non spostati nel Cestino. Non si scarica nulla finché Scarica le immagini dei giochi è disattivato.";
 "%@ played" = "%@ di gioco";
@@ -52,21 +50,18 @@
 "%@: stopped with an error." = "%@: interrotto per un errore.";
 "%@: stopped." = "%@: interrotto.";
 "%@…" = "%@…";
-"%lld backup(s), newest first." = "%lld backup, dal più recente.";
-"%lld C files" = "%lld file C";
-"%lld cheats" = "%lld trucchi";
-"%lld cheats in %lld file(s)" = "%lld trucchi in %lld file";
-"%lld compressed package(s) (.nsz / .xcz): the first build converts them once." = "%lld pacchetti compressi (.nsz / .xcz): la prima build li converte una volta sola.";
+/* A count and what it counts, while a build runs: 312 files */
+"%@ %@" = "%1$@ %2$@";
+/* Progress of a build step: 1.2 GB of 4.0 GB */
+"%@ of %@" = "%1$@ di %2$@";
+/* Progress of a build step: 312 of 1,024 files */
+"%@ of %@ %@" = "%1$@ di %2$@ %3$@";
+/* Progress of a build step: 1.2 GB of about 4.0 GB */
+"%@ of about %@" = "%1$@ di circa %2$@";
+/* Progress of a build step: 312 of about 1,024 files */
+"%@ of about %@ %@" = "%1$@ di circa %2$@ %3$@";
 "%lld DLC" = "%lld DLC";
-"%lld games" = "%lld giochi";
-"%lld item(s) of %@ are deleted now, without going to the Trash. This cannot be undone." = "%1$lld elementi di %2$@ vengono eliminati ora, senza passare dal Cestino. L'operazione non si può annullare.";
-"%lld keys, including header_key" = "%lld chiavi, compresa header_key";
-"%lld mod(s) added to %@: on at its next start." = "%lld mod aggiunte a %@: attive al prossimo avvio.";
 "%lld of %lld" = "%1$lld di %2$lld";
-"%lld of %lld on" = "%lld attive su %lld";
-"%lld option(s) of the list could not be read and are not shown." = "%lld opzioni dell'elenco non sono leggibili e non vengono mostrate.";
-"%lld running or waiting" = "%lld in corso o in attesa";
-"%lld steps finished" = "%lld passaggi completati";
 "[a line that looks like a key is hidden]" = "[nascosta una riga che sembra una chiave]";
 "A bug report reads what the build extracted: build the game once first." = "Una segnalazione legge ciò che la build ha estratto: prima compila il gioco una volta.";
 "A choice kept for an earlier build is not offered by this one: the game uses the value shown." = "Una scelta conservata per una build precedente non è offerta da questa: il gioco usa il valore mostrato.";
@@ -257,8 +252,6 @@
 "Cloud saves are off: nothing syncs until you choose a folder below." = "I salvataggi cloud sono disattivati: nulla si sincronizza finché non scegli una cartella qui sotto.";
 "Cloud saves are on: games without a choice of their own sync through %@." = "I salvataggi cloud sono attivi: i giochi senza una scelta propria si sincronizzano tramite %@.";
 "Cloud saves are set for the Mac app: build it first. An iPhone or iPad app chooses its folder in its own Cloud saves." = "I salvataggi cloud si impostano per l'app per Mac: compilala prima. Un'app per iPhone o iPad sceglie la cartella nei propri Salvataggi cloud.";
-"Cloud saves: %lld game(s) now sync through %@." = "Salvataggi cloud: %1$lld giochi ora si sincronizzano tramite %2$@.";
-"Cloud saves: off for %lld game(s) that followed the library's setting." = "Salvataggi cloud: disattivati per %lld giochi che seguivano l'impostazione della libreria.";
 "Collecting shaders" = "Raccolta degli shader";
 "Collection" = "Collezione";
 "Companion" = "Companion";
@@ -354,7 +347,6 @@
 "Export a Copy…" = "Esporta una copia…";
 "Export Here" = "Esporta qui";
 "Export IPA" = "Esporta IPA";
-"Exported %lld file(s) to %@, checked against the save." = "Esportati %1$lld file in %2$@, controllati con il salvataggio.";
 "Export…" = "Esporta…";
 "Extra build options" = "Opzioni di build aggiuntive";
 "Extracted game files and the shader cache. The next build starts from scratch." = "I file estratti del gioco e la cache degli shader. La prossima build riparte da zero.";
@@ -735,7 +727,6 @@
 "Remove the build of %@?" = "Rimuovere la build di %@?";
 "Removing local Time Machine snapshots…" = "Rimozione delle istantanee locali di Time Machine…";
 "Replace" = "Sostituisci";
-"Replace %lld cheat file(s)?" = "Sostituire %lld file di trucchi?";
 "Report a Problem" = "Segnala un problema";
 "Requirements" = "Requisiti";
 "Requirements…" = "Requisiti…";
@@ -947,7 +938,6 @@
 "This Mac's save, kept by a cloud sync before it replaced it" = "Il salvataggio di questo Mac, conservato da una sincronizzazione nel cloud prima di sostituirlo";
 "This Mac's save, set aside by a restore" = "Il salvataggio di questo Mac, messo da parte da un ripristino";
 "This Nextendo account is suspended." = "Questo account Nextendo è sospeso.";
-"This save has %lld more local user(s) on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all." = "Questo salvataggio ha altri %lld utenti locali su questo Mac. I salvataggi cloud portano solo quello del primo utente; i backup e le esportazioni da qui li conservano tutti.";
 "This sign-in does not allow online play. Sign in again and allow it." = "Questo accesso non consente il gioco online. Accedi di nuovo e consentilo.";
 "This version of AetherNX cannot read this entry of the scan: %@" = "Questa versione di AetherNX non sa leggere questa voce della scansione: %@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "Questa versione di AetherNX non è ancora registrata presso Nextendo, quindi non può accedere.";
@@ -1170,7 +1160,6 @@
 "A hidden game is left out of Home, the library's pages and search. Its files, builds and saves stay where they are, and it comes back with Show Again." = "Un gioco nascosto resta fuori dalla Home, dalle pagine della libreria e dalla ricerca. File, build e salvataggi restano dove sono, e torna con Mostra di nuovo.";
 "Games whose build is in another folder and can move back beside the game: %lld. Move each one with Move Build, in its Details under Builds." = "Giochi con la build in un'altra cartella che può tornare accanto al gioco: %lld. Spostali uno per uno con Sposta build, nei loro Dettagli in Build.";
 "Games whose build is still elsewhere and can move to this folder: %lld. Move each one with Move Build, in its Details under Builds." = "Giochi con la build ancora altrove che può passare in questa cartella: %lld. Spostali uno per uno con Sposta build, nei loro Dettagli in Build.";
-"Folders not recognised as games: %lld. The first one says: %@" = "Cartelle non riconosciute come giochi: %1$lld. La prima dice: %2$@";
 "Builds the game, signs it with your Apple team and installs it on the device chosen in Settings › iPhone & iPad." = "Compila il gioco, lo firma con il tuo team Apple e lo installa sul dispositivo scelto in Impostazioni › iPhone e iPad.";
 "%@ starts offline: sign in with Nextendo in Settings › Online to play it online." = "%@ si avvia offline: accedi con Nextendo in Impostazioni › Online per giocarci online.";
 "Online Settings…" = "Impostazioni Online…";

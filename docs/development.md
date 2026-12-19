@@ -283,6 +283,28 @@ Objective-C and C notices anywhere, the Swift sources' with the compiler's own
 list on a Mac. The Mac host's own menus and the engine's messages (`dm/host`)
 are in English.
 
+Every app has a folder per language AetherNX is translated into (English,
+Italian, Spanish, French, German, Brazilian and European Portuguese, Dutch,
+Japanese, Simplified and Traditional Chinese, Korean: `LANGUAGES` in
+`dm/tools/l10n_check.py`), with the same tables: `Localizable.strings` and
+`Localizable.stringsdict` (counted texts, with a form per plural category),
+`InfoPlist.strings`, Studio's `Tools.*` and the engine's `dm/i18n/<language>.lproj/Engine.*`
+(the tools' messages by code: [Messages in the player's language](frontends.md#messages-in-the-players-language)),
+and the game apps' `Settings.strings`. A language ships when its app lists it in
+`CFBundleLocalizations` (`studio/Info.plist`, `companion/project.yml`,
+`dm/ios/project.yml`) and leaves the `excludes` of the Xcode projects;
+`studio/build.sh` and `dm/mac/pack_app.py` copy only the languages listed. Until
+then it is a draft: `python3 dm/tools/i18n_status.py --language <code>` lists
+what it lacks, and the tests check what it holds. A shipped language has every
+text, the arguments of each key in its translation (reordered ones numbered,
+`%1$@`), and every plural category of its language in each counted text
+(`dm/tools/tests/test_l10n.py`, and the Studio and Companion tests for their own
+tables). A comment `/* review */` above an entry marks it not reviewed yet: the
+status counts it. A counted text is written without "(s)": its English key is
+the plural sentence, and its forms for each language, English included, are in
+`Localizable.stringsdict`. Give a short key, a fragment or a word whose sense
+depends on where it shows a `comment:` for the translator.
+
 `.github/workflows/lint-python.yml` lints `scripts/` and the Python tools under
 `dm/` with ruff (rules for bugs, never reformatting) and type-checks them with
 pyright in basic mode (`pyproject.toml`). It is a ratchet: today's findings are

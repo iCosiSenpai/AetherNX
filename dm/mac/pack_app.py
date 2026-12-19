@@ -106,8 +106,15 @@ def swift_sources():   # the settings window, with the iOS launcher's model, row
                                                               'GameExtras.swift', 'CloudFolders.swift'))]
 
 
-def string_tables():   # the launcher's texts in each language (dm/ios/Sources/<language>.lproj/*.strings, the iPhone app's own): Resources/<language>.lproj in the app
-    return sorted(p for p in (HERE.parent / 'ios/Sources').glob('*.lproj/*.strings') if not detritus(p.name))
+def shipped_languages():   # the languages the iPhone app ships (dm/ios/project.yml CFBundleLocalizations); a draft language's folder stays out (dm/tools/l10n_check.py)
+    m = re.search(r'^\s*CFBundleLocalizations:\s*\[([^\]]*)\]', (HERE.parent / 'ios/project.yml').read_text(encoding='utf-8'), re.M)
+    return [x.strip() for x in m.group(1).split(',')] if m else ['en']
+
+
+def string_tables():   # the launcher's texts in each language it ships (dm/ios/Sources/<language>.lproj/*.strings and .stringsdict, the iPhone app's own): Resources/<language>.lproj in the app
+    languages = shipped_languages()
+    return sorted(p for p in (HERE.parent / 'ios/Sources').glob('*.lproj/*.strings*') if p.suffix in ('.strings', '.stringsdict') and p.parent.stem in languages
+                  and not detritus(p.name))
 
 
 def build_launcher(out, minos, clang, swiftc, sdk):   # launcher.c's main, the host's cloud-save / session-event code and LAN discovery, linked by swiftc with the settings window (no Swift main: -parse-as-library)

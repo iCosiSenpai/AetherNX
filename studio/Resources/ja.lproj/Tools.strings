@@ -1,0 +1,1 @@
+/* Japanese: a draft, not shipped until "ja" is in the app's CFBundleLocalizations. The keys are the codes of en.lproj/Tools.strings and .stringsdict; python3 dm/tools/i18n_status.py --language ja lists what is missing. Mark an entry not reviewed yet with a comment of its own, review, on the line above it */

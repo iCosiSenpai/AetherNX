@@ -282,7 +282,7 @@ private struct OverviewSection: View {
             DetailsGroup(title: "Notes") {
                 ForEach(game.notes, id: \.self) { Text(verbatim: $0).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true) }
                 if !game.compressed.isEmpty {
-                    Text("\(game.compressed.count) compressed package(s) (.nsz / .xcz): the first build converts them once.").font(.system(size: 13))
+                    Text("\(game.compressed.count) compressed packages (.nsz / .xcz): the first build converts them once.").font(.system(size: 13))
                 }
             }
         }

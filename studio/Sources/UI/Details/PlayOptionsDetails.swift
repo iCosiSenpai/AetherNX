@@ -94,7 +94,7 @@ struct PlayOptionsDetails: View {
                     .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }
             if list.skipped > 0 {
-                Text("\(list.skipped) option(s) of the list could not be read and are not shown.").font(.caption).foregroundStyle(.secondary)
+                Text("\(list.skipped) options of the list could not be read and are not shown.").font(.caption).foregroundStyle(.secondary)
             }
             if list.schema > 1 || list.settings.contains(where: { !$0.isKnownKind }) {
                 Text("This list is newer than this version of AetherNX: an option of a kind it does not know is shown, not changed.")
