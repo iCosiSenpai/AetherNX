@@ -6,30 +6,33 @@ struct SearchPalette: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
     @Environment(StudioPresentation.self) private var presentation
-    @State private var text = ""
-    @State private var highlighted: Game.ID?
+    @Environment(\.studioPalette) private var palette
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
+        @Bindable var presentation = presentation
+        let text = presentation.searchText
         let results = matches
+        let highlighted = presentation.searchHighlight
         let homonyms = LibraryQuery.homonyms(model.games)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                TextField(text: $text, prompt: Text("Title or title ID")) { Text("Search the library") }
+                Image(systemName: "magnifyingglass").foregroundStyle(palette.secondary).accessibilityHidden(true)
+                TextField(text: $presentation.searchText, prompt: Text("Title or title ID")) { Text("Search the library") }
                     .textFieldStyle(.plain)
                     .font(.system(size: 18))
                     .focused($fieldFocused)
                     .onSubmit { choose(highlighted ?? results.first?.id) }
-                    .onKeyPress(.downArrow) { moveHighlight(1, in: results); return .handled }
-                    .onKeyPress(.upArrow) { moveHighlight(-1, in: results); return .handled }
+                    .onKeyPress(.downArrow) { presentation.moveSearchHighlight(1); return .handled }
+                    .onKeyPress(.upArrow) { presentation.moveSearchHighlight(-1); return .handled }
             }
             .padding(16)
-            Divider()
+            Rectangle().fill(palette.separator).frame(height: 1).accessibilityHidden(true)
             if results.isEmpty {
-                Text(text.isEmpty ? "Your library is empty." : "No game matches “\(text)”.")
-                    .foregroundStyle(.secondary)
+                Text(emptyText(text))
+                    .foregroundStyle(palette.secondary)
                     .padding(16)
+                    .frame(maxHeight: .infinity, alignment: .top)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -43,16 +46,17 @@ struct SearchPalette: View {
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(verbatim: game.name).lineLimit(1)
                                             Text(verbatim: [game.generationName, homonyms[game.id], presentation.status(for: game)].compactMap { $0 }.joined(separator: " · "))
-                                                .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                                                .font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1)
                                         }
                                         Spacer()
                                     }
+                                    .foregroundStyle(highlighted == game.id ? palette.selectionInk : palette.ink)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(highlighted == game.id ? Color.accentColor.opacity(0.35) : .clear))
                                     .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(SettingsRowButtonStyle(isCurrent: highlighted == game.id))
+                                .help(Text(verbatim: game.name))
                                 .id(game.id)
                                 .accessibilityAddTraits(highlighted == game.id ? .isSelected : [])
                             }
@@ -62,12 +66,13 @@ struct SearchPalette: View {
                     .onChange(of: highlighted) { _, id in if let id { proxy.scrollTo(id) } }
                 }
             }
-            Divider()
-            HStack {
-                Text("↑ ↓ to move, ↵ to select").font(.system(size: 11)).foregroundStyle(.secondary)
+            SheetFooter {
+                Text(model.gamepad.isConnected ? "Up and down to move, A to select" : "↑ ↓ to move, ↵ to select")
+                    .font(.system(size: 11)).foregroundStyle(palette.secondary)
                 Spacer()
                 Button("Show All in Library") {
                     selection.query = text
+                    selection.gallery.resetFilters()
                     selection.route = .library
                     presentation.close()
                 }
@@ -75,27 +80,27 @@ struct SearchPalette: View {
                 .disabled(text.isEmpty)
                 Button("Cancel") { presentation.close() }.keyboardShortcut(.cancelAction)
             }
-            .padding(12)
         }
-        .frame(width: 520, height: 440)
-        .onAppear { fieldFocused = true; highlighted = results.first?.id }
-        .onChange(of: text) { _, _ in highlighted = matches.first?.id }
+        .frame(width: 540, height: 460)
+        .background(palette.window)
+        .onAppear {
+            fieldFocused = true
+            presentation.searchHighlight = results.first?.id
+        }
+        .onChange(of: text) { _, _ in presentation.searchHighlight = matches.first?.id }
     }
 
-    private var matches: [Game] {
-        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return LibraryQuery.visible(model.games, hidden: selection.hiddenGames).filter { $0.matchesSearch(query) }.sorted(by: StudioSelection.titleOrder)
-    }
+    private var matches: [Game] { presentation.searchResults }
 
-    private func moveHighlight(_ step: Int, in results: [Game]) {
-        guard !results.isEmpty else { return }
-        let index = results.firstIndex { $0.id == highlighted } ?? -1
-        highlighted = results[min(max(index + step, 0), results.count - 1)].id
+    /// Why nothing is listed: a library still being read, one with every game hidden, an empty one, or a search that matches nothing.
+    private func emptyText(_ text: String) -> LocalizedStringKey {
+        if !text.isEmpty { return "No game matches “\(text)”." }
+        if !model.hasScanned || model.isScanning { return "Reading your library…" }
+        if !model.games.isEmpty { return "Every game is hidden: Settings › Library shows them again." }
+        return "Your library is empty."
     }
 
     private func choose(_ id: Game.ID?) {
-        guard let id else { return }
-        selection.selectedID = id
-        presentation.close()
+        presentation.chooseSearchResult(id)
     }
 }

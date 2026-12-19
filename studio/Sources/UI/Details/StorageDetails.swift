@@ -8,6 +8,7 @@ struct StorageDetails: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
     @Environment(StudioSelection.self) private var selection
+    @Environment(\.studioPalette) private var palette
     let game: Game
 
     @State private var disks: [DiskSpace]?
@@ -46,6 +47,8 @@ struct StorageDetails: View {
         .sheet(item: $removal) { mode in
             RemovalPlanSheet(game: game, mode: mode, hideFromLibrary: hideFromLibrary)
                 .environment(model)
+                .buttonStyle(StudioControlButtonStyle())
+                .studioSheet(palette)
         }
         .detailsAlerts(model)
     }
@@ -149,7 +152,7 @@ struct StorageDetails: View {
             }
             if model.playLog.isRunning(game) || jobRunning {
                 Label("While the game is open or its build runs, nothing of it can be removed.", systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(.paletteWarning)
             }
         }
     }
@@ -284,11 +287,11 @@ struct RemovalPlanSheet: View {
                 notes
             }
             if let blocker, !isHiding {
-                Label(blocker, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
+                Label(blocker, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.paletteWarning)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let problem {
-                Label(problem, systemImage: "xmark.octagon").font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Label(problem, systemImage: "xmark.octagon").font(.callout).foregroundStyle(.paletteProblem).fixedSize(horizontal: false, vertical: true)
             }
             buttons
         }
@@ -373,7 +376,7 @@ struct RemovalPlanSheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: 320)
             .fixedSize(horizontal: false, vertical: true)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(.paletteSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
 

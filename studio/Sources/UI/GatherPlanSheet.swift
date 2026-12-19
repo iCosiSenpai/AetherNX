@@ -5,49 +5,51 @@ import SwiftUI
 struct GatherPlanSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.studioPalette) private var palette
     let request: GatherRequest
     @State private var copy = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Add to your library").font(.system(size: 22, weight: .bold))
-                Text("Each game keeps its base, updates and DLC in one folder of \(Redaction.redact(request.plan.library)). Nothing moves until you choose Add.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            SheetHeader(title: Text("Add to your library"),
+                        subtitle: Text("Each game keeps its base, updates and DLC in one folder of \(Redaction.redact(request.plan.library)). Nothing moves until you choose Add.")) {
+                EmptyView()
             }
-            .padding(20)
-            Divider()
-            List {
-                ForEach(request.plan.games) { game in
-                    Section {
-                        ForEach(game.parts) { part in PlanPartRow(part: part, copies: copy) }
-                    } header: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: game.name).font(.headline).foregroundStyle(.primary)
-                            Text(game.newFolder ? "New folder: \(URL(filePath: game.folder).lastPathComponent)" : "Its folder: \(Redaction.redact(game.folder))")
-                                .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                        }
-                    }
-                }
-                if !request.plan.unknown.isEmpty {
-                    Section {
-                        ForEach(request.plan.unknown) { item in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(request.plan.games) { game in
+                        group {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: URL(filePath: item.path).lastPathComponent).lineLimit(1).truncationMode(.middle)
-                                Text(verbatim: Self.reason(item)).font(.caption).foregroundStyle(.secondary)
+                                Text(verbatim: game.name).font(.headline).foregroundStyle(palette.ink)
+                                Text(game.newFolder ? "New folder: \(URL(filePath: game.folder).lastPathComponent)" : "Its folder: \(Redaction.redact(game.folder))")
+                                    .font(.callout).foregroundStyle(palette.secondary).lineLimit(1).truncationMode(.middle)
                             }
                             .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
+                        } rows: {
+                            ForEach(game.parts) { part in PlanPartRow(part: part, copies: copy) }
                         }
-                    } header: {
-                        Text("Left where they are")
+                    }
+                    if !request.plan.unknown.isEmpty {
+                        group {
+                            Text("Left where they are").font(.headline).foregroundStyle(palette.ink).accessibilityAddTraits(.isHeader)
+                        } rows: {
+                            ForEach(request.plan.unknown) { item in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: URL(filePath: item.path).lastPathComponent).lineLimit(1).truncationMode(.middle)
+                                    Text(verbatim: Self.reason(item)).font(.caption).foregroundStyle(palette.secondary)
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
                     }
                 }
+                .padding(20)
             }
             .frame(minHeight: 260)
-            Divider()
-            HStack {
+            SheetFooter {
                 Toggle("Copy instead of moving", isOn: $copy)
+                    .toggleStyle(.checkbox)
                     .help(Text("Moving on the same disk is instant and needs no extra space. A copy keeps the originals."))
                     .disabled(!request.plan.games.contains { $0.parts.contains { $0.action == "move" } })
                 Spacer()
@@ -56,12 +58,30 @@ struct GatherPlanSheet: View {
                     model.gather(request, copy: copy)
                     dismiss()
                 }
+                .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .disabled(request.plan.games.isEmpty)
             }
-            .padding(16)
         }
         .frame(minWidth: 620, idealWidth: 680, minHeight: 460)
+        .background(palette.window)
+    }
+
+    /// A group of the plan: its head, then its rows on the theme's surface with hairlines between them.
+    private func group(@ViewBuilder head: () -> some View, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            head()
+            VStack(alignment: .leading, spacing: 0) {
+                Group(subviews: rows()) { subviews in
+                    ForEach(subviews) { row in
+                        if row.id != subviews.first?.id { Rectangle().fill(palette.separator).frame(height: 1) }
+                        row.padding(.horizontal, 14).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: palette.radius, style: .continuous).strokeBorder(palette.surfaceStroke, lineWidth: 1))
+        }
     }
 
     /// The tool's reason code in the person's words; its English sentence for a code this app does not know.
@@ -90,7 +110,7 @@ private struct PlanPartRow: View {
                 Text(verbatim: "\(kind) · \(part.size.formatted(.byteCount(style: .file)))").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(verbatim: action).font(.caption).foregroundStyle(part.action == "conflict" ? .orange : .secondary)
+            Text(verbatim: action).font(.caption).foregroundStyle(part.action == "conflict" ? AnyShapeStyle(.paletteWarning) : AnyShapeStyle(.paletteSecondary))
         }
         .accessibilityElement(children: .combine)
     }

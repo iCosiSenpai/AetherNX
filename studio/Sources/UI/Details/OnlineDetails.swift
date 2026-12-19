@@ -55,7 +55,9 @@ struct OnlineDetails: View {
             DetailsItemRow(systemImage: symbol(availability), title: Text(verbatim: availability.summary), detail: Text(verbatim: explanation(availability))) {}
         } else if let problem = nextendo.catalogProblem {
             DetailsItemRow(systemImage: "exclamationmark.triangle", title: Text("Nextendo's list of games could not be read"),
-                           detail: Text("\(problem.message) AetherNX tries again in a few minutes.")) {}
+                           detail: Text(verbatim: problem.message)) {
+                Button("Try Again") { Task { await nextendo.loadCatalog(force: true) } }
+            }
         } else {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)

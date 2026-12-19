@@ -45,7 +45,10 @@ struct StudioRootView: View {
             .studioFirstRun()
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: theme)
             .onChange(of: model.hasScanned) { _, _ in settleSelection() }
-            .onChange(of: model.games.map(\.id)) { _, _ in settleSelection() }
+            .onChange(of: model.games.map(\.id)) { _, ids in
+                settleSelection()
+                closeSheetOfMissingGame(Set(ids))
+            }
             .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
             .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
             .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
@@ -92,10 +95,8 @@ struct StudioRootView: View {
     @ViewBuilder
     private func sheetContent(_ sheet: StudioSheet) -> some View {
         switch sheet {
-        case .details(let id):
+        case .details(let id), .detailsSection(let id, _):
             if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game) } else { MissingGameSheet() }
-        case .detailsSection(let id, let section):
-            if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game, section: section) } else { MissingGameSheet() }
         case .activity:
             ActivitySheet().modifier(SheetAlerts(model: model))
         case .search:
@@ -113,6 +114,17 @@ struct StudioRootView: View {
         guard let id = selection.selectedID, selection.route.showsGames else { return nil }
         if selection.route == .home { return id }
         return ThemeLibrary.games(for: selection.route, model: model, selection: selection, presentation: presentation).contains { $0.id == id } ? id : nil
+    }
+
+    /// A sheet about a game that left the library (removed from it, or its folder gone at a rescan) closes, instead of saying it is gone.
+    private func closeSheetOfMissingGame(_ ids: Set<Game.ID>) {
+        guard model.hasScanned, !model.isScanning, let sheet = presentation.sheet else { return }
+        switch sheet {
+        case .details(let id), .detailsSection(let id, _), .resolve(let id, _), .unavailable(let id, _):
+            if !ids.contains(id) { presentation.close() }
+        case .activity, .search:
+            break
+        }
     }
 
     private func settleSelection() {
@@ -254,12 +266,16 @@ struct SheetAlerts: ViewModifier {
 
 private struct MissingGameSheet: View {
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.studioPalette) private var palette
     var body: some View {
         VStack(spacing: 16) {
-            Text("This game is no longer in your library.")
-            Button("Close") { presentation.close() }.keyboardShortcut(.cancelAction)
+            Text("This game is no longer in your library.").foregroundStyle(palette.ink)
+            Button("Close") { presentation.close() }
+                .buttonStyle(StudioControlButtonStyle())
+                .keyboardShortcut(.cancelAction)
         }
         .padding(32)
+        .background(palette.window)
     }
 }
 

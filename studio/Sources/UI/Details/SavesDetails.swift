@@ -101,7 +101,7 @@ struct SavesDetails: View {
         }
         if let override = snapshot.envOverride {
             Label("This game's env.txt sets DM_SAVE_SYNC=\(override), which wins over this choice.", systemImage: "exclamationmark.triangle")
-                .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
         } else if snapshot.setting.folder != nil {
             Group {
                 if let date = snapshot.cloudDate {
@@ -113,10 +113,10 @@ struct SavesDetails: View {
             .font(.caption).foregroundStyle(.secondary)
         }
         if isRunning {
-            Text("Quit the game first: it reads the folder when it starts.").font(.caption).foregroundStyle(.orange)
+            Text("Quit the game first: it reads the folder when it starts.").font(.caption).foregroundStyle(.paletteWarning)
         }
         if let cloudProblem {
-            Text(verbatim: cloudProblem).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: cloudProblem).font(.caption).foregroundStyle(.paletteProblem).fixedSize(horizontal: false, vertical: true)
         }
         HStack {
             Text("The library's folder is set in Settings › Saves, Mods & Cheats.").font(.caption).foregroundStyle(.secondary)
@@ -210,10 +210,10 @@ struct SavesDetails: View {
                         .disabled(snapshot.backups.isEmpty)
                 }
                 if isRunning {
-                    Text("Quit the game to back up or restore its save.").font(.caption).foregroundStyle(.orange)
+                    Text("Quit the game to back up or restore its save.").font(.caption).foregroundStyle(.paletteWarning)
                 } else if snapshot.pullPending {
                     Text("A cloud sync of this save was cut off: start the game once, so it puts the save back, before restoring a backup.")
-                        .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
                 }
                 let shown = showsAllBackups ? snapshot.backups : Array(snapshot.backups.prefix(6))
                 ForEach(shown) { backup in
@@ -278,7 +278,7 @@ struct SavesDetails: View {
                     .disabled(exporting || isRunning || snapshot?.hasSave != true || game.saveDir == nil)
             }
             if isRunning {
-                Text("Quit the game first: it may be writing its save.").font(.caption).foregroundStyle(.orange)
+                Text("Quit the game first: it may be writing its save.").font(.caption).foregroundStyle(.paletteWarning)
             } else if snapshot?.hasSave == false {
                 Text("There is no save to export yet.").font(.caption).foregroundStyle(.secondary)
             }
@@ -289,14 +289,14 @@ struct SavesDetails: View {
                         Label {
                             Text("Exported \(files) file(s) to \(Redaction.redact(folder)), checked against the save.")
                         } icon: {
-                            Image(systemName: "checkmark.circle").foregroundStyle(.green)
+                            Image(systemName: "checkmark.circle").foregroundStyle(.paletteOK)
                         }
                         .font(.caption).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Show in Finder") { Finder.reveal(folder) }
                     }
                 case .failed(let message):
-                    Label(message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                    Label(message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.paletteProblem).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

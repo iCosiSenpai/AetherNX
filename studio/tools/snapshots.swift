@@ -298,6 +298,6 @@ MainActor.assumeIsolated {
             sheet(GameDetailsSheet(game: game), "details", NSSize(width: 880, height: 600))
         }
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
-        sheet(SearchPalette(), "search", NSSize(width: 520, height: 440))
+        sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
     }
 }

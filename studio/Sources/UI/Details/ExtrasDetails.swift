@@ -84,7 +84,7 @@ struct ExtrasDetails: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(problems, id: \.self) { problem in
-                    Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
                     Link("Find Mods on GameBanana", destination: GameExtras.gameBanana(game.name))
@@ -111,11 +111,11 @@ struct ExtrasDetails: View {
                 Text(verbatim: mod.name).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 if mod.romfs == nil {
                     Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.paletteWarning)
                 } else if mod.hasCode {
                     Text("Its file changes are used; its code patches (exefs) are not.").font(.caption).foregroundStyle(.secondary)
                 } else if mod.romfs?.contains(":") == true {
-                    Text("Its folder's path has a colon (:), which the game app cannot take: rename the folder.").font(.caption).foregroundStyle(.orange)
+                    Text("Its folder's path has a colon (:), which the game app cannot take: rename the folder.").font(.caption).foregroundStyle(.paletteWarning)
                 }
             }
             .accessibilityElement(children: .combine)

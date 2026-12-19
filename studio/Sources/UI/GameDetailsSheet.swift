@@ -5,48 +5,107 @@ import SwiftUI
 struct GameDetailsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.studioPalette) private var palette
     let game: Game
-    @State private var section: DetailsSection
 
-    init(game: Game, section: DetailsSection = .overview) {
+    init(game: Game, section: DetailsSection? = nil) {
         self.game = game
-        _section = State(initialValue: section)
+        self.initialSection = section
     }
 
+    private let initialSection: DetailsSection?
+
     var body: some View {
-        NavigationSplitView {
-            List(DetailsSection.allCases, selection: $section) { item in
-                Label(item.title, systemImage: item.systemImage).tag(item)
+        @Bindable var presentation = presentation
+        let section = presentation.detailsSection
+        VStack(spacing: 0) {
+            SheetHeader(title: Text(verbatim: game.name)) {
+                Button("Done") { presentation.close() }.keyboardShortcut(.cancelAction)
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 220)
-        } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    switch section {
-                    case .overview: OverviewSection(game: game)
-                    case .builds: BuildsSection(game: game)
-                    case .playOptions: PlayOptionsDetails(game: game)
-                    case .saves: SavesDetails(game: game)
-                    case .extras: ExtrasDetails(game: game)
-                    case .online: OnlineDetails(game: game)
-                    case .storage: StorageDetails(game: game)
-                    case .advanced: AdvancedDetails(game: game)
+            HStack(alignment: .top, spacing: 0) {
+                DetailsSectionList(selection: $presentation.detailsSection)
+                    .frame(width: 210)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 10)
+                Rectangle().fill(palette.separator).frame(width: 1).accessibilityHidden(true)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        switch section {
+                        case .overview: OverviewSection(game: game)
+                        case .builds: BuildsSection(game: game)
+                        case .playOptions: PlayOptionsDetails(game: game)
+                        case .saves: SavesDetails(game: game)
+                        case .extras: ExtrasDetails(game: game)
+                        case .online: OnlineDetails(game: game)
+                        case .storage: StorageDetails(game: game)
+                        case .advanced: AdvancedDetails(game: game)
+                        }
                     }
+                    .buttonStyle(StudioControlButtonStyle())
+                    .padding(24)
+                    .frame(maxWidth: 760, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            // Saves and Storage show the model's alerts themselves; the other sections through this
-            .modifier(SheetAlerts(model: model, enabled: section != .saves && section != .storage))
-            .navigationTitle(game.name)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { presentation.close() }.keyboardShortcut(.cancelAction)
-                }
+                .id(section)   // each section starts at its top
+                // Saves and Storage show the model's alerts themselves; the other sections through this
+                .modifier(SheetAlerts(model: model, enabled: section != .saves && section != .storage))
             }
         }
-        .frame(minWidth: 760, idealWidth: 880, minHeight: 520, idealHeight: 640)
+        // Sized from the window: never taller than the smallest window (640), wider when there is room
+        .frame(minWidth: 720, idealWidth: 880, maxWidth: 1100, minHeight: 460, idealHeight: 600, maxHeight: 900)
+        .background(palette.window)
+        .foregroundStyle(palette.ink)
         .task(id: game.id) { model.measure(game) }
+        .onAppear { if let initialSection { presentation.detailsSection = initialSection } }
+    }
+}
+
+/// Details' sections as a list of places, as Settings' panes: the theme's selection on the open one; the arrow keys, and a controller's
+/// up and down, move along it while it has the focus.
+private struct DetailsSectionList: View {
+    @Binding var selection: DetailsSection
+    @FocusState private var focused: Bool
+    @Environment(\.studioPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(DetailsSection.allCases) { item in
+                Button { selection = item } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.systemImage)
+                            .font(.system(size: 14))
+                            .frame(width: 22)
+                            .foregroundStyle(selection == item ? palette.selectionInk : palette.accent)
+                        Text(item.title)
+                            .font(.body.weight(selection == item ? .semibold : .regular))
+                            .foregroundStyle(selection == item ? palette.selectionInk : palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(SettingsRowButtonStyle(isCurrent: selection == item, focused: focused && selection == item))
+                .accessibilityAddTraits(selection == item ? .isSelected : [])
+            }
+        }
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            let all = DetailsSection.allCases
+            guard let index = all.firstIndex(of: selection) else { return }
+            switch direction {
+            case .up: if index > 0 { selection = all[index - 1] }
+            case .down: if index < all.count - 1 { selection = all[index + 1] }
+            default: break
+            }
+        }
+        .onAppear { focused = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Details"))
     }
 }
 
@@ -86,13 +145,21 @@ struct DetailsGroup<Content: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.studioPalette) private var palette
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
+            Text(title)
+                .font(palette.headingFont)
+                .textCase(palette.headingCase)
+                .tracking(palette.headingTracking)
+                .foregroundStyle(palette.headingInk)
+                .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 10) { content() }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: palette.radius, style: .continuous).strokeBorder(palette.surfaceStroke, lineWidth: 1))
         }
     }
 }
@@ -132,13 +199,15 @@ private struct OverviewSection: View {
             Button {
                 selection.toggleFavorite(game.id)
             } label: {
-                Label(selection.isFavorite(game.id) ? "Favorite" : "Add to Favorites", systemImage: selection.isFavorite(game.id) ? "star.fill" : "star")
+                // The themes' heart and words (G19): one name for the same thing everywhere
+                Label(selection.isFavorite(game.id) ? "Remove from Favorites" : "Add to Favorites", systemImage: selection.isFavorite(game.id) ? "heart.fill" : "heart")
             }
+            .accessibilityAddTraits(selection.isFavorite(game.id) ? .isSelected : [])
         }
         if let failed = model.outcomes[game.id], !failed.succeeded {
             DetailsGroup(title: "Last job") {
                 Label { Text(verbatim: Redaction.redact("\(failed.title): \(failed.message)")).fixedSize(horizontal: false, vertical: true) } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.paletteWarning)
                 }
                 .font(.system(size: 13))
                 HStack {
@@ -257,7 +326,7 @@ private struct BuildsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(target.title).font(.system(size: 13, weight: .medium))
                         Text(target.detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        if let reason = unavailableReason(target) { Text(verbatim: reason).font(.caption).foregroundStyle(.orange) }
+                        if let reason = unavailableReason(target) { Text(verbatim: reason).font(.caption).foregroundStyle(.paletteWarning) }
                     }
                     Spacer()
                     Button(target.commandTitle) {
@@ -297,7 +366,7 @@ private struct BuildsSection: View {
                     Button("Show in Finder") { Finder.reveal(work) }.disabled(!game.workReachable)
                 }
                 if !game.workReachable {
-                    Text("Its disk, \(Storage.volume(of: work).name), is not connected.").font(.caption).foregroundStyle(.orange)
+                    Text("Its disk, \(Storage.volume(of: work).name), is not connected.").font(.caption).foregroundStyle(.paletteWarning)
                 }
                 if let destination = game.workMovesTo {
                     HStack {
@@ -345,7 +414,7 @@ private struct EngineChoiceGroup: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let id = choice.engine, let record = model.engines.record(id), !record.isBuiltIn {
                 Text("\(record.name) has not been tried with this game on this Mac: its claims are checked as far as \(record.evidence?.level ?? "declared").")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }
             if usable.count < 2 {
                 Text("Other engines appear here once installed in Settings › Engines.").font(.caption).foregroundStyle(.secondary)

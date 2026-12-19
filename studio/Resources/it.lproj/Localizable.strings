@@ -2,7 +2,6 @@
 
 "%@ (%@), kept by AetherNX.\n\n• The save syncs through the folder %@ here (on the iPhone or iPad, choose this folder in the game's Cloud saves).\n• Mods: one folder per mod in Mods, with a romfs folder inside (the files the mod replaces). Turn them on and off, and choose their order, on the game's page in AetherNX.\n• Cheats: Atmosphère cheat files (<build ID>.txt) in Cheats. Turn single cheats on and off while you play, from the game's Cheats menu." = "%@ (%@), gestito da AetherNX.\n\n• Il salvataggio si sincronizza tramite la cartella %@ qui dentro (su iPhone o iPad, scegli questa cartella nei Salvataggi cloud del gioco).\n• Mod: una cartella per mod dentro Mods, con una cartella romfs (i file che la mod sostituisce). Attivale, disattivale e scegline l'ordine nella pagina del gioco in AetherNX.\n• Trucchi: file di trucchi Atmosphère (<build ID>.txt) dentro Cheats. Attiva e disattiva i singoli trucchi mentre giochi, dal menu Trucchi del gioco.";
 "%@ (the library's setting)" = "%@ (impostazione della libreria)";
-"%@ AetherNX tries again in a few minutes." = "%@ AetherNX riprova tra qualche minuto.";
 "%@ already exists. Move it away or choose it as the AetherNX folder." = "%@ esiste già. Spostalo altrove o sceglilo come cartella di AetherNX.";
 "%@ asked for it through AetherNX Companion. It is the same install as the Install button's." = "Lo ha chiesto %@ tramite AetherNX Companion. È la stessa installazione del pulsante Installa.";
 "%@ asked for it. Open AetherNX to answer." = "Lo ha chiesto %@. Apri AetherNX per rispondere.";
@@ -371,7 +370,6 @@
 "Extracted game files and the shader cache. The next build starts from scratch." = "I file estratti del gioco e la cache degli shader. La prossima build riparte da zero.";
 "Extracting the game files" = "Estrazione dei file del gioco";
 "Failed" = "Non riuscito";
-"Favorite" = "Preferito";
 "Favorites" = "Preferiti";
 "File" = "File";
 "Files" = "File";
@@ -1211,3 +1209,7 @@
 "The library's folder is set in Settings › Saves, Mods & Cheats." = "La cartella della libreria si imposta in Impostazioni › Salvataggi, mod e trucchi.";
 "Saves Settings…" = "Impostazioni Salvataggi…";
 "The game leaves the library and its views; nothing on disk changes. Settings › Library shows the hidden games and brings one back." = "Il gioco esce dalla libreria e dalle sue viste; sul disco non cambia nulla. Impostazioni › Libreria mostra i giochi nascosti e ne riporta indietro uno.";
+
+/* GUI mandate (2026-12-19): sheets in the theme's clothes */
+"Up and down to move, A to select" = "Su e giù per spostarti, A per scegliere";
+"Every game is hidden: Settings › Library shows them again." = "Tutti i giochi sono nascosti: Impostazioni › Libreria li mostra di nuovo.";

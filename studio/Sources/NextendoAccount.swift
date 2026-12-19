@@ -419,15 +419,16 @@ final class NextendoAccount {
 
     // MARK: The game catalog
 
-    /// Reads Nextendo's signed game catalog while online play is on: once, again when it expires, and at most every five minutes after a failure.
-    func loadCatalog() async {
+    /// Reads Nextendo's signed game catalog while online play is on: once, again when it expires, and at most every five minutes after a failure
+    /// unless the person asks (`force`, Try Again).
+    func loadCatalog(force: Bool = false) async {
         guard isOn, !readOnly else { return }
         if let catalog, catalog.expires > Date() { return }
         if let catalogLoad {
             await catalogLoad.value
             return
         }
-        if catalogProblem != nil, let catalogTried, Date().timeIntervalSince(catalogTried) < 300 { return }
+        if !force, catalogProblem != nil, let catalogTried, Date().timeIntervalSince(catalogTried) < 300 { return }
         let client = NextendoClient(clientID: clientID ?? "", send: send)
         let task = Task {
             do {

@@ -40,7 +40,7 @@ struct PlayOptionsDetails: View {
                 case .unreadable(let why):
                     DetailsGroup(title: "Play Options") {
                         Label("The app's list of options could not be read: \(why)", systemImage: "exclamationmark.triangle")
-                            .font(.system(size: 13)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 13)).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
                         Text("The game starts with its tested defaults. A new Mac build writes the list again.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -82,16 +82,16 @@ struct PlayOptionsDetails: View {
             if isRunning {
                 Label("\(game.name) is open. Quit it to change its options: it reads them when it starts, and its own menus change the same choices.",
                       systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }
             if data.domain == nil {
                 Label("AetherNX cannot tell which app keeps these choices: the game's title ID is not known yet.", systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }
             if data.savedChoicesOff {
                 Label("An env.txt of this game sets DM_SAVED_CHOICES=0: the game starts with its tested defaults and leaves these choices unused.",
                       systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }
             if list.skipped > 0 {
                 Text("\(list.skipped) option(s) of the list could not be read and are not shown.").font(.caption).foregroundStyle(.secondary)
@@ -301,7 +301,7 @@ private struct OptionsGroup<Content: View>: View {
             VStack(alignment: .leading, spacing: 10) { content() }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(.paletteSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }

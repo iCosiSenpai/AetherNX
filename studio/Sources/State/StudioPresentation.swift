@@ -30,6 +30,9 @@ enum StudioSheet: Identifiable, Equatable {
 @Observable
 final class StudioPresentation {
     var sheet: StudioSheet?
+    /// The section Details shows: set when Details opens (Overview, or the section a theme's button asked for), then the sheet's own list
+    /// and a controller's up and down move it.
+    var detailsSection: DetailsSection = .overview
     /// Bumped when a sheet closes, so the view that opened it takes keyboard focus back.
     private(set) var focusReturn = 0
 
@@ -116,7 +119,49 @@ final class StudioPresentation {
         return ArtworkPlaceholder.initials(name)
     }
 
-    func open(_ sheet: StudioSheet) { self.sheet = sheet }
+    // MARK: Search (⌘K)
+
+    /// The search palette's words and its highlighted result, kept here so a controller moves and chooses as the arrows and Return do.
+    var searchText = ""
+    var searchHighlight: Game.ID?
+
+    /// The games the palette lists for its words: the visible ones whose name or title ID matches, by title.
+    var searchResults: [Game] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return LibraryQuery.visible(model.games, hidden: selection.hiddenGames).filter { $0.matchesSearch(query) }.sorted(by: StudioSelection.titleOrder)
+    }
+
+    func moveSearchHighlight(_ step: Int) {
+        let results = searchResults
+        guard !results.isEmpty else { return }
+        let index = results.firstIndex { $0.id == searchHighlight } ?? -1
+        searchHighlight = results[min(max(index + step, 0), results.count - 1)].id
+    }
+
+    /// A result chosen: it becomes the selection, and the window goes where the game is on screen — the library when the page on screen
+    /// does not list it (a service page, Settings, a filter, Favorites or Recents without it), with the filters cleared.
+    func chooseSearchResult(_ id: Game.ID?) {
+        guard let id else { return }
+        selection.selectedID = id
+        let route = selection.route
+        let listed = route == .home || (route.showsGames && ThemeLibrary.games(for: route, model: model, selection: selection, presentation: self).contains { $0.id == id })
+        if !listed {
+            selection.gallery.resetFilters()
+            selection.query = ""
+            selection.route = .library
+        }
+        close()
+    }
+
+    func open(_ sheet: StudioSheet) {
+        if sheet == .search, self.sheet != .search { searchText = ""; searchHighlight = nil }
+        switch sheet {
+        case .details: detailsSection = .overview
+        case .detailsSection(_, let section): detailsSection = section
+        default: break
+        }
+        self.sheet = sheet
+    }
 
     /// Settings, a page of the main window, at `pane` (nil: where it was left). An open sheet closes first: Settings is a place,
     /// not something over the library. A caller in another window or the menu bar opens the main window first (`openWindow(id: "main")`).

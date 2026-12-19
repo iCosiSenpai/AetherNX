@@ -109,3 +109,33 @@ extension View {
             .presentationBackground(palette.window)
     }
 }
+
+/// A colour of the palette in the environment, usable where a view has no palette of its own: `.foregroundStyle(.paletteWarning)` takes
+/// the warning colour of the theme on screen (in a sheet too, which gets the palette again).
+struct PaletteStyle: ShapeStyle {
+    enum Role { case ink, secondary, accent, surface, ok, warning, problem }
+    let role: Role
+
+    func resolve(in environment: EnvironmentValues) -> Color {
+        let palette = environment.studioPalette
+        switch role {
+        case .ink: return palette.ink
+        case .secondary: return palette.secondary
+        case .accent: return palette.accent
+        case .surface: return palette.surface
+        case .ok: return palette.ok
+        case .warning: return palette.warning
+        case .problem: return palette.problem
+        }
+    }
+}
+
+extension ShapeStyle where Self == PaletteStyle {
+    static var paletteInk: PaletteStyle { PaletteStyle(role: .ink) }
+    static var paletteSecondary: PaletteStyle { PaletteStyle(role: .secondary) }
+    static var paletteAccent: PaletteStyle { PaletteStyle(role: .accent) }
+    static var paletteSurface: PaletteStyle { PaletteStyle(role: .surface) }
+    static var paletteOK: PaletteStyle { PaletteStyle(role: .ok) }
+    static var paletteWarning: PaletteStyle { PaletteStyle(role: .warning) }
+    static var paletteProblem: PaletteStyle { PaletteStyle(role: .problem) }
+}
