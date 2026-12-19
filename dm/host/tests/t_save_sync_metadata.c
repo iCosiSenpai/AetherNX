@@ -437,7 +437,7 @@ static void paired_providers(const char *root) {
     snprintf(b, sizeof b, "%s/Google Drive/Game", root); mkdirs(b);
     snprintf(p, sizeof p, "%s/.aethernx-title", a); put(p, "0100000000010000\n");
     snprintf(p, sizeof p, "%s/.aethernx-title", b); put(p, "0100000000010000\n");
-    cloud_path(a, id, af, sizeof af); cloud_path(b, id, bf, sizeof bf);
+    cloud_path_user(a, id, 0, af, sizeof af); cloud_path_user(b, id, 0, bf, sizeof bf);
     CHECK(ends(af, "iCloud/Game/save.dmsync") && ends(bf, "Google Drive/Game/save.dmsync"), "managed folders hold the save directly");
     setenv("DM_SAVE_SYNC", a, 1); setenv("DM_SAVE_SYNC_MIRROR", b, 1); setenv("DM_SAVE_SYNC_PAIRED", "1", 1);
     CHECK(save_sync_after_exit(save, id) && !ss_read(af, NULL, &primary) && !ss_read(bf, NULL, &standby) &&

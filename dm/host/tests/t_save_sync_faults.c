@@ -271,7 +271,7 @@ int main(void) {
         if (!c) {
             setenv("DM_SAVE_SYNC", f.cloud, 1); hooks_off(); snprintf(deny_dir, sizeof deny_dir, "%s", f.save);
             save_sync_mount(f.save, "0100abc");
-            _exit(atomic_load(&g_on) ? 4 : 0);
+            _exit(atomic_load(&g_slots[0].on) ? 4 : 0);
         }
         int st; waitpid(c, &st, 0);
         CHECK(WIFEXITED(st) && !WEXITSTATUS(st) && local_intact(&f, 1), "sync turns off; the cloud's save does not replace one that could not be read");
@@ -343,7 +343,7 @@ int main(void) {
             setenv("DM_SAVE_SYNC", f.cloud, 1); unsetenv("DM_SAVE_SYNC_CHOICE");
             hooks_off(); snprintf(deny_setxattr_in, sizeof deny_setxattr_in, "-backups/");
             save_sync_mount(f.save, "0100abc");
-            pthread_mutex_lock(&g_mu); int want = g_want, failed = g_failed; pthread_mutex_unlock(&g_mu);
+            pthread_mutex_lock(&g_mu); int want = g_slots[0].want, failed = g_slots[0].failed; pthread_mutex_unlock(&g_mu);
             _exit(!want && failed ? 0 : 7);
         }
         int st; waitpid(c, &st, 0);
@@ -371,7 +371,7 @@ int main(void) {
     {   fixture f; make_fixture(&f, "stuck", 1);
         ss_meta mine; ss_scan(f.save, &mine); write_base(f.save, f.cfile, mine.hash, 0);   // only the cloud's changed: the mount pulls
         fflush(stdout); pid_t c = fork();
-        if (!c) { setenv("DM_SAVE_SYNC", f.cloud, 1); fail_moves(3, 4); int r = save_sync_mount(f.save, "0100abc"); _exit(r == -1 && !atomic_load(&g_on) ? 0 : 5); }
+        if (!c) { setenv("DM_SAVE_SYNC", f.cloud, 1); fail_moves(3, 4); int r = save_sync_mount(f.save, "0100abc"); _exit(r == -1 && !atomic_load(&g_slots[0].on) ? 0 : 5); }
         int st; waitpid(c, &st, 0);
         CHECK(WIFEXITED(st) && !WEXITSTATUS(st) && marked(&f), "the mount answers -1 (the save is not mounted), sync stays off, and %s.pull stays", f.save);
         struct stat before; stat(f.cfile, &before);
@@ -379,7 +379,7 @@ int main(void) {
         CHECK(save_sync_after_exit(f.save, "0100abc") == 0 && unchanged(f.cfile, &before), "the Mac launcher's send after the host sends nothing: the cloud keeps its save");
         unsetenv("DM_SAVE_SYNC");
         c = fork();
-        if (!c) { unsetenv("DM_SAVE_SYNC"); int r = save_sync_mount(f.save, "0100abc"); _exit(r == 0 && !atomic_load(&g_on) ? 0 : 6); }
+        if (!c) { unsetenv("DM_SAVE_SYNC"); int r = save_sync_mount(f.save, "0100abc"); _exit(r == 0 && !atomic_load(&g_slots[0].on) ? 0 : 6); }
         waitpid(c, &st, 0);
         snprintf(q, sizeof q, "%s-backups", f.save);
         CHECK(WIFEXITED(st) && !WEXITSTATUS(st) && local_intact(&f, 1) && !marked(&f) && count_dirs(q, " local") == 0,

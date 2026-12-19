@@ -1,7 +1,7 @@
 // Program restart (hle_restart.c, hle_thread.c, hle_oe.c's ExecuteProgram / TryPopLaunchParameter / GetPreviousProgramIndex) with real thread SVCs on host threads, no game files.
 // A requester thread calls ExecuteProgram(0, 100 bytes) while other threads are where a game's threads are: in a kernel wait (WaitSynchronization), sleeping in SleepThread,
-// spinning in guest code (a C loop module_of calls a module, ended through the pause signal on its gate stack), created and never started, and blocked in the host's
-// notification queue (PopNotificationMessage). The main thread waits in the kernel too and comes back through the restart loop (dm_main_restart_jump), runs the restart, and
+// spinning in guest code (a C loop module_of calls a module, ended through the pause signal on its gate stack), and created and never started (PopNotificationMessage
+// waits through the SDK on the queue's event, a kernel wait as the first). The main thread waits in the kernel too and comes back through the restart loop (dm_main_restart_jump), runs the restart, and
 // checks: every other thread ended before RELEASE, the hooks ran by stage and order, the thread table is empty, the launch parameter pops once and then reports none, the
 // previous program index is 0, and a new program (main thread, a thread that runs and exits) starts on fresh tables. A second restart asks for program 1, which is not packed:
 // program 0 starts again without the parameter. What cannot restart stops the process with a FATAL line, each in a child process: a parameter too large, a parameter that is
@@ -84,7 +84,6 @@ static uint32_t g_ev;
 static void waiter(uint64_t a) { (void)a; atomic_fetch_add(&g_ready, 1); wait_forever(g_ev); abort(); }
 static void sleeper(uint64_t a) { (void)a; atomic_fetch_add(&g_ready, 1); for (;;) { uint64_t r[32] = {5000000}; svc(0x0B, r); } }
 static void spin(uint64_t a) { (void)a; guest_gate_top_self(); t_in_guest = 1; atomic_fetch_add(&g_ready, 1); for (;;) atomic_signal_fence(memory_order_seq_cst); }
-static void popper(uint64_t a) { (void)a; atomic_fetch_add(&g_ready, 1); h_oe_PopMsg(); abort(); }
 static uint8_t g_param[100];
 static void requester(uint64_t a) { h_oe_ExecProgram((int)a, g_param, sizeof g_param); abort(); }
 
@@ -177,8 +176,8 @@ int main(void) {
     { size_t n = 1; uint8_t b[8]; assert(!dm_launch_param_pop(&n, b, sizeof b) && n == 0); assert(h_oe_PrevProgram() == -1); }   // first boot: none, launched from HOME
     if (!setjmp(g_jb)) {
         g_ev = new_event();
-        new_thread(waiter, 0, 1); new_thread(sleeper, 0, 1); new_thread(popper, 0, 1); new_thread(waiter, 0, 0);   // the last one never starts
-        int want = 3;
+        new_thread(waiter, 0, 1); new_thread(sleeper, 0, 1); new_thread(waiter, 0, 0);   // the last one never starts
+        int want = 2;
 #ifndef NO_SIGNAL_REDIRECT
         new_thread(spin, 0, 1); want++;
 #endif
@@ -216,7 +215,7 @@ int main(void) {
     assert(h_oe_PrevProgram() == 0 && dm_restart_count() == 2);
     assert(atomic_load(&g_quit_begun) == 0);   // neither restart stopped the prewarm or wrote the archive as at an end
     assert(svc_thread_main_init() == 0x1001);
-    puts("restart: threads ended in a kernel wait, a sleep, a native wait, before starting"
+    puts("restart: threads ended in a kernel wait, a sleep, before starting"
 #ifndef NO_SIGNAL_REDIRECT
          " and in guest code (signal redirect)"
 #endif

@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -340,6 +341,29 @@ class Nvn(Base):
         self.assertFalse(want(g(), 'g18p', False, {'IOS_PULL': '0'}))   # and IOS_PULL=0 leaves them out
         self.assertEqual(nsp.ios_gpus('', g()), 'g18p')   # pso_mtl4 off too: the launcher offers Metal 4 for every NVN game
         self.assertEqual(nsp.ios_gpus('', g('on')), 'g18p'); self.assertEqual(nsp.ios_gpus('', g('on', gpu='g18p g17p')), 'g18p,g17p'); self.assertEqual(nsp.ios_gpus('g16p', g()), 'g16p')
+        self.assertEqual(nsp.ios_gpus('', g(), 'g19p'), 'g19p')   # pso_mtl4 off too: the default GPU applies to every NVN game's archive
+        self.assertEqual(nsp.ios_gpus('', g('on'), 'g19p'), 'g19p')
+        self.assertEqual(nsp.ios_gpus('', g('on'), 'applegpu_g19p'), 'applegpu_g19p')
+        self.assertEqual(nsp.ios_gpus('', g('on'), 'g18p,g19p'), 'g18p,g19p')
+        self.assertEqual(nsp.ios_gpus('', g('on', gpu='g18p g17p'), 'g19p'), 'g19p')
+        self.assertEqual(nsp.ios_gpus('none', g('on'), 'g19p'), 'none')
+        self.assertEqual(nsp.ios_gpus('g17p', g('on'), 'g19p'), 'g17p')
+        for bad in ('none', 'g19p none', 'g19p;rm', 'g19p,', ',g19p', 'applegpu_none', 'g'):
+            with self.assertRaises(nsp.BuildError, msg=bad):
+                nsp.ios_gpus('', g('on'), bad)
+            with self.assertRaises(nsp.BuildError, msg=bad):
+                nsp.ios_gpus('', g(), bad)
+        self.assertEqual(nsp.parse_args(['--default-gpu', 'g19p']).default_gpu, 'g19p')
+        self.assertIsNone(nsp.parse_args([]).default_gpu)
+        # Early validation in main() rejects invalid --default-gpu / --gpu before scanning or extraction (even on --platform mac-app).
+        dump = self.tmp / 'dump_early_gpu'; (dump / 'exefs').mkdir(parents=True); (dump / 'romfs').mkdir()
+        for argv, msg in (([str(dump), '--platform', 'ios', '--default-gpu', 'none'], '--default-gpu / PSO_DEFAULT_GPU'),
+                          ([str(dump), '--platform', 'mac-app', '--default-gpu', 'bad!'], '--default-gpu / PSO_DEFAULT_GPU'),
+                          ([str(dump), '--platform', 'ios', '--gpu', 'bad!'], '--gpu / PSO_GPUS')):
+            with mock.patch.object(nsp, 'scan_dump', side_effect=AssertionError('went on')), \
+                 mock.patch.object(nsp, 'check_prereqs', side_effect=AssertionError('went on')), \
+                 self.assertRaisesRegex(nsp.BuildError, re.escape(msg)):
+                nsp.main(nsp.parse_args(argv))
 
     def test_old_chain_images_go_too(self):
         self.build(True)

@@ -1,11 +1,13 @@
-// Launcher: the screen shown before the game starts (front_ios.m dm_show_launcher), laid out as the game's own product card. The header names the game (icon, name, version)
-// with Play; the summary strip states what Play starts with (the basic settings, cloud saves, the memory available) and takes the player to each setting; the settings follow,
-// grouped by section (rows and shared parts: LauncherRow.swift). When the header scrolls away, the navigation bar takes a small icon and Play.
-// Its settings come from the app's dm/launcher.json (an app of several programs: dm/p<N>/launcher.json), which build_ipa.sh writes for this game from dm/games/settings.tsv (dm/games/settings.py): each sets an environment variable the
-// host reads when the game starts. A variable an env file set (Documents/env.txt, the bundle's dm/env.txt; main.m lists them in DM_ENV_FILE_KEYS) or the launch environment set is shown,
-// locked. Choices that differ from the game's default are kept in UserDefaults; Reset to tested defaults shows the defaults, and Play then forgets them. DM_LAUNCHER=0 in
-// Documents/env.txt starts the game at once with the saved choices; DM_SAVED_CHOICES=0 ignores them (and keeps them). A game controller moves through the screen (LauncherNav):
-// up and down, left and right to change a value, A to choose, Menu to play.
+// Launcher: the settings screen shown before the game starts (front_ios.m dm_show_launcher), in the Switch-style card layout it shares with the Mac settings window
+// (LauncherRow.swift). In landscape the game's tile, name, publisher, version and Play take the left third and the settings the rest; upright, the game is above them.
+// The main page holds the basic settings, the user, cloud saves, the game folder's mods and cheats, online play, the prewarm list and the support links; the other settings
+// are on a secondary Advanced settings page with the connected controllers, the env files in use and Reset to Tested Defaults.
+// Its settings come from the app's dm/launcher.json (an app of several programs: dm/p<N>/launcher.json), which build_ipa.sh writes for this game from dm/games/settings.tsv
+// (dm/games/settings.py): each sets an environment variable the host reads when the game starts. A variable an env file set (Documents/env.txt, the bundle's dm/env.txt;
+// main.m lists them in DM_ENV_FILE_KEYS) or the launch environment set is shown, locked. Choices that differ from the game's default are kept in UserDefaults; Reset to
+// Tested Defaults shows the defaults, and Play then forgets them. DM_LAUNCHER=0 in Documents/env.txt starts the game at once with the saved choices; DM_SAVED_CHOICES=0
+// ignores them (and keeps them). A game controller moves through the screen (LauncherNav): up and down, left and right to change a value, A to choose, B to go back,
+// Menu to play.
 import AuthenticationServices
 import SwiftUI
 import UIKit
@@ -21,7 +23,7 @@ func appIcon() -> UIImage? {   // also the in-game menu's header (InGameMenu.swi
     return UIImage(named: last)
 }
 
-/// DM_SAVE_SYNC from an env file or the launch environment wins over the folder picked here (CloudSaves.m dm_cloud_saves_env): the section shows it, fixed
+/// DM_SAVE_SYNC from an env file or the launch environment wins over the folder picked here (CloudSaves.m dm_cloud_saves_env): the row shows it, fixed
 private let cloudOverride: String? = {
     let env = ProcessInfo.processInfo.environment
     let keys = ((env["DM_ENV_FILE_KEYS"] ?? "") + " " + (env["DM_ENV_LAUNCH_KEYS"] ?? "")).split(separator: " ")
@@ -50,66 +52,73 @@ private let cloudOverride: String? = {
         if let o = cloudOverride { return o.hasPrefix("/") ? o : nil }
         return !folder.isEmpty ? folder : usingICloud ? container : nil
     }
+    var on: Bool { !folder.isEmpty || usingICloud }
+    var offersICloud: Bool { cloudOverride == nil && !container.isEmpty && !usingICloud }
     func turnOff() { dm_clear_cloud_saves(); dm_cloud_set_auto(false); refresh(); note = "" }
     func useICloud() { dm_clear_cloud_saves(); dm_cloud_set_auto(true); refresh(); note = String(localized: "Saved. The game syncs through iCloud when you press Play.") }
-    var summary: String {
-        if let o = cloudOverride { return o == "0" || o.isEmpty ? String(localized: "Off") : "env.txt" }
-        return !folder.isEmpty ? String(localized: "On") : usingICloud ? "iCloud" : String(localized: "Off")
+    var status: String {
+        if let o = cloudOverride { return o == "0" || o.isEmpty ? String(localized: "Off") : o == "icloud" ? String(localized: "icloud (the Mac's iCloud Drive: off here)") : o }
+        return !folder.isEmpty ? (folder as NSString).lastPathComponent : usingICloud ? String(localized: "iCloud (automatic)") : String(localized: "Off")
     }
 }
 
-private struct CloudSavesSection: View {
+/// The Cloud saves row of the main page: what the save syncs through, and the buttons that change it (each one a controller's stop)
+private struct CloudSavesRow: View {
     @ObservedObject var state: CloudSavesState
     let name: String
     let tint: GameTint
-    let focused: Bool
-    let offFocused: Bool
-    let autoFocused: Bool
+    let nav: LauncherNav
     /// Play's save check reads the folder in use until it returns (LauncherView.start): it is not changed meanwhile
     let checking: Bool
 
+    private var explain: String {
+        !state.container.isEmpty
+            ? String(localized: "Saves sync through iCloud by themselves (iCloud Drive › AetherNX): on the Mac, choose that folder in the app's Cloud Saves. Or choose this game's folder in iCloud Drive › AetherNX (\(GameExtras.folderName(for: name))), which AetherNX on the Mac keeps: its mods and cheats then come with the save. The save comes in when the game starts and goes out after each save; a save that is replaced is kept in save-backups.")
+            : String(localized: "Choose this game's folder in iCloud Drive › AetherNX (\(GameExtras.folderName(for: name))), which AetherNX on the Mac keeps: its mods and cheats then come with the save. Any folder in iCloud Drive works for the save, with the same one in the Mac app's Cloud Saves. The save comes in when the game starts and goes out after each save; a save that is replaced is kept in save-backups.")
+    }
+
     var body: some View {
-        Section {
-            if let o = cloudOverride {
-                LabeledContent("Folder") { Text(o == "0" || o.isEmpty ? String(localized: "Off") : o == "icloud" ? String(localized: "icloud (the Mac's iCloud Drive: off here)") : o).lineLimit(2).truncationMode(.head) }
-                Label("DM_SAVE_SYNC is set by an env file or at launch, so this start uses it.", systemImage: "lock.fill")
-                    .font(.footnote).foregroundStyle(.secondary)
-            } else {
-                LabeledContent("Folder") {
-                    Text(!state.folder.isEmpty ? (state.folder as NSString).lastPathComponent : state.usingICloud ? String(localized: "iCloud (automatic)") : String(localized: "Off")).lineLimit(1).truncationMode(.middle)
+        VStack(alignment: .leading, spacing: 8) {
+            RowLabel(icon: "icloud", changed: cloudOverride == nil && state.on, changedHelp: String(localized: "Cloud saves on")) {
+                HStack(spacing: 6) {
+                    Text("Cloud saves").opacity(cloudOverride == nil ? 1 : 0.5)
+                    InfoButton(title: String(localized: "Cloud saves"), text: explain)
                 }
-                Button(state.folder.isEmpty ? "Choose a Cloud Folder…" : "Choose a Different Folder…") { state.picking = true }
-                    .disabled(checking)
-                    .focusRing(focused, tint)
-                    // The sheet sits on the button, not on the Section: SwiftUI hands a Section's modifiers to every row, so one tap presented a picker per row and they invalidated each other (LNPANDY/NX2Apple#315).
-                    .sheet(isPresented: $state.picking) {
-                        // It opens at the game's own folder in iCloud Drive › AetherNX, where its save, mods and cheats are (GameExtras.suggestedFolder). What the picker does with a
-                        // folder that is not there (a game Studio names otherwise) is not checked on a device yet: the player can still go to any folder from it
-                        DocumentPicker(types: [.folder], directory: GameExtras.suggestedFolder(gameName: name)) { url in
-                            state.picking = false
-                            if dm_store_cloud_saves(url) { state.note = String(localized: "Saved. The game uses this folder when you press Play."); state.refresh() }
-                            else { state.note = String(localized: "That folder could not be remembered. Try a different one.") }
-                        } onCancel: { state.picking = false }
-                    }
-                if !state.container.isEmpty && !state.usingICloud {
-                    Button("Use iCloud Automatically") { state.useICloud() }
-                        .disabled(checking)
-                        .focusRing(autoFocused, tint)
-                }
-                if !state.folder.isEmpty || state.usingICloud {
-                    Button("Turn Off Cloud Saves", role: .destructive) { state.turnOff() }
-                        .disabled(checking)
-                        .focusRing(offFocused, tint)
+                Text(state.status).font(.footnote).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                if cloudOverride != nil {
+                    Label("DM_SAVE_SYNC is set by an env file or at launch, so this start uses it.", systemImage: "lock.fill").font(.footnote).foregroundStyle(.secondary)
+                } else if !state.note.isEmpty {
+                    Text(state.note).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-        } header: {
-            Text("Cloud Saves")
-        } footer: {
-            Text(!state.note.isEmpty ? state.note : !state.container.isEmpty
-                 ? String(localized: "Saves sync through iCloud by themselves (iCloud Drive › AetherNX): on the Mac, choose that folder in the app's Cloud Saves. Or choose this game's folder in iCloud Drive › AetherNX (\(GameExtras.folderName(for: name))), which AetherNX on the Mac keeps: its mods and cheats then come with the save. The save comes in when the game starts and goes out after each save; a save that is replaced is kept in save-backups.")
-                 : String(localized: "Choose this game's folder in iCloud Drive › AetherNX (\(GameExtras.folderName(for: name))), which AetherNX on the Mac keeps: its mods and cheats then come with the save. Any folder in iCloud Drive works for the save, with the same one in the Mac app's Cloud Saves. The save comes in when the game starts and goes out after each save; a save that is replaced is kept in save-backups."))
+            if cloudOverride == nil {
+                HStack(spacing: 8) {
+                    Button(state.folder.isEmpty ? "Choose Folder…" : "Choose Another Folder…") { state.picking = true }
+                        .focusRing(nav.isFocused(.cloud), tint, radius: 8)
+                        // The sheet sits on the button, not on a container: SwiftUI hands a container's modifiers to every row, so one tap presented a picker per row (LNPANDY/NX2Apple#315).
+                        .sheet(isPresented: $state.picking) {
+                            // It opens at the game's own folder in iCloud Drive › AetherNX, where its save, mods and cheats are (GameExtras.suggestedFolder). What the picker does with a
+                            // folder that is not there (a game Studio names otherwise) is not checked on a device yet: the player can still go to any folder from it
+                            DocumentPicker(types: [.folder], directory: GameExtras.suggestedFolder(gameName: name)) { url in
+                                state.picking = false
+                                if dm_store_cloud_saves(url) { state.note = String(localized: "Saved. The game uses this folder when you press Play."); state.refresh() }
+                                else { state.note = String(localized: "That folder could not be remembered. Try a different one.") }
+                            } onCancel: { state.picking = false }
+                        }
+                    if state.offersICloud {
+                        Button("Use iCloud Automatically") { state.useICloud() }.focusRing(nav.isFocused(.cloudAuto), tint, radius: 8)
+                    }
+                    if state.on {
+                        Button("Turn Off", role: .destructive) { state.turnOff() }.focusRing(nav.isFocused(.cloudOff), tint, radius: 8)
+                    }
+                }
+                .buttonStyle(.bordered).controlSize(.small)
+                .disabled(checking)
+                .padding(.leading, 30)
+            }
         }
-        .id("cloud")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .id(LauncherFocus.cloud.scrollID)
     }
 }
 
@@ -141,26 +150,30 @@ private let mainBuildID: String? = appDMFolder().flatMap { GameExtras.buildID(fi
 
 /// What Play uses from the game's folder: each mod, highest priority first, and the cheats. Shown, not changed here: AetherNX on the Mac and AetherNX
 /// Companion turn them on and off (Mods/mods.json, Cheats/<build ID>.enabled), and the change applies at the next Play
-private struct GameExtrasSection: View {
+private struct GameExtrasBox: View {
     @ObservedObject var state: GameExtrasState
     let titleID: String
 
     var body: some View {
         if let f = state.folder, let cloud = state.cloud {
-            Section {
-                if f.mods.isEmpty {
-                    LabeledContent("Mods") { Text(f.hasMods ? "None" : "No Mods folder") }
+            VStack(alignment: .leading, spacing: 8) {
+                BoxTitle(text: String(localized: "Mods and Cheats"))
+                Box {
+                    if f.mods.isEmpty { line(icon: "shippingbox", String(localized: "Mods"), f.hasMods ? String(localized: "None") : String(localized: "No Mods folder"), on: false) }
+                    ForEach(f.mods, id: \.name) { m in line(icon: "shippingbox", m.name, status(m, f), on: m.used && !f.stateWaiting) }
+                    line(icon: "wand.and.stars", String(localized: "Cheats"), cheats(f), on: f.cheatFile != nil && !f.cheatsOff && !f.cheatWaiting)
                 }
-                ForEach(f.mods, id: \.name) { m in
-                    LabeledContent { Text(status(m, f)).foregroundStyle(m.used && !f.stateWaiting ? .primary : .secondary) } label: { Text(m.name).lineLimit(1).truncationMode(.middle) }
-                }
-                LabeledContent("Cheats") { Text(cheats(f)).foregroundStyle(f.cheatFile != nil && !f.cheatsOff && !f.cheatWaiting ? .primary : .secondary) }
-            } header: {
-                Text("Mods and Cheats")
-            } footer: {
-                Text(footer(f, cloud: cloud))
+                Text(footer(f, cloud: cloud)).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10).fixedSize(horizontal: false, vertical: true)
             }
             .id("extras")
+        }
+    }
+
+    private func line(icon: String, _ name: String, _ value: String, on: Bool) -> some View {
+        HStack(spacing: 12) {
+            RowLabel(icon: icon) { Text(name).lineLimit(1).truncationMode(.middle) }
+            Spacer(minLength: 8)
+            Text(value).foregroundStyle(on ? .primary : .secondary).multilineTextAlignment(.trailing)
         }
     }
 
@@ -241,43 +254,58 @@ private struct LauncherView: View {
     @StateObject private var extras = GameExtrasState()
     @ObservedObject private var online = GameOnline.shared
     @State private var memory = os_proc_available_memory()
+    @State private var inAdvanced = false
     @State private var checking = false
     @State private var connecting = false   // Play asks Nextendo for what the game needs online (GameOnline.prepare)
     @State private var offlineReason: String?   // why the game would start offline: the player picks
     @State private var check = 0   // which Play the running check is for: one the player went on from without it is dropped
     @State private var report: SaveSyncReport?
     @State private var asking: SaveSyncReport.Step?
-    @State private var headerGone = false
-    @Environment(\.verticalSizeClass) private var vertical
+    // a controller's step on the user row, its A on the peers field and on the prewarm list's Update
+    @State private var userNudge = 0
+    @State private var editPeers = 0
+    @State private var prewarmRun = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
+    private static let publisher: String? = LauncherPublisher.read()
     private let icon = appIcon()
     private let tint = GameTint.from(appIcon()?.cgImage)
     private let name = (info("CFBundleDisplayName") as? String) ?? (info("CFBundleName") as? String) ?? String(localized: "Game")
     private let version = (info("CFBundleShortVersionString") as? String) ?? ""
 
-    private var items: [SummaryItem] {
-        m.summaryItems() + [SummaryItem(id: "cloud", value: cloud.summary, caption: String(localized: "Cloud saves"), locked: cloudOverride != nil)]
-    }
-    private var focusOrder: [LauncherFocus] {
+    private var basicRows: [Setting] { m.settings.filter { $0.basic && m.visible($0) } }
+
+    private var mainOrder: [LauncherFocus] {
         var o: [LauncherFocus] = [.play]
-        o += items.map(\.focus)
-        for section in m.sections {
-            o += m.rows(in: section).map { .row($0.env) }
-            if section == "Controls" { o += controllers.rows.map { .controller($0.id) } }
+        for row in basicRows where !m.fixed.contains(row.env) {
+            o.append(.row(row.env))
+            if row.env == "DM_LDN", m.values["DM_LDN"] == "lan", !m.fixed.contains("DM_LAN_PEERS") { o.append(.lanPeers) }
         }
-        if m.changed { o.append(.reset) }
+        if AccountUsers.fixedEnvValue() == nil { o.append(.user) }
         if cloudOverride == nil {
             o.append(.cloud)
-            if !cloud.container.isEmpty && !cloud.usingICloud { o.append(.cloudAuto) }
-            if !cloud.folder.isEmpty || cloud.usingICloud { o.append(.cloudOff) }
+            if cloud.offersICloud { o.append(.cloudAuto) }
+            if cloud.on { o.append(.cloudOff) }
         }
         o.append(.online)
         if online.isOn { o.append(.onlineAccount) }
+        if PrewarmManifestUpdate.available { o.append(.prewarmUpdate) }
+        if PrewarmUpload.available { o.append(.prewarmUpload) }
+        o.append(.advanced)
         o += SupportLink.allCases.map { .support($0.rawValue) }
         return o
+    }
+
+    private func openAdvanced() {
+        if reduceMotion { inAdvanced = true } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { inAdvanced = true } }
+        if nav.active { nav.focus = .back }
+    }
+
+    private func closeAdvanced() {
+        if reduceMotion { inAdvanced = false } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { inAdvanced = false } }
+        if nav.active { nav.focus = .advanced }
     }
 
     /// The game starts with these settings and controller choices; with online play on, once Nextendo has answered (GameOnline.prepare), or offline when the player says so
@@ -305,9 +333,10 @@ private struct LauncherView: View {
         Binding(get: { asking == step }, set: { if !$0 && asking == step { asking = nil } })
     }
 
-    /// Play, once the cloud's save is compared with this iPhone's (save_sync_report, SaveSyncReport): a save that changed on both sides is the player's pick, not the
+    /// Play, once the cloud's save is compared with this iPhone's (save_sync_report_user, SaveSyncReport): a save that changed on both sides is the player's pick, not the
     /// newer file's, and a cloud save that did not come is said so before the game starts without it.
     private func start() {
+        guard !checking, !connecting else { return }
         dm_cloud_saves_env()   // DM_SAVE_SYNC from the picked folder, as the game's mount will read it (front_ios.m calls it again at the start)
         let folder = getenv("DM_SAVE_SYNC").map { String(cString: $0) }
         guard let folder, SaveSyncReport.syncEnabled(folder) else { go(nil); return }   // cloud saves off: nothing to compare
@@ -326,14 +355,18 @@ private struct LauncherView: View {
         }
     }
 
-    /// Blocks while the cloud's file downloads (SaveSyncReport.waitMs at most). nil: no report (the host then decides as it always did)
+    /// Blocks while the cloud's file downloads (SaveSyncReport.waitMs at most): the chosen user's save (AccountUsers) against its own file in the cloud folder.
+    /// nil: no report (the host then decides as it always did)
     private static func compare(folder: String) -> SaveSyncReport? {
         // getenv, not ProcessInfo.environment: main.m sets DM_SAVE and applies env.txt after that snapshot
-        guard let save = getenv("DM_SAVE") else { fputs("launcher: save sync: no DM_SAVE\n", stderr); return nil }
+        let slot = AccountUsers.effectiveSlot()
+        guard let save = AccountUsers.saveDir(slot: slot) else { fputs("launcher: save sync: no DM_SAVE\n", stderr); return nil }
         var buf = [CChar](repeating: 0, count: 1024)
-        let r = folder.withCString { save_sync_report(save, dm_save_title(), $0, SaveSyncReport.waitMs, &buf, buf.count) }   // the folder start read, not one changed since
+        let r = save.withCString { savePtr in
+            folder.withCString { save_sync_report_user(savePtr, dm_save_title(), $0, Int32(slot), SaveSyncReport.waitMs, &buf, buf.count) }   // the folder start read, not one changed since
+        }
         guard r == 0 else {
-            fputs("launcher: save sync: no report on \(String(cString: save))\n", stderr)
+            fputs("launcher: save sync: no report on \(save)\n", stderr)
             return nil
         }
         let line = String(cString: buf)
@@ -343,160 +376,45 @@ private struct LauncherView: View {
 
     private func go(_ choice: String?) {
         asking = nil
+        AccountUsers.applyToEnv()
         if let choice { setenv("DM_SAVE_SYNC_CHOICE", choice, 1); fputs("launcher: DM_SAVE_SYNC_CHOICE=\(choice)\n", stderr) }
         launch()
     }
 
-    @ViewBuilder private var playButton: some View {
-        VStack(spacing: 6) {
-            Button(action: start) {
-                Label("Play", systemImage: "play.fill").font(.title3.weight(.semibold)).labelStyle(.titleAndIcon)
-                    .padding(.horizontal, 18).frame(minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent)   // a solid capsule in the game's colour (white text on it passes 4.5:1, GameTint)
-            .buttonBorderShape(.capsule)
-            .tint(tint.fill)
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)   // Return on an iPad keyboard, as in the Mac window
-            .focusCapsule(nav.isFocused(.play), tint)
-            .accessibilityHint("Starts the game with these settings")
-            .disabled(checking || connecting)
-            if checking {   // the cloud save is being compared (start)
-                HStack(spacing: 6) { ProgressView(); Text("Checking the cloud save…").font(.callout).foregroundStyle(.secondary) }
-                Button("Play Without It") { check += 1; go("offline") }.font(.callout)   // the check still reads the folder: the cloud buttons stay off until the game starts
-            }
-            if connecting { HStack(spacing: 6) { ProgressView(); Text("Connecting to Nextendo…").font(.callout).foregroundStyle(.secondary) } }
-        }
-    }
-
     var body: some View {
-        NavigationStack {
-            GeometryReader { geo in
-                ScrollViewReader { proxy in
-                    List {
-                        Section {
-                            GameHeader(icon: icon.map(Image.init(uiImage:)), name: name, version: version, iconSize: vertical == .compact ? 76 : 96) { playButton }
-                                .listRowBackground(Color.clear)
-                                .listRowInsets(EdgeInsets(top: 12, leading: 4, bottom: 4, trailing: 4))
-                                .id("header")
-                        }
-                        Section {
-                            SummaryStrip(items: items, tint: tint, nav: nav) { it in nav.focus = it.id == "cloud" ? .cloud : .row(it.id) }
-                                .listRowBackground(Color.clear)   // hairlines on the page's ground, as a product page's information row
-                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                                .id("summary")
-                        } footer: {
-                            PadHint(nav: nav)
-                        }
-                        if let problem {
-                            Section {
-                                Label {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("This app's settings list cannot be read.")
-                                        Text("Play starts the game with its tested defaults. Packing the game again restores the list. (\(problem))").font(.footnote).foregroundStyle(.secondary)
-                                    }
-                                } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                            }
-                        }
-                        ForEach(m.sections, id: \.self) { section in
-                            let rows = m.rows(in: section)
-                            if !rows.isEmpty {
-                                Section(Setting.text(section)) {   // the list's own name stays what the code compares ("Controls")
-                                    ForEach(rows) { row in
-                                        SettingRow(s: row, m: m, tint: tint, focused: nav.isFocused(.row(row.env)))
-                                        if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersField(m: m) }   // LAN play's other players (LauncherRow.swift)
-                                    }
-                                    if section == "Controls" { ConnectedControllers(controllers: controllers, tint: tint) { nav.isFocused(.controller($0)) } }
-                                }
-                            }
-                        }
-                        if !m.settings.isEmpty {
-                            Section {
-                                Button("Reset to Tested Defaults") { m.reset() }
-                                    .disabled(!m.changed)
-                                    .focusRing(nav.isFocused(.reset), tint)
-                                    .id("reset")
-                            } footer: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Brings back every setting this game was tested with. Values set by an env file stay.")
-                                    if memory > 0 {   // what the system leaves this app now: a large game needs the Increased Memory Limit entitlement
-                                        Text("Memory available to the game: \(ByteCountFormatter.string(fromByteCount: Int64(memory), countStyle: .memory))").monospacedDigit()
-                                    }
-                                }
-                            }
-                        }
-                        CloudSavesSection(state: cloud, name: name, tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), autoFocused: nav.isFocused(.cloudAuto), checking: checking)
-                        GameExtrasSection(state: extras, titleID: String(cString: dm_save_title()))
-                        OnlineSection(online: online, tint: tint, focused: nav.isFocused(.online), accountFocused: nav.isFocused(.onlineAccount), signIn: signInOnline)
-                        if PrewarmManifestUpdate.available || PrewarmUpload.available {
-                            Section {
-                                if PrewarmManifestUpdate.available { PrewarmManifestSetting() }   // this game's prewarm list from AetherNX's repository (PrewarmUpload.swift)
-                                if PrewarmUpload.available { PrewarmUploadSetting() }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
-                            }
-                        }
-                        SupportSection(tint: tint) { nav.isFocused(.support($0.rawValue)) }
-                    }
-                    .listStyle(.insetGrouped)
-                    .listSectionSpacing(.compact)
-                    .contentMargins(.horizontal, max(12, (geo.size.width - 820) / 2), for: .scrollContent)   // a readable column on a wide screen, wide enough for the whole strip on an iPad
-                    .contentMargins(.top, 0, for: .scrollContent)
-                    .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 110 } action: { _, gone in
-                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { headerGone = gone }
-                    }
-                    .onChange(of: nav.focus) { _, f in
-                        guard let f else { return }
-                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(f.scrollID, anchor: .center) }
-                    }
+        GeometryReader { geometry in
+            // Landscape: the game's tile, name and Play on the left third, the settings beside them; upright (Rotation, an iPad turned), the game above the settings
+            if geometry.size.width >= geometry.size.height {
+                HStack(spacing: 0) {
+                    ScrollView { header(icon: 96).padding(16).frame(minHeight: geometry.size.height) }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(width: geometry.size.width / 3)
+                    settingsPane.frame(width: geometry.size.width * 2 / 3)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    header(icon: 72).padding(.horizontal, 16).padding(.vertical, 12)
+                    settingsPane
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {   // only once the header has scrolled away: an item hidden by opacity still draws its glass platter
-                if headerGone {
-                    ToolbarItem(placement: .principal) {
-                        HStack(spacing: 8) {
-                            if let icon { Image(uiImage: icon).resizable().frame(width: 26, height: 26).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)).accessibilityHidden(true) }
-                            Text(name).font(.headline).lineLimit(1)
-                        }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(action: start) { Text("Play").fontWeight(.semibold) }
-                            .buttonStyle(.glassProminent).tint(tint.fill)   // a toolbar draws its own glass: only the prominent glass style takes the tint there
-                            .accessibilityHint("Starts the game with these settings")
-                            .disabled(checking || connecting)
-                    }
-                }
-            }
-            .toolbarBackground(headerGone ? .visible : .hidden, for: .navigationBar)
         }
+        .background(Surface.ground.ignoresSafeArea())
         .preferredColorScheme(.dark)   // the game starts on black: a light screen before it would flash
         .onAppear {
             cloud.refresh()   // resolves the picked folder, holding its scope (CloudSaves.m), before its game folder is read
             extras.refresh(cloud: cloud.inUse)
-            nav.order = { focusOrder }
+            nav.order = { inAdvanced ? AdvancedSettingsContent.order(m, controllers) : mainOrder }
             nav.play = start
+            nav.back = { if inAdvanced { closeAdvanced(); return true }; return false }
             nav.adjust = { f, d in
-                if case .controller(let id) = f { controllers.step(id, d) }
-                if case .row(let e) = f, let s = m.settings.first(where: { $0.env == e }) { m.step(s, by: d) }
-            }
-            nav.activate = { f in
                 switch f {
-                case .controller(let id): controllers.step(id, 1)
-                case .summary(let e): nav.focus = e == "cloud" ? .cloud : .row(e)
-                case .row(let e):
-                    guard let s = m.settings.first(where: { $0.env == e }), s.kind != "range" else { return }
-                    m.step(s, by: s.kind == "toggle" ? (m.value(s) == s.onValue ? -1 : 1) : 1)
-                case .reset: m.reset()
-                case .cloud: if cloudOverride == nil && !checking { cloud.picking = true }
-                case .cloudOff: if !checking { cloud.turnOff(); nav.focus = .cloud }
-                case .cloudAuto: if !checking { cloud.useICloud(); nav.focus = .cloud }
-                case .support(let e): if let l = SupportLink(rawValue: e) { openURL(l.url) }
-                case .online: online.setOn(!online.isOn)
-                case .onlineAccount:
-                    guard !online.busy else { return }
-                    if online.isSignedIn { Task { await online.signOut() } } else { signInOnline() }
+                case .controller(let id): controllers.step(id, d)
+                case .row(let e): if let s = m.settings.first(where: { $0.env == e }) { m.step(s, by: d) }
+                case .user: if AccountUsers.step(by: d) { userNudge += 1 }
                 default: break
                 }
             }
+            nav.activate = activate
             if let v = m.values["DM_ROTATION"] { dm_rotation_set(v) }   // Rotation turns the screen as soon as it is picked, before Play (front_ios.m dm_rotation_set)
             LanPlay.follow(m)   // LAN play's discovery, which asks for local network access, as soon as the saved choice shows
             if dm_take_play_link() { start() }   // the app was opened by aethernx-<title ID>://play (front_ios.m front_ios_open_url)
@@ -508,6 +426,12 @@ private struct LauncherView: View {
         .task {
             controllers.merge = m.values["DM_PAD_MERGE"] == "1"
             while !Task.isCancelled { controllers.refresh(); try? await Task.sleep(for: .seconds(1)) }
+        }
+        .task {
+            while !Task.isCancelled {
+                memory = os_proc_available_memory()
+                try? await Task.sleep(for: .seconds(2))
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("DMCloudContainerResolved"))) { _ in cloud.refresh() }   // automatic iCloud became known
         .onChange(of: cloud.inUse) { _, folder in extras.refresh(cloud: folder) }
@@ -533,10 +457,154 @@ private struct LauncherView: View {
             Button(r.sendLabel(here: "iPhone"), role: .destructive) { go(r.localChoice) }   // local:none
             Button("Cancel", role: .cancel) {}
         } message: { r in Text(r.missingMessage(here: "iPhone")) }
-        .task {
-            while !Task.isCancelled {
-                memory = os_proc_available_memory()
-                try? await Task.sleep(for: .seconds(2))
+    }
+
+    private func activate(_ f: LauncherFocus) {
+        switch f {
+        case .controller(let id): controllers.step(id, 1)
+        case .row(let e):
+            guard let s = m.settings.first(where: { $0.env == e }), s.kind != "range" else { return }
+            m.step(s, by: s.kind == "toggle" ? (m.value(s) == s.onValue ? -1 : 1) : 1)
+        case .user: if AccountUsers.step(by: 1) { userNudge += 1 }
+        case .advanced: openAdvanced()
+        case .back: closeAdvanced()
+        case .reset: m.reset()
+        case .cloud: if !checking { cloud.picking = true }
+        case .cloudOff: if !checking { cloud.turnOff(); nav.focus = .cloud }
+        case .cloudAuto: if !checking { cloud.useICloud(); nav.focus = .cloud }
+        case .lanPeers: editPeers += 1
+        case .prewarmUpdate: prewarmRun += 1
+        case .prewarmUpload: PrewarmUpload.setEnabled(!PrewarmUpload.enabled)
+        case .support(let e): if let l = SupportLink(rawValue: e) { openURL(l.url) }
+        case .online: online.setOn(!online.isOn)
+        case .onlineAccount:
+            guard !online.busy else { return }
+            if online.session != nil { Task { await online.signOut() } } else { signInOnline() }
+        default: break
+        }
+    }
+
+    private func header(icon size: CGFloat) -> some View {
+        VStack(spacing: size > 72 ? 14 : 8) {
+            GameIcon(art: icon.map { Image(uiImage: $0) }, side: size)
+            Text(name).font(.system(.title, design: .rounded).weight(.bold)).multilineTextAlignment(.center).lineLimit(3).accessibilityAddTraits(.isHeader)
+            Text(launcherByline(publisher: Self.publisher, version: version)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            playButton
+            PadHint(nav: nav)
+        }
+        .frame(maxWidth: .infinity)
+        .id(LauncherFocus.play.scrollID)
+    }
+
+    @ViewBuilder private var playButton: some View {
+        Button(action: start) {
+            Label("Play", systemImage: "play.fill").font(.system(.title3, design: .rounded).weight(.semibold)).frame(maxWidth: 220)
+        }
+        .buttonStyle(.glassProminent)   // a solid capsule in the game's colour (white text on it passes 4.5:1, GameTint)
+        .tint(tint.fill)
+        .controlSize(.large)
+        .keyboardShortcut(.defaultAction)   // Return on an iPad keyboard, as in the Mac window
+        .focusCapsule(nav.isFocused(.play), tint)
+        .accessibilityHint("Starts the game with these settings")
+        .disabled(checking || connecting)
+        if checking {   // the cloud save is being compared (start)
+            VStack(spacing: 6) {
+                HStack(spacing: 6) { ProgressView(); Text("Checking the cloud save…").font(.callout).foregroundStyle(.secondary) }
+                Button("Play Without It") { check += 1; checking = false; go("offline") }.font(.callout)   // the check still reads the folder: the cloud buttons stay off until the game starts
+            }
+        }
+        if connecting { HStack(spacing: 6) { ProgressView(); Text("Connecting to Nextendo…").font(.callout).foregroundStyle(.secondary) } }
+    }
+
+    private var settingsPane: some View {
+        ZStack {
+            if inAdvanced {
+                advancedPage
+                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)))
+            } else {
+                mainPage
+                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)))
+            }
+        }
+        .clipped()
+    }
+
+    /// Scrolls to what a controller focuses
+    private func following<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView { content() }
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: nav.focus) { _, f in
+                    guard let f else { return }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(f.scrollID, anchor: .center) }
+                }
+        }
+    }
+
+    private var mainPage: some View {
+        following {
+            VStack(spacing: 12) {
+                if let problem {
+                    Box {
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("This app's settings list cannot be read.")
+                                Text("Play starts the game with its tested defaults. Packing the game again restores the list. (\(problem))").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                Box {
+                    ForEach(basicRows) { row in
+                        SettingLine(row, m, focused: nav.isFocused(.row(row.env)), tint: tint).equatable()
+                        if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersRow(m: m, focused: nav.isFocused(.lanPeers), tint: tint, edit: editPeers) }
+                    }
+                    AccountUserRow(checking: checking, focused: nav.isFocused(.user), tint: tint, nudge: userNudge)
+                    CloudSavesRow(state: cloud, name: name, tint: tint, nav: nav, checking: checking)
+                }
+                GameExtrasBox(state: extras, titleID: String(cString: dm_save_title()))
+                OnlineBox(online: online, tint: tint, focused: nav.isFocused(.online), accountFocused: nav.isFocused(.onlineAccount), signIn: signInOnline)
+                if PrewarmManifestUpdate.available || PrewarmUpload.available {
+                    Box {
+                        if PrewarmManifestUpdate.available { PrewarmManifestRow(focused: nav.isFocused(.prewarmUpdate), tint: tint, run: prewarmRun) }   // this game's prewarm list from AetherNX's repository
+                        if PrewarmUpload.available { PrewarmUploadRow(focused: nav.isFocused(.prewarmUpload), tint: tint) }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+                    }
+                }
+                Box(inset: false) {
+                    AdvancedNavRow(changed: AdvancedSettingsContent.changedCount(m), focused: nav.isFocused(.advanced), tint: tint, open: openAdvanced)
+                }
+                if memory > 0 {   // what the system leaves this app now: a large game needs the Increased Memory Limit entitlement
+                    Box {
+                        HStack(spacing: 12) {
+                            RowLabel(icon: "memorychip") { Text("Memory available") }
+                            Spacer(minLength: 8)
+                            Text(ByteCountFormatter.string(fromByteCount: Int64(memory), countStyle: .memory)).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                SupportBox(tint: tint) { nav.isFocused(.support($0.rawValue)) }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 16)
+        }
+    }
+
+    private var advancedPage: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button(action: closeAdvanced) {
+                    Label("Back", systemImage: "chevron.left")
+                }
+                .focusRing(nav.isFocused(.back), tint, radius: 8)
+                .accessibilityLabel("Back to game settings")
+                Text("Advanced settings").font(.headline).lineLimit(1)
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .background(Surface.ground)
+            .overlay(alignment: .bottom) { Divider() }
+            following {
+                AdvancedSettingsContent(m: m, nav: nav, controllers: controllers, tint: tint, editPeers: editPeers)
             }
         }
     }
@@ -567,6 +635,7 @@ public func dmShowLauncher(_ viewController: UnsafeMutableRawPointer, _ done: @c
     if env["DM_LAUNCHER"] == "0" {
         fputs("launcher: off (DM_LAUNCHER=0)\n", stderr)
         if problem == nil { LauncherModel(settings).apply(persist: false) }   // the saved choices, else the tested defaults, without storing anything
+        AccountUsers.applyToEnv()   // the user chosen before, as Play would
         return false
     }
     let parent = Unmanaged<UIViewController>.fromOpaque(viewController).takeUnretainedValue()

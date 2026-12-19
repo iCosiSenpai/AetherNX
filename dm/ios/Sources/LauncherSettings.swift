@@ -143,11 +143,13 @@ final class LauncherModel: ObservableObject {
         case raw(String)
     }
 
-    private func formattedRangeLabel(_ s: Setting, _ v: Double) -> String? {
+    var handheld: Bool { (values["DM_OPMODE"] ?? "1") == "0" }   // the chosen console mode
+
+    private static func formattedRangeLabel(_ s: Setting, _ v: Double, handheld: Bool) -> String? {
         guard v.isFinite, let pct = Int(exactly: (v * 100).rounded()) else { return nil }
         let p = "\(pct) %"
         guard let b = s.base else { return p }
-        let size = (values["DM_OPMODE"] ?? "1") == "0" ? b.handheld : b.docked
+        let size = handheld ? b.handheld : b.docked
         guard size.count == 2 else { return p }
         guard let w = Int(exactly: (Double(size[0]) * v).rounded()),
               let h = Int(exactly: (Double(size[1]) * v).rounded()) else { return nil }
@@ -156,21 +158,28 @@ final class LauncherModel: ObservableObject {
 
     // A range's label: its percentage, with the size in pixels for the chosen console mode when the list has the base size (the render scale).
     // A value that is no number (DM_RENDER_SCALE=nan in an env file, shown fixed) or too large for one is named "–": converting it to Int would stop the app
-    func rangeLabel(_ s: Setting, _ v: Double) -> String {
+    static func rangeLabel(_ s: Setting, _ v: Double, handheld: Bool) -> String {
         guard v.isFinite, abs(v) < 1e6 else { return "–" }
-        return formattedRangeLabel(s, v) ?? "–"
+        return formattedRangeLabel(s, v, handheld: handheld) ?? "–"
+    }
+    func rangeLabel(_ s: Setting, _ v: Double) -> String {
+        Self.rangeLabel(s, v, handheld: handheld)
     }
 
     // Safe display state for a range row: only finite in-range values with valid bounds construct a Slider and formatted label;
     // out-of-range, nonfinite or unparseable locked overrides render verbatim without a Slider.
-    func rangeDisplay(_ s: Setting) -> RangeDisplay {
-        let raw = values[s.env] ?? s.def
+    static func rangeDisplay(_ s: Setting, raw: String, handheld: Bool) -> RangeDisplay {
         guard let spec = s.rangeSpec,
               let n = s.validRangeValue(raw),
-              let label = formattedRangeLabel(s, n) else { return .raw(raw) }
+              let label = formattedRangeLabel(s, n, handheld: handheld) else { return .raw(raw) }
         return .slider(value: n, bounds: spec.bounds, step: spec.step, label: label)
     }
-    var changed: Bool { settings.contains { !fixed.contains($0.env) && !$0.isDefault(values[$0.env] ?? $0.def) } }
+    func rangeDisplay(_ s: Setting) -> RangeDisplay {
+        Self.rangeDisplay(s, raw: values[s.env] ?? s.def, handheld: handheld)
+    }
+    var changed: Bool {
+        settings.contains { !fixed.contains($0.env) && !$0.isDefault(values[$0.env] ?? $0.def) }
+    }
 
     func value(_ s: Setting) -> String { values[s.env] ?? s.def }
     // Differs from the tested default (fixed ones too: the screen shows what the game gets)
@@ -196,11 +205,6 @@ final class LauncherModel: ObservableObject {
         }
     }
     func useDefault(_ s: Setting) { if !fixed.contains(s.env) { values[s.env] = s.def } }
-    // What the summary strip states: the basic settings while drawn, or the first four drawn when the list marks none basic
-    var summary: [Setting] {
-        let basic = settings.filter { $0.basic && visible($0) }
-        return basic.isEmpty ? Array(settings.filter { visible($0) }.prefix(4)) : basic
-    }
     // A controller or an arrow key moves a value one step: a choice to its neighbour (wrapping), a range by its step (clamped), a toggle on (+1) or off (-1)
     func step(_ s: Setting, by d: Int) {
         guard !fixed.contains(s.env) else { return }

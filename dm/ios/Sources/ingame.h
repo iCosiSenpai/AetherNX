@@ -43,3 +43,4 @@ int front_metal_hud(void);
 void front_set_metal_hud(int on);
 void front_set_stretch(int on);             // dm_present_set_stretch, and the game's view follows (the whole screen or 16:9)
 void front_ingame_edit(void);               // after the menu is dismissed: the layout editor, the game still paused until its Done
+void front_screenshot_take(void);           // the game's next presented frame, without the touch controls, the menu or the frame-rate counter, to Photos (else DM_ALBUM_DIR or Documents/album)
