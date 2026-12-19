@@ -7,6 +7,9 @@ import SwiftUI
 // runs at sizes larger than the display (an ultrawide window) and while the screen is locked. studio/tools/snapshots.sh builds and runs it.
 //   snapshots <output folder> <scan JSON> [width height]…   (default sizes: 960x640 1280x860 1440x920 1728x1117 3440x1440)
 //
+// SNAPSHOT_SETUP=1 draws the setup instead: each step at rest, at a first run (its neutral skin until the Theme step) and as a walk again
+// in each theme's skin (SNAPSHOT_THEMES), at every size; nothing of the setup is written but this run's own preferences.
+//
 // Every theme is drawn at every size (SNAPSHOT_THEMES: a comma-separated list of theme IDs; SNAPSHOT_ROUTES: home,library,…), at the
 // scale SNAPSHOT_SCALE (default 2): a 1440 × 920 picture is 2880 × 1840 pixels. SNAPSHOT_FIXTURE names a JSON file of test-only facts the
 // scan has no room for — a frozen clock, play times, favorites, metadata, a controller and the pictures each title shows — read from
@@ -177,6 +180,7 @@ MainActor.assumeIsolated {
     let selectionDefaults = UserDefaults(suiteName: "\(NSHomeDirectory())/snapshots-selection") ?? defaults   // every run starts from the same selection
     let selection = StudioSelection(defaults: selectionDefaults)
     let presentation = StudioPresentation(model: model, selection: selection)
+    let motion = MotionGate(playLog: model.playLog, defaults: runDefaults)
     if let fixture {
         let byTitle = Dictionary(fixture.titles.map { ($0.titleId, $0) }, uniquingKeysWith: { a, _ in a })
         for game in model.games where byTitle[game.titleId ?? ""]?.favorite == true { selection.toggleFavorite(game.id) }
@@ -217,7 +221,7 @@ MainActor.assumeIsolated {
                   jobRunning: model.job?.isRunning == true, fraction: model.job?.fraction, queue: model.buildQueue.count, hidden: selection.hiddenGames)
         }
         let window = FrontWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 920), styleMask: [.borderless], backing: .buffered, defer: false)
-        let host = NSHostingView(rootView: StudioRootView().environment(model).environment(selection).environment(presentation).defaultAppStorage(runDefaults)
+        let host = NSHostingView(rootView: StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion).defaultAppStorage(runDefaults)
             .frame(width: 1440, height: 920))
         host.frame = window.contentRect(forFrameRect: window.frame)
         window.contentView = host
@@ -254,6 +258,25 @@ MainActor.assumeIsolated {
     }
 
     let themes = (env["SNAPSHOT_THEMES"]?.split(separator: ",").compactMap { StudioTheme(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 } ?? StudioTheme.allCases
+
+    // SNAPSHOT_SETUP=1: the setup's steps at rest, at a first run and in each theme's skin
+    if env["SNAPSHOT_SETUP"] == "1" {
+        let root = { StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion) }
+        StudioTheme.choose(.applePremium, in: runDefaults)
+        for step in SetupStep.allCases where step <= .theme {
+            model.setup = SetupFlow(mode: .firstRun, step: step, defaults: runDefaults)
+            for size in sizes { render(root(), name: "setup-first-\(step.rawValue + 1)-\(step)", size: size) }
+        }
+        for theme in themes {
+            StudioTheme.choose(theme, in: runDefaults)
+            for step in [SetupStep.welcome, .theme, .companion, .done] {
+                model.setup = SetupFlow(mode: .again, step: step, defaults: runDefaults)
+                for size in sizes { render(root(), name: "setup-\(theme.rawValue)-\(step.rawValue + 1)-\(step)", size: size, dark: theme.colorScheme == .dark) }
+            }
+        }
+        model.setup = nil
+        exit(0)
+    }
     let routes = (env["SNAPSHOT_ROUTES"]?.split(separator: ",").compactMap { StudioRoute(rawValue: String($0)) }).flatMap { $0.isEmpty ? nil : $0 } ?? [.home, .library]
     let selected = selection.selectedID
     for theme in themes {
@@ -263,11 +286,11 @@ MainActor.assumeIsolated {
                 selection.route = route
                 selection.selectedID = selected
                 let board = route == .home && size == NSSize(width: 1440, height: 920) && scale == 2
-                render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "\(theme.rawValue)-\(route.rawValue)", size: size,
+                render(StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion), name: "\(theme.rawValue)-\(route.rawValue)", size: size,
                        dark: theme.colorScheme == .dark)
                 // The board's own name, for compare.swift: 1.png … 4.png
                 if board, let n = StudioTheme.allCases.firstIndex(of: theme) {
-                    render(StudioRootView().environment(model).environment(selection).environment(presentation), name: "", size: size,
+                    render(StudioRootView().environment(model).environment(selection).environment(presentation).environment(motion), name: "", size: size,
                            dark: theme.colorScheme == .dark, file: "\(n + 1).png")
                 }
             }

@@ -1193,5 +1193,60 @@ expect(abs(cover.width - 1115) < 0.01 && abs(cover.minY - (412 - 1115) * 0.2) < 
 let fit = ArtworkImage(path: nil, mode: .fit, position: .center).place(CGSize(width: 442, height: 577), in: CGSize(width: 600, height: 535))
 expect(abs(fit.height - 535) < 0.01 && abs(fit.width - 442 * 535 / 577) < 0.01, "fit keeps the whole picture \(fit)")
 
+// MARK: Motion and the setup's walk
+
+expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .nominal) == .full, "full motion by default")
+expect(MotionGate.level(preference: .full, reduceMotion: true, lowPower: false, thermal: .nominal) == .reduced, "Reduce Motion reduces it")
+expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: true, thermal: .nominal) == .reduced, "Low Power Mode reduces it")
+expect(MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .serious) == .reduced
+       && MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .critical) == .reduced
+       && MotionGate.level(preference: .full, reduceMotion: false, lowPower: false, thermal: .fair) == .full, "a hot Mac reduces it, a warm one does not")
+expect(MotionGate.level(preference: .off, reduceMotion: true, lowPower: true, thermal: .critical) == .off
+       && MotionGate.level(preference: .reduced, reduceMotion: false, lowPower: false, thermal: .nominal) == .reduced, "the setting is never raised")
+expect(MotionGate.Level(stored: nil) == .full && MotionGate.Level(stored: "reduced") == .reduced && MotionGate.Level(stored: "off") == .off
+       && MotionGate.Level(stored: "later") == .full && MotionGate.Level.off.stored == "off", "the Motion setting as stored")
+expect(MotionGate.ambientRuns(level: .full, windowVisible: true, miniaturized: false, appActive: true, gameRunning: false), "ambient motion runs in a window that is seen")
+for (what, visible, miniaturized, active, game, level) in [("occluded or ordered out", false, false, true, false, MotionGate.Level.full),
+                                                            ("miniaturized", true, true, true, false, .full), ("in an inactive app", true, false, false, false, .full),
+                                                            ("while a game runs", true, false, true, true, .full), ("with reduced motion", true, false, true, false, .reduced),
+                                                            ("with motion off", true, false, true, false, .off)] {
+    expect(!MotionGate.ambientRuns(level: level, windowVisible: visible, miniaturized: miniaturized, appActive: active, gameRunning: game), "and stops \(what)")
+}
+
+let setupDomain = "\(checkPreferences)/studio-check.setup"
+let setupDefaults = UserDefaults(suiteName: setupDomain)!
+for key in [Pref.setupStep, Pref.setupArtwork, Pref.downloadArtwork] { setupDefaults.removeObject(forKey: key) }
+expect(SetupStep.keys < SetupStep.library && SetupStep.allCases.count == 9 && SetupStep.allCases.first == .welcome && SetupStep.allCases.last == .done,
+       "nine steps, the keys before the library so the first scan can read packages with them")
+let walk = SetupFlow(mode: .firstRun, defaults: setupDefaults)
+expect(walk.step == .welcome && walk.visited == [.welcome] && !walk.canClose && !walk.showsTheme, "a first run starts at Welcome, cannot be closed, draws no theme yet")
+walk.go(to: .network)
+walk.go(to: .engine)
+expect(setupDefaults.integer(forKey: Pref.setupStep) == SetupStep.engine.rawValue && walk.direction == 1, "a first run keeps where it is")
+setupDefaults.set(false, forKey: Pref.downloadArtwork)   // the setting as it stands (the registration domain answers true for every suite)
+walk.downloadsArtwork = true
+expect(setupDefaults.bool(forKey: Pref.setupArtwork) && !setupDefaults.bool(forKey: Pref.downloadArtwork),
+       "the artwork choice is held until Done, not written as the setting (D-6)")
+let resumed = SetupFlow(mode: .firstRun, defaults: setupDefaults)
+expect(resumed.step == .engine && resumed.downloadsArtwork && resumed.visited == [.welcome, .network, .engine], "quit and opened again, it goes on where it was")
+expect(resumed.canJump(to: .network) && !resumed.canJump(to: .keys), "a first run's rail goes back to a visited step, not ahead")
+walk.go(to: .network)
+expect(walk.direction == -1 && walk.visited.contains(.engine), "back: the content travels the other way, and the steps seen stay seen")
+walk.go(to: .theme)
+expect(walk.showsTheme, "from the Theme step on, the theme is drawn under the stage")
+SetupFlow.forgetWalk(in: setupDefaults)
+expect(setupDefaults.object(forKey: Pref.setupStep) == nil && setupDefaults.object(forKey: Pref.setupArtwork) == nil, "Done forgets the walk")
+setupDefaults.set(true, forKey: Pref.downloadArtwork)
+let again = SetupFlow(mode: .again, defaults: setupDefaults)
+expect(again.step == .welcome && again.canClose && again.canJump(to: .done) && again.showsTheme && again.downloadsArtwork,
+       "a walk again starts from the current settings, can be closed and jumps anywhere")
+again.downloadsArtwork = false
+expect(!setupDefaults.bool(forKey: Pref.downloadArtwork) && setupDefaults.object(forKey: Pref.setupStep) == nil,
+       "and writes the artwork choice at once, as Preferences does, without keeping a place")
+expect(SetupFlow(mode: .newSteps, defaults: setupDefaults).step == SetupFlow.firstNewStep && SetupFlow.firstNewStep == .engine,
+       "after an update, the offer opens at the first new step")
+for key in [Pref.setupStep, Pref.setupArtwork, Pref.downloadArtwork] { setupDefaults.removeObject(forKey: key) }
+CFPreferencesAppSynchronize(setupDomain as CFString)
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

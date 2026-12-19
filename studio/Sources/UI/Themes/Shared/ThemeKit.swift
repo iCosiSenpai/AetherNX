@@ -31,6 +31,7 @@ struct BrandMark: View {
     var body: some View {
         HStack(spacing: 9 * size / 22) {
             BrandGlyph().fill(glyph).frame(width: 31 * size / 22, height: 30 * size / 22)
+                .brandAnchor(.theme)   // where the setup's brand glyph lands when it hands the window over
             Text(verbatim: "AetherNX")
                 .font(ThemeFont.system(size, weight: 680))
                 .tracking(-0.7 * size / 22)
