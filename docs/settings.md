@@ -13,14 +13,14 @@ The screen, the Mac window and the in-game menu follow the system language: Engl
 - [Controls](#controls): [Controllers](#controllers), [Button layout](#button-layout), [Stick dead zone](#stick-dead-zone), [All controllers are player 1](#all-controllers-are-player-1), [Motion controls](#motion-controls), [Touch feedback](#touch-feedback), [Menu button](#menu-button), [Game rumble](#game-rumble), [Rumble strength](#rumble-strength), [Rumble cutoff](#rumble-cutoff), [Press a button to join](#press-a-button-to-join), [Keyboard mode](#keyboard-mode), [Controllers in the background](#controllers-in-the-background)
 - [Performance](#performance): [Frame buffering](#frame-buffering), [Metal 4 pipelines](#metal-4-pipelines), [Pipeline prebuild](#pipeline-prebuild), [Startup shader limit](#startup-shader-limit), [Encode thread](#encode-thread), [Hold frames when late](#hold-frames-when-late), [Performance HUD](#performance-hud), [Reset to tested defaults](#reset-to-tested-defaults)
 - [The in-game menu](#the-in-game-menu): [Controllers during play](#controllers-during-play), [Touch controls](#touch-controls)
-- [The Mac settings window](#the-mac-settings-window): [Display mode](#display-mode), [The Mac Controllers menu](#the-mac-controllers-menu), [Pause when the game window loses focus](#pause-when-the-game-window-loses-focus), [User](#user), [Cloud saves folder](#cloud-saves-folder)
+- [The Mac settings window](#the-mac-settings-window): [Display mode](#display-mode), [The Mac Controllers menu](#the-mac-controllers-menu), [Pause when the game window loses focus](#pause-when-the-game-window-loses-focus), [Keep the game window on top](#keep-the-game-window-on-top), [User](#user), [Cloud saves folder](#cloud-saves-folder)
 - [TV](#tv)
 - [Cloud saves](#cloud-saves), [Add-on content bought later](#add-on-content-bought-later), [Support the project](#support-the-project)
 - [Settings in a file](#settings-in-a-file)
 
 ## Tested defaults
 
-Each game comes with the settings it was tested with: its profile in this repository says, for example, that Breath of the Wild runs with Frame buffering and Metal 4 pipelines on, because that combination held a steady 60 fps on an iPhone 17 Pro Max. Those are the defaults the settings screen shows the first time.
+Each game comes with the settings it was tested with: its profile in this repository says, for example, that Breath of the Wild runs with Frame buffering on, because that held a steady 60 fps on an iPhone 17 Pro Max. Those are the defaults the settings screen shows the first time.
 
 When you change a setting and tap **Play**, the app keeps your choice, also when a later build of the app ships other defaults. A setting you leave at its default is not stored: it follows the defaults of the build you have, so a newer build's tested settings reach you without doing anything. **Reset to tested defaults** at the bottom sets every setting back to its default, and **Play** then forgets your choices, so the game's defaults apply again. For testing, a line in `Documents/env.txt` overrides any setting ([Settings in a file](#settings-in-a-file)).
 
@@ -31,8 +31,6 @@ A Mac app carries the same list (`Contents/Resources/dm/launcher.json`), without
 ### Frame rate
 
 Games whose speed the app controls (Breath of the Wild, Tears of the Kingdom and a few others) offer **30 fps** or **60 fps**. 60 is smoother; 30 is what the Switch ran and uses less power, so the phone stays cooler and the battery lasts longer. The game runs at real speed either way.
-
-With **60 fps** selected, builds with verified elapsed-time clocks also offer **Variable frame rate**. A scene taking 20 ms per frame can advance at 50 fps, with each update advancing the game by 20 ms. The setting defaults to off. Movies keep their picture rate.
 
 On a Mac, a game checked at that speed (Fire Emblem Fortune's Weave, Mario & Luigi: Brothership, TowerFall) also offers **120 fps**. It needs a screen that shows 120 Hz, and uses more GPU and power. When frames do not fit, during movies, or on a slower screen, the game drops to 60 for a while, so it keeps its real speed. If you see the frame rate move between 60 and 120 and would rather it stayed still, choose 60. TowerFall keeps aiming at 120 through late frames instead (its **Hold frames when late** is off), because its game time follows the clock.
 
@@ -388,6 +386,12 @@ On the Mac, this option pauses the game, graphics, and audio while another windo
 
 During play, **Window › Pause When Unfocused** toggles this setting for the current session.
 
+### Keep the game window on top
+
+On the Mac, the game's window stays above other apps' windows, on its own Space. Fullscreen still works: at start with **Display mode**, with the green button and with ⌃⌘F. Off by default. In `env.txt`, set `DM_WINDOW_TOP=1`.
+
+During play, **Window › Keep on Top** toggles this setting for the current session.
+
 ### User
 
 On both Mac and iPhone/iPad, **User** picks which local user plays when the game starts (up to 8 users, stored in `<DM_SAVE>.users`). Each user keeps separate account save data (`save/` for User 1, `save_user2/` through `save_user8/` beside it for Users 2–8), separate save backups, and separate cloud sync, while device saves stay console-wide just as on a Switch. **Add User…** registers a new local user with an optional nickname (up to 32 UTF-8 bytes) and **Rename…** updates the active user's nickname (leaving it blank restores `Player` / `Player N`); on the Mac, **Show Save in Finder** opens the active user's save folder; with a game controller, left and right on the row choose the next user. Users added or renamed here are the same Horizon accounts seen by in-game user pickers (`ShowUserSelector` / `ListAllUsers`), so two players can keep separate single-player saves and also join each other in local co-op. Quit the game before switching users. In an `env.txt`: `DM_USER=<1..8>` fixes the preselected user for that launch (and `DM_NICK=<name>` overrides User 1's nickname).
@@ -447,7 +451,6 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | Setting | Variable | Values |
 |---|---|---|
 | Frame rate | `DM_FPS_TARGET` | `30`, `40` (Ocarina of Time, a 120 Hz screen), `60`, `120` (games with `fps_max 120`) |
-| Variable frame rate | `DM_VARIABLE_STEP` | `1` enables elapsed-time updates at the 60 fps target on supported builds, `0` keeps whole-vsync updates |
 | Render scale | `DM_RENDER_SCALE` | `0.5` to `1.0` (Hades II: to `3.0`) |
 | Console mode | `DM_OPMODE` | `1` docked, `0` handheld |
 | TV resolution | `DM_DISPLAY_RES` | `auto`, `720`, `1080`, `1440`, `2160` (docked Switch 2 games: what `vi` and `oe` report as the TV) |
@@ -456,6 +459,7 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | Mute sound | `DM_AUDIO_MUTE` | `1` muted, `0` unmuted |
 | Display mode (Mac) | `DM_FULLSCREEN` | `1` fullscreen, `0` a window |
 | Pause when the game window loses focus (Mac) | `DM_PAUSE_ON_FOCUS_LOSS` | `1` on, `0` off |
+| Keep the game window on top (Mac) | `DM_WINDOW_TOP` | `1` on, `0` off |
 | Screen (Mac) | `DM_SCREEN` | the screen the window opens and goes fullscreen on: its display ID (`NSScreenNumber`), `#<n>` for its 0-based index in macOS's screen list (`#0` the main one), or a part of its name, any case (`DELL`); unset, macOS places it |
 | Cloud saves folder (Mac) | `DM_SAVE_SYNC` | a folder; `icloud`: iCloud Drive › HorizonNative Saves; `0`: off |
 | Start save backups | `DM_SAVE_BACKUPS` | `0`: off (on by default: keeps up to 10 / 256 MB in `<save>-backups/<date> start`) |

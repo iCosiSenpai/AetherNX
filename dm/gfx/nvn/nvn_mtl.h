@@ -25,7 +25,7 @@ void mtl_vbuf_del(const void *buf_obj);
 void mtl_vbuf_drop_pool(const void *pool);
 void mtl_vbuf_drop_range(const void *mem, uint64_t size);
 void mtl_vtex_drop_pool(const void *pool);
-void mtl_vtouch_add(const void *mem, uint64_t size);   // non-NVNbuffer GPU-buffer address on a virtual pool (gmem_discover, TextureGetTextureAddress on linear/CPU-visible)
+void mtl_vtouch_add(const void *mem, uint64_t size);   // GPU-buffer touch (gmem_discover, TextureGetTextureAddress on linear/CPU-visible, or first ordinary-pool NVNbuffer)
 void mtl_sparse_alias_delta(int delta);   // active sparse virtual pools with mapped runs (resource_vis MTL4VisibilityOptionResourceAlias)
 void dm_gfx_addr_note(uint64_t a, char *note, size_t n);   // what the graphics layer knows of an address (the crash dump, red lines)
 // memory pool Finalize: evict the textures built on this pool (pool object address) from the storage-sharing table
@@ -91,6 +91,8 @@ void mtl_sub_event(volatile uint32_t *val, uint32_t mode, uint32_t v);   // Writ
 void mtl_sub_counter(uint64_t addr, uint32_t type);                       // Write the counter record after completion
 void mtl_sub_report_value(uint64_t addr, uint32_t v);                     // Write a 16-byte NVNcounterData { (uint64_t)v, timestamp } after completion
 uint64_t mtl_sub_commit(void);
+int mtl_sub_can_coalesce(int has_write);               // whether another queued NQ_COMMANDS node can continue the open Metal submission without breaking ordering or submission-start syncs
+void mtl_sub_coalesce_step(void);                      // advance per-submit encode caches before executing a coalesced NQ_COMMANDS node
 
 uint64_t mtl_completed_fence(void);                 // Completed physical submissions, including CPU-visible post effects
 uint64_t mtl_last_fence(void);                       // Fence value of the most recent submit (0 = never submitted)

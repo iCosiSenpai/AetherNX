@@ -34,3 +34,7 @@ Repeating the same route with the same profile and a fresh save averaged 59.6 fp
 ## Open
 
 Interactive action sequences, later episodes, save resumption, Shadows Edition, online services and base-only play remain untested. Final Mac and iOS packaging and iPhone testing were skipped.
+
+## iPad community report
+
+Upstream discussion #4230 reports **60 fps** on an 11-inch M4 iPad Pro (`iPad16,3`, 8 GB, iPadOS 27.2.1) from Dec 12–18 `main` (title, menu or intro only; gameplay remains untested).

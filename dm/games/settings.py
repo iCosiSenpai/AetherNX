@@ -71,8 +71,8 @@ def texts():
 
 
 # Profile defaults that depend on the device, as the launcher resolves them (dm/ios/Sources/LauncherSettings.swift Setting.resolve): mem>=<GB>?<value>:<value> takes the first value on a
-# device with at least that much memory. pso_mtl4 auto (DM_GAME_PSO_MTL4 2): Metal 4 pipelines on a device with 10 GB or more; the host applies the same rule (nvn_mtl.m pso4_on)
-MEMORY_DEFAULTS = {'DM_GAME_PSO_MTL4': {'2': 'mem>=10?1:0'}}
+# device with at least that much memory. Metal 4 pipelines (DM_PSO_MTL4 on iOS, settings.tsv): on a device with 10 GB or more; the host applies the same rule (nvn_mtl.m pso4_on)
+MEMORY_DEFAULTS = {}
 MEMORY_DEFAULT = re.compile(r'mem>=(\d+)\?([^:?]+):([^:?]+)')
 
 

@@ -27,7 +27,6 @@
 "6000" = "6000";
 "720p" = "720p";
 "8×" = "8×";
-"Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps." = "Fa avanzare il gioco del tempo impiegato da ogni frame. Le scene pesanti possono girare tra 30 e 60 fps.";
 "All controllers are player 1" = "Tutti i controller sono il giocatore 1";
 "American English" = "Inglese americano";
 "Applies when the game starts." = "Vale all'avvio del gioco.";
@@ -74,6 +73,7 @@
 "Horizontal position" = "Posizione orizzontale";
 "Italian" = "Italiano";
 "Japanese" = "Giapponese";
+"Keep the game window on top" = "Finestra del gioco sempre in primo piano";
 "Keeps a pipeline archive; uses more memory." = "Conserva un archivio di pipeline; usa più memoria.";
 "Keyboard mode" = "Modalità tastiera";
 "Korean" = "Coreano";
@@ -129,6 +129,7 @@
 "Spanish" = "Spagnolo";
 "Standard" = "Standard";
 "Startup shader limit" = "Limite di shader all'avvio";
+"Stays above other apps' windows. Fullscreen still works." = "Resta sopra le finestre delle altre app. Lo schermo intero funziona comunque.";
 "Stick dead zone" = "Zona morta degli stick";
 "Suspends the game, graphics, and audio until its window is active again." = "Sospende il gioco, la grafica e l'audio finché la sua finestra non torna attiva.";
 "Switch 2 controllers" = "Controller Switch 2";
@@ -144,7 +145,6 @@
 "Upscaling" = "Upscaling";
 "Uses a little GPU time." = "Usa un po' di tempo di GPU.";
 "Uses more GPU time and can increase heat." = "Usa più tempo di GPU e può aumentare il calore.";
-"Variable frame rate" = "Frame rate variabile";
 "Vertical position" = "Posizione verticale";
 "Window" = "Finestra";
 "Xbox / PlayStation: A at the bottom" = "Xbox / PlayStation: A in basso";

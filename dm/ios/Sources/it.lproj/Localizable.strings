@@ -207,7 +207,6 @@
 "Send This %@'s Save" = "Invia il salvataggio di questo %@";
 "Server returned HTTP %lld." = "Il server ha risposto HTTP %lld.";
 "Set at launch" = "Impostato all'avvio";
-"Set at launch or by an env file" = "Impostato all'avvio o da un file env";
 "Set at launch or by an env file (User %lld)" = "Impostato all'avvio o da un file env (utente %lld)";
 "Set by an env file" = "Impostato da un file env";
 "Set by env.txt or at launch." = "Impostato da env.txt o all'avvio.";

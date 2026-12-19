@@ -83,6 +83,10 @@ final class LauncherModel: ObservableObject {
     let fromLaunch: Set<String>   // of those, the ones the launch environment set (a front end's launch overrides, Xcode; DM_ENV_LAUNCH_KEYS from launcher.c or main.m)
     let ignoreSaved: Bool   // DM_SAVED_CHOICES=0: start from the defaults, and leave the saved choices as they are
     @Published var values: [String: String] = [:]
+    #if os(macOS)
+    let micDeviceFixed: Bool
+    @Published var micDevice: String = "default"
+    #endif
 
     private let defaults: UserDefaults
 
@@ -93,6 +97,17 @@ final class LauncherModel: ObservableObject {
         fromLaunch = Set((env["DM_ENV_LAUNCH_KEYS"] ?? "").split(separator: " ").map(String.init))
         fixed = fromLaunch.union((env["DM_ENV_FILE_KEYS"] ?? "").split(separator: " ").map(String.init))
         ignoreSaved = env["DM_SAVED_CHOICES"] == "0"
+        #if os(macOS)
+        let fixedMic = fixed.contains("DM_MIC_DEVICE") || env["DM_MIC_DEVICE"] != nil
+        micDeviceFixed = fixedMic
+        if fixedMic, let v = env["DM_MIC_DEVICE"] {
+            micDevice = v
+        } else if !ignoreSaved, let saved = defaults.object(forKey: "launcher.DM_MIC_DEVICE") as? String, !saved.isEmpty {
+            micDevice = saved
+        } else {
+            micDevice = "default"
+        }
+        #endif
         if ignoreSaved { fputs("launcher: saved choices ignored (DM_SAVED_CHOICES=0)\n", stderr) }
         for s in settings {
             if fixed.contains(s.env), let v = env[s.env] {
@@ -177,8 +192,15 @@ final class LauncherModel: ObservableObject {
     func rangeDisplay(_ s: Setting) -> RangeDisplay {
         Self.rangeDisplay(s, raw: values[s.env] ?? s.def, handheld: handheld)
     }
+    private var micDeviceChanged: Bool {
+        #if os(macOS)
+        return settings.contains { $0.env == "DM_MIC" } && !micDeviceFixed && micDevice != "default"
+        #else
+        return false
+        #endif
+    }
     var changed: Bool {
-        settings.contains { !fixed.contains($0.env) && !$0.isDefault(values[$0.env] ?? $0.def) }
+        settings.contains { !fixed.contains($0.env) && !$0.isDefault(values[$0.env] ?? $0.def) } || micDeviceChanged
     }
 
     func value(_ s: Setting) -> String { values[s.env] ?? s.def }
@@ -225,6 +247,9 @@ final class LauncherModel: ObservableObject {
     // the defaults (apply() keeps no default), so Quit after Reset keeps them, and a choice a launch override hides is kept
     func reset() {
         for s in settings where !fixed.contains(s.env) { values[s.env] = s.def }
+        #if os(macOS)
+        if settings.contains(where: { $0.env == "DM_MIC" }) && !micDeviceFixed { micDevice = "default" }
+        #endif
         fputs("launcher: settings reset to the game's defaults\n", stderr)
     }
 
@@ -241,6 +266,25 @@ final class LauncherModel: ObservableObject {
             let tag = s.isDefault(v) ? "" : (persist ? " (changed)" : " (saved choice)")
             fputs("launcher: \(s.env)=\(v)\(tag)\n", stderr)
         }
+        #if os(macOS)
+        if settings.contains(where: { $0.env == "DM_MIC" }) {
+            if micDeviceFixed {
+                if let v = ProcessInfo.processInfo.environment["DM_MIC_DEVICE"] {
+                    fputs("launcher: DM_MIC_DEVICE kept at \(v) (\(fromLaunch.contains("DM_MIC_DEVICE") ? "launch environment" : "env file"))\n", stderr)
+                }
+            } else {
+                if persist && !ignoreSaved {
+                    if micDevice == "default" { defaults.removeObject(forKey: "launcher.DM_MIC_DEVICE") }
+                    else { defaults.set(micDevice, forKey: "launcher.DM_MIC_DEVICE") }
+                }
+                if values["DM_MIC"] == "1" {
+                    setenv("DM_MIC_DEVICE", micDevice, 1)
+                    let tag = micDevice == "default" ? "" : (persist ? " (changed)" : " (saved choice)")
+                    fputs("launcher: DM_MIC_DEVICE=\(micDevice)\(tag)\n", stderr)
+                }
+            }
+        }
+        #endif
     }
     private func store(_ s: Setting, _ v: String) {
         if !ignoreSaved { if s.isDefault(v) { defaults.removeObject(forKey: "launcher." + s.env) } else { defaults.set(v, forKey: "launcher." + s.env) } }

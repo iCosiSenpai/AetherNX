@@ -219,8 +219,8 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_sections_keep_the_profile_defaults(self):
         botw, wonder = build(BOTW, 'nvn', fixups=('FPS_STATE_OFF',)), build(WONDER, 'nvn')
         self.assertEqual([e for e, s in botw.items() if s['section'] == 'Performance'], PERFORMANCE_NVN)
-        self.assertEqual(botw['DM_PSO_MTL4']['default'], '1')   # pso_mtl4 on
-        self.assertEqual((wonder['DM_PRESENT_SNAP']['default'], wonder['DM_PSO_MTL4']['default']), ('0', 'mem>=10?1:0'))   # pso_mtl4 auto: by the device's memory (LauncherSettings.swift)
+        self.assertEqual(botw['DM_PSO_MTL4']['default'], 'mem>=10?1:0')   # HorizonNative: Metal 4 on iOS from 10 GB of memory, every NVN game (LauncherSettings.swift resolves it)
+        self.assertEqual((wonder['DM_PRESENT_SNAP']['default'], wonder['DM_PSO_MTL4']['default']), ('0', 'mem>=10?1:0'))
         self.assertEqual((botw['DM_PSO_PREBUILD']['default'], botw['DM_PSO_WARM_MAX']['default'], botw['DM_NVN_ENC_THREAD']['default'], botw['DM_METAL_HUD']['default']), ('1', '0', '1', '0'))   # the host's iOS defaults
         self.assertEqual((botw['DM_PSO_WARM_MAX']['kind'], botw['DM_PSO_WARM_MAX']['section']), ('choice', 'Performance'))
         self.assertEqual(botw['DM_PSO_WARM_MAX']['options'], [['0', 'No limit'], ['3000', '3000'], ['6000', '6000'], ['12000', '12000'], ['20000', '20000'], ['30000', '30000']])
@@ -258,7 +258,7 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertEqual((menu['section'], menu['kind'], menu['default']), ('Controls', 'choice', 'dim'))
         self.assertEqual(menu['options'], [['dim', 'Dimmed'], ['fade', 'Auto-hide'], ['off', 'Off']])
         self.assertIn('DM_RUMBLE', mac); self.assertIn('DM_METAL_HUD', mac)
-        self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_PAD_BACKGROUND', 'DM_KBD_PLAYER', 'DM_PAUSE_ON_FOCUS_LOSS'})   # Mac-only Display mode, controllers in the background, keyboard mode and focus pause; Texture filtering is DM_ANISO on both (DM_NVN_ANISO stays environment-only)
+        self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_PAD_BACKGROUND', 'DM_KBD_PLAYER', 'DM_PAUSE_ON_FOCUS_LOSS', 'DM_WINDOW_TOP'})   # Mac-only Display mode, NVN texture filtering, controllers in the background, keyboard mode, focus pause and keep on top
         self.assertNotIn('DM_NVN_ANISO', build('0100535012974000', 'vulkan', 'mac'))
         self.assertNotIn('DM_NVN_ANISO', build(BOTW, 'nvn', 'mac'))
         s = mac['DM_FULLSCREEN']
@@ -277,11 +277,11 @@ class LauncherSettingsTests(unittest.TestCase):
             self.assertEqual(row['needs'], 'DM_VIEWPORT_CUSTOM=1')
 
     def test_defaults_follow_each_platform_host(self):
-        # nvn_mtl.m pso4_on: Mac defaults on, iOS follows the profile (auto when it says nothing: on with 10 GB of memory). nvn_rec.h rec_on: on by default on both iOS and Mac.
-        for gid, ios_pso in ((BOTW, '1'), (WONDER, 'mem>=10?1:0')):
+        # nvn_mtl.m pso4_on: on by default on the Mac, on iOS from 10 GB of memory; nvn_rec.h rec_on: on by default on both, for every NVN game.
+        for gid in (BOTW, WONDER):
             with self.subTest(game=gid):
                 ios, mac = build(gid, 'nvn', 'ios'), build(gid, 'nvn', 'mac')
-                self.assertEqual((ios['DM_PSO_MTL4']['default'], ios['DM_NVN_ENC_THREAD']['default']), (ios_pso, '1'))
+                self.assertEqual((ios['DM_PSO_MTL4']['default'], ios['DM_NVN_ENC_THREAD']['default']), ('mem>=10?1:0', '1'))   # HorizonNative: Metal 4 on iOS by the device's memory (nvn_mtl.m pso4_on)
                 self.assertEqual((mac['DM_PSO_MTL4']['default'], mac['DM_NVN_ENC_THREAD']['default']), ('1', '1'))
 
     def test_unknown_platform_is_rejected(self):

@@ -419,7 +419,7 @@ struct LauncherView: View {
                         SettingLine(row, m, focused: nav.isFocused(.row(row.env)), tint: tint).equatable()
                         if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersRow(m: m, focused: nav.isFocused(.lanPeers), tint: tint, edit: editPeers) }
                     }
-                    if m.values["DM_MIC"] == "1" { MicrophoneDeviceRow() }
+                    if m.values["DM_MIC"] == "1" { MicrophoneDeviceRow(m: m) }
                     AccountUserRow(checking: checking, focused: nav.isFocused(.user), tint: tint, nudge: userNudge)
                     CloudSavesRow(folder: $cloudFolder, tint: tint, nav: nav, choose: choosingCloud)
                 }
@@ -499,15 +499,19 @@ private struct WindowDrag: NSViewRepresentable {
     func updateNSView(_ strip: Strip, context: Context) {}
 }
 
-/// The microphone's input device, a row of the basic box while Microphone is on. Kept in this app's preferences as launcher.DM_MIC_DEVICE (a Core Audio UID, or
-/// "default" for the system's input), which launcher.c puts into DM_MIC_DEVICE; a DM_MIC_DEVICE set at launch or by an env file wins, and is shown here
+/// The microphone's input device, a row of the basic box while Microphone is on. Held in LauncherModel so DM_SAVED_CHOICES=0 and Quit leave launcher.DM_MIC_DEVICE
+/// intact while Play exports DM_MIC_DEVICE for the run; a DM_MIC_DEVICE set at launch or by an env file wins, and is shown here.
 private struct MicrophoneDeviceRow: View {
-    @AppStorage("launcher.DM_MIC_DEVICE") private var savedDevice = "default"
+    @ObservedObject var m: LauncherModel
     @State private var devices = MicrophoneInputDevices.list()
-    private let fixed = getenv("DM_MIC_DEVICE").map { String(cString: $0) }
+
+    private var locked: Bool { m.micDeviceFixed }
+    private var fixedBy: String? {
+        locked ? (m.fromLaunch.contains("DM_MIC_DEVICE") ? String(localized: "Set at launch") : String(localized: "Set by an env file")) : nil
+    }
 
     private var options: [[String]] {
-        let value = fixed ?? savedDevice
+        let value = m.micDevice
         return [["default", String(localized: "System Default")]]
             + (value != "default" && !devices.contains { $0.uid == value } ? [[value, String(localized: "Selected device unavailable")]] : [])
             + devices.map { [$0.uid, $0.name] }
@@ -516,12 +520,12 @@ private struct MicrophoneDeviceRow: View {
     var body: some View {
         HStack(spacing: 12) {
             RowLabel(icon: "waveform.badge.mic") {
-                Text("Microphone input").opacity(fixed == nil ? 1 : 0.5)
-                if fixed != nil { Text("Set at launch or by an env file").font(.footnote).foregroundStyle(.secondary) }
+                Text("Microphone input").opacity(locked ? 0.5 : 1)
+                if let fixedBy { Text(fixedBy).font(.footnote).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 8)
-            MenuChoice(title: String(localized: "Microphone input"), options: options, value: fixed ?? savedDevice, set: { savedDevice = $0 })
-                .disabled(fixed != nil)
+            MenuChoice(title: String(localized: "Microphone input"), options: options, value: m.micDevice, set: { m.micDevice = $0 })
+                .disabled(locked)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             devices = MicrophoneInputDevices.list()
@@ -935,7 +939,7 @@ private func launcherSettings() -> LauncherSettingsFile {
 @_cdecl("dm_mac_record_launch_keys")
 public func dmMacRecordLaunchKeys() {
     var keys = (launcherSettings().settings ?? []).map(\.env).filter { getenv($0) != nil }
-    for extra in ["DM_LAN_PEERS", "DM_USER", "DM_KEYMAP", "DM_PAD_MAP"] where getenv(extra) != nil && !keys.contains(extra) { keys.append(extra) }
+    for extra in ["DM_LAN_PEERS", "DM_USER", "DM_KEYMAP", "DM_PAD_MAP", "DM_MIC_DEVICE"] where getenv(extra) != nil && !keys.contains(extra) { keys.append(extra) }
     setenv("DM_ENV_LAUNCH_KEYS", keys.joined(separator: " "), 1)
 }
 
