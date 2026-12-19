@@ -134,11 +134,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>%1$lld elementos de %2$@ são eliminados agora, sem passar pelo Lixo. Esta ação não pode ser desfeita.</string>
+			<string>%1$lld elementos de %2$@ são apagados agora, sem passar pelo Lixo. Esta ação não pode ser desfeita.</string>
 			<key>one</key>
-			<string>%1$lld elemento de %2$@ é eliminado agora, sem passar pelo Lixo. Esta ação não pode ser desfeita.</string>
+			<string>%1$lld elemento de %2$@ é apagado agora, sem passar pelo Lixo. Esta ação não pode ser desfeita.</string>
 			<key>other</key>
-			<string>%1$lld elementos de %2$@ são eliminados agora, sem passar pelo Lixo. Esta ação não pode ser desfeita.</string>
+			<string>%1$lld elementos de %2$@ são apagados agora, sem passar pelo Lixo. Esta ação não pode ser desfeita.</string>
 		</dict>
 	</dict>
 	<key>%lld keys, including header_key</key>
