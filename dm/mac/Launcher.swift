@@ -303,7 +303,9 @@ struct LauncherView: View {
                 }
             }
             nav.activate = activate
+            LanPlay.follow(m)   // LAN play: the permission prompt only; the game process advertises (LauncherRow.swift)
         }
+        .onChange(of: m.values["DM_LDN"] ?? "") { _, _ in LanPlay.follow(m) }
         .task { await nav.run() }
         .onChange(of: m.values["DM_PAD_MERGE"]) { _, value in
             controllers.merge = value == "1"
@@ -368,6 +370,7 @@ struct LauncherView: View {
                         ForEach(rows) { setting in
                             SettingRow(s: setting, m: m, tint: tint, focused: nav.isFocused(.row(setting.env)))
                                 .padding(.vertical, 10)
+                            if setting.env == "DM_LDN" && m.values["DM_LDN"] == "lan" { LanPeersField(m: m).padding(.bottom, 10) }   // LAN play's other players
                             if setting.id != rows.last?.id { Divider().opacity(0.65) }
                         }
                         if rows.contains(where: { $0.env == "DM_MIC" }) && m.values["DM_MIC"] == "1" {
@@ -386,6 +389,10 @@ struct LauncherView: View {
                     }
                 case .cloud:
                     CloudSavesSection(tint: tint, focused: nav.isFocused(.cloud), offFocused: nav.isFocused(.cloudOff), choose: $choosing)
+                    if PrewarmManifestUpdate.available {   // this game's prewarm list from AetherNX's repository (PrewarmUpload.swift)
+                        Divider().opacity(0.65)
+                        PrewarmManifestSetting().padding(.vertical, 10)
+                    }
                     if PrewarmUpload.available {   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
                         Divider().opacity(0.65)
                         PrewarmUploadSetting().padding(.vertical, 10)
@@ -794,9 +801,11 @@ private func launcherSettings() -> LauncherSettingsFile {
 }
 
 // Record which settings in dm/launcher.json are already set in the launch environment, before launcher.c reads env.txt.
+// DM_LAN_PEERS is not a row. A value set at launch is still fixed, or the peers field replaces it with the saved text.
 @_cdecl("dm_mac_record_launch_keys")
 public func dmMacRecordLaunchKeys() {
-    let keys = (launcherSettings().settings ?? []).map(\.env).filter { getenv($0) != nil }
+    var keys = (launcherSettings().settings ?? []).map(\.env).filter { getenv($0) != nil }
+    if getenv("DM_LAN_PEERS") != nil && !keys.contains("DM_LAN_PEERS") { keys.append("DM_LAN_PEERS") }
     setenv("DM_ENV_LAUNCH_KEYS", keys.joined(separator: " "), 1)
 }
 

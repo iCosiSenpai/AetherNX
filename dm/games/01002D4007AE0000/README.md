@@ -50,7 +50,7 @@ General changes first needed here; each applies to every game:
 - **No uniform at location 0**: [No uniform at location 0](../../../docs/reference/rendering.md#no-uniform-at-location-0).
 - **`StandardSteadyClock::now()`**: [Steady clock, clock snapshots and user clocks](../../../docs/reference/services.md#steady-clock-clock-snapshots-and-user-clocks).
 
-PRs upstream PR #2723 to upstream PR #2729 reported this game first; their findings were checked against the game here and implemented anew (no code from them). Two differ: the AudioOut rate is refused as audout does, not accepted (#2723), and the shaders are RomFS files the tools now read, not shaders put together at run time that need a capture key (#2725).
+upstream PRs #2723 to upstream PR #2729 reported this game first; their findings were checked against the game here and implemented anew (no code from them). Two differ: the AudioOut rate is refused as audout does, not accepted (#2723), and the shaders are RomFS files the tools now read, not shaders put together at run time that need a capture key (#2725).
 
 ## Open
 

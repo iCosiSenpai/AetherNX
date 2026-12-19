@@ -123,7 +123,7 @@ final class ArtworkStore {
 
     /// Looks the game up once (again a week after a miss, and once more for pictures saved by a version that kept them as sent); the views ask
     /// for every game they show. A lookup that reached no service is asked again after `retryUnreachableAfter`, or when the network comes back.
-    /// Nothing is asked before the Setup Assistant is done (or skipped): its Preferences step is where the player first sees that the title ID or
+    /// Nothing is asked before the Setup Assistant is done (or skipped): its Settings step is where the player first sees that the title ID or
     /// the name goes to nlib.cc and Wikipedia.
     func request(_ game: Game) {
         guard !Library.isReadOnly, Self.isEnabled, Self.setupIsDone, game.isBuildable, let id = game.titleId, !queued.contains(id) else { return }

@@ -255,7 +255,7 @@ struct NextGenConsoleRoot: View {
     }
 
     /// A nav item chosen (a click, A or Return): a tab goes to its page; the destination steps to the next one (a controller cannot
-    /// open a menu; a click opens it); search, Activity and Preferences open.
+    /// open a menu; a click opens it); search, Activity and Settings open.
     private func activateNav(_ item: ConsoleNavItem) {
         switch item {
         case .route(let route):

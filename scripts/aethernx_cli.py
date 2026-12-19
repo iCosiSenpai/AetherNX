@@ -422,10 +422,12 @@ def scan_game(folder, keys=None):
         'decomp_dir': str(decomp) if (decomp / 'manifest.json').is_file() else None,
         'lifted_files': len(list(lifted.rglob('*.c'))) if lifted.is_dir() else 0,
         'notes': notes,
-        # What each installed engine can make of it (docs/engines.md): the generation, and per engine mac, ios and why not. The main build ID a variant is gated on
-        # is read only when an installed variant names this title: from a dump's newest main module or an extraction's, else the profile's row of that version
+        # What each installed engine can make of it (docs/engines.md): the generation, per engine mac, ios and why not, and the engine recommended for each platform
+        # (scripts/verified_games.tsv). The main build ID is read only when an installed variant or a verified game names this title's builds: from a dump's newest
+        # main module or an extraction's, else the profile's row of that version
         'capabilities': engine_adapters.capabilities(tid, kind, prof is not None, nup=bool(nup_fields),
-                                                     main_build=lambda: engine_adapters.main_build_of(tid, main_modules(work, fam, latest), latest)),
+                                                     main_build=lambda: engine_adapters.main_build_of(tid, main_modules(work, fam, latest), latest),
+                                                     version=latest, display_version=display_version),
     }
 
 
@@ -651,7 +653,9 @@ def with_work_dir(folder, rest):   # the build script's arguments with --work-di
 
 
 def cmd_build(args, rest):
+    if args.engine == 'auto': return build_auto(args, rest)
     if args.engine == 'nxkit': return build_with_nxkit(args, rest)
+    if args.engine != 'horizonnative': return build_with_engine(args, rest, args.engine)
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
     keys = []
@@ -689,6 +693,85 @@ def build_with_nxkit(args, rest):
         return engine_adapters.STOP_CODES[signum]
 
 
+def game_for(args):   # (game folder, its scan, where an engine's app and work folder go): refused for a folder with no game or one on a disk not connected
+    folder = Path(args.folder).expanduser().resolve()
+    if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
+    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
+    if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}' + (': it is still in an archive, unpack it first' if g else ''))
+    place = wanted_work(folder, g['title_id']).parent
+    if not reachable(place): raise CliError(f'{place} is on {volume_of(place).name}, which is not connected')
+    return folder, g, place
+
+
+def target_platform(target): return 'mac' if target == 'mac' else 'ios'
+
+
+def progress_json(rest):   # whether the arguments passed on ask for --progress json
+    return '--progress=json' in rest or any(a == '--progress' and b == 'json' for a, b in zip(rest, rest[1:]))
+
+
+def scan_main_build(g):   # the main build ID of a scanned game folder (a dump's newest main module, else its extraction's, else the profile's row), or None
+    latest = max((u.get('version') or 0 for u in g.get('updates', [])), default=0)
+    dump = g['kind'] == 'dump' and not g.get('container')
+    fam = {'dump': dump, 'base': (g.get('base') or {}).get('path'), 'updates': [(u.get('version'), u.get('path')) for u in g.get('updates', [])]}
+    return engine_adapters.main_build_of(g['title_id'], main_modules(Path(g['work_dir']), fam, latest), latest)[0]
+
+
+def recommended_engine(g, platform):   # (engine id, why) of the scan's recommendation for that platform, else HorizonNative
+    rec = ((g.get('capabilities') or {}).get('recommended') or {}).get(platform)
+    return (rec['engine'], rec['why']) if rec else ('horizonnative', 'no engine is recommended for this game here')
+
+
+def build_auto(args, rest):
+    """build --engine auto (docs/engines.md, Recommending an engine): the engine recommended for this game's version and the target's platform; installed first
+    when it is missing (downloaded, verified, installed: its stages come before the build's), unless --no-install, which ends with the command that installs it"""
+    no_install = '--no-install' in rest
+    rest = [a for a in rest if a != '--no-install']
+    ev = engine_adapters.Events(progress_json(rest), n=3)
+    try:
+        _, g, _ = game_for(args)
+    except CliError as e:
+        if ev.as_json: ev.say(f'[RED] {e}')
+        print(f'aethernx: {e}', file=sys.stderr); return 1
+    engine, why = recommended_engine(g, target_platform(args.target))
+    ev.say(f'engine: {engine} ({why})')
+    if engine == 'horizonnative':
+        args.engine = 'horizonnative'
+        return cmd_build(args, rest)
+    if not engine_adapters.is_installed(engine):
+        if no_install:
+            msg = f'{engine} is recommended for this game and is not installed: ./aethernx engines install {engine}'
+            if ev.as_json: ev.say(f'[RED] {msg}')
+            print(f'aethernx: {msg}', file=sys.stderr); return 1
+        code = engine_adapters.install_with_events(engine, ev)
+        if code != 0: return code
+    args.engine = engine
+    return cmd_build(args, rest)
+
+
+def build_with_engine(args, rest, engine):
+    """build --engine <id> with an engine aethernx installed (engine_sources.py): its app or IPA and work folder beside the game (or in the builds folder), its
+    events in this tool's stream. With --progress json, a refusal is a say starting with [RED] too"""
+    import engine_sources
+    opts = engine_sources.build_options(engine, rest, args.target)   # a usage error exits 2 here, before any event
+    ev = engine_adapters.Events(opts.progress == 'json')
+    try:
+        with engine_adapters.stop_on_signals():
+            _, g, place = game_for(args)
+            keys = Path(args.keys).expanduser() if args.keys else default_keys()
+            if keys and not keys.is_file() and g['kind'] == 'packages': raise CliError('the prod.keys that -k or AETHERNX_KEYS names is not a file')
+            if (engine_adapters.record(engine) or {}).get('allowlist'): g['main_build'] = scan_main_build(g)
+            return engine_sources.build(engine, g, place, keys, opts, ev, args.target)
+    except (CliError, engine_adapters.EngineError) as e:
+        if ev.as_json: ev.say(f'[RED] {e}')
+        print(f'aethernx: {e}', file=sys.stderr)
+        return 1
+    except (engine_adapters.Stopped, KeyboardInterrupt) as e:
+        signum = e.signum if isinstance(e, engine_adapters.Stopped) else signal.SIGINT
+        if ev.as_json: ev.say(engine_adapters.STOP_TEXT[signum])
+        return engine_adapters.STOP_CODES[signum]
+
+
 # ---- devices, install ----
 
 def cmd_devices(args):
@@ -712,6 +795,7 @@ def cmd_install(args, rest):
     import device_install as di
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir(): raise CliError(f'no such folder: {folder}')
+    if args.engine != 'horizonnative': return install_with_engine(args, rest, folder)
     if (given := work_dir_option(rest)) is not None:   # the build folder is the one the packing script is told to use
         work = Path(given).expanduser().resolve()
     else:
@@ -727,6 +811,48 @@ def cmd_install(args, rest):
                           launch=args.launch, as_json=args.progress == 'json', api_key=args.api_key, api_key_id=args.api_key_id, api_issuer=args.api_issuer)
     except di.InstallError as e:
         if args.progress == 'json': print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
+        raise CliError(str(e)) from e
+
+
+def install_with_engine(args, rest, folder):
+    """install --engine auto|<nxnative-family id>: the game built with that engine's own build script (its --prepare-xcode), signed and installed as HorizonNative's
+    install does it, in its own work folder <title ID>_<engine>; the engine installed first when --engine auto recommends one that is missing. Only an
+    nxnative-family engine makes the Xcode project this install signs"""
+    import device_install as di
+    import engine_sources
+    as_json = args.progress == 'json'
+    ev = engine_adapters.Events(as_json, n=3)
+    with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
+    if not g or g['kind'] == 'archives': raise CliError(f'no game in {folder}')
+    engine = args.engine
+    if engine == 'auto':
+        engine, why = recommended_engine(g, 'ios')
+        ev.say(f'engine: {engine} ({why})')
+        if engine == 'horizonnative':
+            args.engine = 'horizonnative'
+            return cmd_install(args, rest)
+    src = engine_sources.SOURCES.get(engine)
+    if not src or src['adapter'] != 'nxnative':
+        raise CliError(f'{engine} makes no Xcode project that aethernx can sign and install: install on a device works with HorizonNative and the nxnative-family engines')
+    g['main_build'] = scan_main_build(g)
+    try: engine_sources.gate(engine, g)   # a gated variant only for its title and main build, before anything is downloaded
+    except engine_adapters.EngineError as e: raise CliError(str(e)) from e
+    if not engine_adapters.is_installed(engine):
+        code = engine_adapters.install_with_events(engine, ev)
+        if code != 0: return code
+    place = wanted_work(folder, g['title_id']).parent
+    checkout = engine_sources.payload(engine)
+    if checkout is None: raise CliError(f'{engine} is not installed: ./aethernx engines install {engine}')
+    rec = engine_adapters.record(engine) or {}
+    work = place / f"{g['title_id']}{rec.get('work_suffix') or '_' + engine}"
+    work.mkdir(parents=True, exist_ok=True)
+    keys = Path(args.keys).expanduser() if args.keys else default_keys()
+    try:
+        return di.install(folder, work, build_args=['--work-dir', str(work), *rest], keys=keys, device=args.device, team=args.team, files=args.files,
+                          icloud_container=args.icloud_container or '', launch=args.launch, as_json=as_json, api_key=args.api_key, api_key_id=args.api_key_id,
+                          api_issuer=args.api_issuer, script=checkout / 'scripts' / 'build_ipa_from_nsp.py', environ=engine_sources.run_env(engine))
+    except di.InstallError as e:
+        if as_json: print(json.dumps({'ev': 'say', 't': round(time.time(), 3), 'msg': f'[RED] {e}'}, ensure_ascii=False), flush=True)
         raise CliError(str(e)) from e
 
 
@@ -1478,7 +1604,7 @@ def doctor():
 
     code, out = run_out(['xcodebuild', '-version'])
     xcode = out.splitlines()[0] if code == 0 and out else ''
-    check('xcode', 'Xcode', 'Xcode', code == 0, xcode or out[-200:], 'install Xcode 27.2 from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app',
+    check('xcode', 'Xcode', 'Xcode', code == 0, xcode or out[-200:], 'install Xcode 27.3 from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app',
           install='open:macappstore://apps.apple.com/app/id497799835')
     _, selected = run_out(['xcode-select', '-p'])
     check('xcode-select', 'Xcode', "Xcode's command-line tools selected", '.app/' in selected, selected or 'none',
@@ -1568,6 +1694,16 @@ def cmd_studio(args):
     return 0
 
 
+def engine_ids():   # the engines build --engine takes beside horizonnative and auto
+    import engine_sources
+    return [e for e in engine_sources.SOURCES if engine_sources.SOURCES[e]['adapter'] != 'none']
+
+
+def engine_sources_adapter(e):
+    import engine_sources
+    return engine_sources.SOURCES[e]['adapter']
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in ALIASES: argv = ['build', *argv[1:2], '--target', ALIASES[argv[0]], *argv[2:]]
@@ -1588,9 +1724,10 @@ def main(argv=None):
     p.add_argument('folder', help="the game's folder: base game, update and DLC packages")
     p.add_argument('--target', choices=TARGETS, default='mac', help='mac = a Mac app (default); ios = an IPA; ios-slim = an IPA without the game files; xcode = an Xcode project')
     p.add_argument('-k', '--keys', help='your prod.keys (default: $AETHERNX_KEYS, else ~/.switch/prod.keys)')
-    p.add_argument('--engine', choices=('horizonnative', 'nxkit'), default='horizonnative',
-                   help='horizonnative = the built-in engine (default); nxkit = a Mac app with the nxkit that ./aethernx engines install nxkit installed (its own '
-                        'options, --progress json, -o and the nxb options it passes on, are in docs/engines.md)')
+    p.add_argument('--engine', choices=('horizonnative', 'auto', *engine_ids()), default='horizonnative',
+                   help='horizonnative = the built-in engine (default); auto = the engine recommended for this game version (./aethernx engines recommend), '
+                        'downloaded and installed first when missing (--no-install: refuse instead); nxkit or another installed engine (their own options, '
+                        '--progress json, -o and what they pass on, are in docs/engines.md)')
     p = sub.add_parser('devices', help='the iPhones and iPads paired with this Mac, and the Apple teams it can sign with', allow_abbrev=False)
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('install', help='build a game, sign it with your Apple team and install it on a paired iPhone or iPad (other options go to scripts/build_ipa_from_nsp.py)',
@@ -1608,6 +1745,9 @@ def main(argv=None):
     p.add_argument('--api-key', help='an App Store Connect API key file (AuthKey_<ID>.p8) for signing, when Xcode has no Apple ID signed in (default: $AETHERNX_ASC_KEY)')
     p.add_argument('--api-key-id', help="the API key's ID (default: from the file's name, else $AETHERNX_ASC_KEY_ID)")
     p.add_argument('--api-issuer', help="the API key's issuer ID (default: $AETHERNX_ASC_ISSUER)")
+    p.add_argument('--engine', choices=('horizonnative', 'auto', *[e for e in engine_ids() if engine_sources_adapter(e) == 'nxnative']), default='horizonnative',
+                   help='horizonnative = the built-in engine (default); auto = the engine recommended for this game version on an iPhone or iPad, installed first '
+                        'when missing; or an installed nxnative-family engine')
     p = sub.add_parser('move-build', help="move a game's build folder and Mac apps to the builds folder ($AETHERNX_BUILDS), or back beside the game", allow_abbrev=False)
     p.add_argument('folder', help="the game's folder")
     p.add_argument('--to', help='the builds folder to move it to (default: $AETHERNX_BUILDS)')

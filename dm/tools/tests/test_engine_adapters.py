@@ -606,7 +606,7 @@ class Registry(Base):
                 self.assertIn(r['evidence']['level'], ea.EVIDENCE_LEVELS)
                 self.assertIn(r['evidence']['by'], ('this repository', 'source project'))
                 self.assertIn(r['role'], ('built-in', 'generalist engine', 'variant', 'port', 'front end'))
-                self.assertIn(r['verdict'], ('built-in', 'a', 'a-gated', 'a-deferred', 'b', 'c'))
+                self.assertIn(r['verdict'], ('built-in', 'a', 'a-pinned', 'a-gated', 'a-deferred', 'b', 'c'))
                 if r['verdict'] != 'built-in': self.assertRegex(r['source']['revision'], r'^[0-9a-f]{40}$')
                 if r['verdict'] in ('a-deferred', 'b', 'c') or r['status'] not in ('built-in', 'installed', 'detected'): self.assertTrue(r['reason'])
                 if r['verdict'] in ('a', 'a-gated', 'built-in'):
@@ -616,10 +616,18 @@ class Registry(Base):
                     self.assertTrue(all(a['main_build_id'] is None or len(a['main_build_id']) == 32 for a in r['allowlist']))
         by = {r['id']: r for r in d['engines']}
         self.assertEqual((by['horizonnative']['outputs'], by['nxkit']['platforms'], by['nxkit']['status']), ({'1': ['mac-app', 'ipa'], '2': ['mac-app']}, ['macos'], 'not installed'))
-        self.assertEqual({by[v]['status'] for v in ('nx18', 'kid-with-sword-remake', 'no-lag-kart')}, {'not installed'})
-        self.assertEqual(by['nxnative']['status'], 'deferred')
+        self.assertEqual({by[v]['status'] for v in ('nx18', 'kid-with-sword-remake', 'no-lag-kart', 'nxnative', 'd2r-metal', 'macnativegames')}, {'not installed'})
+        self.assertEqual((by['napple']['status'], by['napple']['build']), ('deferred', None))
         self.assertEqual({r['status'] for r in d['engines'] if r['verdict'] == 'c'}, {'excluded'})
-        self.assertEqual([r['build'] for r in d['engines'] if r['build']], [['build', '--engine', 'horizonnative'], ['build', '--engine', 'nxkit']])
+        es = importlib.import_module('engine_sources')
+        self.assertEqual([r['build'] for r in d['engines'] if r['build']], [['build', '--engine', 'horizonnative'],
+                         *[['build', '--engine', r['id']] for r in d['engines'] if r['id'] in es.SOURCES and es.SOURCES[r['id']]['adapter'] != 'none']])
+        for r in d['engines']:   # every engine aethernx downloads says where from, how it is checked and what it switches off
+            if r['id'] in es.SOURCES:
+                self.assertEqual((r['download']['repo'], r['download']['verify']), (es.SOURCES[r['id']]['repo'], es.SOURCES[r['id']]['verify']))
+                self.assertTrue(r['get'].startswith('https://github.com/') and r['telemetry'] and isinstance(r['download']['telemetry']['env'], dict))
+        self.assertEqual(d['blocklist'], ea.BLOCKLIST)
+        self.assertTrue(all(not ea.blocked(r['source']['url']) for r in d['engines']))
 
     def test_a_detected_install_is_found_and_left_alone(self):
         app = self.home / 'Applications/S2Arm.app/Contents'
@@ -638,11 +646,15 @@ class Arguments(Base):
     def test_argument_errors(self):
         game = self.root / 'lib/Starfall'; nsp(game / f'Starfall [{TID}][v0].nsp')
         for argv in (['build', game, '--engine', 'nxkit', '--target', 'ios'], ['build', game, '--engine', 'nxkit', '--platform', 'switch2'],
-                     ['build', game, '--engine', 'other'], ['engines', 'install'], ['engines', 'install', 'nxkit'], ['engines', 'verify', 'other'],
-                     ['engines', 'bogus'], ['engines', 'link', 'nxkit', 'x'], ['engines', '--unknown']):
+                     ['build', game, '--engine', 'other'], ['engines', 'install'], ['engines', 'install', 'other'], ['engines', 'verify', 'other'],
+                     ['engines', 'bogus'], ['engines', 'link', 'nxkit', 'x'], ['engines', '--unknown'], ['engines', 'recommend'],
+                     ['engines', 'recommend', TID, '--platform', 'tv'], ['engines', 'uninstall', 'horizonnative']):
             with self.subTest(argv=argv), self.assertRaises(SystemExit) as e: run(*argv)
             self.assertEqual(e.exception.code, 2)
         self.assertEqual(run('engines', 'link', 'nx18')[0], 2)   # neither a checkout nor --remove
+        self.assertEqual(run('engines', 'install', 'bowshot', self.root)[0], 2)   # only nxkit installs from a release the person downloaded
+        self.assertEqual(run('engines', 'install', 'nxkit', self.root, '--version', '1.0.0')[0], 2)   # a downloaded release names its own version
+        self.assertEqual(run('engines', 'recommend', 'XYZ')[0], 2)
         code, out, err = run('engines', 'install', 'nxkit', self.root / 'missing', '--progress', 'json')
         self.assertEqual((code, events(out)[-1]['msg'].startswith('[RED] no such file or folder')), (1, True))
         code, out, err = run('build', self.root / 'nowhere', '--engine', 'nxkit', '--progress', 'json')   # a refusal before nxb is an event too

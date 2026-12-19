@@ -46,3 +46,23 @@ func checkLauncherLayout(_ model: LauncherModel, defaults: UserDefaults) -> Int 
            "the initial size is constrained by the visible screen")
     return failed
 }
+
+// A locked range override (an env file's or the launch environment's DM_RENDER_SCALE=nan, inf, 1e100 or 2.0) draws its row without trapping (upstream's check, on AetherNX's window)
+@MainActor
+func checkLockedRangeLayout(_ model: LauncherModel, defaults: UserDefaults, label: String) -> Int {
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    var failed = 0
+    func expect(_ c: Bool, _ what: String) { print((c ? "PASS " : "FAIL ") + what); if !c { failed += 1 } }
+    let ok = autoreleasepool { () -> Bool in
+        let view = NSHostingView(rootView: LauncherView(m: model, name: "Locked range", version: "1.0.0", done: { _ in }).defaultAppStorage(defaults))
+        view.sizingOptions = []
+        view.frame = NSRect(x: 0, y: 0, width: 740, height: 625)
+        for _ in 0..<5 {   // SwiftUI builds the rows over a few passes; a row that traps on the value stops the check here
+            view.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        return !view.subviews.isEmpty
+    }
+    expect(ok, "SettingRow/LauncherView renders locked range override (\(label)) without trapping")
+    return failed
+}

@@ -133,6 +133,9 @@ const char *front_ios_boot_message(void) { return NULL; }
 const char *front_ios_device_check(void) { return NULL; }   // a supported GPU
 bool front_ios_hud_enabled_from_saved_choice(void) { return false; }
 void dm_cloud_saves_env(void) {}
+void dm_lan_apply_saved_peers(void) {}
+void dm_lan_discovery_start(void) {}
+void dm_lan_discovery_stop(void) {}
 int save_sync_flush(int timeout_ms) { (void)timeout_ms; return 1; }
 
 // The present's picture options (nvn_mtl.m, ingame.h), which the in-game menu reads and sets: kept, drawn by nothing
@@ -149,3 +152,4 @@ int dm_present_stretch(void) { return duo_stretch; }
 // The controller applet's player count (hle_hid.c) and the offline HTML page (web_apple.m): player 1 only, no page shown
 int dm_players_reported(void) { return 1; }
 int front_web_touch(void) { return 0; }
+void dm_session_events_end_boot_failed(void) {}

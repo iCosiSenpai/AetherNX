@@ -102,12 +102,15 @@ struct PreferencesGeneralPane: View {
 
             Section {
                 LabeledContent("First-run setup") {
-                    Button("Run Setup Again…") { model.runSetupAgain() }
+                    Button("Run Setup Again…") {
+                        withAnimation(.easeInOut(duration: 0.3)) { model.runSetupAgain() }   // as Help › Setup Assistant…
+                    }
+                    .disabled(model.setup != nil)
                 }
             } header: {
                 Text("Setup")
             } footer: {
-                Text("Shows the setup of the first launch again: what AetherNX sends over the network, the artwork and the look.")
+                Text("Shows the setup of the first launch again, each step from what is set now: nothing is erased. Help › Setup Assistant… does the same.")
             }
         }
         .task(id: artwork.art.count) { await measureArtwork() }

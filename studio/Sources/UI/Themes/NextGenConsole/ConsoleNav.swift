@@ -10,7 +10,7 @@ enum ConsoleNavItem: Hashable {
     case preferences
 
     /// The board's three tabs (Play = Home, Library, Favorites), the page's own tab when the window is on another place (Recents,
-    /// Activity, Devices, Engines: from the View menu), the Activity entry while jobs run, then search, destination and Preferences.
+    /// Activity, Devices, Engines: from the View menu), the Activity entry while jobs run, then search, destination and Settings.
     @MainActor static func items(route: StudioRoute, model: AppModel) -> [ConsoleNavItem] {
         var items: [ConsoleNavItem] = ConsoleNav.tabs(for: route).map { .route($0) }
         if route != .activity, ActivityCount(model).running > 0 { items.append(.activity) }
@@ -21,7 +21,7 @@ enum ConsoleNavItem: Hashable {
 }
 
 /// The window's head, over the picture with nothing behind it: room for the window's own buttons, the brand, the tabs (Play, the
-/// Home, underlined when it is the page), and on the right search, the destination, Preferences and the person's initials. It spans
+/// Home, underlined when it is the page), and on the right search, the destination, Settings and the person's initials. It spans
 /// x 48 to the width − 48 and is 85 points tall; its empty space moves the window. On a narrow window the gaps close up, then the
 /// destination keeps only its symbol.
 struct ConsoleNav: View {

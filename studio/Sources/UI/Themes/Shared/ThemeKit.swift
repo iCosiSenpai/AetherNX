@@ -31,6 +31,7 @@ struct BrandMark: View {
     var body: some View {
         HStack(spacing: 9 * size / 22) {
             BrandGlyph().fill(glyph).frame(width: 31 * size / 22, height: 30 * size / 22)
+                .brandAnchor(.theme)   // where the setup's brand glyph lands when it hands the window over
             Text(verbatim: "AetherNX")
                 .font(ThemeFont.system(size, weight: 680))
                 .tracking(-0.7 * size / 22)
@@ -70,6 +71,11 @@ enum ThemeFont {
     /// Georgia, for Luxury Gaming's title; the system serif where it is missing.
     static func georgia(_ size: CGFloat) -> Font {
         NSFont(name: "Georgia", size: size) != nil ? .custom("Georgia", fixedSize: size) : .system(size: size, design: .serif)
+    }
+
+    /// A Japanese Mincho at bold, for Neo Japanese's setup counter: Hiragino Mincho ProN W6, else the system's.
+    static func mincho(_ size: CGFloat) -> Font {
+        NSFont(name: "HiraMinProN-W6", size: size) != nil ? .custom("HiraMinProN-W6", fixedSize: size) : .system(size: size, weight: .bold, design: .serif)
     }
 }
 
