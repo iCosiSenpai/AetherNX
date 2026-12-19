@@ -389,6 +389,15 @@ static uint64_t builtin_size_locked(const int32_t *ids, unsigned n, int *all, un
     for (unsigned k = 0; k < *count; k++) size += g_roots.len[k % (unsigned)g_roots.n];
     return size;
 }
+int dm_online_root(int i, const uint8_t **der, uint32_t *len) {
+    if (!dm_online() || i < 0 || !der || !len) return 0;
+    pthread_mutex_lock(&g_lock);
+    roots_load_locked();
+    int ok = i < g_roots.n;
+    if (ok) { *der = g_roots.der[i]; *len = g_roots.len[i]; }
+    pthread_mutex_unlock(&g_lock);
+    return ok;
+}
 uint32_t dm_online_builtin_size(const int32_t *ids, unsigned n) {
     if (!dm_online() || (n && !ids)) return 0;
     int all; unsigned count = 0;

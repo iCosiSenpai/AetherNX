@@ -134,21 +134,22 @@ static void romfs_identity_report(NSString *doc) {
     fprintf(stderr, "[RED] boot: %s\n", g_boot_message);
 }
 
-static NSString *program_env(void);
-static int boot_env(void) {
+static bool boot_switches(NSString *doc, NSString *res) {
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
-    NSString *res = NSBundle.mainBundle.resourcePath;
-    for (NSString *d in @[@"save", @"temp"]) [fm createDirectoryAtPath:[doc stringByAppendingPathComponent:d] withIntermediateDirectories:YES attributes:nil error:nil];
-    // Keep game files, scratch data and local save-backups out of device backups (Documents is backed up by default; a RomFS is many GB and APFS clones inside save-backups upload un-deduplicated). Live saves, logs and the pipeline list stay in the backup
-    for (NSString *d in [@[@"romfs", @"aoc", @"temp", @"save-backups"] arrayByAddingObjectsFromArray:[romfs_document_images(doc) valueForKey:@"lastPathComponent"]]) {
-        NSURL *u = [NSURL fileURLWithPath:[doc stringByAppendingPathComponent:d]]; NSError *e = nil;
-        if ([fm fileExistsAtPath:u.path] && ![u setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:&e]) fprintf(stderr, "boot: %s could not be excluded from backup: %s\n", d.UTF8String, e.localizedDescription.UTF8String);
+    // A code variant's settings and RomFS overlay travel with its embedded executable. Load them together before the launcher or the host starts.
+    NSString *variant = [res stringByAppendingPathComponent:@"dm/variant"];
+    NSString *variantEnv = [variant stringByAppendingPathComponent:@"env.txt"];
+    NSString *variantRom = [variant stringByAppendingPathComponent:@"romfs"];
+    NSString *variantText = nil;
+    if ([fm fileExistsAtPath:variant]) {
+        variantText = [NSString stringWithContentsOfFile:variantEnv encoding:NSUTF8StringEncoding error:nil];
+        BOOL directory = NO;
+        if (!variantText.length || ![fm fileExistsAtPath:variantRom isDirectory:&directory] || !directory) {
+            snprintf(g_boot_message, sizeof g_boot_message, "This app's game variant is missing its settings or game data. Rebuild the app.");
+            fprintf(stderr, "[RED] boot: %s\n", g_boot_message);
+            return false;
+        }
     }
-    // Log: the host only writes to stderr; redirect it to Documents/log.txt (the previous one is kept as log.prev.txt), retrieve it from the Files app when something goes wrong
-    NSString *log = [doc stringByAppendingPathComponent:@"log.txt"], *prev = [doc stringByAppendingPathComponent:@"log.prev.txt"];
-    [fm removeItemAtPath:prev error:nil]; [fm moveItemAtPath:log toPath:prev error:nil];
-    if (freopen(log.fileSystemRepresentation, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
     // Environment switch files (for on-device diagnostics: a sideloaded app cannot be given environment variables from outside): one KEY=VALUE per line, # starts a comment; Documents/env.txt takes precedence over dm/env.txt in the bundle (put there by build_ipa.sh's DM_ENV_FILE)
     NSMutableArray<NSString *> *from_file = [NSMutableArray array], *from_launch = [NSMutableArray array];
     for (char **e = environ; *e; e++) {   // set at launch (Xcode, devicectl): before the env files, and the launcher keeps them
@@ -164,8 +165,9 @@ static int boot_env(void) {
     for (NSDictionary *row in settings_file[@"settings"]) if ([row[@"env"] isKindOfClass:NSString.class]) [launcher_keys addObject:row[@"env"]];
 #endif
     NSString *player_env = [doc stringByAppendingPathComponent:@"env.txt"];   // the player's: may come from anyone, so it sets only what env_file.h allows
-    for (NSString *ef in @[player_env, [[res stringByAppendingPathComponent:@"dm"] stringByAppendingPathComponent:@"env.txt"]]) {
-        NSString *txt = [NSString stringWithContentsOfFile:ef encoding:NSUTF8StringEncoding error:nil];
+    for (NSString *ef in @[variantEnv, player_env, [res stringByAppendingPathComponent:@"dm/env.txt"]]) {
+        BOOL required = [ef isEqualToString:variantEnv];
+        NSString *txt = required ? variantText : [NSString stringWithContentsOfFile:ef encoding:NSUTF8StringEncoding error:nil];
         for (NSString *raw in [txt componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
             NSString *ln = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; NSRange eq = [ln rangeOfString:@"="];
             if (!ln.length || [ln hasPrefix:@"#"] || eq.location == NSNotFound || !eq.location) continue;
@@ -173,15 +175,45 @@ static int boot_env(void) {
             if (ef == player_env && !dm_env_file_ok(k.UTF8String, v.UTF8String)) {
                 fprintf(stderr, "[RED] boot: env %s ignored: not a setting Documents/env.txt may change (env_file.h: DM_ and MTL_ switches, not the app's folders, no path out of them)\n", k.UTF8String); continue; }
 #if DM_PLAYER_BUILD
-            if (dm_player_diagnostic_key(k.UTF8String) || [launcher_keys containsObject:k] ||
-                ([launcher_keys containsObject:@"DM_METAL_HUD"] && [k isEqualToString:@"MTL_HUD_ENABLED"])) continue;
+            if (!required && (dm_player_diagnostic_key(k.UTF8String) || [launcher_keys containsObject:k] ||
+                ([launcher_keys containsObject:@"DM_METAL_HUD"] && [k isEqualToString:@"MTL_HUD_ENABLED"]))) continue;
 #endif
-            if (!getenv(k.UTF8String)) { setenv(k.UTF8String, v.UTF8String, 0); [from_file addObject:k]; fprintf(stderr, "boot: env %s=%s (%s)\n", k.UTF8String, v.UTF8String, ef.lastPathComponent.UTF8String); }
+            if (required || !getenv(k.UTF8String)) {
+                setenv(k.UTF8String, v.UTF8String, required);
+                [from_file addObject:k];
+                fprintf(stderr, "boot: env %s=%s (%s)\n", k.UTF8String, v.UTF8String, required ? "variant/env.txt" : ef.lastPathComponent.UTF8String);
+            }
         }
+    }
+    if (variantText) {
+        const char *extra = getenv("DM_ROMFS_OVERLAY");
+        if (extra && *extra) variantRom = [variantRom stringByAppendingFormat:@":%s", extra];
+        setenv("DM_ROMFS_OVERLAY", variantRom.fileSystemRepresentation, 1);
+        fprintf(stderr, "boot: embedded code variant's RomFS overlay is active\n");
     }
     setenv("DM_ENV_FILE_KEYS", [from_file componentsJoinedByString:@" "].UTF8String, 1);   // the launcher keeps what an env file set (LauncherSettings.swift)
     setenv("DM_ENV_LAUNCH_KEYS", [from_launch componentsJoinedByString:@" "].UTF8String, 1);   // and what the launch environment set (docs/frontends.md, Saved choices)
-    dm_session_events_init(doc.fileSystemRepresentation, NULL, 1);   // before program_env so missing/invalid RomFS writes boot_failed (relative paths under Documents)
+    return true;
+}
+
+static NSString *program_env(void);
+static int boot_env(void) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *res = NSBundle.mainBundle.resourcePath;
+    for (NSString *d in @[@"save", @"temp"]) [fm createDirectoryAtPath:[doc stringByAppendingPathComponent:d] withIntermediateDirectories:YES attributes:nil error:nil];
+    // Keep game files, scratch data and local save-backups out of device backups (Documents is backed up by default; a RomFS is many GB and APFS clones inside save-backups upload un-deduplicated). Live saves, logs and the pipeline list stay in the backup
+    for (NSString *d in [@[@"romfs", @"aoc", @"temp", @"save-backups"] arrayByAddingObjectsFromArray:[romfs_document_images(doc) valueForKey:@"lastPathComponent"]]) {
+        NSURL *u = [NSURL fileURLWithPath:[doc stringByAppendingPathComponent:d]]; NSError *e = nil;
+        if ([fm fileExistsAtPath:u.path] && ![u setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:&e]) fprintf(stderr, "boot: %s could not be excluded from backup: %s\n", d.UTF8String, e.localizedDescription.UTF8String);
+    }
+    // Log: the host only writes to stderr; redirect it to Documents/log.txt (the previous one is kept as log.prev.txt), retrieve it from the Files app when something goes wrong
+    NSString *log = [doc stringByAppendingPathComponent:@"log.txt"], *prev = [doc stringByAppendingPathComponent:@"log.prev.txt"];
+    [fm removeItemAtPath:prev error:nil]; [fm moveItemAtPath:log toPath:prev error:nil];
+    if (freopen(log.fileSystemRepresentation, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
+    bool switches_ok = boot_switches(doc, res);
+    dm_session_events_init(doc.fileSystemRepresentation, NULL, 1);   // before program_env so a missing variant or RomFS writes boot_failed
+    if (!switches_ok) { dm_session_events_end_boot_failed(); return 0; }
     front_hud_env();   // DM_METAL_HUD from the launch environment or an env file
     // On the M4 iPad Air, setting MTL_HUD_ENABLED at Play was too late. Apply the saved choice before UIApplicationMain (GitHub issue #840).
     const char *ignore_saved = getenv("DM_SAVED_CHOICES");
@@ -205,6 +237,7 @@ static int boot_env(void) {
     setenv("DM_SAVE", [doc stringByAppendingPathComponent:@"save"].fileSystemRepresentation, 0);
     setenv("DM_TEMP", [doc stringByAppendingPathComponent:@"temp"].fileSystemRepresentation, 0);
     setenv("DM_ALBUM_DIR", [doc stringByAppendingPathComponent:@"album"].fileSystemRepresentation, 0);   // local album screenshots (hle_album.c), visible in Files; created lazily on first save
+    setenv("DM_SDCARD", [doc stringByAppendingPathComponent:@"sdmc"].fileSystemRepresentation, 0);   // SD card (hle_fs.c MountSdCard), visible in Files; created lazily on first mount
     setenv("DM_SYSTEM_DIR", [doc stringByAppendingPathComponent:@"system"].fileSystemRepresentation, 0);
     setenv("DM_GUEST_FILE_DIR", NSTemporaryDirectory().fileSystemRepresentation, 0);   // DM_GUEST_FILE (hle_svc.c) keeps the guest's memory in files there
     setenv("DM_FONT_DIR", [[res stringByAppendingPathComponent:@"dm"] stringByAppendingPathComponent:@"font"].fileSystemRepresentation, 0);   // Shared-font stand-ins (standard.ttf / nintendo_ext.ttf): iOS lacks the macOS font path
@@ -241,6 +274,28 @@ static NSString *program_env(void) {
         setenv("DM_EXEC_OUT", rec.fileSystemRepresentation, 0);
         dmdir = [dmdir stringByAppendingPathComponent:prog]; msl = [msl stringByAppendingPathComponent:prog];
         setenv("DM_APP_DM", dmdir.fileSystemRepresentation, 1);   // the launcher's settings (Launcher.swift)
+        // Expose every bundled program's RomFS and NVN shader library in the same DM_PROGRAMS table the Mac uses (hle_fs.c cross-program MountRom, nvn_mtl.m sibling shaders)
+        NSMutableString *rows = [NSMutableString stringWithString:@"# The programs of this iOS app (main.m; hle_fs.c, nvn_mtl.m)\n"];
+        for (NSString *tok in have) {
+            if (!tok.length) continue;
+            char *end = NULL; long idx = strtol(tok.UTF8String, &end, 10);
+            if (!end || *end || idx < 0 || idx > 0xfff) continue;
+            NSString *pk = [NSString stringWithFormat:@"p%ld", idx];
+            NSString *pdir = [res stringByAppendingPathComponent:pk];
+            NSString *pimg = [pdir stringByAppendingPathComponent:@"romfs.img"];
+            NSString *pfold = [pdir stringByAppendingPathComponent:@"romfs"];
+            BOOL isDir = NO;
+            NSString *prom = [fm fileExistsAtPath:pimg] ? pimg : ([fm fileExistsAtPath:pfold isDirectory:&isDir] && isDir ? pfold : nil);
+            NSString *pmsl = [[res stringByAppendingPathComponent:@"msl"] stringByAppendingPathComponent:pk];
+            NSString *pshmap = [[[res stringByAppendingPathComponent:@"dm"] stringByAppendingPathComponent:pk] stringByAppendingPathComponent:@"shader_map.tsv"];
+            [rows appendFormat:@"%ld", idx];
+            if (prom) [rows appendFormat:@"\tDM_ROMFS=%@", prom];
+            if ([fm fileExistsAtPath:pmsl]) [rows appendFormat:@"\tDM_MSL_DIR=%@", pmsl];
+            if ([fm fileExistsAtPath:pshmap]) [rows appendFormat:@"\tDM_NVN_SHMAP=%@", pshmap];
+            [rows appendString:@"\n"];
+        }
+        NSString *ptsv = [doc stringByAppendingPathComponent:@"programs.tsv"];
+        if ([rows writeToFile:ptsv atomically:YES encoding:NSUTF8StringEncoding error:nil]) setenv("DM_PROGRAMS", ptsv.fileSystemRepresentation, 0);
         fprintf(stderr, "boot: program %d of %s (%zu bytes of launch parameter)\n", n, [[plist stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] stringByReplacingOccurrencesOfString:@"\n" withString:@" "].UTF8String, d.length > 4 ? (size_t)d.length - 4 : 0);
     }
     NSString *romfs = romfs_locate(prog);

@@ -38,7 +38,7 @@ import GameController
     func save(_ env: String, on: Bool) { save(env, on ? (byEnv[env]?.onValue ?? "1") : (byEnv[env]?.offValue ?? "0")) }
 }
 
-enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, layout, opacity, size, edit, haptics, shown, reset }
+enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, layout, opacity, size, edit, haptics, shown, reset }
 
 /// The menu's values. Each change goes to the host or the touch controls at once (ingame.h) and is kept
 @MainActor @Observable final class InGameMenuModel {
@@ -79,7 +79,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
 
     /// The rows a controller moves through, in screen order
     var order: [MenuItem] {
-        var o: [MenuItem] = [.resume, .upscale, .sharpen, .pixels, .fit, .fps]
+        var o: [MenuItem] = [.resume, .screenshot, .upscale, .sharpen, .pixels, .fit, .fps]
         if choices.offers("DM_METAL_HUD") { o.append(.hud) }
         if !anisoOptions.isEmpty { o.append(.aniso) }
         o += [.buttons, .deadzone, .layout, .opacity, .size, .edit, .haptics, .shown, .reset]
@@ -116,13 +116,14 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
             layout = o[max(0, min(o.count - 1, i + d))]
         case .opacity: opacity = clamp(((opacity + Double(d) * 0.1) * 10).rounded() / 10, 0.2, 1)
         case .size: size = clamp(((size + Double(d) * 0.05) * 20).rounded() / 20, 0.7, 1.3)
-        case .resume, .edit, .reset: break
+        case .resume, .screenshot, .edit, .reset: break
         }
     }
 }
 
-/// Controller navigation by polling. The button that opened the menu (Home, or − and + together) is still down when it appears: buttons held at the first look count only once
-/// released and pressed again
+/// Controller and keyboard navigation by polling. The button that opened the menu (Home, − and + together, or a keyboard's Escape) is still down when it appears: buttons held
+/// at the first look count only once released and pressed again. A keyboard moves with the arrow keys (or W A S D), chooses with Return, Space or J and resumes with Escape or K
+/// (the game's own keys for A and B, DmGamepad.m), while the menu is up the game gets none of them
 @MainActor @Observable final class InGameNav {
     var focus: MenuItem?
     private(set) var active = false
@@ -163,6 +164,13 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
                 let now = (a: g.buttonA.sfSymbolsName ?? "a.circle", b: g.buttonB.sfSymbolsName ?? "b.circle")
                 if now != glyphs { glyphs = now }
             }
+        }
+        if let k = GCKeyboard.coalesced?.keyboardInput {
+            func key(_ c: GCKeyCode) -> Bool { k.button(forKeyCode: c)?.isPressed ?? false }
+            let ku = key(.upArrow) || key(.keyW), kd = key(.downArrow) || key(.keyS), kl = key(.leftArrow) || key(.keyA), kr = key(.rightArrow) || key(.keyD)
+            let ka = key(.returnOrEnter) || key(.spacebar) || key(.keyJ), kb = key(.keyK), kesc = key(.escape)
+            up = up || ku; down = down || kd; left = left || kl; right = right || kr; a = a || ka; b = b || kb; back = back || kesc
+            if ku || kd || kl || kr || ka || kb, glyphs != ("return", "escape") { glyphs = ("return", "escape") }
         }
         if !primed {   // what is held now opened the menu: it counts once released
             primed = true
@@ -273,6 +281,7 @@ struct InGameMenuView: View {
     let tint: GameTint
     let resume: () -> Void
     let edit: () -> Void
+    let screenshot: () -> Void   // resumes, then front_screenshot_take: the game's next picture, without the menu or the touch controls (front_ios.m)
     @State private var nav = InGameNav()
     @StateObject private var controllers = ControllerListModel(live: true)
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -302,6 +311,7 @@ struct InGameMenuView: View {
                 case .buttons: model.step(.buttons, model.buttonsByLabel ? -1 : 1)
                 case .deadzone: model.step(.deadzone, 1)
                 case .resume: resume()
+                case .screenshot: screenshot()
                 case .edit: edit()
                 case .reset: model.resetControls()
                 case .upscale: model.step(.upscale, model.upscale ? -1 : 1)
@@ -337,6 +347,13 @@ struct InGameMenuView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
+                        Button(action: screenshot) {
+                            Label("Take Screenshot", systemImage: "camera")
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain).focusRing(nav.isFocused(.screenshot), tint, radius: 12).id(MenuItem.screenshot)
+                        .accessibilityHint("Resumes the game and saves its next picture to Photos")
                         sectionTitle("Picture")
                         pictureRows
                         sectionTitle("Controllers")
@@ -497,12 +514,20 @@ public func dmShowIngameMenu(_ viewController: UnsafeMutableRawPointer, _ closed
     let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? String(localized: "Game")
     weak var host: UIViewController?
     var finished = false
-    let finish: (Bool) -> Void = { editing in
+    enum Then { case resume, edit, screenshot }
+    let finish: (Then) -> Void = { then in
         guard !finished, let h = host, h.presentedViewController == nil else { return }   // something over the menu (an alert) is answered first
         finished = true
-        h.dismiss(animated: true) { if editing { front_ingame_edit() } else { closed() } }
+        h.dismiss(animated: true) {
+            switch then {
+            case .edit: front_ingame_edit()
+            case .resume: closed()
+            case .screenshot: closed(); front_screenshot_take()   // the paused game presents no frame: the picture is the first one after it resumes
+            }
+        }
     }
-    let view = InGameMenuView(model: InGameMenuModel(), name: name, icon: icon, tint: GameTint.from(icon?.cgImage), resume: { finish(false) }, edit: { finish(true) })
+    let view = InGameMenuView(model: InGameMenuModel(), name: name, icon: icon, tint: GameTint.from(icon?.cgImage), resume: { finish(.resume) }, edit: { finish(.edit) },
+                              screenshot: { finish(.screenshot) })
     let h = UIHostingController(rootView: view)
     h.modalPresentationStyle = .overFullScreen
     h.modalTransitionStyle = .crossDissolve

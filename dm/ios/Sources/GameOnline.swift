@@ -236,7 +236,7 @@ import UIKit
 }
 
 /// The launcher's Online section: online play on or off for this game, its Nextendo sign-in, and whether Nextendo takes this version of the game
-struct OnlineSection: View {
+struct OnlineBox: View {
     @ObservedObject var online: GameOnline
     let tint: GameTint
     let focused: Bool
@@ -244,33 +244,52 @@ struct OnlineSection: View {
     let signIn: () -> Void
 
     var body: some View {
-        Section {
-            Toggle("Play Online with Nextendo Network", isOn: Binding(get: { online.isOn }, set: { online.setOn($0) }))
-                .focusRing(focused, tint)
-                .id("online")
-                .task(id: online.isOn) { if online.isOn { await online.refresh() } }   // on a row: a Section hands its modifiers to every row
-            if online.isOn {
-                if let session = online.session {
-                    LabeledContent("Nextendo Account", value: session.profile?.name ?? "")
-                    if let status = online.status { Text(status.message).font(.footnote).foregroundStyle(.secondary) }
-                    Button("Sign Out", role: .destructive) { Task { await online.signOut() } }
-                        .disabled(online.busy)
-                        .focusRing(accountFocused, tint)
-                } else {
-                    Button("Sign In with Nextendo…", action: signIn)
-                        .disabled(online.busy)
-                        .focusRing(accountFocused, tint)
+        VStack(alignment: .leading, spacing: 8) {
+            BoxTitle(text: String(localized: "Online"))
+            Box {
+                HStack(spacing: 12) {
+                    RowLabel(icon: "network", changed: online.isOn, changedHelp: String(localized: "Online play on")) { Text("Play Online with Nextendo Network") }
+                    Spacer(minLength: 8)
+                    Toggle(String(localized: "Play Online with Nextendo Network"), isOn: Binding(get: { online.isOn }, set: { online.setOn($0) })).labelsHidden().toggleStyle(.switch)
                 }
-                if let availability = online.availability { LabeledContent("This Game", value: availability.summary) }
-                if online.busy { ProgressView() }
-                if let problem = online.problem {
-                    Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange)
+                .focusRing(focused, tint, radius: 8)
+                .task(id: online.isOn) { if online.isOn { await online.refresh() } }
+                if online.isOn {
+                    HStack(spacing: 12) {
+                        RowLabel(icon: "person.crop.circle") {
+                            if let session = online.session {
+                                Text("Nextendo Account")
+                                Text(session.profile?.name ?? "").font(.footnote).foregroundStyle(.secondary)
+                                if let status = online.status { Text(status.message).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                            } else {
+                                Text("Nextendo Account")
+                                Text("Not signed in").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        if online.busy { ProgressView().controlSize(.small) }
+                        if online.session != nil {
+                            Button("Sign Out", role: .destructive) { Task { await online.signOut() } }.disabled(online.busy)
+                        } else {
+                            Button("Sign In with Nextendo…", action: signIn).disabled(online.busy)
+                        }
+                    }
+                    .focusRing(accountFocused, tint, radius: 8)
+                    if let availability = online.availability {
+                        HStack(spacing: 12) {
+                            RowLabel(icon: "gamecontroller") { Text("This Game") }
+                            Spacer(minLength: 8)
+                            Text(availability.summary).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                        }
+                    }
+                    if let problem = online.problem {
+                        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-        } header: {
-            Text("Online")
-        } footer: {
+            .id(LauncherFocus.online.scrollID)
             Text("Nextendo Network is a free online service run by its community, not by Nintendo. Sign in once in each game. While a game plays online, its mods and cheats are off.")
+                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

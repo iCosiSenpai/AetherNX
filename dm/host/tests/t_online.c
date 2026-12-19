@@ -1,6 +1,6 @@
 // Online play (docs/online.md): the run's settings, Nextendo's name rules, the BAAS id token (hle_online.c), and the BSD service on the host's own sockets (hle_net.c with
 // hle_net_host.c). Every socket is on loopback and the redirected names resolve to test servers on this machine (DM_NEXTENDO_SERVER=localhost, DM_NEXTENDO_NAT=127.0.0.1),
-// so nothing leaves it. TLS (hle_tls.c) is checked only for its refusals: a handshake needs a server. The built-in certificates online are Nextendo's roots.
+// so nothing leaves it. Its TLS (hle_ssl_apple.m) is t_ssl's. The built-in certificates online are Nextendo's roots, which TLS to a redirected name also takes.
 #include "../hle_net.c"
 __thread _Atomic int dm_host_work;
 #include <arpa/inet.h>
@@ -145,23 +145,6 @@ static void resolver(void) {
     CHECK(dm_net_mode() == DM_NET_ONLINE, "online play is the network's online mode (DM_ONLINE=nextendo without DM_NETWORK)");
 }
 
-static void tls_refusals(void) {
-    char conn[0x40], ctx[8];
-    CHECK(dm_tls_create(conn, ctx) == 0, "a connection is made");
-    CHECK(dm_tls_handshake(conn, NULL, NULL, NULL, 0) == DM_TLS_INTERNAL, "no handshake without a socket");
-    CHECK(dm_tls_set_socket(conn, 63) == DM_TLS_INTERNAL, "a descriptor that is no host socket is refused");
-    uint32_t last = 0;
-    CHECK(dm_tls_last_error(conn, &last) == 0 && last == DM_TLS_INTERNAL, "the failure is the last error");
-    int got = 7;
-    CHECK(dm_tls_read(conn, (char *)ctx, &got, 4, 0) == DM_TLS_INTERNAL && got == -1, "no read before the handshake: -1");
-    CHECK(dm_tls_set_io_mode(conn, 2) == 0 && dm_tls_set_io_mode(conn, 3) == DM_TLS_INTERNAL, "IoMode 1 or 2 only");
-    int s = h_sk_Socket(2, 1, 0);
-    CHECK(dm_tls_set_socket(conn, s) == 0, "a host socket is taken over");
-    CHECK(h_sk_Close(s) == -1, "and the game's descriptor is closed, as the ssl service does");
-    CHECK(dm_tls_destroy(conn) == 0 && dm_tls_set_host(conn, "x", 1) == DM_TLS_INTERNAL, "a destroyed connection is gone");
-    CHECK(dm_tls_ctx_import(ctx, NULL, "not a certificate", 17, 2) == DM_TLS_INTERNAL, "a certificate that does not parse is refused");
-}
-
 // The built-in certificates online: Nextendo's roots in the ssl service's layout, through both hooks of hle_net.c
 static void builtin_certs(void) {
     static const uint8_t r1[] = {0x30, 0x03, 0x02, 0x01, 0x07}, r2[] = {0x30, 0x06, 0x04, 0x04, 'n', 'x', 't', 'o'};
@@ -183,6 +166,8 @@ static void builtin_certs(void) {
     dm_online_init_from(env, (int)(sizeof env / sizeof *env));
     CHECK(h_ssl_BiBufSize(&size, two, 2) == RES_OK && size == 3 * 0x18 + 5 + 8, "the size: two entries, the end entry and both roots");
     CHECK(h_ssl_BiCerts(NULL, buf, size - 1, two, 2) == RES_FAIL, "a buffer one byte short is refused");
+    const uint8_t *der = NULL; uint32_t dl = 0;   // the anchors TLS to a redirected name gets (hle_ssl_apple.m nextendo_roots)
+    CHECK(dm_online_root(0, &der, &dl) && dl == 5 && !memcmp(der, r1, 5) && dm_online_root(1, &der, &dl) && dl == 8 && !dm_online_root(2, &der, &dl), "the roots as DER, one by one, for TLS");
     void *out = NULL;
     memset(buf, 0xee, sizeof buf);
     CHECK(h_ssl_BiCerts(&out, buf, size, two, 2) == RES_OK && out == buf, "the entries start the buffer");
@@ -210,7 +195,6 @@ int main(void) {
     names();
     id_token();
     resolver();
-    tls_refusals();
     builtin_certs();
     if (failed) { fprintf(stderr, "t_online: %d of %d checks failed\n", failed, checks); return 1; }
     printf("t_online: %d checks pass\n", checks);

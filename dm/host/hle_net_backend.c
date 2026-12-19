@@ -6,10 +6,9 @@
 // ABI references: Atmosphere-NX socket_types.hpp / socket_errno.hpp; switchbrew/libnx socket.c. Horizon uses the BSD sockaddr (u8 length, u8 family), Linux errno numbers
 // (nn::socket::Errno: EAGAIN 11, as Mario Kart 8 Deluxe's receive loop compares it), O_NONBLOCK 0x800, SOCK_NONBLOCK 0x20000000 and FreeBSD option numbers, some of which Darwin
 // numbers differently (SO_NOSIGPIPE is 0x800 on Horizon, 0x1022 here). Guest structures are always copied field by field, never cast to Darwin's.
-// Name resolution, TLS, LDN and the online services are not part of this transport: they keep hle_net.c's / hle_offline.c's offline answers.
+// Name resolution (hle_net_resolve.c), TLS (hle_ssl_apple.m, via dm_net_dup_native and dm_net_close_generation), LDN (hle_ldn.c) and the online services live in their own files.
 #include "hle.h"
 #include "hle_net.h"
-#include "hle_net_host.h"
 #include "net_socket.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -349,18 +348,6 @@ int dm_net_socket(int family, int type, int protocol) {
     int fd = socket(AF_INET, base == 1 ? SOCK_STREAM : SOCK_DGRAM, protocol), err = errno;
     return fd < 0 ? net_error(net_errno(err)) : net_register(fd, base, !!(flags & NX_SOCK_NONBLOCK));
 }
-// nn::ssl takes a socket over (Connection::SetSocketDescriptor, hle_tls.c, while online play is on): the TLS connection gets its own host descriptor with the socket's
-// timeouts, and the game's descriptor is closed, as the ssl service's ownership closes it in the application's session, unless keep (the DoNotCloseSocket option).
-// 0, or -1 if fd is no stream socket of this transport
-int dm_sk_host_take(int fd, int keep, dm_hsk *out) {
-    if (!dm_net_owns(fd) || !dm_net_enabled()) return -1;
-    net_ref r;
-    if (net_borrow_raw(fd, &r, 0)) return -1;
-    if (r.type != 1) { close(r.fd); return -1; }   // the borrowed duplicate
-    *out = (dm_hsk){r.fd, r.nonblock, r.recv_ms > 0 ? r.recv_ms * 1000000 : 0, r.send_ms > 0 ? r.send_ms * 1000000 : 0};
-    if (!keep) dm_net_close(fd);
-    return 0;
-}
 int dm_net_close(int guest) {
     if (!dm_net_owns(guest)) return net_error(9);
     int slot = guest - DM_NET_FD_BASE;
@@ -372,6 +359,27 @@ int dm_net_close(int guest) {
     // shutdown reaches the socket under every duplicate: a TCP waiter on another thread wakes now rather than at its next slice
     shutdown(fd, SHUT_RDWR); int result = close(fd), err = errno;
     return net_host_result(result, err);
+}
+// nn::ssl's Connection runs TLS on a duplicate of the socket's native descriptor, so a Close on another thread never closes a descriptor TLS is using, and Destroy closes
+// the guest's socket only while its slot still holds that same socket generation. Neither helper clobbers guest socket errno.
+int dm_net_dup_native(int guest, uint64_t *generation) {
+    net_ref r;
+    if (net_borrow_raw(guest, &r, 0)) return -1;
+    if (generation) *generation = r.generation;
+    return r.fd;
+}
+int dm_net_close_generation(int guest, uint64_t generation) {
+    if (!dm_net_owns(guest)) return -1;
+    int slot = guest - DM_NET_FD_BASE;
+    dm_host_mutex_lock(&g_net_lock);
+    if (!g_net[slot].used || g_net[slot].type == NET_EVENT || g_net[slot].generation != generation) {
+        pthread_mutex_unlock(&g_net_lock);
+        return -1;
+    }
+    int fd = g_net[slot].native; g_net[slot].used = 0;   // checked and released under one lock: a Close and reuse on another thread cannot come between
+    pthread_mutex_unlock(&g_net_lock);
+    shutdown(fd, SHUT_RDWR);
+    return close(fd) < 0 ? -1 : 0;
 }
 int dm_net_bind(int guest, const void *addr, unsigned len) {
     struct sockaddr_in a; if (net_addr_in(addr, len, &a)) return -1;

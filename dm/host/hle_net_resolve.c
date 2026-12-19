@@ -112,7 +112,7 @@ static void res_cancel_job(void *context) {   // on the queue
 
 // The IPv4 addresses (network order) of a host name. 0, a Linux errno number, or RES_NO_ADDRESS
 // Online play through Nextendo (hle_online.h): a name of the Nintendo namespace goes where Nextendo's rules send it, the others through the DNS below, and each name is
-// remembered against its addresses, the SNI of a TLS connection made by address (hle_tls.c). The tests that link this file without hle_online.c see online play off
+// remembered against its addresses, the SNI of a TLS connection made by address (hle_ssl_apple.m). The tests that link this file without hle_online.c see online play off
 __attribute__((weak)) int dm_online(void) { return 0; }
 __attribute__((weak)) int dm_online_route(const char *host) { (void)host; return DM_ONLINE_DIRECT; }
 __attribute__((weak)) int dm_online_resolve(const char *host, uint32_t *addrs, int max) { (void)host; (void)addrs; (void)max; return -8; }
