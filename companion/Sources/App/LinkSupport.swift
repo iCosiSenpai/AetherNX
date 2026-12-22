@@ -191,6 +191,16 @@ enum LinkText {
         }
     }
 
+    /// What a scanned or opened QR code that cannot pair says (LinkPairingLink.read).
+    static func reading(_ reading: LinkPairingLink.Reading) -> String? {
+        switch reading {
+        case .offer: nil
+        case .expired: String(localized: "This code has expired. Show a new code on the Mac and scan it again.")
+        case .otherVersion: String(localized: "This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link.")
+        case .foreign: String(localized: "This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac.")
+        }
+    }
+
     static func problem(_ problem: MacLink.Problem) -> String {
         switch problem {
         case .localNetworkDenied:
@@ -199,6 +209,10 @@ enum LinkText {
             message.isEmpty ? String(localized: "The Mac did not answer.") : String(localized: "The Mac did not answer: \(message)")
         case .wrongCode:
             String(localized: "That code did not work. Check the code on the Mac and type it again.")
+        case .codeRefused:
+            String(localized: "The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again.")
+        case .notFound:
+            String(localized: "The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again.")
         case .macNotPairing:
             String(localized: "This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad.")
         case .keyRefused:

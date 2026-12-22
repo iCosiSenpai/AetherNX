@@ -158,3 +158,21 @@
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsyncはありますが、エンジンが書き込んだセーブデータではありません。";
 "On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "%@でAetherNX →「デバイス」を開き、「iPhoneまたはiPadをペアリング」を選択してください。表示されたコードを入力してください。コードの有効期限は2分です。";
 "That code did not work. Check the code on the Mac and type it again." = "そのコードは使用できませんでした。Macのコードを確認して、もう一度入力してください。";
+
+"Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "AetherNX のカメラへのアクセスがオフのため、コードを読み取れません。設定でオンにするか、Mac に表示されたコードを入力してください。";
+"This device has no camera that reads codes here. Type the code the Mac shows: it is on the Mac's screen beside the QR code." = "この機器にはコードを読み取れるカメラがありません。Mac に表示されたコードを入力してください。QR コードの横、Mac の画面にあります。";
+"Point the camera at the QR code on the Mac." = "Mac の QR コードにカメラを向けてください。";
+"Scan the Code" = "コードをスキャン";
+"Type the Code Instead" = "代わりにコードを入力";
+"Scan the Code on the Mac" = "Mac のコードをスキャン";
+"Looking for %@ on this network…" = "このネットワーク上の %@ を探しています…";
+"Stop Looking" = "探すのをやめる";
+"Pair Again" = "もう一度ペアリング";
+"The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "Mac のコードの横にある QR コードは、入力と同じようにこの機器を、コードが示す Mac とペアリングします。";
+"The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again." = "Mac がこのコードを受け付けませんでした。期限切れか、Mac が別のコードを表示している可能性があります。Mac で新しいコードを表示させ、もう一度スキャンしてください。";
+"The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again." = "このコードの Mac がこのネットワーク上にありません。Mac で AetherNX を開き、AetherNX Companion をオンにしてから、もう一度スキャンしてください。";
+"This code has expired. Show a new code on the Mac and scan it again." = "このコードは期限切れです。Mac で新しいコードを表示させ、もう一度スキャンしてください。";
+"This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "このコードは別バージョンの AetherNX のものです。この App と Mac の AetherNX を更新して、同じリンクを使うようにしてください。";
+"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "AetherNX のペアリングコードではありません。Mac の AetherNX に表示されたコードをスキャンしてください。";
+"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "この機器を %@ とペアリングしますか？ご自身の Mac とだけ、今その画面に表示されているコードでペアリングしてください。";
+"Not Now" = "今はしない";

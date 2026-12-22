@@ -44,6 +44,63 @@ enum LinkWire {
     }
 }
 
+/// The QR code the Mac shows beside its pairing code (docs/companion.md, Pairing by QR). It carries what the typed code gives, and the Mac's
+/// name as its service shows it, so a phone looks for that Mac and no other. It does not carry the Mac's ID: a photo of the code must not
+/// give the day tags the service is followed by. The URL opens AetherNX Companion from the system Camera too; the phone asks before it pairs.
+enum LinkPairingLink {
+    static let scheme = "aethernx-companion"
+    static let host = "pair"
+    /// The version in the URL: a phone reads only the version it speaks, and says so for another.
+    static let version = "2"
+
+    /// What a scanned or opened code says: the code and the Mac's name, until when it is good (the Mac's clock).
+    struct Offer: Equatable {
+        var code: String
+        var mac: String
+        var until: Date
+    }
+
+    enum Reading: Equatable {
+        case offer(Offer)
+        /// The code's two minutes have passed: a new one is shown on the Mac.
+        case expired(Offer)
+        /// An AetherNX code of another version of the link.
+        case otherVersion
+        /// Not an AetherNX pairing code at all.
+        case foreign
+
+        var isExpired: Bool {
+            if case .expired = self { return true }
+            return false
+        }
+    }
+
+    /// The URL the Mac draws as its QR code: `aethernx-companion://pair?v=2&code=…&mac=…&until=…` (seconds since 1970).
+    static func url(code: String, mac: String, until: Date) -> String {
+        var parts = URLComponents()
+        parts.scheme = scheme
+        parts.host = host
+        parts.queryItems = [URLQueryItem(name: "v", value: version), URLQueryItem(name: "code", value: code),
+                            URLQueryItem(name: "mac", value: mac), URLQueryItem(name: "until", value: String(Int(until.timeIntervalSince1970)))]
+        return parts.url?.absoluteString ?? ""
+    }
+
+    /// Reads a scanned or opened URL. The code must be 16 symbols of the code's alphabet in canonical form, and the Mac's name 1 to 64
+    /// characters without control characters.
+    static func read(_ text: String, at now: Date = Date()) -> Reading {
+        guard let parts = URLComponents(string: text), parts.scheme?.lowercased() == scheme, parts.host == host else { return .foreign }
+        let query = Dictionary(parts.queryItems?.compactMap { item in item.value.map { (item.name, $0) } } ?? [], uniquingKeysWith: { first, _ in first })
+        guard let v = query["v"] else { return .foreign }
+        guard v == version else { return .otherVersion }
+        guard let code = query["code"], code.count == LinkKeys.codeLength, LinkKeys.code(typed: code) == code,
+              let mac = query["mac"], !mac.isEmpty, mac.count <= 64,
+              !mac.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
+              let seconds = query["until"].flatMap({ Int($0) }) else { return .foreign }
+        let offer = Offer(code: code, mac: mac, until: Date(timeIntervalSince1970: TimeInterval(seconds)))
+        return now > offer.until ? .expired(offer) : .offer(offer)
+    }
+}
+
 /// One line of the link that is not a build event: a JSON object on a line of its own. From the Mac it has `link` (`hello`, `paired`, `refused`,
 /// `job`, `answer`); from the phone, `do` (`hello`, `pair`, `install`). A reader ignores the keys it does not know, and a line whose `link` or `do`
 /// it does not know, so format 1 can grow by keys and by lines.

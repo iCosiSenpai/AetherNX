@@ -7,6 +7,9 @@ struct MacView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var pairingWith: FoundMac?
+    @State private var scanning = false
+    /// What a scanned code says when it cannot pair (expired, another version, not AetherNX's): shown as an alert.
+    @State private var notice: String?
 
     var body: some View {
         NavigationStack {
@@ -31,9 +34,28 @@ struct MacView: View {
                 }
             }
             .sheet(item: $pairingWith) { mac in PairView(mac: mac) }
+            .sheet(isPresented: $scanning) { ScanSheet(onCode: scanned) }
+            .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(notice ?? "")
+            }
         }
         .onAppear { link.pageOpened() }
-        .onDisappear { link.pageClosed() }
+        .onDisappear {
+            link.pageClosed()
+            link.clearPairing()   // a result shown here is not shown again on the next visit
+        }
+    }
+
+    /// A code the camera read: a code that can pair starts pairing with the Mac it names; the rest says why it cannot.
+    private func scanned(_ text: String) {
+        switch LinkPairingLink.read(text) {
+        case .offer(let offer):
+            link.pairScanned(offer)
+        case let reading:
+            notice = LinkText.reading(reading)
+        }
     }
 
     /// The Macs this device paired with that are not on this network now.
@@ -60,6 +82,17 @@ struct MacView: View {
                 }
             }
             .padding(.vertical, 2)
+            if let offer = link.scanning {
+                HStack {
+                    ProgressView()
+                    Text("Looking for \(offer.mac) on this network…")
+                        .font(.callout)
+                }
+                Button("Stop Looking", role: .cancel) {
+                    link.cancelScan()
+                    link.clearPairing()
+                }
+            }
             if let problem = link.problem {
                 Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
@@ -72,11 +105,25 @@ struct MacView: View {
                     Button("Try Again") { link.reconnect() }
                 }
             }
+            if let name = link.unpairedMac, !link.isConnected {
+                // the one step an old pairing needs: the Mac is in sight, so its code is typed; else the code is scanned
+                Button("Pair Again") {
+                    if let mac = link.macs.first(where: { $0.name == name }) { pairingWith = mac } else { scanning = true }
+                }
+            }
+            if case .failed(let problem) = link.pairing, pairingWith == nil, !scanning {
+                Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
         }
     }
 
     private var foundSection: some View {
         Section {
+            Button { scanning = true } label: {
+                Label("Scan the Code on the Mac", systemImage: "qrcode.viewfinder")
+            }
             if link.macs.isEmpty {
                 Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
                     .foregroundStyle(.secondary)
@@ -156,6 +203,8 @@ private struct PairView: View {
     @Environment(MacLink.self) private var link
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
+    @State private var scanning = false
+    @State private var notice: String?
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -173,6 +222,20 @@ private struct PairView: View {
                     Text("The code on the Mac")
                 } footer: {
                     Text("On \(mac.name), open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
+                }
+                Section {
+                    Button { scanning = true } label: {
+                        Label("Scan the Code on the Mac", systemImage: "qrcode.viewfinder")
+                    }
+                } footer: {
+                    Text("The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does.")
+                }
+                if let notice {
+                    Section {
+                        Label(notice, systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.orange)
+                    }
                 }
                 if case .failed(let problem) = link.pairing {
                     Section {
@@ -208,8 +271,20 @@ private struct PairView: View {
                     dismiss()
                 }
             }
+            .sheet(isPresented: $scanning) { ScanSheet(onCode: scanned) }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// A code the camera read: a code that can pair is paired with the Mac it names (the scanned Mac, not necessarily the one chosen here).
+    private func scanned(_ text: String) {
+        notice = nil
+        switch LinkPairingLink.read(text) {
+        case .offer(let offer):
+            link.pairScanned(offer)
+        case let reading:
+            notice = LinkText.reading(reading)
+        }
     }
 }
 

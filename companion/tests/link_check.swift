@@ -383,5 +383,60 @@ expect(identityServer.identity.phones.first?.installDevice == "U9" && identitySe
 identityServer.setInstallsWithoutAsking(false, phone: "P")
 expect(identityServer.identity.phones.first?.installDevice == nil, "turned off, the device is forgotten too")
 
+// MARK: Pairing by QR (LinkPairingLink): the URL the Mac draws, read as the phone reads it
+
+let qrNow = Date()
+let qrCode = "7KQ2M9XAB3CDEF0H"
+let qrURL = LinkPairingLink.url(code: qrCode, mac: "Alessio's MacBook Air", until: qrNow.addingTimeInterval(120))
+expect(qrURL.hasPrefix("aethernx-companion://pair?") && qrURL.contains("v=2") && qrURL.contains("code=7KQ2M9XAB3CDEF0H"), "the QR link names the code and its version: \(qrURL)")
+let qrEnd = Date(timeIntervalSince1970: TimeInterval(Int(qrNow.addingTimeInterval(120).timeIntervalSince1970)))
+expect(LinkPairingLink.read(qrURL, at: qrNow) == .offer(.init(code: qrCode, mac: "Alessio's MacBook Air", until: qrEnd)),
+       "a QR link reads back as the code, the Mac's name, and its end (whole seconds)")
+expect(LinkPairingLink.read(qrURL, at: qrNow.addingTimeInterval(121)).isExpired, "a QR link read after its two minutes is expired, and says so")
+expect(LinkPairingLink.read("https://example.com/pair?code=\(qrCode)&v=2", at: qrNow) == .foreign, "a web link is not a pairing code")
+expect(LinkPairingLink.read("aethernx-companion://pair?code=\(qrCode)&mac=Mac&until=1", at: qrNow) == .foreign, "a link without a version is foreign")
+expect(LinkPairingLink.read(qrURL.replacingOccurrences(of: "v=2", with: "v=1"), at: qrNow) == .otherVersion, "another version of the link says so")
+expect(LinkPairingLink.read(qrURL.replacingOccurrences(of: qrCode, with: qrCode.lowercased()), at: qrNow) == .foreign, "a code not in canonical form is foreign")
+expect(LinkPairingLink.read(qrURL.replacingOccurrences(of: qrCode, with: "7KQ2M9XAB3CDEF0"), at: qrNow) == .foreign, "a code of 15 symbols is foreign")
+expect(LinkPairingLink.read("aethernx-companion://pair?v=2&code=\(qrCode)&mac=%01x&until=1", at: qrNow) == .foreign, "a Mac name with a control character is foreign")
+expect(LinkPairingLink.read("aethernx-companion://pair?v=2&code=\(qrCode)&mac=&until=\(Int(qrNow.timeIntervalSince1970))", at: qrNow) == .foreign, "a QR link with no Mac name is foreign")
+expect(LinkPairingLink.read("aethernx-companion://pair?v=2&code=\(qrCode)&mac=Mac", at: qrNow) == .foreign, "a QR link with no end time is foreign")
+expect(LinkPairingLink.read("aethernx-companion://play?v=2", at: qrNow) == .foreign, "another action of this scheme is foreign")
+
+// the phone looks for the Mac its QR code names, and pairs with it when it is in sight
+MacLink.scanWaitSeconds = 1
+let scanPhone = MacLink(store: MemoryPairingStore(), phoneID: "PHONE-7", deviceName: "Scanned iPhone", deviceKind: "iPhone")
+server.start()   // the listing above stopped it
+expect(await wait { server.state == .listening && server.port != nil }, "the Mac listens again for the QR section")
+let scannedCode = await showCode()
+expect(scannedCode.count == 16, "the Mac shows a code for the QR link")
+let scannedURL = LinkPairingLink.url(code: scannedCode, mac: "Test Mac", until: server.pairingEnds ?? Date())
+expect(!scannedURL.contains(identity.id), "the QR link does not carry the Mac's ID")
+if case .offer(let offer) = LinkPairingLink.read(scannedURL) {
+    scanPhone.pairScanned(offer)
+} else {
+    expect(false, "the Mac's own QR link reads as an offer")
+}
+expect(scanPhone.scanning != nil, "the phone waits for the Mac the code names")
+scanPhone.look(at: [mac(pairing: true)])
+expect(await wait { isPaired(scanPhone) } && server.identity.phones.contains { $0.id == "PHONE-7" }, "a scanned code pairs the phone with the Mac it names \(scanPhone.pairing)")
+expect(scanPhone.scanning == nil && scanPhone.pairings.first?.mac == identity.id, "the wait ends with the pairing, and the phone holds the Mac's ID")
+scanPhone.stop()
+
+let wrongScan = MacLink(store: MemoryPairingStore(), phoneID: "PHONE-8", deviceName: "Wrong iPhone", deviceKind: "iPhone")
+let liveCode = await showCode()
+expect(liveCode.count == 16, "a code again for the wrong scan")
+wrongScan.pairScanned(LinkPairingLink.Offer(code: other(liveCode), mac: "Test Mac", until: Date().addingTimeInterval(120)))
+wrongScan.look(at: [mac(pairing: true)])
+expect(await wait { wrongScan.pairing != .working } && wrongScan.pairing == .failed(.codeRefused), "a scanned code the Mac does not take says so: it may have expired \(wrongScan.pairing)")
+expect(server.pairingCode == liveCode && server.identity.phones.allSatisfy { $0.id != "PHONE-8" }, "the wrong scan pairs nothing, and the code still shows")
+wrongScan.stop()
+
+let absent = MacLink(store: MemoryPairingStore(), phoneID: "PHONE-9", deviceName: "Lost iPhone", deviceKind: "iPhone")
+absent.pairScanned(LinkPairingLink.Offer(code: liveCode, mac: "Another Mac", until: Date().addingTimeInterval(120)))
+expect(await wait(5) { absent.pairing == .failed(.notFound) } && absent.scanning == nil, "a Mac of another name is not tried, and the wait says it is not on the network")
+absent.stop()
+MacLink.scanWaitSeconds = 20
+
 print("link check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

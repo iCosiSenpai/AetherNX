@@ -158,3 +158,21 @@
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync está ahí, pero no es una partida guardada que haya escrito el motor.";
 "On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "En %@, abre AetherNX → Dispositivos y elige Enlazar un iPhone o iPad. Escribe el código que muestra: vale durante dos minutos.";
 "That code did not work. Check the code on the Mac and type it again." = "Ese código no ha funcionado. Comprueba el código en el Mac y vuelve a escribirlo.";
+
+"Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "El acceso a la cámara está desactivado para AetherNX, así que el código no se puede leer. Actívalo en Ajustes o escribe el código que muestra el Mac.";
+"This device has no camera that reads codes here. Type the code the Mac shows: it is on the Mac's screen beside the QR code." = "Este dispositivo no tiene una cámara que lea códigos aquí. Escribe el código que muestra el Mac: está en la pantalla del Mac, junto al código QR.";
+"Point the camera at the QR code on the Mac." = "Apunta la cámara al código QR del Mac.";
+"Scan the Code" = "Escanear el código";
+"Type the Code Instead" = "Escribir el código";
+"Scan the Code on the Mac" = "Escanear el código del Mac";
+"Looking for %@ on this network…" = "Buscando %@ en esta red…";
+"Stop Looking" = "Dejar de buscar";
+"Pair Again" = "Volver a emparejar";
+"The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "El código QR junto al código del Mac empareja este dispositivo con el Mac que nombra, igual que escribirlo.";
+"The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again." = "El Mac no aceptó este código. Puede que haya caducado, o que el Mac muestre otro ahora: muestra un código nuevo en el Mac y vuelve a escanearlo.";
+"The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again." = "El Mac de este código no está en esta red. Abre AetherNX en el Mac, activa AetherNX Companion y vuelve a escanear.";
+"This code has expired. Show a new code on the Mac and scan it again." = "Este código ha caducado. Muestra un código nuevo en el Mac y vuelve a escanearlo.";
+"This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "Este código es de otra versión de AetherNX. Actualiza esta app y AetherNX en el Mac para que usen el mismo enlace.";
+"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "Esto no es un código de emparejamiento de AetherNX. Escanea el código que AetherNX muestra en el Mac.";
+"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "¿Emparejar este dispositivo con %@? Empareja solo un Mac tuyo, y solo con un código que su pantalla muestre ahora.";
+"Not Now" = "Ahora no";

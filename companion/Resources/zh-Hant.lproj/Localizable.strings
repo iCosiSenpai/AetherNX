@@ -158,3 +158,21 @@
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync 存在，但它不是引擎寫入的存檔。";
 "On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "在 %@ 上打開 AetherNX →「裝置」，然後選擇「配對 iPhone 或 iPad」。輸入它顯示的代碼：代碼的有效時間為兩分鐘。";
 "That code did not work. Check the code on the Mac and type it again." = "該代碼無效。請檢查 Mac 上的代碼並重新輸入。";
+
+"Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "AetherNX 沒有相機權限，無法掃描代碼。請在「設定」中開啟，或輸入 Mac 上顯示的代碼。";
+"This device has no camera that reads codes here. Type the code the Mac shows: it is on the Mac's screen beside the QR code." = "這台裝置沒有可以在此讀取代碼的相機。請輸入 Mac 顯示的代碼：它在 Mac 螢幕上，就在 QR 碼旁邊。";
+"Point the camera at the QR code on the Mac." = "將相機對準 Mac 上的 QR 碼。";
+"Scan the Code" = "掃描代碼";
+"Type the Code Instead" = "改為輸入代碼";
+"Scan the Code on the Mac" = "掃描 Mac 上的代碼";
+"Looking for %@ on this network…" = "正在此網路上尋找 %@…";
+"Stop Looking" = "停止尋找";
+"Pair Again" = "重新配對";
+"The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "Mac 上代碼旁邊的 QR 碼會像輸入代碼一樣，把本裝置與它指明的 Mac 配對。";
+"The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again." = "Mac 沒有接受這個代碼。它可能已過期，或者 Mac 現在顯示的是另一個代碼：請在 Mac 上顯示新代碼，然後重新掃描。";
+"The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again." = "這個代碼對應的 Mac 不在此網路上。請在 Mac 上打開 AetherNX，開啟 AetherNX Companion，然後重新掃描。";
+"This code has expired. Show a new code on the Mac and scan it again." = "這個代碼已過期。請在 Mac 上顯示新代碼，然後重新掃描。";
+"This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "這個代碼屬於另一個版本的 AetherNX。請更新本 App 和 Mac 上的 AetherNX，使兩者使用相同的連線協定。";
+"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "這不是 AetherNX 的配對代碼。請掃描 Mac 上 AetherNX 顯示的代碼。";
+"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "要將本裝置與 %@ 配對嗎？請只與您自己的 Mac 配對，並且只使用它螢幕上目前顯示的代碼。";
+"Not Now" = "暫不";

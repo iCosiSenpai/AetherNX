@@ -52,6 +52,13 @@ targets:
         NSLocalNetworkUsageDescription: Finds AetherNX on your Mac over the local network, to follow its builds and installs and to ask it for an install.
         NSBonjourServices:
           - _aethernx._tcp
+        # Pairing by QR (docs/companion.md): the code the Mac shows beside its QR code is read by the camera, only while the scanner is open
+        NSCameraUsageDescription: Reads the QR code AetherNX on your Mac shows, to pair this device with it. Typing the code works too.
+        # aethernx-companion://pair?… : the system Camera opens this app with the Mac's code, and the app asks before it pairs
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.icosisenpai.aethernx.companion
+            CFBundleURLSchemes:
+              - aethernx-companion
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: io.github.icosisenpai.aethernx.companion
       PRODUCT_NAME: AetherNXCompanion

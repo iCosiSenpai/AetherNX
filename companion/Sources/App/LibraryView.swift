@@ -63,6 +63,12 @@ struct LibraryView: View {
             if case .success(let url) = result { store.choose(url) }
         }
         .sheet(isPresented: $showsMac) { MacView() }
+        .onChange(of: link.showsPage, initial: true) { _, wanted in
+            if wanted {
+                showsMac = true
+                link.showsPage = false
+            }
+        }
     }
 
     private var summary: some View {
