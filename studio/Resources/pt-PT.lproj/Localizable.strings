@@ -1093,7 +1093,6 @@
 "not detected" = "não detetado";
 "not installed" = "não instalado";
 "pairs" = "pares";
-"port of one game" = "adaptação de um jogo";
 "reading the code modules" = "a ler os módulos de código";
 "reading the files' headers" = "a ler os cabeçalhos dos ficheiros";
 "removing old libraries and cache entries" = "a remover bibliotecas antigas e entradas da cache";
@@ -1102,7 +1101,6 @@
 "splitting" = "a dividir";
 "starting the game" = "a iniciar o jogo";
 "translating" = "a traduzir";
-"variant for one game" = "variante para um jogo";
 "writing" = "a escrever";
 "Settings" = "Definições";
 "Settings…" = "Definições…";
@@ -1550,3 +1548,17 @@
 "Ambient Light" = "Luz ambiente";
 "Light and motion" = "Luz e movimento";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina o jogo em destaque à sua maneira: as cores do jogo e feixes de luz em Next-Gen Console, uma faixa de luz limpa em Apple Premium, um projetor com pó de ouro em Luxury Gaming, o sol entre as folhas em Neo Japanese. Descansa enquanto jogas, no modo de baixo consumo e se Movimento não estiver em Completo.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Port";
+"Variant for %@" = "Variante para %@";
+"Port of %@" = "Port de %@";
+"%lld games" = "%lld jogos";
+"Search games" = "Procurar jogos";
+"In your library" = "Na sua biblioteca";
+"Offered, not verified yet" = "Oferecido, ainda não verificado";
+"Not offered by AetherNX" = "Não oferecido pela AetherNX";
+"Show the games this engine covers" = "Mostrar os jogos deste motor";
+"No game matches your search" = "Nenhum jogo corresponde à pesquisa";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Cada linha indica quem verificou: a própria AetherNX ou o projeto do motor, que a AetherNX não reproduziu.";

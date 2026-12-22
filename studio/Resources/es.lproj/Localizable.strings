@@ -1093,7 +1093,6 @@
 "not detected" = "no detectado";
 "not installed" = "no instalado";
 "pairs" = "pares";
-"port of one game" = "port de un juego";
 "reading the code modules" = "leyendo los módulos de código";
 "reading the files' headers" = "leyendo las cabeceras de los archivos";
 "removing old libraries and cache entries" = "eliminando bibliotecas antiguas y entradas de la caché";
@@ -1102,7 +1101,6 @@
 "splitting" = "dividiendo";
 "starting the game" = "iniciando el juego";
 "translating" = "traduciendo";
-"variant for one game" = "variante para un juego";
 "writing" = "escribiendo";
 "Settings" = "Ajustes";
 "Settings…" = "Ajustes…";
@@ -1550,3 +1548,17 @@
 "Ambient Light" = "Luz ambiental";
 "Light and motion" = "Luz y movimiento";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina a su manera el juego destacado: los colores del juego y haces de luz en Next-Gen Console, una franja de luz limpia en Apple Premium, un foco con polvo de oro en Luxury Gaming, el sol entre las hojas en Neo Japanese. Descansa mientras juegas, en modo de bajo consumo y si Movimiento no está en Completo.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Port";
+"Variant for %@" = "Variante para %@";
+"Port of %@" = "Port de %@";
+"%lld games" = "%lld juegos";
+"Search games" = "Buscar juegos";
+"In your library" = "En tu biblioteca";
+"Offered, not verified yet" = "Ofrecido, aún no verificado";
+"Not offered by AetherNX" = "No ofrecido por AetherNX";
+"Show the games this engine covers" = "Mostrar los juegos de este motor";
+"No game matches your search" = "Ningún juego coincide con la búsqueda";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Cada fila dice quién lo comprobó: AetherNX misma, o el proyecto del motor, que AetherNX no ha reproducido.";

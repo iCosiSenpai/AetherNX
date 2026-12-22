@@ -1,1 +1,16 @@
 /* AetherNX Studio, English: the keys are the English text. */
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variant";
+"Port" = "Port";
+"Variant for %@" = "Variant for %@";
+"Port of %@" = "Port of %@";
+"%lld games" = "%lld games";
+"Search games" = "Search games";
+"In your library" = "In your library";
+"Version %@" = "Version %@";
+"Offered, not verified yet" = "Offered, not verified yet";
+"Not offered by AetherNX" = "Not offered by AetherNX";
+"Show the games this engine covers" = "Show the games this engine covers";
+"No game matches your search" = "No game matches your search";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced.";

@@ -1110,7 +1110,6 @@
 "not detected" = "non rilevato";
 "not installed" = "non installato";
 "pairs" = "coppie";
-"port of one game" = "porting di un gioco";
 "reading the code modules" = "lettura dei moduli di codice";
 "reading the files' headers" = "lettura delle intestazioni dei file";
 "removing old libraries and cache entries" = "rimozione di vecchie librerie e voci della cache";
@@ -1119,7 +1118,6 @@
 "splitting" = "suddivisione";
 "starting the game" = "avvio del gioco";
 "translating" = "traduzione";
-"variant for one game" = "variante per un gioco";
 "writing" = "scrittura";
 
 /* GUI mandate (2026-12-19): Settings as a page of the window */
@@ -1591,3 +1589,17 @@
 "Ambient Light" = "Luce d'ambiente";
 "Light and motion" = "Luce e movimento";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Ogni tema illumina a modo suo il gioco in primo piano: i colori del gioco e fasci di luce in Next-Gen Console, una banda di luce pulita in Apple Premium, un faretto con polvere d'oro in Luxury Gaming, il sole tra le foglie in Neo Japanese. Si ferma mentre giochi, con il Risparmio energetico e se Animazioni non è su Complete.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Port";
+"Variant for %@" = "Variante per %@";
+"Port of %@" = "Port di %@";
+"%lld games" = "%lld giochi";
+"Search games" = "Cerca giochi";
+"In your library" = "Nella tua libreria";
+"Offered, not verified yet" = "Offerto, non ancora verificato";
+"Not offered by AetherNX" = "Non offerto da AetherNX";
+"Show the games this engine covers" = "Mostra i giochi di questo motore";
+"No game matches your search" = "Nessun gioco corrisponde alla ricerca";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Ogni riga dice chi l'ha verificato: AetherNX stessa, oppure il progetto del motore, che AetherNX non ha riprodotto.";

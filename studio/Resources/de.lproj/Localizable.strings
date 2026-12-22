@@ -1104,7 +1104,6 @@
 "not detected" = "nicht erkannt";
 "not installed" = "nicht installiert";
 "pairs" = "Paare";
-"port of one game" = "Portierung eines Spiels";
 "reading the code modules" = "Lesen der Codemodule";
 "reading the files' headers" = "Lesen der Datei-Header";
 "removing old libraries and cache entries" = "Entfernen alter Bibliotheken und Cache-Einträge";
@@ -1113,7 +1112,6 @@
 "splitting" = "Aufteilen";
 "starting the game" = "Starten des Spiels";
 "translating" = "Übersetzen";
-"variant for one game" = "Variante für ein Spiel";
 "writing" = "Schreiben";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Einstellungen";
@@ -1573,3 +1571,17 @@
 "Ambient Light" = "Umgebungslicht";
 "Light and motion" = "Licht und Bewegung";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Jedes Theme beleuchtet das vorgestellte Spiel auf seine Weise: die Farben des Spiels und Lichtstrahlen in Next-Gen Console, ein klares Lichtband in Apple Premium, ein Scheinwerfer mit Goldstaub in Luxury Gaming, Sonne durch die Blätter in Neo Japanese. Es ruht, während ein Spiel läuft, im Stromsparmodus und wenn Bewegung nicht auf Voll steht.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Portierung";
+"Variant for %@" = "Variante für %@";
+"Port of %@" = "Portierung von %@";
+"%lld games" = "%lld Spiele";
+"Search games" = "Spiele suchen";
+"In your library" = "In deiner Bibliothek";
+"Offered, not verified yet" = "Angeboten, noch nicht geprüft";
+"Not offered by AetherNX" = "Von AetherNX nicht angeboten";
+"Show the games this engine covers" = "Die Spiele dieses Motors zeigen";
+"No game matches your search" = "Kein Spiel passt zur Suche";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Jede Zeile sagt, wer es geprüft hat: AetherNX selbst oder das Projekt des Motors, das AetherNX nicht nachvollzogen hat.";

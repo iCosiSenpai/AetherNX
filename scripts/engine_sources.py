@@ -142,6 +142,16 @@ def source(engine_id):
 def repo_url(s): return f'{GITHUB}/{s["repo"]}'
 
 
+def version_key(v):   # (numbers, a release rather than a pre-release) of a version's name; None for a name without numbers
+    m = re.fullmatch(r'v?(\d+(?:\.\d+)*)(.*)', v or '')
+    return (tuple(int(x) for x in m[1].split('.')), not m[2]) if m else None
+
+
+def newer(want, have):   # whether release version want is newer than have; False when either is no version number
+    a, b = version_key(want), version_key(have)
+    return a is not None and b is not None and a > b
+
+
 # ---- what may be downloaded ----
 
 def check_url(url):
@@ -597,11 +607,36 @@ def check_prewarm_switch(dest, checks):
 def engine_root(engine_id): return ea.engines_home() / engine_id
 
 
-def state(engine_id):   # <id>/state.json: {schema, active, previous, versions: {version: {installed, ...}}}
-    if engine_id == 'nxkit': return ea.nxkit_state()
-    st = ea.read_json(engine_root(engine_id) / 'state.json', {})
+def state_file(engine_id): return (ea.nxkit_root() if engine_id == 'nxkit' else engine_root(engine_id)) / 'state.json'
+
+
+def state_doc(active, previous, versions, held=None):   # what state.json holds; held_back only while a rollback's hold stands (docs/engines.md, Updates)
+    return {'schema': 1, 'active': active, 'previous': previous, 'versions': versions, **({'held_back': held} if held else {})}
+
+
+def held_back(engine_id):   # the version a rollback moved the engine back from, or None: the automatic path does not move it forward until the person does
+    st = ea.read_json(state_file(engine_id), {})
+    v = st.get('held_back') if isinstance(st, dict) else None
+    return v if isinstance(v, str) and v else None
+
+
+def hold_after(engine_id, label, held):   # the rollback hold that stands once label is installed: it ends when the version it was rolled back from, or a newer one, is in
+    if not held or label == held: return None
+    if source(engine_id)['kind'] == 'git': return held   # a commit has no order: only the commit it was rolled back from ends the hold
+    return None if newer(label, held) else held
+
+
+def keep_hold(engine_id, label, held):   # an install that writes state.json without the hold (nxkit's) puts it back
+    with ea.records_lock():
+        st = state(engine_id)
+        ea.write_json(state_file(engine_id), state_doc(st['active'], st['previous'], st['versions'], hold_after(engine_id, label, held)))
+
+
+def state(engine_id):   # <id>/state.json: {schema, active, previous, versions: {version: {installed, ...}}, held_back}
+    if engine_id == 'nxkit': return {**ea.nxkit_state(), 'held_back': held_back(engine_id)}
+    st = ea.read_json(state_file(engine_id), {})
     if not isinstance(st, dict) or not isinstance(st.get('versions'), dict): st = {}
-    return {'schema': 1, 'active': st.get('active'), 'previous': st.get('previous'), 'versions': st.get('versions', {})}
+    return {'schema': 1, 'active': st.get('active'), 'previous': st.get('previous'), 'versions': st.get('versions', {}), 'held_back': held_back(engine_id)}
 
 
 def installed(engine_id):
@@ -652,7 +687,11 @@ def install(engine_id, version, ev):
     s = source(engine_id)
     ea.refuse_blocked(s['repo'])
     version = resolve_version(engine_id, version)
-    if s['verify'] == 'nxkit': return install_nxkit(s, version, ev)
+    if s['verify'] == 'nxkit':
+        held = held_back(engine_id)
+        code = install_nxkit(s, version, ev)
+        if code == 0 and held and hold_after(engine_id, version, held): keep_hold(engine_id, version, held)   # nxkit's own state write leaves the hold out
+        return code
     label = version[:12] if s['kind'] == 'git' else version
     root = engine_root(engine_id)
     root.mkdir(parents=True, exist_ok=True)
@@ -684,7 +723,7 @@ def install(engine_id, version, ev):
                     st = state(engine_id)
                     previous = st['active'] if st['active'] != label else st['previous']
                     st['versions'][label] = {'installed': rec['installed'], 'version': version, 'verify': s['verify']}
-                    ea.write_json(root / 'state.json', {'schema': 1, 'active': label, 'previous': previous, 'versions': st['versions']})
+                    ea.write_json(root / 'state.json', state_doc(label, previous, st['versions'], hold_after(engine_id, label, st['held_back'])))
                 committed = True
                 ev.end(True, '; '.join([*(c['detail'] for c in checks[before:]), str(final)]))
             probe_line = probe(engine_id)
@@ -959,7 +998,7 @@ def uninstall(engine_id, version=None):
             removed.append(v)
         active = st['active'] if st['active'] not in removed else (st['previous'] if st['previous'] in st['versions'] else newest(engine_id, st['versions']))
         previous = st['previous'] if st['previous'] in st['versions'] and st['previous'] != active else None
-        ea.write_json(root / 'state.json', {'schema': 1, 'active': active, 'previous': previous, 'versions': st['versions']})
+        ea.write_json(root / 'state.json', state_doc(active, previous, st['versions'], st['held_back']))
     return removed
 
 

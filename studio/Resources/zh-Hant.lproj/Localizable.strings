@@ -1104,7 +1104,6 @@
 "not detected" = "未偵測到";
 "not installed" = "未安裝";
 "pairs" = "組";
-"port of one game" = "單一遊戲的移植";
 "reading the code modules" = "正在讀取程式碼模組";
 "reading the files' headers" = "正在讀取檔案標頭";
 "removing old libraries and cache entries" = "正在移除舊的程式庫與快取項目";
@@ -1113,7 +1112,6 @@
 "splitting" = "分割中";
 "starting the game" = "正在啟動遊戲";
 "translating" = "轉換中";
-"variant for one game" = "單一遊戲的變體";
 "writing" = "寫入中";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "設定";
@@ -1573,3 +1571,17 @@
 "Ambient Light" = "環境光";
 "Light and motion" = "光與動態";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "每個主題都以自己的方式照亮精選遊戲：Next-Gen Console 用遊戲的色彩和光束，Apple Premium 用一道乾淨的光帶，Luxury Gaming 用帶金粉的聚光燈，Neo Japanese 用葉間的陽光。遊戲執行時、低耗電模式下，以及「動態效果」未設為「完整」時，它會靜止。";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "變體";
+"Port" = "移植版";
+"Variant for %@" = "%@ 的變體";
+"Port of %@" = "%@ 的移植版";
+"%lld games" = "%lld 款遊戲";
+"Search games" = "搜尋遊戲";
+"In your library" = "在你的資源庫中";
+"Offered, not verified yet" = "已提供，尚未驗證";
+"Not offered by AetherNX" = "AetherNX 未提供";
+"Show the games this engine covers" = "顯示此引擎涵蓋的遊戲";
+"No game matches your search" = "沒有符合搜尋的遊戲";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "每一行都說明由誰驗證：AetherNX 自己，或引擎的專案方（AetherNX 未重現）。";

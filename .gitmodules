@@ -39,7 +39,7 @@
 	url = https://github.com/LNPANDY/NX2Apple.git
 [submodule "vendor/game-decompilation-skill"]
 	path = vendor/game-decompilation-skill
-	url = https://github.com/Byrgenwerth-Labs/Game-Decompilation-Skill-For-Claude.git
+	url = https://github.com/lemiur/Game-Decompilation-Skill-For-Claude.git
 [submodule "vendor/decomp-skills"]
 	path = vendor/decomp-skills
 	url = https://github.com/Ketbome/decomp-skills.git

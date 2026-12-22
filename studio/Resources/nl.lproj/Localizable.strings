@@ -1104,7 +1104,6 @@
 "not detected" = "niet gedetecteerd";
 "not installed" = "niet geïnstalleerd";
 "pairs" = "paren";
-"port of one game" = "port van één game";
 "reading the code modules" = "codemodules lezen";
 "reading the files' headers" = "bestandsheaders lezen";
 "removing old libraries and cache entries" = "oude bibliotheken en cache-items verwijderen";
@@ -1113,7 +1112,6 @@
 "splitting" = "opsplitsen";
 "starting the game" = "game starten";
 "translating" = "vertalen";
-"variant for one game" = "variant voor één game";
 "writing" = "schrijven";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Instellingen";
@@ -1573,3 +1571,17 @@
 "Ambient Light" = "Sfeerlicht";
 "Light and motion" = "Licht en beweging";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht het uitgelichte spel op zijn eigen manier: de kleuren van het spel en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het rust terwijl je speelt, in de energiebesparingsmodus en als Beweging niet op Volledig staat.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variant";
+"Port" = "Port";
+"Variant for %@" = "Variant voor %@";
+"Port of %@" = "Port van %@";
+"%lld games" = "%lld games";
+"Search games" = "Games zoeken";
+"In your library" = "In je bibliotheek";
+"Offered, not verified yet" = "Aangeboden, nog niet geverifieerd";
+"Not offered by AetherNX" = "Niet aangeboden door AetherNX";
+"Show the games this engine covers" = "De games van deze engine tonen";
+"No game matches your search" = "Geen game komt overeen met je zoekopdracht";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Elke regel zegt wie het heeft gecontroleerd: AetherNX zelf, of het project van de engine, dat AetherNX niet heeft nagebootst.";

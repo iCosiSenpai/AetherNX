@@ -1104,7 +1104,6 @@
 "not detected" = "감지되지 않음";
 "not installed" = "설치되지 않음";
 "pairs" = "쌍";
-"port of one game" = "단일 게임 포팅";
 "reading the code modules" = "코드 모듈 읽는 중";
 "reading the files' headers" = "파일 헤더 읽는 중";
 "removing old libraries and cache entries" = "오래된 라이브러리 및 캐시 항목 제거 중";
@@ -1113,7 +1112,6 @@
 "splitting" = "분할 중";
 "starting the game" = "게임 시작 중";
 "translating" = "변환 중";
-"variant for one game" = "단일 게임용 변형";
 "writing" = "쓰는 중";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "설정";
@@ -1573,3 +1571,17 @@
 "Ambient Light" = "주변 조명";
 "Light and motion" = "빛과 움직임";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "테마마다 추천 게임을 다른 빛으로 비춥니다. Next-Gen Console은 게임의 색과 빛줄기, Apple Premium은 깨끗한 빛의 띠, Luxury Gaming은 금가루가 떠다니는 스포트라이트, Neo Japanese는 나뭇잎 사이로 드는 햇살입니다. 게임을 하는 동안, 저전력 모드일 때, ‘모션’이 ‘전체’가 아닐 때는 멈춥니다.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "변형";
+"Port" = "포트";
+"Variant for %@" = "%@용 변형";
+"Port of %@" = "%@ 포트";
+"%lld games" = "게임 %lld개";
+"Search games" = "게임 검색";
+"In your library" = "라이브러리에 있음";
+"Offered, not verified yet" = "제공됨, 아직 검증되지 않음";
+"Not offered by AetherNX" = "AetherNX가 제공하지 않음";
+"Show the games this engine covers" = "이 엔진이 다루는 게임 보기";
+"No game matches your search" = "검색과 일치하는 게임이 없습니다";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "각 줄에 검증한 주체가 적혀 있습니다. AetherNX 자체 검증이거나 엔진 프로젝트의 주장이며, AetherNX가 재현하지 않았습니다.";

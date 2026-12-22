@@ -1104,7 +1104,6 @@
 "not detected" = "non détecté";
 "not installed" = "non installé";
 "pairs" = "paires";
-"port of one game" = "portage d'un seul jeu";
 "reading the code modules" = "lecture des modules de code";
 "reading the files' headers" = "lecture des en-têtes des fichiers";
 "removing old libraries and cache entries" = "suppression d'anciennes bibliothèques et entrées de cache";
@@ -1113,7 +1112,6 @@
 "splitting" = "découpage";
 "starting the game" = "démarrage du jeu";
 "translating" = "traduction";
-"variant for one game" = "variante pour un seul jeu";
 "writing" = "écriture";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Réglages";
@@ -1573,3 +1571,17 @@
 "Ambient Light" = "Lumière d'ambiance";
 "Light and motion" = "Lumière et mouvement";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Chaque thème éclaire le jeu mis en avant à sa façon : les couleurs du jeu et des faisceaux dans Next-Gen Console, une bande de lumière nette dans Apple Premium, un projecteur et de la poussière d'or dans Luxury Gaming, le soleil à travers les feuilles dans Neo Japanese. Elle s'arrête pendant une partie, en mode Économie d'énergie et si Animations n'est pas sur Complètes.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Portage";
+"Variant for %@" = "Variante pour %@";
+"Port of %@" = "Portage de %@";
+"%lld games" = "%lld jeux";
+"Search games" = "Rechercher des jeux";
+"In your library" = "Dans votre bibliothèque";
+"Offered, not verified yet" = "Proposé, pas encore vérifié";
+"Not offered by AetherNX" = "Non proposé par AetherNX";
+"Show the games this engine covers" = "Afficher les jeux de ce moteur";
+"No game matches your search" = "Aucun jeu ne correspond à la recherche";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Chaque ligne indique qui l'a vérifié : AetherNX elle-même, ou le projet du moteur, que AetherNX n'a pas reproduit.";
