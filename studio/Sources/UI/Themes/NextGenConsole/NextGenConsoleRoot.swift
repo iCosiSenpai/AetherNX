@@ -267,8 +267,8 @@ struct NextGenConsoleRoot: View {
         }
     }
 
-    /// A nav item chosen (a click, A or Return): a tab goes to its page; the destination steps to the next one (a controller cannot
-    /// open a menu; a click opens it); search, Activity and Settings open.
+    /// A nav item chosen (a click, A or Return): a tab goes to its page; the destination and the profile open their panels, which the
+    /// controller moves in too; search, Activity and Settings open.
     private func activateNav(_ item: ConsoleNavItem) {
         switch item {
         case .route(let route):
@@ -280,9 +280,11 @@ struct NextGenConsoleRoot: View {
         case .search:
             if !model.games.isEmpty { presentation.open(.search) }
         case .destination:
-            let all = Destination.allCases
-            let index = all.firstIndex(of: selection.destination) ?? 0
-            selection.destination = all[(index + 1) % all.count]
+            presentation.popover = .destination
+            presentation.destinationHighlight = selection.destination
+        case .profile:
+            presentation.popover = .profile
+            presentation.profileHighlight = presentation.profileItems.first
         case .preferences:
             presentation.openSettings()
             focus.zone = .content

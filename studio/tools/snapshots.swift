@@ -17,7 +17,7 @@ import SwiftUI
 // shows — read from wherever it says: the program links them into its own home folder, never into the app or the repository.
 // SNAPSHOT_LIBRARY_FOLDERS (comma-separated paths) names library folders for the pages that speak of them (an empty library with folders
 // set, Settings › Library); nothing reads them. The profile's name is the fixture's `person`, else "Player", never this Mac's account.
-// The sheets (Details, Activity, Search) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none); Details once per
+// The sheets (Details, Prepare, Activity, Search) and the bar's panels (destination, profile) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none); Details once per
 // section of SNAPSHOT_DETAILS (overview,engine by default), named <theme>-details[-<section>]. SNAPSHOT_ENGINES names an `aethernx engines --json`
 // file the engines list is read from in place of the command's own answer (a catalog with engines installed, say).
 //
@@ -336,6 +336,14 @@ MainActor.assumeIsolated {
             }
             presentation.detailsSection = .overview
         }
+        // Prepare for the Mac and for an iPhone, and the panels of the bar
+        if let game = model.games.first(where: { $0.id == selection.selectedID }) {
+            for target in [BuildTarget.mac, .device] {
+                sheet(PrepareSheet(draft: PrepareDraft(game: game, target: target, presentation: presentation), game: game), "prepare-\(target.rawValue)", NSSize(width: 600, height: 600))
+            }
+        }
+        sheet(DestinationPanel(), "destination", NSSize(width: 360, height: 330))
+        sheet(ProfilePanel(), "profile", NSSize(width: 380, height: 760))
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
     }

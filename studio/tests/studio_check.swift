@@ -1610,5 +1610,201 @@ expect(StudioSelection.Keys.renamed.allSatisfy { !$0.1.contains(".") }, "no key 
 for (old, new) in StudioSelection.Keys.renamed { selectionDefaults.removeObject(forKey: old); selectionDefaults.removeObject(forKey: new) }
 CFPreferencesAppSynchronize(selectionDomain as CFString)
 
+// MARK: Prepare's sheet: the options of one build (BuildOptions, PrepareDraft)
+
+let optionsDomain = "\(checkPreferences)/studio-check.options"
+let optionDefaults = UserDefaults(suiteName: optionsDomain)!
+optionDefaults.set("it", forKey: Pref.language)
+optionDefaults.set(true, forKey: Pref.pipelineArchive)
+optionDefaults.set(true, forKey: Pref.keepExtracted)
+let fromSettings = BuildOptions.settings(optionDefaults)
+expect(fromSettings == BuildOptions(language: "it"), "a game with no choices of its own starts from Settings \(fromSettings)")
+var ownOptions = fromSettings
+ownOptions.pipelineArchive = false
+ownOptions.playWhenReady = true
+ownOptions.keep(for: harbor, optionDefaults)
+expect(BuildOptions.of(harbor, optionDefaults) == ownOptions && BuildOptions.of(game, optionDefaults) == fromSettings, "the choices are kept for their game only")
+optionDefaults.set("fr", forKey: Pref.language)
+expect(BuildOptions.of(harbor, optionDefaults).language == "it" && BuildOptions.of(game, optionDefaults).language == "fr", "a later change in Settings reaches only the games that follow it")
+BuildOptions.settings(optionDefaults).keep(for: harbor, optionDefaults)
+expect(BuildOptions.of(harbor, optionDefaults).language == "fr" && optionDefaults.object(forKey: Pref.gameBuildOptions) == nil, "the choices of Settings are not kept: the game follows Settings again")
+expect((try? JSONDecoder().decode(BuildOptions.self, from: Data(#"{"language":"de"}"#.utf8))) == BuildOptions(language: "de"), "choices of a version that knew fewer read with the defaults")
+optionDefaults.set(Data("not JSON".utf8), forKey: Pref.gameBuildOptions)
+expect(BuildOptions.of(harbor, optionDefaults) == BuildOptions.settings(optionDefaults), "choices that cannot be read are Settings'")
+for key in [Pref.language, Pref.pipelineArchive, Pref.keepExtracted, Pref.gameBuildOptions] { optionDefaults.removeObject(forKey: key) }
+CFPreferencesAppSynchronize(optionsDomain as CFString)
+expect(![Pref.asksBeforeBuild, Pref.keepsAwake, Pref.gameBuildOptions].contains { $0.contains(".") }, "the new settings' keys have no dot")
+
+MainActor.assumeIsolated {
+    // A read-only model with no engine folder: nothing scans, builds or is written
+    Library.isReadOnly = true
+    let standard = UserDefaults.standard
+    let quietKeys: [String: Any] = [Pref.checkUpdatesAtLaunch: false, Pref.companionLink: false, Pref.onlinePlay: false, Pref.downloadArtwork: false,
+                                    Pref.libraryFolders: [String](), Pref.asksBeforeBuild: true]
+    for (key, value) in quietKeys { standard.set(value, forKey: key) }
+    let draftDomain = "\(checkPreferences)/studio-check.draft"
+    let draftDefaults = UserDefaults(suiteName: draftDomain)!
+    let model = AppModel()
+    let ns2 = scanGame(#"{"id": "/r/ns2", "kind": "dump", "title_id": "0400000000E90000", "name": "Quay", "folder": "/r/ns2", "capabilities": {"generation": 2, "engines": {"horizonnative": {"mac": true, "ios": false}}}}"#)
+    let result = try! JSONDecoder.snakeCase.decode(ScanResult.self, from: Data(#"{"games": [], "errors": []}"#.utf8))
+    var loaded = result
+    loaded.games = [harbor, ns2]
+    model.loadSnapshot(loaded)
+    let selection = StudioSelection(defaults: draftDefaults)
+    let presentation = StudioPresentation(model: model, selection: selection)
+
+    presentation.prepare(harbor, target: .mac)
+    expect(presentation.sheet == .prepare(harbor.id, .mac) && presentation.draft?.target == .mac && model.job == nil && model.buildQueue.isEmpty,
+           "Prepare opens its sheet and starts nothing")
+    if let draft = presentation.draft {
+        expect(draft.engineID == EngineResolver.automatic && draft.rows(for: harbor).first == .target, "with the engine the game follows")
+        draft.moveRow(1)
+        expect(draft.row == .target, "a controller starts on the first row")
+        draft.moveRow(-1)
+        expect(draft.row == .target, "and stops at the ends")
+        draft.engineID = EngineRecord.builtIn
+        expect(draft.usesBuiltIn(harbor) && draft.rows(for: harbor) == [.target, .engine, .language, .pipelineArchive, .keepExtracted, .playWhenReady],
+               "HorizonNative takes every option of a Mac app \(draft.rows(for: harbor))")
+        draft.row = .playWhenReady
+        draft.change(by: 1)
+        expect(draft.options.playWhenReady, "right turns a switch on")
+        draft.change(by: -1)
+        expect(!draft.options.playWhenReady, "left turns it off")
+        draft.target = .device
+        expect(draft.engineID == EngineResolver.automatic, "another destination takes the engine chosen for it")
+        expect(draft.rows(for: harbor) == [.target, .engine, .device, .language, .showFPS, .pipelineArchive], "an install asks for the device, and always keeps the files \(draft.rows(for: harbor))")
+        expect(draft.targets(for: ns2) == [.mac] && draft.targets(for: harbor).count == BuildTarget.menuOrder.count, "a Switch 2 game is made for the Mac only")
+        if model.engine == nil {
+            expect(draft.problem(for: harbor) != nil, "with no engine folder it says why it cannot start")
+            draft.start()
+            expect(presentation.sheet != nil && model.job == nil && selection.chosenEngine(for: harbor, at: .mac) == nil, "and starts, closes and keeps nothing")
+        }
+    }
+    presentation.close()
+    expect(presentation.sheet == nil && presentation.draft == nil, "Cancel leaves no draft behind")
+
+    // The bar's panels
+    presentation.popover = .destination
+    presentation.movePopover(1)
+    presentation.movePopover(1)
+    presentation.choosePopover()
+    expect(selection.destination == Destination.allCases[1] && presentation.popover == nil, "the keys choose where to play, and the panel closes")
+    selection.destination = .mac
+    presentation.popover = .profile
+    presentation.movePopover(1)
+    expect(presentation.profileHighlight == .saves, "with nothing played, the profile's rows start at the saves")
+    for _ in 0..<20 { presentation.movePopover(1) }
+    expect(presentation.profileHighlight == .addGames, "and end at Add Games")
+    presentation.open(.search)
+    expect(presentation.popover == nil, "a sheet closes the panel")
+    presentation.close()
+    presentation.activate(.place(.engines))
+    expect(selection.route == .engines, "a place of the panel is shown")
+
+    let facts = ProfileFacts(["a": PlayRecord(seconds: 3600, sessions: 2, lastPlayed: nil), "b": PlayRecord(seconds: 0, sessions: 0, lastPlayed: nil)])
+    expect(facts.seconds == 3600 && facts.gamesPlayed == 1 && facts.sessions == 2, "the profile counts the games played, not every record")
+    Library.isReadOnly = false
+
+    // The profile's picture: a centred square of the image, kept beside AetherNX's own files; the image is only read
+    let pictureFile = URL(filePath: "\(root)/profile/profile.png"), source = URL(filePath: "\(root)/profile-source.png")
+    let context = CGContext(data: nil, width: 1200, height: 600, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 1200, height: 600))
+    let sourceOut = CGImageDestinationCreateWithURL(source as CFURL, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(sourceOut, context.makeImage()!, nil)
+    CGImageDestinationFinalize(sourceOut)
+    let sourceBytes = try? Data(contentsOf: source)
+    let picture = ProfilePicture(file: pictureFile)
+    expect(picture.image == nil && picture.choose(source) && picture.image?.width == 512 && picture.image?.height == 512, "a wide picture becomes a square of 512 pixels")
+    expect(ProfilePicture(file: pictureFile).image?.width == 512 && (try? Data(contentsOf: source)) == sourceBytes, "kept for the next start, the original untouched")
+    try? "text".write(toFile: "\(root)/profile-text.png", atomically: true, encoding: .utf8)
+    expect(!picture.choose(URL(filePath: "\(root)/profile-text.png")) && picture.problem && picture.image != nil, "a file that is no picture changes nothing, and says so")
+    picture.remove()
+    expect(picture.image == nil && !fm.fileExists(atPath: pictureFile.path), "Remove Picture deletes the copy")
+    for key in quietKeys.keys { standard.removeObject(forKey: key) }
+    for (key, _) in draftDefaults.persistentDomain(forName: draftDomain) ?? [:] { draftDefaults.removeObject(forKey: key) }
+    CFPreferencesAppSynchronize(draftDomain as CFString)
+}
+// MARK: Engine updates: the engines command's answer and the automatic path (docs/engines.md, Updates; State/EngineAutoUpdate.swift)
+
+let updatesJSON = #"""
+{"schema": 1, "engines": [
+ {"id": "d2r-metal", "installed": "2.1.0", "catalogued": "2.1.0", "upstream": "2.2.1", "checked_at": 1790000000.5, "cached": false,
+  "updatable": true, "target": "2.2.1", "verify": "ed25519-manifest", "key": "update", "reason": null,
+  "hold": "version 2.2.1 needs the game at 1.0.35.0, and the verified record covers 1.0.34.0: AetherNX does not install it by itself", "previous": "2.0.0"},
+ {"id": "bowshot", "installed": "0.3.1", "catalogued": "0.3.1", "upstream": "0.3.2", "checked_at": 1790000000, "cached": true,
+  "updatable": false, "target": null, "verify": "sha256", "key": "not-verified",
+  "reason": "a newer version exists upstream (0.3.2), not verified by AetherNX yet: AetherNX does not install it by itself", "previous": null},
+ {"id": "nxnative", "installed": "cc2f8af486a3", "catalogued": "173427ead3b0", "upstream": "cc2f8af486a3", "updatable": false,
+  "key": "kept", "reason": "cc2f8af486a3 is newer than 173427ead3b0: it is kept"},
+ {"id": 5, "updatable": "yes"}
+]}
+"""#
+let updateRows = EngineUpdateRow.decode(Data(updatesJSON.utf8)) ?? []
+expect(updateRows.map(\.id) == ["d2r-metal", "bowshot", "nxnative"], "engines updates --json: each row that reads is kept, one that does not is left out")
+expect(updateRows[0].state == .available && updateRows[0].hold != nil && updateRows[0].previous == "2.0.0" && updateRows[0].checkedAt == 1790000000.5,
+       "d2r-metal: an update that is there but held for its game version, with the version Roll Back returns to")
+expect(updateRows[1].state == .notVerified && updateRows[1].reasonText?.contains("not verified by AetherNX yet") == true && updateRows[1].previous == nil,
+       "bowshot: a newer version upstream, shown as not verified with its reason, and nothing to roll back to")
+expect(updateRows[2].state == .other && updateRows[2].reasonText?.contains("kept") == true, "nxnative: a kept commit is neither up to date nor an update")
+expect(EngineUpdateRow.decode(Data("not json".utf8)) == nil, "an answer that is not JSON is not read at all")
+
+// The daily check: the setting, the idle Mac, a read-only copy, and a day since the last check
+let clock = Date(timeIntervalSince1970: 1_800_000_000)
+expect(!EngineAutoUpdate.checkDue(enabled: false, lastCheck: nil, now: clock, idle: true, readOnly: false), "the setting off: no check")
+expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: false, readOnly: false), "a job, a queued build or a playing game: no check")
+expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: true, readOnly: true), "a read-only library: no check")
+expect(EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: true, readOnly: false), "never checked: due")
+expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: clock.addingTimeInterval(-23 * 3600), now: clock, idle: true, readOnly: false), "checked 23 hours ago: not yet")
+expect(EngineAutoUpdate.checkDue(enabled: true, lastCheck: clock.addingTimeInterval(-24 * 3600), now: clock, idle: true, readOnly: false), "checked a day ago: due")
+expect(EngineAutoUpdate.installs(updateRows).isEmpty, "a held update and an unverified one are never installed by themselves")
+
+// One look, end to end: a stand-in aethernx prints the answer; the host records what the automatic path installs
+let autoFolder = "\(root)/engineauto"
+let lookJSON = #"""
+{"schema": 1, "engines": [
+ {"id": "bowshot", "installed": "0.3.1", "catalogued": "0.3.1", "upstream": "0.3.2", "updatable": true, "target": "0.3.2", "verify": "ed25519-manifest", "key": "update"},
+ {"id": "d2r-metal", "installed": "2.1.0", "catalogued": "2.1.0", "upstream": "2.2.1", "updatable": true, "target": "2.2.1", "verify": "ed25519-manifest", "key": "update",
+  "hold": "version 2.2.1 needs the game at 1.0.35.0"},
+ {"id": "nxnative", "installed": "cc2f8af486a3", "catalogued": "173427ead3b0", "updatable": false, "key": "not-verified", "reason": "a newer version exists upstream"}
+]}
+"""#
+put("\(autoFolder)/updates.json", lookJSON)
+put("\(autoFolder)/aethernx", "#!/bin/sh\ncat \"$(dirname \"$0\")/updates.json\"\n")
+try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(autoFolder)/aethernx")
+
+@MainActor
+final class FakeEngineHost: EngineAutoUpdateHost {
+    var engineFolder: URL?
+    var autoUpdateEnabled = true
+    var isIdleForEngines = true
+    var installed: [String] = []
+    init(engineFolder: URL) { self.engineFolder = engineFolder }
+    func runEngineUpdate(_ id: String) async -> Bool { installed.append(id); return true }
+}
+
+let autoDomain = "studio.check.engineauto"
+let autoDefaults = UserDefaults(suiteName: autoDomain)!
+let host = FakeEngineHost(engineFolder: URL(filePath: autoFolder, directoryHint: .isDirectory))
+let looker = EngineUpdates(defaults: autoDefaults)
+looker.attach(host)
+host.isIdleForEngines = false
+await looker.look()
+expect(host.installed.isEmpty && looker.checkedAt == nil, "a job, a queued build or a playing game: no check and no install")
+host.isIdleForEngines = true
+host.autoUpdateEnabled = false
+await looker.look()
+expect(host.installed.isEmpty && looker.checkedAt == nil, "the setting off: nothing is checked or installed")
+host.autoUpdateEnabled = true
+await looker.look()
+expect(host.installed == ["bowshot"], "the automatic path installs the update nothing holds, and not the held or the unverified one")
+expect(looker.rows.count == 3 && looker.checkedAt != nil, "the look read the engines once")
+expect(looker.lastUpdate?.contains("bowshot") == true, "the quiet line says what was updated, and when")
+await looker.look()
+expect(host.installed == ["bowshot"], "a day has not passed: no second check or install")
+let restored = EngineUpdates(defaults: autoDefaults)
+expect(restored.checkedAt != nil && restored.lastUpdate?.contains("bowshot") == true, "the time of the last check and the quiet line are kept across a restart")
+autoDefaults.removePersistentDomain(forName: autoDomain)
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

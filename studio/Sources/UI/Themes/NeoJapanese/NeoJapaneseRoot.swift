@@ -218,6 +218,9 @@ struct NeoNavigation: View {
                 }
                 SettingsButton { _ in NeoGlyph(kind: .gear) }
                     .buttonStyle(NeoNavButtonStyle(selected: selection.route == .settings))
+                ProfileButton {
+                    ProfileAvatar(size: 30, ground: NeoPalette.ink, ink: NeoPalette.paper, font: NeoType.micro)
+                }
             }
             .fixedSize()
         }

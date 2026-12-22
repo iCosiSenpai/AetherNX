@@ -133,7 +133,7 @@ private struct ApplePremiumAddButton: View {
 private struct ApplePremiumMoreMenu: View {
     var body: some View {
         Menu {
-            DestinationMenu { destination in Label(destination.title, systemImage: destination.systemImage) }
+            DestinationItems()
             AddGamesButton { Label("Add Games…", systemImage: "plus") }
         } label: {
             ApplePremiumSymbol(name: "ellipsis.circle", size: 19)

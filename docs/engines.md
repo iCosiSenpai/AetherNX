@@ -2,11 +2,12 @@
 
 HorizonNative, this repository's engine, is the engine AetherNX ships. The `aethernx` tool also knows the other native-port engines studied for AetherNX (on 2026-12-17, refreshed on 2026-12-19), downloads the ones it can drive from their official repositories, checks each copy before it becomes an installed engine, switches their telemetry off, and recommends, for each game version, the engine with the best recorded verification of it. Emulators are not engines here. This page says what each engine is, what is claimed for it and by whom, how one is fetched and checked, how the recommendation is made, and the contract a front end such as AetherNX Studio reads. No engine here, HorizonNative included, covers every game.
 
-The code is `scripts/engine_adapters.py` (the catalog, the recommendation, the command line), `scripts/engine_sources.py` (downloads, checks, installs, the builds of downloaded engines) and `scripts/verified_games.py` with its data, `scripts/verified_games.tsv`. Their tests are `dm/tools/tests/test_engine_adapters.py`, `test_engine_sources.py` and `test_verified_games.py`.
+The code is `scripts/engine_adapters.py` (the catalog, the recommendation, the command line), `scripts/engine_sources.py` (downloads, checks, installs, the builds of downloaded engines), `scripts/engine_updates.py` (updates and rollbacks) and `scripts/verified_games.py` with its data, `scripts/verified_games.tsv`. Their tests are `dm/tools/tests/test_engine_adapters.py`, `test_engine_sources.py` (its `EngineUpdates` class) and `test_verified_games.py`.
 
 - [Verdicts and evidence](#verdicts-and-evidence)
 - [The engines](#the-engines)
 - [Getting an engine](#getting-an-engine)
+- [Updates](#updates)
 - [Telemetry](#telemetry)
 - [Recommending an engine](#recommending-an-engine)
 - [Building with a downloaded engine](#building-with-a-downloaded-engine)
@@ -71,6 +72,28 @@ Evidence, from lowest to highest: `declared` (a README says so), `compiled` (CI 
 The copy is unpacked in a staging folder beside its version folder (a ZIP with `ditto` into a folder of its own, of which only the app is kept; a disk image attached read-only without browsing; a tarball with Python's data filter) and renamed in only once every check passed: an interrupted download (a short body against its length), a refused check or a stop leaves no version folder and no change to `state.json`. A stop that comes as the version is renamed in waits until `state.json` names it, and one during the check after the install ends only that check: the engine is installed, and the command says so and exits 0. A reinstall sets the installed copy aside, named for its version, while the checked one is renamed in; if the process dies between the two renames, the next install puts that copy back rather than deleting it. `hdiutil`, `codesign` and `spctl` run with a time limit, and one that runs out is a refusal like any other (`[RED] `). The install is `<engines home>/<id>/<version>/`, where the engines home is `~/Library/Application Support/AetherNX/engines`, or the folder `AETHERNX_ENGINES` names. The version folder holds the app, checkout or files, and `aethernx-engine.json`: what was fetched, every check and its detail, the digests of every file, and the telemetry setup. Only after that does anything of the engine run: the stage's last `say` is its version or usage line where that runs without side effects (`nxb --version`, a checkout's `build_ipa_from_nsp.py --help`, Bowshot's script with no arguments), else the version, identifier and signer the verified app's `Info.plist` and signature give.
 
 `verify <engine>` checks an installed copy again in place, against the commit's blob hashes or the digests recorded at install, both ways: a file added to a release fails it, and so does one added to a git engine's checkout unless the commit's own `.gitignore` rules name it (a build writes `__pycache__`, `dm/build` and shader tables there; a planted `scripts/json.py`, which the build script would import before Python's own, is not one, nor is an added `.gitignore`). Whether an engine is a git engine is its source's, never a file of the version folder. `uninstall <engine> [--version V]` moves a version folder aside and deletes it, and `state.json` forgets it; when it was the active one, the previous version becomes active if it is still there, else the newest left (by version number, so 0.10.0 after 0.9.0; a git engine's commits by install time). The apps built with it, their saves and MacNativeGames' off files stay.
+
+## Updates
+
+`./aethernx engines updates [--json] [--refresh]` lists each installed engine: its version, the version the catalogue pins, the newest upstream (a release's newest version, or a git engine's HEAD commit, read with `git ls-remote`), whether `engines update` may install the newer one by itself, and the reason when it may not. An upstream that cannot be asked (offline, or GitHub's rate limit, a 403 or 429) is a reason in that list, not a failure. The answer is kept in `updates.json` under the engines home: a found version for 24 hours, a failed check for an hour; `--refresh` asks again.
+
+Only a newer version is ever installed: a release is compared by its number, a commit by ancestry in the engines' store. What may install by itself depends on how the publisher is checked:
+
+| Checked by | Updates by itself to | Else |
+|---|---|---|
+| a publisher's signature AetherNX pins: nxkit (Ed25519 key), d2r-metal (manifest key and team), ReTri (Sparkle key) | the newest release, whose signature is checked against the pinned key on install | not needed |
+| a pinned SHA-256 (checksum files, unsigned): Bowshot, NativeNavi, SkywardRecomp, sf2recomp, MacNativeGames; or GitHub's digest alone: LAS Recomp | the catalogued version only | a newer one upstream: "not verified by AetherNX yet", never installed by itself |
+| a pinned commit (the nxnative family) | the catalogued commit only | a newer commit upstream: "not verified" as above; a commit newer than the pin, installed by hand, is kept |
+
+`./aethernx engines update <engine>` (or `--all`, every installed engine) installs what `updates` names, through the install path described in [Getting an engine](#getting-an-engine): the same checks, the same telemetry switches, the same stages (`--progress json` gives them). The version it replaces stays installed, as the `previous` version in `state.json`. A new version that does not pass its check (its program does not run, or ends with a status other than 0 or 2) is removed, and the version it replaces stays active. With `--all`, an engine that may not update is reported and the others go on.
+
+`./aethernx engines rollback <engine>` makes the previous version active again, if its files are whole and its check passes; otherwise nothing changes. A version stays installed until `./aethernx engines uninstall`. Each version is a full copy on disk: a git engine's checkout is about 170 MB, Bowshot's app about 51 MB, d2r-metal's launcher about 6.5 MB.
+
+d2r-metal 2.2.x needs Diablo II: Resurrected's game update 1.0.35.0 (2.1.0 works with 1.0.34.0). The catalogue records each version's game requirement (`game_needs`), and an update whose game version is above the one the verified record covers is held: its row says so in `hold`, it is shown as available with that reason, and nothing installs it by itself. AetherNX cannot read the owner's game version, so a version with no recorded game version is held too. The catalogue still pins 2.1.0, so nothing recommends 2.2.1 yet; the update is one click in Settings › Engines, or `engines update d2r-metal`, once the game is at 1.0.35.0.
+
+Settings › Engines has **Update engines automatically** (on by default, the setting `engineAutoUpdate`). Studio asks `engines updates` once a day, from a minute after launch and a look every ten minutes, only while no job runs, no build is queued and no game plays, and it installs by itself only what the table above allows and nothing holds. The quiet line under the setting says what was updated and when; Check Now asks at once.
+
+`install --version` of a version AetherNX does not pin installs only when the release's checksum file and GitHub's digest both exist and agree, as [Getting an engine](#getting-an-engine) describes; the check's detail says it is not pinned in AetherNX. That is the intended rule: a hand install of an unpinned SHA-256 release is checked against the release only, which is weaker than a pin, and the output says so.
 
 ## Telemetry
 

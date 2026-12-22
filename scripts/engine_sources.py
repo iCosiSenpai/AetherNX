@@ -76,7 +76,7 @@ SOURCES = {
               'pinned': {'0.18.4': {'nxb-v0.18.4-macos-arm64.zip': 'd176a74ff8fdca54ff08f73a95516371064d7b55ea406567695947fd3aa78072',
                                     'SHA256SUMS': '1a9e5febfb80e249095120951447cf3d0e1f53f7847cecc1699664e232c37198'}},
               'adapter': 'nxkit', 'telemetry': {'env': {}, 'files': [], 'note': 'none found in its README at v0.18.4'}},
-    'd2r-metal': {'repo': 'PowerBeef/d2r-metal', 'size': 5245150, 'kind': 'release', 'verify': 'ed25519-manifest', 'default': '2.1.0', 'tag': 'v{v}',
+    'd2r-metal': {'repo': 'PowerBeef/d2r-metal', 'size': 5245150, 'kind': 'release', 'verify': 'ed25519-manifest', 'default': '2.1.0', 'tag': 'v{v}', 'game_needs': {'2.1.0': '1.0.34.0', '2.2.1': '1.0.35.0'},
                   'manifest': 'manifest.json', 'keys': ['JZye1bCazr0+vl8CNhlJAJorsMJROp2mDHUZcViR1m8='], 'team': 'FK2D8X36G2', 'unpack': 'zip',
                   'pinned': {'2.1.0': {'manifest.json': 'ecf8113e4731a22ec62dcc8d9e84663b399560f06e26d133bfe5bce06e72b8b4',
                                        'D2R-Metal-Launcher-2.1.0.zip': 'f5f53b3fd95412c7419096d2e247710a6c4429bf275758df91703f76a6294acb'}},
@@ -264,7 +264,8 @@ def check_sha256(s, version, tag, path, sums_path, checks):
         if s['verify'] == 'digest': how += ' (integrity against the release page, not proof of authorship)'
     got = ea.sha256_of(path)
     if got != want: raise EngineError('hash', f'{name} does not match {how} (SHA-256 {got[:16]}…, expected {want[:16]}…): download it again')
-    checks.append({'key': 'checksums', 'ok': True, 'detail': f'{name} matches {how}'})
+    note = '' if pinned else '; not pinned in AetherNX: the release\'s own checksums and GitHub\'s digest are all that stands behind it'
+    checks.append({'key': 'checksums', 'ok': True, 'detail': f'{name} matches {how}{note}'})
     return got
 
 
@@ -853,28 +854,34 @@ def run_env(engine_id):   # the environment every run of the engine gets: this p
 
 
 def probe(engine_id):
+    """The check's line after verification and install (what install says); probe_checked says whether it passed"""
+    return probe_checked(engine_id)[1]
+
+
+def probe_checked(engine_id):
     """The check run only after verification and install: a version or usage line of the engine's own program where running it has no side effect (nxkit's nxb
-    --version, an nxnative checkout's build script --help, Bowshot's build script with no arguments), else what the verified app's Info.plist and signature say"""
+    --version, an nxnative checkout's build script --help, Bowshot's build script with no arguments), else what the verified app's Info.plist and signature say.
+    → (passed, line): a program that does not run, or ends with a status other than 0 or 2, did not pass; an app whose signature cannot be read did not either"""
     s = source(engine_id)
     pl = payload(engine_id)
-    if pl is None: return 'not installed'
+    if pl is None: return False, 'not installed'
     def first(cmd, cwd=None):
         try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=cwd, env=run_env(engine_id), stdin=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError) as e: return f'did not run ({e})'
+        except (OSError, subprocess.SubprocessError) as e: return False, f'did not run ({e})'
         text = (r.stdout.strip() or r.stderr.strip()).splitlines()
-        return (f'exit {r.returncode}: ' if r.returncode not in (0, 2) else '') + (text[0][:200] if text else '(no output)')
+        return r.returncode in (0, 2), (f'exit {r.returncode}: ' if r.returncode not in (0, 2) else '') + (text[0][:200] if text else '(no output)')
     if s['adapter'] == 'nxkit': return first([str(pl / 'nxb'), '--version'])
     if s['adapter'] == 'nxnative': return first([sys.executable, str(pl / 'scripts' / 'build_ipa_from_nsp.py'), '--help'], cwd=pl)
     if s['adapter'] == 'bowshot': return first(['/bin/bash', str(pl / s['script'])])
     if pl.suffix == '.app':
         info = ea.read_plist(pl / 'Contents' / 'Info.plist')
         try: r = subprocess.run(['/usr/bin/codesign', '-dv', str(pl)], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError) as e: return f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}): codesign did not run ({e})'
+        except (OSError, subprocess.SubprocessError) as e: return False, f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}): codesign did not run ({e})'
         team = next((x.split('=', 1)[1] for x in r.stderr.splitlines() if x.startswith('TeamIdentifier=')), 'none')
         sig = 'ad-hoc' if 'Signature=adhoc' in r.stderr else f'team {team}'
-        return f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}), signed {sig}'
+        return r.returncode == 0, f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}), signed {sig}'
     names = sorted(p.name for p in pl.iterdir())[:6]
-    return f'{pl.name} holds {", ".join(names)}'
+    return True, f'{pl.name} holds {", ".join(names)}'
 
 
 def added_files(root, listed):
