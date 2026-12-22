@@ -617,7 +617,7 @@ def leftovers(folder, prefix):
     writing (GATHER_PARTIAL). Neither ever became one of the player's files"""
     with contextlib.suppress(OSError):
         for d in folder.iterdir():
-            m = re.fullmatch(re.escape(prefix) + r'(\d+)-\w+', d.name)
+            m = re.fullmatch(re.escape(prefix) + r'(\d+)-\w+(?:\.partial)?', d.name)
             if not m or d.is_symlink(): continue
             try: os.kill(int(m[1]), 0)
             except ProcessLookupError:
@@ -1271,7 +1271,7 @@ def remove_emptied(folders, stops):   # the folders that moves left empty (but f
     return removed
 
 
-GATHER_PARTIAL = '.aethernx-gather-'   # <game's folder>/.aethernx-gather-<pid>-<random>: a copy being written, no other command's and no file of the player's
+GATHER_PARTIAL = '.aethernx-gather-'   # <game's folder>/.aethernx-gather-<pid>-<random>.partial: a copy being written, no other command's and no file of the player's
 
 
 def move_package(src, dst):
@@ -1409,7 +1409,7 @@ def cmd_gather(args):
                         action = 'copy'   # a folder on another disk mounted inside this one
                 if action == 'copy':
                     leftovers(dst.parent, GATHER_PARTIAL)
-                    fd, name = tempfile.mkstemp(prefix=f'{GATHER_PARTIAL}{os.getpid()}-', dir=dst.parent); partial = Path(name)
+                    fd, name = tempfile.mkstemp(prefix=f'{GATHER_PARTIAL}{os.getpid()}-', suffix='.partial', dir=dst.parent); partial = Path(name)
                     with open(fd, 'wb') as fo, open(src, 'rb') as fi:
                         while chunk := fi.read(8 << 20):
                             fo.write(chunk); done += len(chunk); rep.progress(done, copying, T('gather.step_copying', name=src.name))

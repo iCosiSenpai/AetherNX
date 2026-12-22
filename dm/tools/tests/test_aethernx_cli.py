@@ -1119,7 +1119,7 @@ class SecondRead(Signals, Base):
         lib, name = self.root / 'lib', f'My Game [{self.UPDATE}][v65536].nsp'
         nsp(lib / 'My Game' / f'My Game [{self.TID}][v0].nsp'); nsp(self.root / 'dl' / name)
         theirs = lib / 'My Game' / f'{name}.partial'; theirs.write_text('a download that is not finished')
-        dead = lib / 'My Game' / '.aethernx-gather-99999999-abc'; dead.write_bytes(b'x')   # what a gather killed on the way left
+        dead = lib / 'My Game' / '.aethernx-gather-99999999-abc.partial'; dead.write_bytes(b'x')   # what a gather killed on the way left
         code, _, err = run('gather', '--copy', str(self.root / 'dl'), '--into', str(lib))
         self.assertEqual(code, 0, err)
         self.assertEqual(theirs.read_text(), 'a download that is not finished')
