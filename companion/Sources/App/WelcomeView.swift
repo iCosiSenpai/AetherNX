@@ -271,13 +271,15 @@ private struct FeatureRow: View {
     let symbol: String
     let text: LocalizedStringKey
     @Environment(\.palette) private var palette
+    /// Room for the widest of the page's symbols, at any text size, so the words start on one line.
+    @ScaledMetric(relativeTo: .title3) private var symbolWidth: CGFloat = 36
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: symbol)
                 .font(.title3)
                 .foregroundStyle(palette.accent)
-                .frame(minWidth: 30)
+                .frame(width: symbolWidth)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.body)

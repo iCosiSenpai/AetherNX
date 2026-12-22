@@ -40,7 +40,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, it, fr, de, nl, es, pt-BR, pt-PT, ja, zh-Hans, zh-Hant, ko]
-        UILaunchScreen: {}
+        UILaunchScreen:   # midnight, the icon's ground: with none, a white window flashes before a dark theme
+          UIColorName: Launch
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
