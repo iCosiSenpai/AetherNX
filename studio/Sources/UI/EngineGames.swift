@@ -5,22 +5,30 @@ import SwiftUI
 struct EngineGamesButton: View {
     let record: EngineRecord
     @State private var isOpen = false
+    @State private var hovering = false
     @Environment(\.studioPalette) private var palette
+    @Environment(\.themeMotion) private var motion
 
     var body: some View {
         let count = record.gamesCount ?? record.games?.count ?? 0
         Button { isOpen.toggle() } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "square.stack.fill").font(.caption)
                 Text("\(count) games")
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.bold))
                     .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .animation(motion.quick, value: isOpen)
             }
-            .font(.caption.weight(.medium))
+            .font(.callout.weight(.medium))
             .foregroundStyle(palette.accent)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(palette.accent.opacity(hovering || isOpen ? 0.2 : 0.1), in: Capsule(style: .continuous))
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { inside in withAnimation(motion.quick) { hovering = inside } }
         .help(Text("Show the games this engine covers"))
         .accessibilityLabel(Text("\(count) games"))
         .accessibilityHint(Text("Show the games this engine covers"))
@@ -66,11 +74,11 @@ struct EngineGamesList: View {
                         }
                     }
                 }
-                .frame(maxHeight: 380)
+                .frame(maxHeight: 420)
             }
         }
-        .padding(14)
-        .frame(width: 400)
+        .padding(16)
+        .frame(width: 440)
     }
 
     private var libraryByTitle: [String: Game] {
@@ -104,13 +112,28 @@ private struct EngineGameRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(verbatim: game.name).font(.system(size: 12, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: game.name).font(.system(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                     if owned != nil {
                         Text("In your library").font(.caption2.weight(.semibold)).foregroundStyle(palette.accent)
                     }
                 }
+                HStack(spacing: 10) {
+                    if let level = game.level {
+                        // How far it was seen to go: only a game that was played gets the good colour
+                        Label { Text(verbatim: EngineWords.levelTitle(level)) } icon: {
+                            Image(systemName: level == "gameplay" ? "checkmark.circle.fill" : "circle.lefthalf.filled")
+                        }
+                        .foregroundStyle(level == "gameplay" ? palette.ok : palette.warning)
+                    }
+                    if let platforms = EngineWords.gamePlatforms(game.platforms) {
+                        Label { Text(verbatim: platforms) } icon: { Image(systemName: game.platforms?.contains("ios") == true ? "iphone" : "display") }
+                            .foregroundStyle(palette.ink)
+                    }
+                }
+                .font(.caption.weight(.medium))
+                .labelStyle(EngineGameLabel())
                 if let line = detail {
                     Text(verbatim: line).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -128,15 +151,25 @@ private struct EngineGameRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "Version 1.10 · Mac only · Gameplay · 15 Dec 2026 · its project's own claim, not reproduced here".
+    /// "Version 1.10 · 15 Dec 2026 · its project's own claim, not reproduced here". A version the record gives only as the package's number
+    /// (v458752) says nothing to a player: it is left out.
     private var detail: String? {
         let inherited = (game.checks ?? []).first { $0.level == game.level && $0.inheritedFrom != nil }?.inheritedFrom
         var parts: [String] = []
-        if let versions = game.versions, !versions.isEmpty { parts.append(String(localized: "Version \(versions.joined(separator: ", "))")) }
-        if let platforms = EngineWords.gamePlatforms(game.platforms) { parts.append(platforms) }
-        if let level = game.level { parts.append(EngineWords.levelTitle(level)) }
+        let versions = (game.versions ?? []).filter { !($0.hasPrefix("v") && $0.dropFirst().allSatisfy(\.isNumber)) }
+        if !versions.isEmpty { parts.append(String(localized: "Version \(versions.joined(separator: ", "))")) }
         if let day = RecommendationText.date(game.date) { parts.append(day) }
         if let author = RecommendationText.author(by: game.by, inheritedFrom: inherited) { parts.append(author) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// A symbol and its words, closer than a list's label.
+private struct EngineGameLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
     }
 }
