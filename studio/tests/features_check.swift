@@ -155,8 +155,9 @@ let work = gameFolder.appending(path: "0100000000990000_build")
 let engines = spaceRoot.appending(path: "engines")
 let downloads = spaceRoot.appending(path: "home")
 let artwork = spaceRoot.appending(path: "caches/Artwork")
+let gonePID = 999_999   // above macOS's largest process number (99999): no process has it, where a small one can be a system daemon's
 for folder in [gameFolder, work.appending(path: "extract/v1/ExeFS"), work.appending(path: "obsolete/one"), engines.appending(path: "dm/1.0"), engines.appending(path: "dm/0.9"),
-               engines.appending(path: "dm/.staging-99-ab"), downloads, artwork, games.appending(path: "Other"), spaceRoot.appending(path: "save"),
+               engines.appending(path: "dm/.staging-\(gonePID)-ab"), downloads, artwork, games.appending(path: "Other"), spaceRoot.appending(path: "save"),
                downloads.appending(path: ".AetherNX-download-7"), spaceRoot.appending(path: "noState/tool/9.9")] {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 }
@@ -170,8 +171,8 @@ write(work.appending(path: "0100000000990000.nso"), 600)
 write(spaceRoot.appending(path: "logs-game.log"), 10)
 write(engines.appending(path: "dm/1.0/bin"), 700)
 write(engines.appending(path: "dm/0.9/bin"), 800)
-write(engines.appending(path: "dm/.staging-99-ab/half"), 900)
-write(engines.appending(path: "dm/.old-99-ab-1.0/bin"), 900)
+write(engines.appending(path: "dm/.staging-\(gonePID)-ab/half"), 900)
+write(engines.appending(path: "dm/.old-\(gonePID)-ab-1.0/bin"), 900)
 write(engines.appending(path: "dm/src-tree.txt"), 50)
 write(downloads.appending(path: ".AetherNX-download-7/part"), 1100)
 write(artwork.appending(path: "icon.png"), 120)
@@ -207,7 +208,7 @@ expect(report.items.contains { $0.reason == .oldEngine && $0.paths == [engines.a
        "an engine version neither active nor previous is offered")
 expect(!report.items.contains { $0.paths.contains(engines.appending(path: "dm/1.0").path) || $0.paths.contains(engines.appending(path: "dm/0.9").path) },
        "the active and the previous engine versions are never offered")
-expect(report.items.contains { $0.reason == .interruptedEngine && $0.paths == [engines.appending(path: "dm/.staging-99-ab").path] },
+expect(report.items.contains { $0.reason == .interruptedEngine && $0.paths == [engines.appending(path: "dm/.staging-\(gonePID)-ab").path] },
        "a staging folder of an engine install that did not end is offered")
 expect(!offeredPaths.contains { $0.contains("/.old-") }, "a version a reinstall set aside is never offered: it can be the only copy")
 expect(!offeredPaths.contains { $0.hasSuffix("src-tree.txt") }, "a file in an engine folder that its state does not name is never offered")
