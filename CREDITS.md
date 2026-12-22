@@ -18,6 +18,8 @@ Two parts follow **[NX2Apple](https://github.com/LNPANDY/NX2Apple)** by LNPANDY 
 
 The website is part of AetherNX, under the PolyForm Strict License 1.0.0 ([LICENSE](LICENSE), section 1). It is set in **[Mona Sans and Mona Sans Mono](https://github.com/github/mona-sans)** by GitHub, under the SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)). It shows no picture of any game: its shelf is drawn from the games' names. `site/tools/build.py` converts Studio's pages with **[Pillow](https://python-pillow.org)** (MIT-CMU), which is not shipped.
 
+The README's widgets are services other people run, and none of them is shipped: **[Shields.io](https://github.com/badges/shields)** with **[Simple Icons](https://github.com/simple-icons/simple-icons)** (badges), **[Readme Typing SVG](https://github.com/DenverCoder1/readme-typing-svg)** (the typed line), **[Capsule Render](https://github.com/kyechan99/capsule-render)** (the coloured lines and the wave), **[Skill Icons](https://github.com/tandpfun/skill-icons)** (the languages), **[Iconify](https://github.com/iconify/iconify)** with **[Lucide](https://github.com/lucide-icons/lucide)** (the cards' icons) and **[Star History](https://github.com/star-history/star-history)**.
+
 ## Tools the app uses (not shipped)
 
 **[libimobiledevice](https://libimobiledevice.org)** (its library LGPL-2.1, its tools GPL-2.0): `afcclient` copies a game's files to an iPhone or iPad. **[Homebrew](https://brew.sh)** installs it and the other build tools; **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** (MIT) makes the iPhone projects. They are installed on the player's Mac, never bundled.

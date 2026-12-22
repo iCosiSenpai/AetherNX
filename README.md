@@ -5,25 +5,60 @@
 <h1 align="center">AetherNX</h1>
 
 <p align="center">
-  <b>Build and launch your Switch games on Apple silicon.</b><br>
-  AetherNX Studio manages your game files, builds and saves. HorizonNative rewrites the game code ahead of time and runs it with Metal.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Mona+Sans&amp;weight=700&amp;size=26&amp;duration=2600&amp;pause=1600&amp;color=5FC7FF&amp;center=true&amp;vCenter=true&amp;width=760&amp;height=48&amp;lines=Your+Switch+games%2C+native+on+Apple+silicon;On+your+Mac%2C+your+iPhone+and+your+iPad;No+emulator.+No+JIT.;One+library%2C+four+themes;Bring+your+own+games+and+keys">
+    <img alt="Your Switch games, native on Apple silicon: on your Mac, your iPhone and your iPad. No emulator, no JIT." src="https://readme-typing-svg.demolab.com?font=Mona+Sans&amp;weight=700&amp;size=26&amp;duration=2600&amp;pause=1600&amp;color=1D5FA8&amp;center=true&amp;vCenter=true&amp;width=760&amp;height=48&amp;lines=Your+Switch+games%2C+native+on+Apple+silicon;On+your+Mac%2C+your+iPhone+and+your+iPad;No+emulator.+No+JIT.;One+library%2C+four+themes;Bring+your+own+games+and+keys">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/iCosiSenpai/AetherNX/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iCosiSenpai/AetherNX?include_prereleases&label=release&color=0A84FF"></a>
-  <img alt="Apple silicon and macOS 26.6 or later" src="https://img.shields.io/badge/macOS-26.6%2B%20%7C%20Apple%20silicon-172438?logo=apple&logoColor=white">
-  <a href="LICENSE"><img alt="License: PolyForm Strict for the apps, MIT for the engine" src="https://img.shields.io/badge/license-PolyForm%20Strict%20%2B%20MIT-2EA043"></a>
+  <b>AetherNX Studio</b> keeps your games, builds and saves in one place.<br>
+  <b>HorizonNative</b> rewrites a game's code once, ahead of time, and runs it with Metal.
 </p>
 
 <p align="center">
-  <a href="https://github.com/iCosiSenpai/AetherNX/releases/latest"><b>Download</b></a> ·
-  <a href="#get-started"><b>Get started</b></a> ·
-  <a href="#the-app"><b>Studio</b></a> ·
-  <a href="#iphone-and-ipad"><b>iPhone and iPad</b></a> ·
-  <a href="#games"><b>Games and compatibility</b></a>
+  <a href="https://github.com/iCosiSenpai/AetherNX/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iCosiSenpai/AetherNX?style=for-the-badge&amp;labelColor=24324D&amp;color=1D5FA8&amp;logo=github&amp;logoColor=5FC7FF&amp;label=release"></a>&nbsp;
+  <a href="https://github.com/iCosiSenpai/AetherNX/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/iCosiSenpai/AetherNX/total?style=for-the-badge&amp;labelColor=24324D&amp;color=1D5FA8"></a>&nbsp;
+  <a href="https://github.com/iCosiSenpai/AetherNX/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/iCosiSenpai/AetherNX/main?style=for-the-badge&amp;labelColor=24324D&amp;color=1D5FA8&amp;logo=git&amp;logoColor=5FC7FF"></a>&nbsp;
+  <a href="LICENSE"><img alt="License: PolyForm Strict for the apps, MIT for the engine" src="https://img.shields.io/badge/license-PolyForm%20Strict%20%2B%20MIT-1D5FA8?style=for-the-badge&amp;labelColor=24324D"></a>
 </p>
+
+<p align="center">
+  <img alt="macOS 26.6 or later" src="https://img.shields.io/badge/macOS%2026.6%2B-1D3A6B?style=for-the-badge&amp;labelColor=24324D&amp;logo=apple&amp;logoColor=5FC7FF">&nbsp;
+  <img alt="iOS and iPadOS 26 or later" src="https://img.shields.io/badge/iOS%20%26%20iPadOS%2026%2B-1D3A6B?style=for-the-badge&amp;labelColor=24324D&amp;logo=ios&amp;logoColor=5FC7FF">&nbsp;
+  <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-1D3A6B?style=for-the-badge&amp;labelColor=24324D&amp;logo=arm&amp;logoColor=5FC7FF">&nbsp;
+  <img alt="Swift and SwiftUI" src="https://img.shields.io/badge/SwiftUI-1D3A6B?style=for-the-badge&amp;labelColor=24324D&amp;logo=swift&amp;logoColor=5FC7FF">&nbsp;
+  <img alt="12 languages" src="https://img.shields.io/badge/12%20languages-1D3A6B?style=for-the-badge&amp;labelColor=24324D">
+</p>
+
+<p align="center"><b>
+  <a href="https://github.com/iCosiSenpai/AetherNX/releases/latest">Download</a> &nbsp;·&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="#the-app">Studio</a> &nbsp;·&nbsp;
+  <a href="#iphone-and-ipad">iPhone and iPad</a> &nbsp;·&nbsp;
+  <a href="#games">Games</a> &nbsp;·&nbsp;
+  <a href="https://icosisenpai.github.io/AetherNX/">Website</a>
+</b></p>
+
+<table>
+<tr>
+<td width="33%" valign="top" align="center"><br><img src="https://api.iconify.design/lucide/gamepad-2.svg?color=%232f9be6&amp;width=40&amp;height=40" width="40" height="40" alt=""><br><br><b>One button per game</b><br><sub>Prepare, Play, Export or Resolve: it follows the real state of the game where you want to play it.</sub><br><br></td>
+<td width="33%" valign="top" align="center"><br><img src="https://api.iconify.design/lucide/palette.svg?color=%232f9be6&amp;width=40&amp;height=40" width="40" height="40" alt=""><br><br><b>Four themes</b><br><sub>Four ways to move through one library, with a mouse, a keyboard or a controller.</sub><br><br></td>
+<td width="33%" valign="top" align="center"><br><img src="https://api.iconify.design/lucide/smartphone.svg?color=%232f9be6&amp;width=40&amp;height=40" width="40" height="40" alt=""><br><br><b>iPhone and iPad</b><br><sub>Signed with your own Apple team, free or paid, and installed from the Mac. No JIT.</sub><br><br></td>
+</tr>
+<tr>
+<td width="33%" valign="top" align="center"><br><img src="https://api.iconify.design/lucide/cloud.svg?color=%232f9be6&amp;width=40&amp;height=40" width="40" height="40" alt=""><br><br><b>Saves, mods and cheats</b><br><sub>One folder per game in iCloud Drive, for your Mac, your iPhone and your iPad.</sub><br><br></td>
+<td width="33%" valign="top" align="center"><br><img src="https://api.iconify.design/lucide/cpu.svg?color=%232f9be6&amp;width=40&amp;height=40" width="40" height="40" alt=""><br><br><b>The right engine</b><br><sub>For each game version, the native engine with the best recorded result, checked before it runs.</sub><br><br></td>
+<td width="33%" valign="top" align="center"><br><img src="https://api.iconify.design/lucide/shield-check.svg?color=%232f9be6&amp;width=40&amp;height=40" width="40" height="40" alt=""><br><br><b>Straight answers</b><br><sub>Who tried your version, on what, and how far it got. When something fails, why, in plain words.</sub><br><br></td>
+</tr>
+</table>
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
 
 ## Get started
+
+> [!IMPORTANT]
+> AetherNX contains no games, keys or firmware. Use your own game files and, for encrypted packages, the `prod.keys` from your own Switch.
 
 Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Settings → Requirements** keeps the full check.
 
@@ -38,32 +73,8 @@ Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](ht
 | Extracted dump | The folder containing `exefs/` and `romfs/`, or the documented [versioned dump layout](docs/development.md#the-packing-script-in-detail). |
 | ZIP, RAR or 7-Zip | Choose **File → Unpack Archive…** to extract it, or add the parent folder to see it in the library. |
 
-Build time and disk use depend on the game and target. **Settings → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
-
-<img src="docs/images/studio/apple-premium.png" width="49%" alt="Apple Premium: a sidebar with Home, Library, Favorites, Recents, Activity, Devices and Engines, a banner of the game to continue with Play, Details and the favorite, and a row of recently played games with their play time (fictional games and artwork from a test library)">
-<img src="docs/images/studio/next-gen-console.png" width="49%" alt="Next-Gen Console: the featured game's picture across the window, tabs above, Play, Details and the favorite, a row of recent games with a counter, and a legend of the controller's buttons at the bottom (fictional games and artwork from a test library)">
-
-## What it is
-
-The Switch and Apple silicon speak the same processor language, 64-bit ARM. So a game's code does not need to be translated, instruction by instruction, while you play: it needs a few changes, made once. The engine in this repository, **HorizonNative**, makes them on your Mac:
-
-1. **It rewrites the game's code once.** The few instructions that break Apple's rules (a Switch game uses the register `x18` freely; on Apple platforms it belongs to the system) move into small stubs beside the code.
-2. **It stands in for the console's system.** When the game asks for a file, a thread, a save or a frame on screen, HorizonNative answers in place of Horizon OS, with the Mac's own services.
-3. **It draws with Metal.** The game's graphics API, NVN (or Vulkan, or OpenGL), is implemented on Metal, and its shaders are translated to Metal ahead of time.
-
-The result is an ordinary app of that game: a Mac app, or an app for your iPhone or iPad. **AetherNX** puts a home for your whole library on top of it:
-
-- **AetherNX Studio**, a Mac app in four themes (**Apple Premium**, **Next-Gen Console**, **Luxury Gaming**, **Neo Japanese**), one button per game that prepares and plays it for the destination you choose (Mac, iPhone or iPad), and Details with builds, saves, mods, cheats and storage.
-- **Couch mode**: the window full screen, driven by a game controller, so the Mac plays like a console from the couch.
-- **`./aethernx`**, a command-line tool that does everything the app does.
-- **Developer tools** for reverse engineering your own copy: function and symbol tables, and a C translation with [nxrt](https://github.com/fedebuonco/nxrt).
-
-HorizonNative is a fork of [**nxnative**](https://github.com/seedds/nxnative) by seedds, which did the hard part. AetherNX bundles it with its game profiles; see [Thank you](#thank-you).
-
-Use your own game files and, for encrypted packages, the `prod.keys` from your own Switch.
-
-<img src="docs/images/studio/luxury-gaming.png" width="49%" alt="Luxury Gaming: the library as a list with play times beside the selected game's card, with its play time, when it was last played, its engine and version, Play and Details, and Saves, Play Options and Manage Builds below (fictional games and artwork from a test library)">
-<img src="docs/images/studio/neo-japanese.png" width="49%" alt="Neo Japanese: an editorial page on paper, the featured game's title set large beside its cover tilted over a vermilion disc, Play, Details and the favorite, and the recently played games below (fictional games and artwork from a test library)">
+> [!TIP]
+> Build time and disk use depend on the game and target. **Settings → Library → Builds and Mac apps** lets you use a different drive. A game without a profile is surveyed and built with provisional settings. Check the [games index](dm/games/README.md) and each game's note for verified routes and limitations.
 
 <details>
 <summary><b>From a terminal, or installing the tools by hand</b></summary>
@@ -89,16 +100,33 @@ cd ~/AetherNX
 `prod.keys` goes in Settings → Library, or in `~/.switch/prod.keys`.
 </details>
 
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
+
 ## The app
 
-One window in four themes, each a whole way of moving through the same library, chosen in **Settings → Appearance** or **View → Theme** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>1</kbd>–<kbd>4</kbd>), without a restart and without losing a running build, the selection or the search:
+One window in four themes, each a whole way of moving through the same library. Change it in **Settings → Appearance** or **View → Theme** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>1</kbd>–<kbd>4</kbd>), without a restart and without losing a running build, the selection or the search.
 
-- **Apple Premium**: a sidebar (Home, Library, Favorites, Recents; Activity, Devices, Engines), a banner of the featured game and a row of recent games. The sidebar shrinks to its symbols (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd>).
-- **Next-Gen Console**: the featured game's picture across the window, tabs, a row of recent games and a legend of the controller's (or the keyboard's) buttons; made to be driven with a controller.
-- **Luxury Gaming**: the library as a list beside the game's card, with its play time, when it was last played, its engine and version, and Saves, Play Options and Builds at hand.
-- **Neo Japanese**: an editorial page with the featured game over a vermilion disc and a row of recent games below.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/studio/apple-premium.png" width="100%" alt="Apple Premium: a sidebar with Home, Library, Favorites, Recents, Activity, Devices and Engines, a banner of the game to continue with Play, Details and the favorite, and a row of recently played games with their play time (fictional games and artwork from a test library)"><br><b>Apple Premium</b><br><sub>A sidebar (Home, Library, Favorites, Recents; Activity, Devices, Engines), a banner of the featured game and a row of recent games. The sidebar shrinks to its symbols (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd>).</sub></td>
+<td width="50%" valign="top"><img src="docs/images/studio/next-gen-console.png" width="100%" alt="Next-Gen Console: the featured game's picture across the window, tabs above, Play, Details and the favorite, a row of recent games with a counter, and a legend of the controller's buttons at the bottom (fictional games and artwork from a test library)"><br><b>Next-Gen Console</b><br><sub>The featured game's picture across the window, tabs, a row of recent games and a legend of the controller's (or the keyboard's) buttons; made to be driven with a controller.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/studio/luxury-gaming.png" width="100%" alt="Luxury Gaming: the library as a list with play times beside the selected game's card, with its play time, when it was last played, its engine and version, Play and Details, and Saves, Play Options and Manage Builds below (fictional games and artwork from a test library)"><br><b>Luxury Gaming</b><br><sub>The library as a list beside the game's card, with its play time, when it was last played, its engine and version, and Saves, Play Options and Builds at hand.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/studio/neo-japanese.png" width="100%" alt="Neo Japanese: an editorial page on paper, the featured game's title set large beside its cover tilted over a vermilion disc, Play, Details and the favorite, and the recently played games below (fictional games and artwork from a test library)"><br><b>Neo Japanese</b><br><sub>An editorial page with the featured game over a vermilion disc and a row of recent games below.</sub></td>
+</tr>
+</table>
+
+<p align="center"><sub>The games in these pictures are invented.</sub></p>
+
+The apps (AetherNX Studio, AetherNX Companion and the game apps) are in 12 languages: English, Italian, French, German, Dutch, Spanish, Brazilian and European Portuguese, Japanese, Simplified and Traditional Chinese, and Korean.
+
+<details>
+<summary><b>Everything the app does</b></summary>
+<br>
 
 Every theme reaches the same things: Home, the whole library with **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), filters (system, state, what runs at the destination, favorites) and order (title, last played, size), Favorites, Recents, the **destination** (Mac, iPhone, iPad), **Activity**, Devices, Engines and Settings. The selection, the destination, the filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title. Two games with one name are told apart by their folders.
+
 - **The primary action** comes from the game's real state at the destination: **Play**, **Prepare**, **Export IPA**, **Show Progress**, **Resolve** (keys, engine, an archive, a disconnected disk) or why it is not available (a Switch 2 game on iPhone). A build already there keeps its engine; nothing switches engine behind your back.
 - **Prepare** opens a sheet before a build: the destination, the recommended engine and the others, what goes in, the free space, and this game's options, which the next build remembers. **Settings → Building** can turn the question off, and keeps the Mac awake while a build runs.
 - **Your panel** opens from the profile picture: play time, the games played last, the state of cloud saves, Nextendo and Companion, and your name and picture.
@@ -112,7 +140,11 @@ Every theme reaches the same things: Home, the whole library with **Search** (<k
 - **Privacy.** At the first start AetherNX says what it sends over the network and asks before looking up artwork (only the title ID goes to nlib.cc and the name to Wikipedia). Cloud saves stay off until you choose a folder.
 - **Accessibility.** Every control has a label for VoiceOver, the tiles say their state in words, and Reduce Motion, Increase Contrast and Reduce Transparency are respected.
 
-The apps (AetherNX Studio, AetherNX Companion and the game apps) are in 12 languages: English, Italian, French, German, Dutch, Spanish, Brazilian and European Portuguese, Japanese, Simplified and Traditional Chinese, and Korean.
+</details>
+
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+<br>
 
 | Shortcut | Action |
 |---|---|
@@ -134,6 +166,71 @@ The apps (AetherNX Studio, AetherNX Companion and the game apps) are in 12 langu
 | <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Couch mode |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
 
+</details>
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
+
+## What it is
+
+The Switch and Apple silicon speak the same processor language, 64-bit ARM. So a game's code does not need to be translated, instruction by instruction, while you play: it needs a few changes, made once. The engine in this repository, **HorizonNative**, makes them on your Mac:
+
+1. **It rewrites the game's code once.** The few instructions that break Apple's rules (a Switch game uses the register `x18` freely; on Apple platforms it belongs to the system) move into small stubs beside the code.
+2. **It stands in for the console's system.** When the game asks for a file, a thread, a save or a frame on screen, HorizonNative answers in place of Horizon OS, with the Mac's own services.
+3. **It draws with Metal.** The game's graphics API, NVN (or Vulkan, or OpenGL), is implemented on Metal, and its shaders are translated to Metal ahead of time.
+
+```mermaid
+flowchart LR
+    A["Your game"] --> B["Code, rewritten once"]
+    A --> C["Shaders, translated to Metal"]
+    B --> D["HorizonNative"]
+    C --> D
+    D --> E["Mac app"]
+    D --> F["iPhone and iPad app"]
+    classDef own fill:#1D3A6B,stroke:#5FC7FF,color:#FFFFFF
+    classDef out fill:#0F5C4C,stroke:#79F2CF,color:#FFFFFF
+    class A,B,C,D own
+    class E,F out
+```
+
+The result is an ordinary app of that game: a Mac app, or an app for your iPhone or iPad. **AetherNX** puts a home for your whole library on top of it:
+
+- **AetherNX Studio**, a Mac app with one button per game that prepares and plays it for the destination you choose (Mac, iPhone or iPad), and Details with builds, saves, mods, cheats and storage.
+- **Couch mode**: the window full screen, driven by a game controller, so the Mac plays like a console from the couch.
+- **`./aethernx`**, a command-line tool that does everything the app does.
+- **Developer tools** for reverse engineering your own copy: function and symbol tables, and a C translation with [nxrt](https://github.com/fedebuonco/nxrt).
+
+HorizonNative is a fork of [**nxnative**](https://github.com/seedds/nxnative) by seedds, which did the hard part. AetherNX bundles it with its game profiles; see [Thank you](#thank-you).
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
+
+## iPhone and iPad
+
+There are two ways to get a game onto the device.
+
+**Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). In AetherNX, pick the device and your Apple team in Settings → iPhone & iPad, then choose **Install on iPhone or iPad** in the game's Details → Builds (or Game → Build → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Apple Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
+
+**The game files stay on the device.** With **Game files: Automatic** (the Devices page; `--files auto`) and `afcclient` installed (`brew install libimobiledevice`), a game's files are copied once, next to the app instead of inside it, and the next install copies only the app: Fire Emblem Fortune's Weave copies its 27 GB of data once, then only the app, after an engine update say. The copy runs at about 30 MB/s over the cable and 8 MB/s over Wi-Fi, so over Wi-Fi Automatic copies them only once the device already has them; choose **On the device, copied once** to make the first copy there anyway.
+
+**Sideload an IPA.** **Build for iPhone & iPad** makes an unsigned IPA next to the game files. Install it with a sideloading tool such as AltStore, SideStore, Sideloadly or LiveContainer. To sign in Xcode yourself, **Prepare Xcode Project** makes the project the install uses ([Build and run on a device with Xcode](docs/development.md#build-and-run-on-a-device-with-xcode)).
+
+- **Big games need the Increased Memory Limit.** Without it iOS gives an app about 3.4 GB and closes a game that needs more, with no message. The app asks for it; an install from the Mac or from Xcode carries it, a sideloading tool may drop it ([which keep it, and how to check](docs/playing.md#the-increased-memory-limit)).
+- **No JIT.** The game's code is rewritten and compiled into the app on the Mac, so iOS runs it like any other app: no JIT, no debugger, no second device.
+- **Free Apple ID.** Apps signed with a free account expire after 7 days; install again from the Mac (the game files stay), or let SideStore or AltStore sign a sideloaded IPA again from the phone.
+- **Saves on both.** The Mac app and the iPhone app of a game share a save through iCloud Drive ([Cloud saves](docs/settings.md#cloud-saves)).
+- **AetherNX Companion**, an app for the iPhone and iPad, lists the games you installed from your Macs, with their saves, mods and cheats ([what it does](docs/companion.md)). Installing it, with a free Apple Account too, is [step by step](docs/companion.md#install-it-on-your-iphone-or-ipad).
+- It needs iOS or iPadOS 26 on an iPhone 15 Pro or later, or an iPad with an M1 chip or later.
+
+Controls, saves and in-game settings: [Playing](docs/playing.md) and [Settings](docs/settings.md).
+
+<p align="center">
+  <img src="docs/images/companion/companion-library-applepremium-iphone.jpg" width="24%" alt="AetherNX Companion, Apple Premium: the library on an iPhone (invented games)">
+  <img src="docs/images/companion/companion-library-nextgen-iphone.jpg" width="24%" alt="AetherNX Companion, Next-Gen Console: the library on an iPhone (invented games)">
+  <img src="docs/images/companion/companion-game-luxury-iphone.jpg" width="24%" alt="AetherNX Companion, Luxury Gaming: a game's page on an iPhone (an invented game)">
+  <img src="docs/images/companion/companion-library-neo-iphone.jpg" width="24%" alt="AetherNX Companion, Neo Japanese: the library on an iPhone (invented games)">
+</p>
+
+<p align="center"><sub>AetherNX Companion in the four themes. The games are invented.</sub></p>
+
 ## Mods and cheats
 
 Each game has a **Mods** folder and a **Cheats** folder next to its save. With its cloud saves in iCloud Drive (iCloud Drive › AetherNX › the game's name), every Mac of yours plays with the same ones; with cloud saves off, they stay on this Mac. Details → **Mods and Cheats** lists them, with **Add…** and **Show in Finder**.
@@ -146,6 +243,17 @@ The iPhone and iPad apps read them too, at Play, from the game folder they use f
 ## Command line
 
 `./aethernx` does everything the app does; the app runs it.
+
+```bash
+./aethernx scan                                  # the games in your library folders
+./aethernx build ~/Games/<your game>             # a Mac app
+./aethernx install ~/Games/<your game>           # on your iPhone or iPad
+./aethernx doctor                                # what is missing, and the command that fixes it
+```
+
+<details>
+<summary><b>Every command</b></summary>
+<br>
 
 | Command | What it does |
 |---|---|
@@ -162,26 +270,11 @@ The iPhone and iPad apps read them too, at Play, from the game folder they use f
 | `./aethernx lift <game folder>` | Translate the game's `main` module to C with nxrt |
 | `./aethernx studio` | Build and open the app |
 
+</details>
+
 `build` finds your keys in `-k`, then `$AETHERNX_KEYS`, then `~/.switch/prod.keys`. Everything about the packing script itself (`scripts/build_ipa_from_nsp.py`, which `build` runs) is in [The packing script in detail](docs/development.md#the-packing-script-in-detail).
 
-## iPhone and iPad
-
-There are two ways to get a game onto the device.
-
-**Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). In AetherNX, pick the device and your Apple team in Settings → iPhone & iPad, then choose **Install on iPhone or iPad** in the game's Details → Builds (or Game → Build → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Apple Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
-
-**The game files stay on the device.** With **Game files: Automatic** (the Devices page; `--files auto`) and `afcclient` installed (`brew install libimobiledevice`), a game's files are copied once, next to the app instead of inside it, and the next install copies only the app: Fire Emblem Fortune's Weave copies its 27 GB of data once, then only the app, after an engine update say. The copy runs at about 30 MB/s over the cable and 8 MB/s over Wi-Fi, so over Wi-Fi Automatic copies them only once the device already has them; choose **On the device, copied once** to make the first copy there anyway.
-
-**Sideload an IPA.** **Build for iPhone & iPad** makes an unsigned IPA next to the game files. Install it with a sideloading tool such as AltStore, SideStore, Sideloadly or LiveContainer. To sign in Xcode yourself, **Prepare Xcode Project** makes the project the install uses ([Build and run on a device with Xcode](docs/development.md#build-and-run-on-a-device-with-xcode)).
-
-- **Big games need the Increased Memory Limit.** Without it iOS gives an app about 3.4 GB and closes a game that needs more, with no message. The app asks for it; an install from the Mac or from Xcode carries it, a sideloading tool may drop it ([which keep it, and how to check](docs/playing.md#the-increased-memory-limit)).
-- **No JIT.** The game's code is rewritten and compiled into the app on the Mac, so iOS runs it like any other app: no JIT, no debugger, no second device.
-- **Free Apple ID.** Apps signed with a free account expire after 7 days; install again from the Mac (the game files stay), or let SideStore or AltStore sign a sideloaded IPA again from the phone.
-- **Saves on both.** The Mac app and the iPhone app of a game share a save through iCloud Drive ([Cloud saves](docs/settings.md#cloud-saves)).
-- **A companion app** that lists the games you installed from your Macs, with their saves, mods and cheats, is in the works ([AetherNX Companion](docs/companion.md); its install on your iPhone or iPad, with a free Apple Account, is [step by step](docs/companion.md#install-it-on-your-iphone-or-ipad)).
-- It needs iOS or iPadOS 26 on an iPhone 15 Pro or later, or an iPad with an M1 chip or later.
-
-Controls, saves and in-game settings: [Playing](docs/playing.md) and [Settings](docs/settings.md).
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
 
 ## Games
 
@@ -458,13 +551,28 @@ git submodule update --init --depth 1 vendor/nxrt vendor/nnheaders vendor/sead
 
 More: [How the engine works](docs/development.md#how-it-works) · [Game notes](dm/games/README.md#games) · [Bring-up and debugging](docs/agents/README.md) · [Front-end contract](docs/frontends.md) · [Contributing](CONTRIBUTING.md)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=swift%2Cc%2Ccpp%2Cpy%2Ccs%2Cbash%2Cgithubactions&amp;theme=dark">
+    <img alt="Made with Swift, C and Objective-C, C++, Python, C#, Bash and GitHub Actions" src="https://skillicons.dev/icons?i=swift%2Cc%2Ccpp%2Cpy%2Ccs%2Cbash%2Cgithubactions&amp;theme=light">
+  </picture>
+</p>
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
+
 ## Thank you
 
 AetherNX exists because many people did years of careful work and gave it away. To every one of them: thank you.
 
+<p align="center">
+  <a href="https://github.com/seedds/nxnative"><img alt="nxnative by seedds, on GitHub" src="https://img.shields.io/github/stars/seedds/nxnative?style=for-the-badge&amp;labelColor=24324D&amp;color=0F5C4C&amp;label=nxnative%20stars&amp;logo=github&amp;logoColor=79F2CF"></a>&nbsp;
+  <a href="https://github.com/seedds/nxnative/graphs/contributors"><img alt="nxnative's contributors" src="https://img.shields.io/github/contributors/seedds/nxnative?style=for-the-badge&amp;labelColor=24324D&amp;color=0F5C4C&amp;label=its%20contributors"></a>&nbsp;
+  <a href="https://github.com/seedds/nxnative/commits"><img alt="nxnative's last commit" src="https://img.shields.io/github/last-commit/seedds/nxnative?style=for-the-badge&amp;labelColor=24324D&amp;color=0F5C4C&amp;label=its%20last%20commit"></a>
+</p>
+
 - **[seedds](https://github.com/seedds)** and everyone who contributed to **[nxnative](https://github.com/seedds/nxnative)**: the engine at the heart of AetherNX, from the rewriter and the Horizon host to NVN on Metal and the profile of every game listed above. HorizonNative carries their work forward, and every sync brings their newest in.
 - **[d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile)**, where the approach began, for Diablo II: Resurrected.
-- **The Ryujinx team**, whose shader translator is inside the engine, and **[Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)**, **[switchbrew](https://switchbrew.org)**, **[LibHac](https://github.com/Thealexbarney/LibHac)**, **hactool** and **yuzu**, for what everyone knows today about Horizon OS, its services and its file formats. Atmosphère's mod and cheat formats are the ones AetherNX reads.
+- **The Ryujinx team**, whose shader translator is inside the engine, and **[Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)**, **[switchbrew](https://switchbrew.org)**, **LibHac**, **hactool** and **yuzu**, for what everyone knows today about Horizon OS, its services and its file formats. Atmosphère's mod and cheat formats are the ones AetherNX reads.
 - **Khronos** ([SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross), [glslang](https://github.com/KhronosGroup/glslang), the Vulkan headers), **libvpx**, **dav1d**, **stb_vorbis**, **deko3d** and **NVIDIA FLIP**, inside the engine.
 - The front ends that showed the way: **[NX2Apple](https://github.com/LNPANDY/NX2Apple)** by LNPANDY, whose device install and cloud saves AetherNX follows; **[NX Library](https://github.com/Bium23/NxLibrary)** by Bium23, for its mods, cheats and build progress; **[LumaNX](https://github.com/Xc1Ym/LumaNX)** by Xc1Ym and **[NX OS](https://github.com/tripathishubham1/nx-os)** by tripathishubham1.
 - **[nxrt](https://github.com/fedebuonco/nxrt)** by fedebuonco, and the decompilation community: [open-ead](https://github.com/open-ead) (nnheaders, sead), [zeldaret](https://github.com/zeldaret), MonsterDruide1 and every project in `vendor/`.
@@ -473,6 +581,30 @@ AetherNX exists because many people did years of careful work and gave it away. 
 - Every player who reported a game that stopped, with a log: the game notes are made of those reports.
 
 Each project, with its authors and its license, is in [CREDITS.md](CREDITS.md).
+
+## Follow the project
+
+<p align="center">
+  <a href="https://github.com/iCosiSenpai/AetherNX"><img alt="Star AetherNX on GitHub" src="https://img.shields.io/badge/Star-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=github&amp;logoColor=5FC7FF"></a>&nbsp;
+  <a href="https://github.com/iCosiSenpai/AetherNX/issues"><img alt="Report a problem" src="https://img.shields.io/badge/Report%20a%20problem-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=github&amp;logoColor=5FC7FF"></a>&nbsp;
+  <a href="https://paypal.me/AlessioCosi"><img alt="Support AetherNX on PayPal" src="https://img.shields.io/badge/PayPal-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=paypal&amp;logoColor=5FC7FF"></a>&nbsp;
+  <a href="https://buymeacoffee.com/icosisenpai"><img alt="Support AetherNX on Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=buymeacoffee&amp;logoColor=5FC7FF"></a>
+</p>
+
+<details>
+<summary><b>Stars over time</b></summary>
+<br>
+
+<p align="center">
+  <a href="https://www.star-history.com/#icosisenpai/aethernx&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=icosisenpai/aethernx&amp;type=Date&amp;theme=dark">
+      <img alt="AetherNX's stars over time" src="https://api.star-history.com/svg?repos=icosisenpai/aethernx&amp;type=Date" width="640">
+    </picture>
+  </a>
+</p>
+
+</details>
 
 ## Credits and legal
 
@@ -487,3 +619,5 @@ Each project, with its authors and its license, is in [CREDITS.md](CREDITS.md).
 **Support.** AetherNX is free. If it lets you play your games, you can support it on [PayPal](https://paypal.me/AlessioCosi) or [Buy Me a Coffee](https://buymeacoffee.com/icosisenpai).
 
 <p align="center"><sub>© 2026 Alessio Cosi (iCosiSenpai) · Made on a Mac, for the games you own.</sub></p>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&amp;section=footer&amp;height=130&amp;color=0:0B0A1C,55:1D3A6B,100:79F2CF" width="100%" alt="">
