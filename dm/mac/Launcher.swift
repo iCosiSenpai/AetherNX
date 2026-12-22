@@ -467,6 +467,16 @@ struct LauncherView: View {
     /// Play, once the cloud's save is compared with this Mac's: a save that changed on both sides is the player's pick, not the newer file's (SaveCheck)
     private func start() {
         guard !checking else { return }
+        // A save still in the cloud: say so before playing, and let the person wait (its download is asked for already)
+        if MacCloudRoute.current().awaiting {
+            let a = NSAlert()
+            a.messageText = String(localized: "The save of this game is not on this Mac yet")
+            a.informativeText = String(localized: "It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again.")
+            a.addButton(withTitle: String(localized: "Wait"))
+            a.addButton(withTitle: String(localized: "Start Anyway"))
+            a.buttons[0].keyEquivalent = "\u{1b}"
+            guard a.runModal() == .alertSecondButtonReturn else { return }
+        }
         let folder = SaveCheck.effectiveFolder()
         guard SaveSyncReport.syncEnabled(folder) else { play(); return }
         check += 1; checking = true
@@ -982,12 +992,21 @@ struct MacCloudRoute {
     var standby: String? = nil
     var usesStandby = false
     var hasFallback = false
+    /// The game's save is in the cloud and not on this Mac yet: a start would begin without it, so Play asks first
+    var awaiting = false
 
     static func current(defaults: UserDefaults = .standard) -> Self {
         let configured = defaults.string(forKey: "cloudSaves.folder") ?? ""
         guard !configured.isEmpty else { return Self(active: "") }
         let primary = defaults.string(forKey: "cloudSaves.primaryRoot")
-        guard let primary, !primary.isEmpty, let id = info("DMTitleID") else { return Self(active: configured) }
+        guard let primary, !primary.isEmpty, let id = info("DMTitleID") else {
+            // A game folder of a cloud root, from the library's setting: the saves of the layout before are moved into it, before the game reads it
+            var awaiting = false
+            if let id = info("DMTitleID") {
+                awaiting = !CloudFolders.settleGameFolder(URL(fileURLWithPath: configured, isDirectory: true), titleID: id).waiting.isEmpty
+            }
+            return Self(active: configured, awaiting: awaiting)
+        }
 
         let fallback = defaults.string(forKey: "cloudSaves.fallbackRoot")
         let paths = CloudFolders.destinations(primary: primary, fallback: fallback, name: info("CFBundleName") ?? "Game", titleID: id)

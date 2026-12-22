@@ -10,6 +10,9 @@ struct PreferencesSavesPane: View {
     @AppStorage(Pref.cloudSavesFallback) private var fallback = false
     @State private var places: CloudPlaces?
     @State private var census: CloudCensus?
+    /// Title-ID folders in the library's AetherNX folder whose game is not in the library: they stay where they are
+    @State private var unlisted: Int?
+    @State private var accounts: [CloudSaves.GoogleAccount] = []
 
     /// The cloud places on this Mac, read off the main thread (iCloud Drive and Google Drive can be slow to answer).
     private struct CloudPlaces: Equatable {
@@ -32,10 +35,6 @@ struct PreferencesSavesPane: View {
 
     private var googleBase: String { google.isEmpty ? (places?.detectedGoogle ?? "") : google }
     private var googleTarget: String { CloudSaves.googleFolder(base: googleBase) }
-    private var isICloud: Bool {
-        guard let places else { return false }
-        return libraryFolder == places.container || libraryFolder == places.aether || libraryFolder == places.drive
-    }
     private var canFallback: Bool {
         guard let places, !googleTarget.isEmpty else { return false }
         return libraryFolder == places.container || libraryFolder == places.aether || (libraryFolder == googleTarget && !places.iCloud.isEmpty)
@@ -48,6 +47,7 @@ struct PreferencesSavesPane: View {
         }
         .task { await readPlaces() }
         .task(id: "\(libraryFolder)|\(google)|\(fallback)|\(model.games.map(\.id).joined(separator: ","))") { await count() }
+        .task(id: "\(libraryFolder)|\(model.games.map(\.id).joined(separator: ","))") { await countUnlisted() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task {
                 await readPlaces()
@@ -70,7 +70,6 @@ struct PreferencesSavesPane: View {
                         Text("AetherNX iCloud container").tag(places.container)
                     }
                     Text("iCloud Drive › AetherNX").tag(places.aether)
-                    Text(verbatim: "iCloud Drive › HorizonNative Saves").tag(places.drive)
                     if !googleTarget.isEmpty {
                         Text("Google Drive › AetherNX").tag(googleTarget)
                     }
@@ -85,6 +84,15 @@ struct PreferencesSavesPane: View {
             .fixedSize()
             .disabled(places == nil)
             }
+            if accounts.count > 1 {
+                // Several Google accounts on this Mac: the person picks the one the saves go to (never the first one by itself)
+                Picker("Google Drive account", selection: Binding(get: { googleBase }, set: { chooseAccount($0) })) {
+                    ForEach(accounts, id: \.myDrive) { account in
+                        Text(verbatim: "\(account.account) · \(CloudSaves.displayName(account.myDrive))").tag(account.myDrive)
+                    }
+                }
+                .fixedSize()
+            }
             HStack {
                 Button("Choose a Folder…") {
                     CloudSavesPanel.pick(startingAt: libraryFolder.isEmpty ? nil : libraryFolder) { url in
@@ -92,6 +100,9 @@ struct PreferencesSavesPane: View {
                     }
                 }
                 Button(google.isEmpty ? "Choose Google Drive…" : "Change Google Drive Folder…", action: chooseGoogleDrive)
+                if !libraryFolder.isEmpty {
+                    Button("Show in Finder") { Finder.reveal(libraryFolder) }
+                }
             }
             if canFallback {
                 Toggle(libraryFolder == googleTarget ? "Use iCloud as fallback" : "Use Google Drive as fallback",
@@ -108,6 +119,17 @@ struct PreferencesSavesPane: View {
     @ViewBuilder
     private var state: some View {
         let census = census
+        if !libraryFolder.isEmpty {
+            switch CloudSaves.providerStatus(root: CloudSaves.providerRoot(of: libraryFolder)) {
+            case .ready: EmptyView()
+            case .iCloudOffOrSignedOut:
+                PreferenceNote(.warning, "iCloud Drive is off or not signed in on this Mac, so the saves do not sync now. Turn it on in System Settings › your Apple Account › iCloud › iCloud Drive; they sync once it is back.")
+            case .googleNotRunning:
+                PreferenceNote(.warning, "Google Drive for desktop is not running, or not signed in, so the saves do not sync now. They sync once it is back.")
+            case .unreachable:
+                PreferenceNote(.warning, "The folder is not there now: check that its cloud service is running and syncing. Nothing is made in its place.")
+            }
+        }
         if libraryFolder.isEmpty {
             if UserDefaults.standard.object(forKey: Pref.cloudSavesFolder) == nil {
                 PreferenceNote(.info, "Cloud saves are off: nothing syncs until you choose a folder below.")
@@ -119,11 +141,12 @@ struct PreferencesSavesPane: View {
             }
         } else {
             PreferenceNote(.ok, text: Text("Cloud saves are on: games without a choice of their own sync through \(CloudSaves.displayName(libraryFolder))."))
+            if let unlisted, unlisted > 0 {
+                PreferenceNote(.info, text: Text("Saves of games that are not in your library: \(unlisted)"))
+                Button("Show in Finder") { Finder.reveal(libraryFolder) }
+            }
             if let census, census.built > 0 {
                 PreferenceNote(.info, text: Text("Built games: \(census.built). Following this setting: \(census.following). With a folder of their own: \(census.own). Off for themselves: \(census.off)."))
-            }
-            if isICloud, let places, places.iCloud.isEmpty {
-                PreferenceNote(.warning, "iCloud Drive cannot be reached on this Mac now: turn it on in System Settings › your Apple Account › iCloud › iCloud Drive. The saves sync once it is back.")
             }
         }
     }
@@ -132,6 +155,13 @@ struct PreferencesSavesPane: View {
         if folder == googleTarget, google.isEmpty, let detected = places?.detectedGoogle { google = detected }
         libraryFolder = folder
         model.applyCloudSavesFolder()
+    }
+
+    private func chooseAccount(_ myDrive: String) {
+        let wasPrimary = !googleTarget.isEmpty && libraryFolder == googleTarget
+        google = myDrive
+        CloudSaves.prepareRoot(googleTarget)
+        if wasPrimary { choose(googleTarget) } else { model.applyCloudSavesFolder() }
     }
 
     private func chooseGoogleDrive() {
@@ -168,6 +198,14 @@ struct PreferencesSavesPane: View {
                                aether: CloudSaves.aetherFolder(), drive: CloudSaves.driveFolder(),
                                iCloud: CloudSaves.preferredICloud(), detectedGoogle: CloudSaves.googleDrive())
         }.value
+        accounts = await Task.detached(priority: .userInitiated) { CloudSaves.googleAccounts() }.value
+    }
+
+    private func countUnlisted() async {
+        let root = libraryFolder
+        let ids = Set(model.games.compactMap { $0.titleId?.uppercased() })
+        guard !root.isEmpty, CloudSaves.isProviderRoot(root) else { unlisted = nil; return }
+        unlisted = await Task.detached(priority: .utility) { CloudSaves.unlistedTitleFolders(root: root, libraryIDs: ids).count }.value
     }
 
     private func count() async {

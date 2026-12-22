@@ -427,6 +427,31 @@ static void journal_cases(const char *root, const char *both, const char *one) {
     CHECK(save_sync_mount(save, "0100000000010000") == 0, "a second mount gets the first's answer, not a new one");
     unlink(p);
 }
+// The layout (docs/frontends.md, The cloud saves folder): <game folder>/<title ID>/save.dmsync. A managed folder's save held directly in the game
+// folder (the layout before) is not the cloud's save: the engine never reads or writes it, so the one a launcher moves there is the save.
+static void cloud_layout(const char *root) {
+    const char *name = "cloud layout", *id = "0100000000010000";
+    char game[PATH_MAX], own[PATH_MAX], plain[PATH_MAX], p[PATH_MAX], path[PATH_MAX];
+    snprintf(game, sizeof game, "%s/layout/Game", root); mkdirs(game);
+    snprintf(p, sizeof p, "%s/.aethernx-title", game); put(p, "0100000000010000\n");
+    snprintf(p, sizeof p, "%s/save.dmsync", game); put(p, "a save of the layout before");
+    cloud_path_user(game, id, 0, path, sizeof path);
+    CHECK(ends(path, "layout/Game/0100000000010000/save.dmsync"), "a game folder: the save in its title's folder");
+    CHECK(cloud_path_user(game, id, 1, path, sizeof path) && ends(path, "layout/Game/0100000000010000/save_user2.dmsync"), "another local user: save_user2 beside it");
+    CHECK(cloud_path_user(game, id, 7, path, sizeof path) && ends(path, "layout/Game/0100000000010000/save_user8.dmsync"), "user 8 is save_user8");
+    snprintf(own, sizeof own, "%s/layout/Game/%s", root, id);
+    CHECK(cloud_path_user(own, id, 0, path, sizeof path) && ends(path, "layout/Game/0100000000010000/save.dmsync") && !strstr(path, "0100000000010000/0100000000010000"),
+          "the title's own folder is taken as it is");
+    snprintf(plain, sizeof plain, "%s/layout/Plain", root); mkdirs(plain);
+    CHECK(cloud_path_user(plain, id, 0, path, sizeof path) && ends(path, "layout/Plain/0100000000010000/save.dmsync"),
+          "a folder with no marker takes the title's folder too");
+    CHECK(cloud_path_user("0", id, 0, path, sizeof path) == 0 && cloud_path_user("", id, 0, path, sizeof path) == 0, "sync off: no path");
+    CHECK(cloud_path_user(game, id, 8, path, sizeof path) == 0, "a user beyond the eighth has no path");
+    unlink(p); snprintf(p, sizeof p, "%s/.aethernx-title", game); unlink(p);
+    snprintf(p, sizeof p, "%s/save.dmsync", game); unlink(p);
+    rmdir(game); snprintf(p, sizeof p, "%s/layout", root); rmdir(plain); rmdir(p);
+    printf("%s: %d checks so far, %d failed\n", name, checks, failures);
+}
 static void paired_providers(const char *root) {
     const char *name = "paired providers", *id = "0100000000010000";
     char save[PATH_MAX], local[PATH_MAX], a[PATH_MAX], b[PATH_MAX], af[PATH_MAX], bf[PATH_MAX], p[PATH_MAX], remote[PATH_MAX];
@@ -438,7 +463,8 @@ static void paired_providers(const char *root) {
     snprintf(p, sizeof p, "%s/.aethernx-title", a); put(p, "0100000000010000\n");
     snprintf(p, sizeof p, "%s/.aethernx-title", b); put(p, "0100000000010000\n");
     cloud_path_user(a, id, 0, af, sizeof af); cloud_path_user(b, id, 0, bf, sizeof bf);
-    CHECK(ends(af, "iCloud/Game/save.dmsync") && ends(bf, "Google Drive/Game/save.dmsync"), "managed folders hold the save directly");
+    CHECK(ends(af, "iCloud/Game/0100000000010000/save.dmsync") && ends(bf, "Google Drive/Game/0100000000010000/save.dmsync"),
+          "managed folders hold the save in their title's folder");
     setenv("DM_SAVE_SYNC", a, 1); setenv("DM_SAVE_SYNC_MIRROR", b, 1); setenv("DM_SAVE_SYNC_PAIRED", "1", 1);
     CHECK(save_sync_after_exit(save, id) && !ss_read(af, NULL, &primary) && !ss_read(bf, NULL, &standby) &&
           !strcmp(primary.hash, standby.hash), "the standby receives the committed save");
@@ -1374,6 +1400,7 @@ int main(void) {
     if (!mkdtemp(folder)) return 1;
     snprintf(save, sizeof save, "%s/save", folder);
     paired_providers(folder);
+    cloud_layout(folder);
     run_case(save, "open failure", 1, 0, 0, 0, EACCES);
     run_case(save, "write failure", 0, 1, 0, 0, ENOSPC);
     run_case(save, "write and close failures", 0, 1, 1, 0, ENOSPC);

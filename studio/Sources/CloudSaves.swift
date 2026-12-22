@@ -47,13 +47,70 @@ enum CloudSaves {
     static let primaryRootKey = "cloudSaves.primaryRoot"
     static let fallbackRootKey = "cloudSaves.fallbackRoot"
 
-    static func googleDrive(home: String = NSHomeDirectory(), fileManager fm: FileManager = .default) -> String? {
+    /// The names Google Drive for desktop gives a My Drive folder, by its language (English and the other eleven of Studio's languages). Its
+    /// name is the one the person's Google Drive shows, so the folder is found by it, not by a fixed English name.
+    static let myDriveNames: Set<String> = ["My Drive", "Il mio Drive", "Mon Drive", "Meine Ablage", "Mijn Drive", "Mi unidad", "Meu Drive",
+                                            "O meu Drive", "マイドライブ", "我的云端硬盘", "我的雲端硬碟", "내 드라이브"]
+    /// Shared drives and the Computers folder, by the same names: never the place for a game's saves.
+    static let otherDriveNames: Set<String> = ["Shared drives", "Drive condivisi", "Drives partagés", "Geteilte Ablagen", "Gedeelde drives",
+                                               "Unidades compartidas", "Drives partilhados", "Drives compartilhados", "共有ドライブ", "共享云端硬盘",
+                                               "共用雲端硬碟", "공유 드라이브", "Computers", "Computer", "Ordinateurs"]
+
+    /// One Google account's My Drive, as Google Drive for desktop has it: a folder of ~/Library/CloudStorage/GoogleDrive-<account>, or a mirror
+    /// under /Volumes. `account` is what the person's Google Drive names it (the account's name, as the Finder shows it).
+    struct GoogleAccount: Hashable {
+        let account: String
+        let myDrive: String
+    }
+
+    /// Every My Drive on this Mac that is there now: one per account, and mirrors. A folder of a Google account that is not signed in, or
+    /// not running, is not there and is not listed, so nothing is made under it.
+    static func googleAccounts(home: String = NSHomeDirectory(), volumes: String = "/Volumes", fileManager fm: FileManager = .default) -> [GoogleAccount] {
+        var found: [GoogleAccount] = []
+        func myDrive(in folder: URL, account: String) {
+            let children = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+                .filter { $0.hasDirectoryPath }
+            var named = children.filter { myDriveNames.contains($0.lastPathComponent) }
+            if named.isEmpty {
+                // A My Drive in a language not listed above: the only folder that is neither a shared drive nor Computers
+                let rest = children.filter { !otherDriveNames.contains($0.lastPathComponent) }
+                named = rest.count == 1 ? rest : []
+            }
+            for drive in named where CloudFolders.accessible(drive, fileManager: fm) {
+                found.append(GoogleAccount(account: account, myDrive: drive.path))
+            }
+        }
         let storage = URL(fileURLWithPath: home).appendingPathComponent("Library/CloudStorage", isDirectory: true)
-        let candidates = (try? fm.contentsOfDirectory(at: storage, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
-        let available = candidates.filter { $0.lastPathComponent.hasPrefix("GoogleDrive-") }
-            .map { $0.appendingPathComponent("My Drive", isDirectory: true) }
-            .filter { CloudFolders.accessible($0, fileManager: fm) }
-        return available.count == 1 ? available.first?.path : nil
+        for entry in ((try? fm.contentsOfDirectory(at: storage, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+        where entry.lastPathComponent.hasPrefix("GoogleDrive-") {
+            myDrive(in: entry, account: String(entry.lastPathComponent.dropFirst("GoogleDrive-".count)))
+        }
+        for mirror in ((try? fm.contentsOfDirectory(atPath: volumes)) ?? []).sorted() where mirror.hasPrefix("GoogleDrive") {
+            myDrive(in: URL(fileURLWithPath: volumes).appendingPathComponent(mirror, isDirectory: true), account: mirror)
+        }
+        return found
+    }
+
+    /// The only Google Drive My Drive on this Mac, when there is exactly one (several accounts: the person chooses, Settings › Saves).
+    static func googleDrive(home: String = NSHomeDirectory(), volumes: String = "/Volumes", fileManager fm: FileManager = .default) -> String? {
+        let all = googleAccounts(home: home, volumes: volumes, fileManager: fm)
+        return all.count == 1 ? all.first?.myDrive : nil
+    }
+
+    /// The account a Google Drive My Drive belongs to, as its app names the account (the folder's GoogleDrive-<account>), or "" when none.
+    static func googleAccountName(_ myDrive: String, home: String = NSHomeDirectory()) -> String {
+        let folder = plain(myDrive)
+        return googleAccounts(home: home).first { folder == plain($0.myDrive) || folder.hasPrefix(plain($0.myDrive) + "/") }?.account ?? ""
+    }
+
+    /// The cloud root above a folder (the iCloud container, iCloud Drive › AetherNX, a My Drive › AetherNX), or the folder itself when none is above it.
+    static func providerRoot(of folder: String, home: String = NSHomeDirectory()) -> String {
+        var path = plain(folder)
+        while path.count > 1 {
+            if isProviderRoot(path, home: home) { return path }
+            path = (path as NSString).deletingLastPathComponent
+        }
+        return folder
     }
 
     static func googleFolder(base: String) -> String {
@@ -67,18 +124,47 @@ enum CloudSaves {
         return ""
     }
 
+    /// The title-ID folders of an AetherNX folder whose game is not in the library: `<root>/<game>/<ID>`, and the older `<root>/<ID>`.
+    /// They are never moved or deleted; the Saves pane only says how many there are.
+    static func unlistedTitleFolders(root: String, libraryIDs: Set<String>, fileManager fm: FileManager = .default) -> [String] {
+        let known = Set(libraryIDs.map { $0.uppercased() })
+        func isDirectory(_ path: String) -> Bool {
+            var isFolder: ObjCBool = false
+            return fm.fileExists(atPath: path, isDirectory: &isFolder) && isFolder.boolValue
+        }
+        var found: [String] = []
+        for name in ((try? fm.contentsOfDirectory(atPath: root)) ?? []).sorted() where !name.hasPrefix(".") {
+            let folder = root + "/" + name
+            if CloudFolders.isTitleID(name.uppercased()) {
+                if !known.contains(name.uppercased()), isDirectory(folder) { found.append(folder) }
+                continue
+            }
+            for child in ((try? fm.contentsOfDirectory(atPath: folder)) ?? []).sorted()
+            where CloudFolders.isTitleID(child.uppercased()) && !known.contains(child.uppercased()) && isDirectory(folder + "/" + child) {
+                found.append(folder + "/" + child)
+            }
+        }
+        return found
+    }
+
     static func supportsManagedFolders(_ game: Game) -> Bool {
         guard let path = game.macApp, let info = NSDictionary(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("Contents/Info.plist")) else { return false }
         return (info["DMManagedCloudFolders"] as? Bool) == true
     }
 
-    /// Never create a replacement mount path when its provider is unavailable.
+    /// The root's own folder (iCloud Drive › AetherNX, My Drive › AetherNX), made when only it is missing and its provider is there, and given the
+    /// AetherNX icon through NSWorkspace once: a folder that already has an icon of its own (CloudFolders.hasCustomIcon) is left as it is, so
+    /// nothing is set at each start. Never the app container's own Documents, whose icon iCloud decides (docs/frontends.md, The cloud saves folder).
     static func prepareRoot(_ root: String) {
         guard !Library.isReadOnly, !root.isEmpty, root != automaticFolder() else { return }
+        let fm = FileManager.default
         let url = URL(fileURLWithPath: root, isDirectory: true)
-        guard CloudFolders.accessible(url.deletingLastPathComponent()),
-              !FileManager.default.fileExists(atPath: root),
-              (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil else { return }
+        if !fm.fileExists(atPath: root) {
+            // Never create a replacement mount path when its provider is unavailable
+            guard CloudFolders.accessible(url.deletingLastPathComponent()),
+                  (try? fm.createDirectory(at: url, withIntermediateDirectories: false)) != nil else { return }
+        }
+        guard CloudFolders.accessible(url), !CloudFolders.hasCustomIcon(url) else { return }
         if let icon = Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap(NSImage.init(contentsOf:)) {
             NSWorkspace.shared.setIcon(icon, forFile: root, options: [])
         }
@@ -123,7 +209,7 @@ enum CloudSaves {
                               home: String = NSHomeDirectory()) -> String {
         guard !libraryFolder.isEmpty else { return "" }
         let root = (libraryFolder as NSString).standardizingPath
-        guard root == aetherFolder(home: home) else { return libraryFolder }
+        guard isProviderRoot(root, home: home) else { return libraryFolder }
         let named = root + "/" + folderName(for: gameName)
         guard let id = titleID?.uppercased() else { return named }
         func takenByAnother(_ folder: String) -> Bool {
@@ -134,6 +220,23 @@ enum CloudSaves {
         let alternate = root + "/" + folderName(for: gameName) + " [\(id)]"
         if owner(of: alternate) == id { return alternate }
         return takenByAnother(named) ? alternate : named
+    }
+
+    /// A cloud root of the layout: the iCloud container, iCloud Drive › AetherNX, or a Google Drive My Drive › AetherNX (or its mirror). A folder
+    /// the person picked by hand is none of them, and keeps its own layout (`libraryTarget`).
+    static func isProviderRoot(_ path: String, home: String = NSHomeDirectory()) -> Bool {
+        let folder = plain(path)
+        if folder == plain(automaticFolder(home: home)) || folder == plain(aetherFolder(home: home)) { return true }
+        guard (folder as NSString).lastPathComponent == CloudFolders.rootName else { return false }
+        let parent = (folder as NSString).deletingLastPathComponent
+        return googleAccounts(home: home).contains { plain($0.myDrive) == parent }
+    }
+
+    /// A path without a trailing slash, otherwise as given: the comparisons of folders the app got from the same source.
+    static func plain(_ path: String) -> String {
+        var result = path
+        while result.count > 1, result.hasSuffix("/") { result.removeLast() }
+        return result
     }
 
     /// The title ID a game folder of iCloud Drive › AetherNX is for: its marker's (CloudFolders), else its game.json's. nil when it says none.
@@ -150,15 +253,26 @@ enum CloudSaves {
 
     /// A folder as the Finder names it: iCloud Drive's by their names there, others from the home folder.
     static func displayName(_ folder: String, home: String = NSHomeDirectory()) -> String {
-        let path = (folder as NSString).standardizingPath
-        let container = automaticFolder(home: home)
+        // Compared as given (a trailing slash aside): standardizingPath resolves /private only for a folder that exists, so two folders
+        // of one tree could be written differently
+        let path = plain(folder)
+        let base = plain(home)
+        let container = automaticFolder(home: base)
         if path == container { return "iCloud Drive › AetherNX" }
         if path.hasPrefix(container + "/") { return "iCloud Drive › AetherNX › " + path.dropFirst(container.count + 1).replacingOccurrences(of: "/", with: " › ") }
-        let drive = home + "/Library/Mobile Documents/com~apple~CloudDocs"
+        let drive = base + "/Library/Mobile Documents/com~apple~CloudDocs"
         if path == drive { return "iCloud Drive" }
         if path.hasPrefix(drive + "/") { return "iCloud Drive › " + path.dropFirst(drive.count + 1).replacingOccurrences(of: "/", with: " › ") }
-        if path == home { return "~" }
-        return path.hasPrefix(home + "/") ? "~/" + path.dropFirst(home.count + 1) : path
+        // Google Drive, as its app names the account's My Drive (~/Library/CloudStorage/GoogleDrive-<account>/<My Drive>), or a mirror under /Volumes
+        let storage = base + "/Library/CloudStorage/"
+        if path.hasPrefix(storage + "GoogleDrive-") {
+            return (["Google Drive"] + path.dropFirst(storage.count).split(separator: "/").dropFirst().map(String.init)).joined(separator: " › ")
+        }
+        if path.hasPrefix("/Volumes/GoogleDrive"), path.split(separator: "/").count >= 3 {
+            return (["Google Drive"] + path.split(separator: "/").dropFirst(2).map(String.init)).joined(separator: " › ")
+        }
+        if path == base { return "~" }
+        return path.hasPrefix(base + "/") ? "~/" + path.dropFirst(base.count + 1) : path
     }
 
     /// What every bundle ID of a game app AetherNX builds starts with (dm/mac/pack_app.py, and a second team's variant of it).
@@ -257,13 +371,67 @@ enum CloudSaves {
         return found
     }
 
-    /// A game's file in a cloud folder: `<folder>/<title ID>/save.dmsync`, or `<folder>/save.dmsync` when the folder is already the game's own.
+    /// A game's file in a cloud folder: `<game folder>/<title ID>/save.dmsync`, or `<folder>/save.dmsync` when the folder is the game's own
+    /// title-ID folder (the engine's rule, dm/host/save_sync.c cloud_path_user).
     static func cloudFile(folder: String, titleID: String) -> String {
         let url = URL(fileURLWithPath: folder)
-        let legacy = url.appendingPathComponent(titleID.uppercased(), isDirectory: true)
         let own = url.lastPathComponent.caseInsensitiveCompare(titleID) == .orderedSame
-            || (CloudFolders.owns(url, titleID: titleID) && !FileManager.default.fileExists(atPath: legacy.path))
-        return (own ? url : legacy).appendingPathComponent("save.dmsync").path
+        return (own ? url : CloudFolders.saveFolder(gameFolder: url, titleID: titleID)).appendingPathComponent("save.dmsync").path
+    }
+
+    // MARK: Provider state and the one-line note of a move
+
+    /// Whether the cloud service a folder is in is there: iCloud Drive signed in and on, Google Drive for desktop running with the account.
+    enum ProviderStatus: Equatable {
+        case ready
+        case iCloudOffOrSignedOut
+        case googleNotRunning
+        /// The provider is there, but the folder is not (a mirror or an account not mounted now).
+        case unreachable
+    }
+
+    static func providerStatus(root: String, home: String = NSHomeDirectory()) -> ProviderStatus {
+        let fm = FileManager.default
+        let folder = plain(root)
+        if folder == automaticFolder(home: home) || folder == aetherFolder(home: home) || folder.hasPrefix(home + "/Library/Mobile Documents/") {
+            guard fm.ubiquityIdentityToken != nil else { return .iCloudOffOrSignedOut }
+            return CloudFolders.accessible(URL(fileURLWithPath: folder), fileManager: fm) || CloudFolders.accessible(CloudFolders.drive(home: home), fileManager: fm)
+                ? .ready : .unreachable
+        }
+        if CloudFolders.accessible(URL(fileURLWithPath: folder), fileManager: fm) { return .ready }
+        let storage = home + "/Library/CloudStorage"
+        return fm.fileExists(atPath: storage) && ((try? fm.contentsOfDirectory(atPath: storage)) ?? []).contains(where: { $0.hasPrefix("GoogleDrive-") })
+            ? .unreachable : .googleNotRunning
+    }
+
+    /// The last settlement of each game, as one quiet line (`settlementNote`), by title ID. Written by each scan; "" when nothing needs saying.
+    static let settlementsKey = "cloudSavesSettlements"
+
+    static func settlementNote(_ settled: CloudFolders.Settlement, folder: String, home: String = NSHomeDirectory()) -> String {
+        if !settled.failed.isEmpty { return String(localized: "A save of this game could not be moved to the new layout: it stays where it was.") }
+        if !settled.kept.isEmpty { return String(localized: "A save of this game is in both places. Choose which one to keep.") }
+        if !settled.refused.isEmpty {
+            return String(localized: "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing.")
+        }
+        if !settled.waiting.isEmpty { return String(localized: "A save of this game is still downloading from the cloud: it moves to the new layout once it is here.") }
+        if settled.changed { return String(localized: "Moved to the new layout: \(displayName(folder, home: home)).") }
+        return ""
+    }
+
+    /// Records what a scan settled for one game (`settlementNote`), so the game's Saves section and Settings show it. Nothing is written when unchanged.
+    static func noteSettlement(_ settled: CloudFolders.Settlement, titleID: String, folder: String) {
+        guard !Library.isReadOnly else { return }
+        let defaults = UserDefaults.standard
+        var notes = defaults.dictionary(forKey: settlementsKey) as? [String: String] ?? [:]
+        let id = titleID.uppercased()
+        let text = settlementNote(settled, folder: folder)
+        guard (notes[id] ?? "") != text else { return }
+        notes[id] = text.isEmpty ? nil : text
+        defaults.set(notes, forKey: settlementsKey)
+    }
+
+    static func settlementNote(titleID: String) -> String? {
+        (UserDefaults.standard.dictionary(forKey: settlementsKey) as? [String: String])?[titleID.uppercased()]
     }
 
     struct LogNote: Hashable {

@@ -232,6 +232,8 @@ struct StudioRootView: View {
             gate.noteInput()   // a press wakes the theme's ambient motion, as a key or a click does
             guard NSApp.isActive, let main = FullScreen.mainWindow, let key = NSApp.keyWindow, !(key is NSSavePanel) else { return }
             let ownSheet = key !== main && key.sheetParent === main
+            // The chooser of two saves, over a sheet: its own input takes every event while it is shown
+            if let input = presentation.saveChoiceInput { input(event); return }
             guard key === main || ownSheet || (presentation.popover != nil && key.parent === main) else { return }
             // A message on screen: A or B closes it (a person with only a controller is never stuck behind it)
             if model.errorMessage != nil, event == .primary || event == .back { model.errorMessage = nil; return }

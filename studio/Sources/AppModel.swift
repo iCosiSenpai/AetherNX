@@ -1061,7 +1061,12 @@ final class AppModel {
         guard !Library.isReadOnly else { return }
         let defaults = UserDefaults.standard
         // Off until the person chooses (Settings › Saves, Mods & Cheats): nothing is written to iCloud Drive or a game's settings before that
-        let folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? ""
+        var folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? ""
+        // The library's folder before the one layout was iCloud Drive › HorizonNative Saves: moved to AetherNX's root, once iCloud Drive is there
+        if folder == CloudSaves.driveFolder(), !CloudSaves.preferredICloud().isEmpty {
+            folder = CloudSaves.preferredICloud()
+            defaults.set(folder, forKey: Pref.cloudSavesFolder)
+        }
         let settings = CloudPlanInput(folder: folder, automatic: CloudSaves.preferredICloud(),
                                       googleBase: defaults.string(forKey: Pref.cloudSavesGoogleDrive) ?? "",
                                       fallbackOn: defaults.bool(forKey: Pref.cloudSavesFallback),
@@ -1119,6 +1124,8 @@ final class AppModel {
         // By title ID, so which of two games of one name keeps the plain name does not depend on the order of the scan
         for game in games.sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
             guard let domain = domainOf(game), let id = game.titleId, !input.running.contains(domain) else { continue }
+            // The saves of the layout before, in the folder of this game and in the old iCloud Drive › HorizonNative Saves (one of the library's own)
+            let legacy = [CloudFolders.legacyDrive().appendingPathComponent(id.uppercased(), isDirectory: true)]
             let old = CloudSaves.setting(domain: domain)
             if old == .off { continue }
             if case .folder(let path, inherited: false) = old {
@@ -1135,6 +1142,8 @@ final class AppModel {
                 let root = URL(fileURLWithPath: folder, isDirectory: true)
                 let destination = (try? CloudFolders.game(in: root, name: game.name, titleID: id))?.path
                     ?? root.appendingPathComponent(CloudFolders.folderName(game.name), isDirectory: true).path
+                let settled = CloudFolders.settleGameFolder(URL(fileURLWithPath: destination, isDirectory: true), titleID: id, extra: legacy)
+                CloudSaves.noteSettlement(settled, titleID: id, folder: destination)
                 targets[domain] = destination
                 CloudSaves.routes(domain: domain, primary: folder, fallback: fallback.isEmpty || fallback == folder ? nil : fallback)
                 if CloudFolders.owns(URL(fileURLWithPath: destination), titleID: id) {
@@ -1144,7 +1153,11 @@ final class AppModel {
                 if managed && folder == google { continue }
                 let target = CloudSaves.libraryTarget(folder, gameName: game.name, titleID: id, claimed: claimed)
                 if target != folder { claimed[target] = id.uppercased() }
-                if !target.isEmpty && rootThere && CloudSaves.makeFolder(target) { GameExtras.prepare(folder: target, game: game) }
+                if !target.isEmpty && rootThere && CloudSaves.makeFolder(target) {
+                    let settled = CloudFolders.settleGameFolder(URL(fileURLWithPath: target, isDirectory: true), titleID: id, extra: legacy)
+                    CloudSaves.noteSettlement(settled, titleID: id, folder: target)
+                    GameExtras.prepare(folder: target, game: game)
+                }
                 CloudSaves.routes(domain: domain, primary: nil, fallback: nil)
                 targets[domain] = target
             }

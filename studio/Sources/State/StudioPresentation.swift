@@ -44,6 +44,9 @@ enum StudioPopover: Equatable {
 @Observable
 final class StudioPresentation {
     var sheet: StudioSheet?
+    /// The game whose two differing saves are being chosen (SaveChoiceSheet), over the Details sheet; its input takes the controller's events
+    var saveChoice: Game.ID?
+    var saveChoiceInput: ((Gamepad.Event) -> Void)?
     /// The panel open from the theme's bar, and the row of it the arrow keys or a controller are on.
     var popover: StudioPopover? {
         didSet {

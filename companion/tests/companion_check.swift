@@ -214,6 +214,18 @@ let far = LibraryReader.readGame(pending)!
 expect(GameActions.restore(far.backups[0], in: far) == .failure(.cloudPending) && !fm.fileExists(atPath: pending.appending(path: "0100DDDD00000000/save.dmsync").path),
        "the cloud's save not on this device yet: it cannot be kept first, so nothing replaces it")
 
+// MARK: The layout before (docs/frontends.md, The cloud saves layout)
+
+// A save held directly in a game folder is the layout before: the cloud's save is <title ID>/save.dmsync, so the companion does not read it
+let beforeLayout = library.appending(path: "Before")
+try? fm.createDirectory(at: beforeLayout, withIntermediateDirectories: true)
+try? Data("{\"bundleId\": \"io.github.icosisenpai.horizonnative.0100eeee00000000\", \"format\": 1, \"name\": \"Before\", \"titleId\": \"0100EEEE00000000\", \"version\": \"1.0.0\"}".utf8).write(to: beforeLayout.appending(path: "game.json"))
+try? PackedSave.pack(files: [(path: "save/a", contents: Data([2]))], saved: saved, titleId: "0100EEEE00000000", device: "Mac16,9")
+    .write(to: beforeLayout.appending(path: "save.dmsync"))
+let before = LibraryReader.readGame(beforeLayout)
+expect(before?.save == nil && before?.saveFile?.deletingLastPathComponent().lastPathComponent == "0100EEEE00000000" && before?.saveFile?.lastPathComponent == "save.dmsync",
+       "a save held directly in a game folder is not the cloud's save: the companion reads <title ID>/save.dmsync")
+
 // MARK: The live link: its lines (docs/companion.md, How it talks to the Mac)
 
 var helloLine = LinkLine.phone("hello")

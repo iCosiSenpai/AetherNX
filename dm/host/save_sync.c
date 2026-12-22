@@ -841,22 +841,7 @@ static void keep_start_copy_n(const char *save, int nfolders, const ss_meta *kno
     BLOG("the save as the game starts from it (%d files) is kept in %s", now->files, made);
 }
 
-// A managed folder has its own title marker. Prefer its existing nested save for compatibility with earlier builds.
-static int named_cloud_folder(const char *dir, const char *id) {
-    char marker[PATH_MAX], line[32], legacy[PATH_MAX];
-    if (snprintf(marker, sizeof marker, "%s/.aethernx-title", dir) >= (int)sizeof marker ||
-        snprintf(legacy, sizeof legacy, "%s/%s", dir, id) >= (int)sizeof legacy) return 0;
-    struct stat st;
-    if (!stat(legacy, &st) || errno != ENOENT) return 0;
-    FILE *f = fopen(marker, "r");
-    if (!f) return 0;
-    int match = fgets(line, sizeof line, f) && strchr(line, '\n') && strcspn(line, "\n") == strlen(id) &&
-                !strncasecmp(line, id, strlen(id));
-    fclose(f);
-    return match;
-}
-
-// A DM_SAVE_SYNC value → <folder>/<title ID>/save.dmsync (user 0) or save_user<N>.dmsync (users 1..7), the folder itself for a managed folder (named_cloud_folder); 0 when sync is off
+// A DM_SAVE_SYNC value → <folder>/<title ID>/save.dmsync (user 0) or save_user<N>.dmsync (users 1..7); the folder itself when it is the title's own; 0 when sync is off
 static int cloud_path_user(const char *v, const char *title, int user, char *out, size_t n) {
     char dir[PATH_MAX], id[24], fname[32];
     if (!v || !*v || !strcmp(v, "0") || user < 0 || user >= SS_USERS) return 0;
@@ -882,7 +867,7 @@ static int cloud_path_user(const char *v, const char *title, int user, char *out
     else snprintf(fname, sizeof fname, "save_user%d.dmsync", user + 1);
     // The game's own folder chosen instead of the one above it (a picker shows <folder>/<title ID> once another device has synced): taken as it is, not given a second <title ID>
     const char *last = strrchr(dir, '/');
-    if (!strcasecmp(last ? last + 1 : dir, id) || named_cloud_folder(dir, id)) return snprintf(out, n, "%s/%s", dir, fname) < (int)n;
+    if (!strcasecmp(last ? last + 1 : dir, id)) return snprintf(out, n, "%s/%s", dir, fname) < (int)n;
     return snprintf(out, n, "%s/%s/%s", dir, id, fname) < (int)n;
 }
 static int cloud_file_user(const char *title, int user, char *out, size_t n) { return cloud_path_user(getenv("DM_SAVE_SYNC"), title, user, out, n); }
