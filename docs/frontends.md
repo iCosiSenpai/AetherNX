@@ -343,3 +343,13 @@ Most commits have none, and commits from before this section have none either. A
 ## What a front end cannot see yet
 
 Session start and final outcomes have the `DM_EVENTS` JSON-lines interface above. Everything else while a game runs—periodic frame-rate and timing summaries, a controller that connects or goes away, shader/pipeline preparation progress (outside an embedded `front_progress_hook`), and red diagnostic lines—is still written only to the log as text meant for people; treat those log lines as diagnostics, not as a stable interface.
+
+## Studio's links, Spotlight and the Dock (Mac)
+
+Studio accepts two links of the scheme `aethernx-studio`: `aethernx-studio://game/<title ID>` opens the game's Details, and `aethernx-studio://play/<title ID>` asks before it starts the game. The title ID is 16 hexadecimal digits, upper or lower case; a link with a user, password, port, query, fragment or any other path is refused, and so is a title ID the library does not hold. A link from outside the app never starts anything without that question. Links read before the library has been scanned wait for the scan.
+
+Spotlight indexes the games ready to play (see [Studio's own preferences](settings.md#studios-own-preferences-mac-app)). Choosing a result opens the game, or starts it when it is ready. The Dock menu lists the running job and the last five games played; the Dock tile shows the job's progress while a build runs.
+
+App Intents (Shortcuts and Siri) are not included: `studio/build.sh` builds the app with `swiftc` and no Xcode project, and the App Intents metadata processor was not run on that bundle, so no intent is exported.
+
+The in-game screenshot: a game window takes one with Window › Take Screenshot (⌘⇧S), or the controller's Capture button. The picture goes to the game's album, `~/Pictures/HorizonNative/<title ID>`, which Studio lists under Captures in the game's Details and in the all-games sheet. The engine itself is not changed for this.
