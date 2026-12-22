@@ -117,7 +117,7 @@ struct PreferencesCompanionPane: View {
         Task {
             if installs.report?.device == nil { await installs.check(engine: model.engine) }
             guard let device = installs.report?.device else { return }
-            installs.install(engine: model.engine, device: device.udid, team: model.devices.selectedTeam)
+            installs.install(engine: model.engine, device: device.udid, team: nil, otherwise: model.devices.selectedTeam)
         }
     }
 

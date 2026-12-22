@@ -67,8 +67,9 @@ final class CompanionInstallRun {
             + (team.flatMap { $0.isEmpty ? nil : ["--team", $0] } ?? [])
     }
 
-    /// The install of the Companion; once it ended well, the status is read again.
-    func install(engine: URL?, device: String?, team: String?) {
+    /// The install of the Companion; once it ended well, the status is read again. A renewal names no `team`: the tool signs with the one that
+    /// signed the app before (another team's would be a second app beside it), and `otherwise` is the one to use when it cannot tell.
+    func install(engine: URL?, device: String?, team: String?, otherwise: String? = nil) {
         guard !isRunning, !Library.isReadOnly, let engine else { return }
         let runner = CommandRunner(executable: engine.appending(path: "aethernx"), arguments: Self.arguments(device: device, team: team), directory: engine,
                                    environment: ["AETHERNX_JSON_ERRORS": "1"])
@@ -86,6 +87,10 @@ final class CompanionInstallRun {
                 ProcessInfo.processInfo.endActivity(awake)
                 guard let self else { return }
                 ended(status)
+                if case .failed = phase, team == nil, let otherwise, toolError?.message?.code == "install.several_teams" {
+                    install(engine: engine, device: device, team: otherwise)
+                    return
+                }
                 if phase == .succeeded { Task { await self.check(engine: engine, after: true) } }
             })
         } catch {

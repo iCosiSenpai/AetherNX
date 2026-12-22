@@ -2312,6 +2312,7 @@ case "$1 $2" in
     case "$(cat "$here/install")" in
       teams) echo "aethernx: several signing teams on this Mac" >&2; exit 1;;
       coded) echo "aethernx: x" >&2; echo '{"ev": "error", "msg": "the coded one"}' >&2; exit 1;;
+      several) case "$*" in *--team*) exit 0;; esac; echo '{"ev": "error", "msg": "several", "msg_i18n": {"code": "install.several_teams", "args": {}}}' >&2; exit 1;;
       *) echo '{"ev": "stage", "k": 1, "n": 2, "name": "Signing", "step": ""}'; sleep 1; cp "$here/installed.json" "$here/status.json";;
     esac;;
   "build "*|"install "*) sleep 0.4;;
@@ -2409,6 +2410,10 @@ func standInCalls(_ prefix: String) -> [String] {
     put("\(standIn)/install", "coded")
     run.install(engine: model.engine, device: "DEVICE-1", team: nil)
     expect(await eventually { !run.isRunning } && run.said.map(\.text) == ["the coded one"], "with its code's text when the tool gives one")
+    put("\(standIn)/install", "several")
+    run.install(engine: model.engine, device: "DEVICE-1", team: nil, otherwise: "BBBBBBBBBB")
+    expect(await eventually { run.phase == .succeeded } && standInCalls("companion install").suffix(2).map { $0.contains("--team") } == [false, true],
+           "a renewal leaves the team to the tool, and names Settings' only when the tool cannot tell")
     put("\(standIn)/install", "works")
     let before = standInCalls("companion install").count
     run.install(engine: model.engine, device: "DEVICE-1", team: model.devices.selectedTeam)
