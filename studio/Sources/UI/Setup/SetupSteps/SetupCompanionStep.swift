@@ -80,11 +80,7 @@ struct SetupCompanionStep: View {
                             .font(.system(size: 12))
                             .foregroundStyle(skin.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(verbatim: LinkKeys.grouped(code))
-                            .font(.system(size: 28, weight: .semibold, design: .monospaced))
-                            .contentTransition(.numericText())
-                            .textSelection(.enabled)
-                            .accessibilityLabel(Text("Pairing code \(code.map(String.init).joined(separator: " "))"))
+                        CompanionPairingCode(code: code, link: host.pairingLink, framed: false)
                         if let codeEnds {
                             // A clock a person reads: it ticks once a second, only while the window is seen
                             TimelineView(.animation(minimumInterval: 1, paused: !gate.windowShows)) { context in

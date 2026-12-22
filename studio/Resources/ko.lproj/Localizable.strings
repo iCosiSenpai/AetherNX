@@ -1396,3 +1396,4 @@
 "verified by %@" = "%@이(가) 검증함";
 "version %@" = "버전 %@";
 "wrong revision" = "잘못된 리비전";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "페어링용 QR 코드입니다. 기기의 카메라로 읽을 수 있고, 옆의 코드도 그대로 쓸 수 있습니다.";

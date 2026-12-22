@@ -1396,3 +1396,4 @@
 "verified by %@" = "vérifié par %@";
 "version %@" = "version %@";
 "wrong revision" = "mauvaise révision";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "Code QR d'association. La caméra d'un appareil le lit ; le code à côté fonctionne aussi.";

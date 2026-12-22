@@ -1396,3 +1396,4 @@
 "verified by %@" = "%@による検証済み";
 "version %@" = "バージョン%@";
 "wrong revision" = "リビジョンが違います";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "ペアリング用の QR コード。機器のカメラで読み取れます。隣のコードでもペアリングできます。";

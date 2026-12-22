@@ -1396,3 +1396,4 @@
 "verified by %@" = "由 %@ 驗證";
 "version %@" = "版本 %@";
 "wrong revision" = "修訂版本錯誤";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "配對用的 QR 碼。裝置的相機可以讀取；旁邊的代碼同樣有效。";
