@@ -1571,3 +1571,4 @@
 "A save of this game is in both places. Choose which one to keep." = "이 게임의 세이브가 두 곳에 있어요. 남길 것을 고르세요.";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "이 게임의 세이브는 아직 이 Mac에 없고 다운로드 중도 아니에요: 클라우드 서비스가 요청을 받지 않았어요. 로그인되어 있고 동기화 중인지 확인하세요.";
 "Saves of games that are not in your library: %lld" = "라이브러리에 없는 게임의 세이브: %lld";
+"Quit %@, then choose the save to keep." = "%@을(를) 종료한 다음 보관할 세이브 데이터를 선택하세요.";

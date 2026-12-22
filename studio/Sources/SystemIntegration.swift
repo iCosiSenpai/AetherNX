@@ -209,14 +209,17 @@ enum StudioLinks {
         case spotlight(String)
     }
 
-    @MainActor static var pending: [Entry] = []
+    @MainActor static var pending: [(entry: Entry, since: Date)] = []
+    /// A Spotlight pick starts its game while the pick is fresh (the app opens and reads the library). One that waited longer, for instance behind
+    /// the setup, opens the game's page: a game never starts by itself minutes later
+    static let freshPick: TimeInterval = 30
 
     /// A link or Spotlight pick. It opens now, or waits in `pending` while the library is read or setup is on screen. A read-only run
     /// (snapshots) never acts on one.
     @MainActor static func receive(_ entry: Entry, model: AppModel?, presentation: StudioPresentation?, selection: StudioSelection?, showWindow: () -> Void) {
         guard !Library.isReadOnly else { return }
         guard let model, let presentation, let selection, model.hasScanned, model.setup == nil else {
-            pending.append(entry)
+            pending.append((entry, Date()))
             return
         }
         perform(entry, model: model, presentation: presentation, selection: selection, showWindow: showWindow)
@@ -227,7 +230,11 @@ enum StudioLinks {
         guard !Library.isReadOnly, model.hasScanned, !model.isScanning, model.setup == nil, !pending.isEmpty else { return }
         let entries = pending
         pending = []
-        for entry in entries { perform(entry, model: model, presentation: presentation, selection: selection, showWindow: showWindow) }
+        for (entry, since) in entries {
+            var entry = entry
+            if case .spotlight(let titleID) = entry, Date().timeIntervalSince(since) > freshPick { entry = .link(.game(titleID)) }
+            perform(entry, model: model, presentation: presentation, selection: selection, showWindow: showWindow)
+        }
     }
 
     @MainActor private static func perform(_ entry: Entry, model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {

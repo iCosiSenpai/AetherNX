@@ -427,14 +427,16 @@ static void journal_cases(const char *root, const char *both, const char *one) {
     CHECK(save_sync_mount(save, "0100000000010000") == 0, "a second mount gets the first's answer, not a new one");
     unlink(p);
 }
-// The layout (docs/frontends.md, The cloud saves folder): <game folder>/<title ID>/save.dmsync. A managed folder's save held directly in the game
-// folder (the layout before) is not the cloud's save: the engine never reads or writes it, so the one a launcher moves there is the save.
+// The layout (docs/frontends.md, The cloud saves folder): <game folder>/<title ID>/save.dmsync. A save held directly in a marked game folder (the
+// layout before) is the cloud's save only while the title's folder is not there: once a launcher has moved it, the moved one is the save.
 static void cloud_layout(const char *root) {
     const char *name = "cloud layout", *id = "0100000000010000";
     char game[PATH_MAX], own[PATH_MAX], plain[PATH_MAX], p[PATH_MAX], path[PATH_MAX];
     snprintf(game, sizeof game, "%s/layout/Game", root); mkdirs(game);
     snprintf(p, sizeof p, "%s/.aethernx-title", game); put(p, "0100000000010000\n");
     snprintf(p, sizeof p, "%s/save.dmsync", game); put(p, "a save of the layout before");
+    CHECK(cloud_path_user(game, id, 0, path, sizeof path) && ends(path, "layout/Game/save.dmsync"), "a marked game folder no launcher has moved yet: the save it holds");
+    snprintf(own, sizeof own, "%s/layout/Game/%s", root, id); mkdirs(own);
     cloud_path_user(game, id, 0, path, sizeof path);
     CHECK(ends(path, "layout/Game/0100000000010000/save.dmsync"), "a game folder: the save in its title's folder");
     CHECK(cloud_path_user(game, id, 1, path, sizeof path) && ends(path, "layout/Game/0100000000010000/save_user2.dmsync"), "another local user: save_user2 beside it");

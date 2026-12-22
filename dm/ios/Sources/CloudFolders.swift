@@ -31,6 +31,11 @@ enum CloudFolders {
         drive(home: home).appendingPathComponent("HorizonNative Saves", isDirectory: true)
     }
 
+    /// The older places of a title's save that are read and never moved from: its folder in iCloud Drive › HorizonNative Saves.
+    static func legacyFolders(titleID: String, home: String = NSHomeDirectory()) -> [URL] {
+        [legacyDrive(home: home).appendingPathComponent(titleID.uppercased(), isDirectory: true)]
+    }
+
     static func accessible(_ root: URL, fileManager: FileManager = .default) -> Bool {
         var directory: ObjCBool = false
         return fileManager.fileExists(atPath: root.path, isDirectory: &directory)
@@ -58,6 +63,11 @@ enum CloudFolders {
     static func owns(_ folder: URL, titleID: String) -> Bool {
         let value = try? String(contentsOf: folder.appendingPathComponent(marker), encoding: .utf8)
         return value == titleID.uppercased() + "\n"
+    }
+
+    /// The folder has the marker of another game: nothing of this game goes into it.
+    static func belongsToAnother(_ folder: URL, titleID: String) -> Bool {
+        FileManager.default.fileExists(atPath: folder.appendingPathComponent(marker).path) && !owns(folder, titleID: titleID)
     }
 
     static func existingLegacyContents(in folder: URL, titleID: String, fileManager fm: FileManager = .default) -> Bool {
@@ -130,6 +140,9 @@ enum CloudFolders {
 
     // MARK: Moves
 
+    /// Held by a settlement and by a choice: two of them in one process never handle the same save together
+    private static let settling = NSLock()
+
     /// One file or folder `settle` moved: its old and new path.
     struct Move: Equatable {
         let from: String
@@ -180,19 +193,50 @@ enum CloudFolders {
         if let error = coordinationError ?? moveError { throw error }
     }
 
-    /// Copies one file or folder to a vacant place, coordinated, and checks the copy against the original. `copyItem` never replaces. A copy
-    /// that does not match is removed (it is this run's own, and would otherwise be read as a save); the original is never touched.
+    /// Copies one file or folder to a vacant place, coordinated, and checks the copy against the original. The copy is made under a hidden name
+    /// beside its place and takes its name only once it is checked: a copy cut short (a crash, a power cut) is never read as a save, and the
+    /// next one starts over. The original is never touched.
     private static func copy(_ from: URL, to: URL, _ fm: FileManager) throws {
+        let stage = to.deletingLastPathComponent().appendingPathComponent(".aethernx-copying-" + to.lastPathComponent)
+        if fm.fileExists(atPath: stage.path) { try fm.removeItem(at: stage) }   // a copy of an earlier run that was cut short
         let coordinator = NSFileCoordinator(filePresenter: nil)
         var coordinationError: NSError?, copyError: Error?
-        coordinator.coordinate(readingItemAt: from, options: [], writingItemAt: to, options: [], error: &coordinationError) { source, destination in
-            do { try fm.copyItem(at: source, to: destination) } catch { copyError = error }
+        coordinator.coordinate(readingItemAt: from, options: [], error: &coordinationError) { source in
+            do { try fm.copyItem(at: source, to: stage) } catch { copyError = error }
         }
-        if let error = coordinationError ?? copyError { throw error }
-        guard identical(from, to, fm) else {
-            try? fm.removeItem(at: to)
-            throw CocoaError(.fileWriteUnknown)
+        do {
+            if let error = coordinationError ?? copyError { throw error }
+            guard identical(from, stage, fm) else { throw CocoaError(.fileWriteUnknown) }
+            try move(stage, to: to, fm)
+        } catch {
+            try? fm.removeItem(at: stage)
+            throw error
         }
+    }
+
+    // MARK: Saves that are copied and stay
+
+    /// The saves of a copy-only folder (iCloud Drive › HorizonNative Saves) that this game folder has already dealt with, one line each:
+    /// `<file name> <size> <time>`. The original stays where it is, so without this a game that saved since would be told of two saves for ever.
+    private static let copiedRecord = ".aethernx-copied"
+
+    private static func stampLine(_ save: URL, _ fm: FileManager) -> String? {
+        guard let attributes = try? fm.attributesOfItem(atPath: save.path), let size = attributes[.size] as? NSNumber,
+              let time = attributes[.modificationDate] as? Date else { return nil }
+        return "\(save.lastPathComponent) \(size.int64Value) \(Int(time.timeIntervalSince1970))"
+    }
+
+    private static func isSettledOriginal(_ save: URL, game: URL, _ fm: FileManager) -> Bool {
+        guard let line = stampLine(save, fm), let text = try? String(contentsOf: game.appendingPathComponent(copiedRecord), encoding: .utf8) else { return false }
+        return text.split(separator: "\n").contains(Substring(line))
+    }
+
+    private static func recordOriginal(_ save: URL, game: URL, _ fm: FileManager) {
+        guard let line = stampLine(save, fm) else { return }
+        let record = game.appendingPathComponent(copiedRecord)
+        var lines = ((try? String(contentsOf: record, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+        lines.removeAll { $0.hasPrefix(save.lastPathComponent + " ") }
+        try? Data((lines + [line]).joined(separator: "\n").appending("\n").utf8).write(to: record, options: .atomic)
     }
 
     /// The name of a file iCloud Drive has not downloaded (`.save.dmsync.icloud`), as the file itself is named; any other name as it is.
@@ -253,6 +297,9 @@ enum CloudFolders {
         let id = titleID.uppercased()
         guard isTitleID(id), accessible(game.deletingLastPathComponent(), fileManager: fm) else { return result }
         let target = game.standardizedFileURL
+        guard !belongsToAnother(target, titleID: id) else { return result }
+        settling.lock()
+        defer { settling.unlock() }
         let titleFolder = target.appendingPathComponent(id, isDirectory: true)
         let backups = target.appendingPathComponent("Backups", isDirectory: true)
         let oldCopies = target.appendingPathComponent("Old copies", isDirectory: true).appendingPathComponent(id, isDirectory: true)
@@ -288,16 +335,21 @@ enum CloudFolders {
                 continue
             }
             guard present(entry.from) else { continue }
+            if entry.asideFolder == nil, isSettledOriginal(entry.from, game: target, fm) { continue }   // copied, or chosen against, before
             do {
                 if present(entry.to) {
                     // A copy of an earlier run that stopped before the old copy was moved: the same bytes. Another save there: both stay,
                     // and the title's own place wins (nothing is picked by date).
                     guard identical(entry.from, entry.to, fm) else { result.kept.append(entry.from.path); continue }
-                    if entry.asideFolder == nil { continue }   // copied before, and the original stays as it is
+                    if entry.asideFolder == nil { recordOriginal(entry.from, game: target, fm); continue }   // copied before, and the original stays as it is
                 } else {
                     try makeFolder(entry.to.deletingLastPathComponent(), fm)
                     try copy(entry.from, to: entry.to, fm)     // copied, and checked byte for byte
-                    if entry.asideFolder == nil { result.moved.append(Move(from: entry.from.path, to: entry.to.path)); continue }
+                    if entry.asideFolder == nil {
+                        recordOriginal(entry.from, game: target, fm)
+                        result.moved.append(Move(from: entry.from.path, to: entry.to.path))
+                        continue
+                    }
                 }
                 try makeFolder(entry.asideFolder!, fm)
                 let aside = freeName(in: entry.asideFolder!, entry.asideName!, fm)
@@ -406,9 +458,9 @@ enum CloudFolders {
     }
 
     /// The saves of a game that differ: the title folder's (the one the game reads now) first, then each other place's save that is not the
-    /// same as it: the title's own place of the root, a duplicate game folder, a managed game folder. Empty when the places agree or hold
-    /// one save. Nothing is picked here: the chooser asks the person.
-    static func conflictPlaces(game: URL, titleID: String, fileManager fm: FileManager = .default) -> [SavePlace] {
+    /// same as it: the title's own place of the root, a duplicate game folder, a managed game folder, and a copy-only folder (`extra`) not dealt
+    /// with yet. Empty when the places agree or hold one save. Nothing is picked here: the chooser asks the person.
+    static func conflictPlaces(game: URL, titleID: String, extra: [URL] = [], fileManager fm: FileManager = .default) -> [SavePlace] {
         let id = titleID.uppercased()
         guard isTitleID(id) else { return [] }
         let gameFolder = game.standardizedFileURL
@@ -422,6 +474,7 @@ enum CloudFolders {
             candidates.append(folder.appendingPathComponent(id, isDirectory: true).appendingPathComponent("save.dmsync"))
             candidates.append(folder.appendingPathComponent("save.dmsync"))
         }
+        candidates += extra.map { $0.appendingPathComponent("save.dmsync") }.filter { !isSettledOriginal($0, game: gameFolder, fm) }
         var seen: Set<String> = [target.path]
         var places = [savePlace(target, fileManager: fm)]
         for candidate in candidates {
@@ -433,12 +486,16 @@ enum CloudFolders {
     }
 
     /// Makes the save of one place the game's save. It ends in `<game>/<ID>/save.dmsync`: the save it replaces goes to `<game>/Backups/`
-    /// (`replaced <time> <ID>.dmsync`). When the other place's save is not the one chosen, it goes to `Backups` as `other <time> <ID>.dmsync`
-    /// (copied and checked first), and its original leaves its place for `<game>/Old copies/<ID>/`. Each step copies and checks, or moves
-    /// by renaming; nothing is deleted except a copy of this choice that did not check.
-    static func choose(_ chosen: URL, game: URL, titleID: String, fileManager fm: FileManager = .default) throws {
+    /// (`replaced <time> <ID>.dmsync`). Every other place's save that is not the one chosen goes to `Backups` as `other <time> <ID>.dmsync`
+    /// (copied and checked first), and the originals leave their places for `<game>/Old copies/<ID>/`; one in a copy-only folder (`extra`)
+    /// stays, and is not asked about again. Each step copies and checks, or moves by renaming; nothing is deleted except a copy of this
+    /// choice that did not check.
+    static func choose(_ chosen: URL, game: URL, titleID: String, extra: [URL] = [], fileManager fm: FileManager = .default) throws {
+        settling.lock()
+        defer { settling.unlock() }
         let id = titleID.uppercased()
-        let places = conflictPlaces(game: game, titleID: id, fileManager: fm)
+        let places = conflictPlaces(game: game, titleID: id, extra: extra, fileManager: fm)
+        let staying = Set(extra.map { $0.appendingPathComponent("save.dmsync").standardizedFileURL.path })
         let chosenPath = chosen.standardizedFileURL.path
         guard let current = places.first, places.contains(where: { $0.url.standardizedFileURL.path == chosenPath }) else { throw SaveChoiceError.gone }
         let gameFolder = game.standardizedFileURL
@@ -451,12 +508,17 @@ enum CloudFolders {
             try makeFolder(backups, fm)
             try makeFolder(oldCopies, fm)
         } catch { throw SaveChoiceError.copy }
+        /// Another place's save, out of the way: a checked copy in Backups first (the chosen one has its copy in the title's place), then its original
+        func putAway(_ save: URL, backup: Bool, failure: SaveChoiceError) throws {
+            if backup {
+                do { try copy(save, to: freeName(in: backups, "other \(stamp) \(id).dmsync", fm), fm) } catch { throw failure }
+            }
+            if staying.contains(save.standardizedFileURL.path) { recordOriginal(save, game: gameFolder, fm); return }
+            do { try move(save, to: freeName(in: oldCopies, "save.dmsync", fm), fm) } catch { throw SaveChoiceError.move }
+        }
         if target.standardizedFileURL.path == chosenPath {
             // The game keeps its save: each other one is copied to Backups, checked, and its original leaves its place
-            for other in places.dropFirst() {
-                do { try copy(other.url, to: freeName(in: backups, "other \(stamp) \(id).dmsync", fm), fm) } catch { throw SaveChoiceError.copy }
-                do { try move(other.url, to: freeName(in: oldCopies, "save.dmsync", fm), fm) } catch { throw SaveChoiceError.move }
-            }
+            for other in places.dropFirst() { try putAway(other.url, backup: true, failure: .copy) }
             return
         }
         // 1. The chosen save is copied beside the title's save, and checked
@@ -482,10 +544,9 @@ enum CloudFolders {
             throw SaveChoiceError.replace
         }
         // 3. (the replaced save is already in Backups)
-        // 4. The chosen one's original leaves its place, once the title's copy is checked
-        for other in places.dropFirst() where other.url.standardizedFileURL.path == chosenPath {
-            guard identical(other.url, target, fm) else { throw SaveChoiceError.move }
-            do { try move(other.url, to: freeName(in: oldCopies, "save.dmsync", fm), fm) } catch { throw SaveChoiceError.move }
+        // 4. The originals leave their places, once the title's copy is checked: the chosen one's, and each other's after its copy in Backups
+        for other in places.dropFirst() {
+            try putAway(other.url, backup: other.url.standardizedFileURL.path != chosenPath, failure: .move)
         }
     }
 

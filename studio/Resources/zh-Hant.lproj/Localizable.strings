@@ -1571,3 +1571,4 @@
 "A save of this game is in both places. Choose which one to keep." = "這款遊戲的一份存檔在兩個位置。請選擇要保留的那份。";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "這款遊戲的存檔還不在這台 Mac 上，也沒有在下載：雲端服務沒有接受要求。請檢查它是否已登入並正在同步。";
 "Saves of games that are not in your library: %lld" = "不在你的資料庫中的遊戲存檔：%lld";
+"Quit %@, then choose the save to keep." = "請先結束 %@，再選擇要保留的存檔。";

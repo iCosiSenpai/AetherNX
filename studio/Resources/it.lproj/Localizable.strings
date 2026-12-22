@@ -1589,3 +1589,4 @@
 "A save of this game is in both places. Choose which one to keep." = "Un salvataggio di questo gioco è in due posti. Scegli quale tenere.";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un salvataggio di questo gioco non è ancora su questo Mac, e non si sta scaricando: il servizio cloud non ha accettato la richiesta. Controlla che sia connesso e che stia sincronizzando.";
 "Saves of games that are not in your library: %lld" = "Salvataggi di giochi che non sono nella tua libreria: %lld";
+"Quit %@, then choose the save to keep." = "Chiudi %@, poi scegli il salvataggio da tenere.";

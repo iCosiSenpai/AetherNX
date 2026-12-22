@@ -946,6 +946,14 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         self.assertIn('did not pass its check', err)
         self.assertEqual(self.state('bowshot')['active'], '9.9.9')
 
+    def test_a_rollback_stopped_during_its_check_leaves_the_active_version_active(self):
+        self.pin('9.9.8'); self.install('bowshot')
+        self.pin('9.9.9'); self.listing('bowshot', '9.9.9', '9.9.8')
+        self.assertEqual(run('engines', 'update', 'bowshot')[0], 0)
+        with mock.patch.object(es, 'probe_checked', side_effect=ea.Stopped(signal.SIGTERM)): code, out, err = run('engines', 'rollback', 'bowshot')
+        self.assertEqual(code, 143)
+        self.assertEqual((self.state('bowshot')['active'], self.state('bowshot')['previous']), ('9.9.9', '9.9.8'))
+
     def test_rollback_with_no_previous_version_says_so(self):
         self.pin('9.9.8'); self.install('bowshot')
         code, out, err = run('engines', 'rollback', 'bowshot')

@@ -137,7 +137,8 @@ struct SpaceReport: Equatable, Sendable {
         }
 
         // Engines: each engine folder counted once; its versions that are neither active nor the previous one, and the staging folders of an
-        // install that did not end, are offered. Without a readable state.json nothing in an engine folder is offered
+        // install that did not end, are offered. Without a readable state.json nothing in an engine folder is offered, and a version set aside by a
+        // reinstall (`.old-…`) never is: it can be the only copy of a version in use, which the engine commands put back (engine_adapters.leftovers)
         for name in ((try? fm.contentsOfDirectory(atPath: engines.path)) ?? []).sorted() where !name.hasPrefix(".") {
             let root = engines.appending(path: name, directoryHint: .isDirectory)
             count(.engines, [root.path])
@@ -146,7 +147,7 @@ struct SpaceReport: Equatable, Sendable {
             for version in state.versions where !kept.contains(version) {
                 offer(.engines, title: "\(name) \(version)", game: nil, paths: [root.appending(path: version).path], reason: .oldEngine)
             }
-            let staged = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).filter { ($0.hasPrefix(".staging-") || $0.hasPrefix(".old-") || $0.hasPrefix(".trash-")) && !isInUse($0) }
+            let staged = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).filter { ($0.hasPrefix(".staging-") || $0.hasPrefix(".trash-")) && !isInUse($0) }
             offer(.engines, title: name, game: nil, paths: staged.map { root.appending(path: $0).path }, reason: .interruptedEngine)
         }
 

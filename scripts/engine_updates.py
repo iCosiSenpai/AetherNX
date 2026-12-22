@@ -196,9 +196,15 @@ def rollback(engine_id):
         if not isinstance(prev, str) or prev not in st['versions'] or prev == active: raise EngineError('not-installed', T('updates.no_previous', engine=engine_id))
         if not version_whole(engine_id, root / prev): raise EngineError('not-installed', T('updates.previous_gone', engine=engine_id, version=prev))
         ea.write_json(root / 'state.json', {'schema': 1, 'active': prev, 'previous': active, 'versions': st['versions']})
-    passed, line = es.probe_checked(engine_id)
-    if not passed:
+    def undo():
         with ea.records_lock(): ea.write_json(root / 'state.json', {'schema': 1, 'active': active, 'previous': prev, 'versions': st['versions']})
+    try:
+        with ea.stop_on_signals(): passed, line = es.probe_checked(engine_id)
+    except (ea.Stopped, KeyboardInterrupt):   # stopped before the check ended: the version that was active stays so
+        with ea.stops_deferred(): undo()
+        raise
+    if not passed:
+        undo()
         raise EngineError('check', T('updates.rollback_check_failed', engine=engine_id, version=prev, check=line))
     return prev
 
@@ -252,5 +258,8 @@ def cmd_update(args):
 def cmd_rollback(args):
     try: version = rollback(args.engine)
     except EngineError as e: print(f'aethernx: {e}', file=sys.stderr); return 1
+    except (ea.Stopped, KeyboardInterrupt) as e:
+        signum = e.signum if isinstance(e, ea.Stopped) else signal.SIGINT
+        print(f'aethernx: {ea.STOP_TEXT[signum]}', file=sys.stderr); return ea.STOP_CODES[signum]
     print(T('updates.rolled_back', engine=args.engine, version=shown(args.engine, version)))
     return 0

@@ -38,7 +38,7 @@ struct SavesDetails: View {
         .sheet(isPresented: Binding(get: { presentation.saveChoice == game.id }, set: { if !$0 { presentation.saveChoice = nil } })) {
             if let folder = snapshot?.cloudSaveFolder, let id = snapshot?.titleID, !id.isEmpty {
                 SaveChoiceSheet(game: game, titleID: id, gameFolder: URL(fileURLWithPath: (folder as NSString).deletingLastPathComponent, isDirectory: true),
-                                onChanged: { reloads += 1 })
+                                extra: snapshot?.olderSaves ?? [], onChanged: { reloads += 1 })
                     .studioSheet(palette)
             }
         }
@@ -122,6 +122,10 @@ struct SavesDetails: View {
                     .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
                 Button("Choose which save to keep…") { presentation.saveChoice = game.id }
                     .buttonStyle(StudioControlButtonStyle())
+                    .disabled(isRunning || changingCloud || Library.isReadOnly)
+                if isRunning {
+                    Text("Quit \(game.name), then choose the save to keep.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         if let override = snapshot.envOverride {
@@ -397,6 +401,8 @@ private struct SavesSnapshot {
     var saveWaiting = false
     /// The saves of the game that differ, the one the game reads first (CloudFolders.conflictPlaces); more than one means a choice is due
     var conflicts: [CloudFolders.SavePlace] = []
+    /// The copy-only folders of the layout before that a choice reads too (CloudFolders.legacyFolders)
+    var olderSaves: [URL] = []
     var lastSync: CloudSaves.LogNote?
 
     static func read(game: Game, googleBase: String) async -> SavesSnapshot {
@@ -431,7 +437,10 @@ private struct SavesSnapshot {
                         snapshot.providerStatus = CloudSaves.providerStatus(root: CloudSaves.providerRoot(of: folder))
                         snapshot.saveWaiting = CloudFolders.isWaiting(URL(fileURLWithPath: file))
                         if let saveFolder = snapshot.cloudSaveFolder {
-                            snapshot.conflicts = CloudFolders.conflictPlaces(game: URL(fileURLWithPath: saveFolder, isDirectory: true).deletingLastPathComponent(), titleID: id)
+                            // The older folder counts only for a game that follows the library: a folder picked for one game has no other places
+                            if case .folder(_, inherited: true) = snapshot.setting { snapshot.olderSaves = CloudFolders.legacyFolders(titleID: id) }
+                            snapshot.conflicts = CloudFolders.conflictPlaces(game: URL(fileURLWithPath: saveFolder, isDirectory: true).deletingLastPathComponent(),
+                                                                             titleID: id, extra: snapshot.olderSaves)
                         }
                     }
                     if let log = game.logFile, let text = CloudSaves.tail(ofFile: log) {

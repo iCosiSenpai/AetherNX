@@ -468,7 +468,7 @@ struct LauncherView: View {
     private func start() {
         guard !checking else { return }
         // A save still in the cloud: say so before playing, and let the person wait (its download is asked for already)
-        if MacCloudRoute.current().awaiting {
+        if getenv("DM_SAVE_SYNC") == nil, MacCloudRoute.current().awaiting {
             let a = NSAlert()
             a.messageText = String(localized: "The save of this game is not on this Mac yet")
             a.informativeText = String(localized: "It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again.")
@@ -628,7 +628,8 @@ struct CloudSavesRow: View {
         return keys.contains("DM_SAVE_SYNC") || env["DM_SAVE_SYNC"] != nil ? env["DM_SAVE_SYNC"] : nil
     }()
 
-    private var route: MacCloudRoute { MacCloudRoute.current() }
+    /// The route as the window shows it, read when the folder changes and not with each redraw: reading it settles the older layouts' saves
+    @State private var route = MacCloudRoute(active: "")
     private var managed: Bool { !(UserDefaults.standard.string(forKey: "cloudSaves.primaryRoot") ?? "").isEmpty }
 
     var body: some View {
@@ -667,6 +668,10 @@ struct CloudSavesRow: View {
         }
         .id(LauncherFocus.cloud.scrollID)
         .onChange(of: choose) { _, _ in pick() }
+        .task(id: folder) {
+            guard Self.fixed == nil, !folder.isEmpty else { return }
+            route = await Task.detached(priority: .userInitiated) { MacCloudRoute.current() }.value
+        }
     }
 
     /// Off for this game, also when AetherNX Studio had routed it through the library's folders
@@ -1012,8 +1017,9 @@ struct MacCloudRoute {
         let paths = CloudFolders.destinations(primary: primary, fallback: fallback, name: info("CFBundleName") ?? "Game", titleID: id)
         let main = paths.primary?.path
         let standby = paths.fallback?.path
+        let awaiting = (paths.primary ?? paths.fallback).map { !CloudFolders.settleGameFolder($0, titleID: id).waiting.isEmpty } ?? false
         return Self(active: main ?? standby ?? "0", standby: main != nil && standby != main ? standby : nil,
-                    usesStandby: main == nil && standby != nil, hasFallback: fallback != nil)
+                    usesStandby: main == nil && standby != nil, hasFallback: fallback != nil, awaiting: awaiting)
     }
 }
 

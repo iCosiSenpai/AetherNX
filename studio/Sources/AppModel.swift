@@ -1125,7 +1125,7 @@ final class AppModel {
         for game in games.sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
             guard let domain = domainOf(game), let id = game.titleId, !input.running.contains(domain) else { continue }
             // The saves of the layout before, in the folder of this game and in the old iCloud Drive › HorizonNative Saves (one of the library's own)
-            let legacy = [CloudFolders.legacyDrive().appendingPathComponent(id.uppercased(), isDirectory: true)]
+            let legacy = CloudFolders.legacyFolders(titleID: id)
             let old = CloudSaves.setting(domain: domain)
             if old == .off { continue }
             if case .folder(let path, inherited: false) = old {
@@ -1140,8 +1140,8 @@ final class AppModel {
             if managed && CloudSaves.supportsManagedFolders(game) {
                 guard rootThere else { continue }
                 let root = URL(fileURLWithPath: folder, isDirectory: true)
-                let destination = (try? CloudFolders.game(in: root, name: game.name, titleID: id))?.path
-                    ?? root.appendingPathComponent(CloudFolders.folderName(game.name), isDirectory: true).path
+                // No folder of its own can be made (its names are other games', or the service refused): the game keeps the route it has
+                guard let destination = (try? CloudFolders.game(in: root, name: game.name, titleID: id))?.path else { continue }
                 let settled = CloudFolders.settleGameFolder(URL(fileURLWithPath: destination, isDirectory: true), titleID: id, extra: legacy)
                 CloudSaves.noteSettlement(settled, titleID: id, folder: destination)
                 targets[domain] = destination

@@ -352,6 +352,36 @@ do {
     let h13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: [horizon13.appendingPathComponent(layoutID, isDirectory: true)])
     expect(fileText(g13.appendingPathComponent(layoutID + "/save.dmsync")) == "H" && fileText(horizon13.appendingPathComponent(layoutID + "/save.dmsync")) == "H"
            && h13.changed, "the save of iCloud Drive › HorizonNative Saves is copied into the game's layout; the HorizonNative copy stays where it is")
+    let extra13 = [horizon13.appendingPathComponent(layoutID, isDirectory: true)]
+    try putFile(g13.appendingPathComponent(layoutID + "/save.dmsync"), "H, played on")   // the game saves in its own place from now on
+    let later13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: extra13)
+    expect(later13.kept.isEmpty && !later13.changed && CloudFolders.conflictPlaces(game: g13, titleID: layoutID, extra: extra13).isEmpty,
+           "a HorizonNative save copied once is not a conflict when the game has saved since")
+    try putFile(horizon13.appendingPathComponent(layoutID + "/save.dmsync"), "H, from an old device")
+    let changed13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: extra13)
+    let places13 = CloudFolders.conflictPlaces(game: g13, titleID: layoutID, extra: extra13)
+    expect(changed13.kept.count == 1 && places13.count == 2, "one that changed since is a choice, and the chooser has both saves")
+    do { try CloudFolders.choose(g13.appendingPathComponent(layoutID + "/save.dmsync"), game: g13, titleID: layoutID, extra: extra13) } catch { expect(false, "choosing beside a HorizonNative save failed: \(error)") }
+    expect(fileText(horizon13.appendingPathComponent(layoutID + "/save.dmsync")) == "H, from an old device" && fileText(g13.appendingPathComponent(layoutID + "/save.dmsync")) == "H, played on"
+           && CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: extra13).kept.isEmpty
+           && CloudFolders.conflictPlaces(game: g13, titleID: layoutID, extra: extra13).isEmpty,
+           "the choice is remembered, and the HorizonNative save stays where it is")
+
+    // 13b. A copy an earlier run left half made is not a save, and the next run starts it over; another game's folder is left alone
+    let root13b = layoutFolder("half")
+    try putFile(root13b.appendingPathComponent(layoutID + "/save.dmsync"), "whole save")
+    try putFile(root13b.appendingPathComponent("Quest/.aethernx-title"), layoutID + "\n")
+    try putFile(root13b.appendingPathComponent("Quest/" + layoutID + "/.aethernx-copying-save.dmsync"), "whole")
+    let half = CloudFolders.settleGameFolder(root13b.appendingPathComponent("Quest", isDirectory: true), titleID: layoutID)
+    let left13b = (try? FileManager.default.contentsOfDirectory(atPath: root13b.appendingPathComponent("Quest/" + layoutID).path)) ?? []
+    expect(half.changed && fileText(root13b.appendingPathComponent("Quest/" + layoutID + "/save.dmsync")) == "whole save" && left13b == ["save.dmsync"],
+           "a copy cut short is made again, and nothing of it is left (\(left13b))")
+    let root13c = layoutFolder("another")
+    try putFile(root13c.appendingPathComponent("Quest/.aethernx-title"), "0100000000990099\n")
+    try putFile(root13c.appendingPathComponent(layoutID + "/save.dmsync"), "mine")
+    let another = CloudFolders.settleGameFolder(root13c.appendingPathComponent("Quest", isDirectory: true), titleID: layoutID)
+    expect(!another.changed && fileText(root13c.appendingPathComponent("Quest/.aethernx-title")) == "0100000000990099\n"
+           && fileText(root13c.appendingPathComponent(layoutID + "/save.dmsync")) == "mine", "a folder marked for another game gets neither this game's marker nor its save")
 
     // 14. The icon: set once, and detected from the Finder's flag (none is set here, so a test folder has none)
     let icon14 = layoutFolder("icon")
@@ -1305,6 +1335,15 @@ expect(CloudSaves.setting(domain: dc8Domain) == .folder(googleRoot, inherited: f
        "a managed root chosen for one game stays as chosen, and the app is routed through it (\(CloudSaves.setting(domain: dc8Domain)), \(CloudSaves.savedRoots(domain: dc8Domain)))")
 CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Domain)
 
+// A game that cannot have a folder of its own (both its names are marked for other games) is left as it was: never routed into another game's folder
+let takenRoot = "\(dc8)/Drive/AetherNX"
+for name in [CloudFolders.folderName(managedGame.name), CloudFolders.folderName(managedGame.name) + " [\(title)]"] { put("\(takenRoot)/\(name)/.aethernx-title", "0100000000990099\n") }
+let takenPlan = AppModel.planCloudFolders([managedGame], .init(folder: googleRoot, automatic: "", googleBase: "\(dc8)/Drive", fallbackOn: false, running: []), domain: { _ in dc8Domain })
+expect(takenPlan.isEmpty && CloudSaves.setting(domain: dc8Domain) == .unset
+       && (try? String(contentsOfFile: "\(takenRoot)/\(CloudFolders.folderName(managedGame.name))/.aethernx-title", encoding: .utf8)) == "0100000000990099\n",
+       "a game whose folder names are other games' is not routed into one of them (\(takenPlan))")
+CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Domain)
+
 // D-A1: pictures are re-encoded as JPEG or PNG, at most 1024 pixels on a side, named after their kind; anything else is no picture
 func pictureData(width: Int, height: Int, alpha: Bool, type: String) -> Data {
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
@@ -1940,6 +1979,10 @@ expect(EngineUpdateRow.decode(Data("not json".utf8)) == nil, "an answer that is 
 
 // The daily check: the setting, the idle Mac, a read-only copy, and a day since the last check
 let clock = Date(timeIntervalSince1970: 1_800_000_000)
+expect(EngineAutoUpdate.isSameVersion("0.2.1", "0.2.1") && !EngineAutoUpdate.isSameVersion("0.2.1", "0.2.10") && !EngineAutoUpdate.isSameVersion("", "0.2.1"),
+       "a version that another one starts with is not that version")
+expect(EngineAutoUpdate.isSameVersion("0123456789ab", "0123456789abcdef0123456789abcdef01234567") && !EngineAutoUpdate.isSameVersion("fedcba987654", "0123456789abcdef0123456789abcdef01234567"),
+       "a commit is known by its first digits")
 expect(!EngineAutoUpdate.checkDue(enabled: false, lastCheck: nil, now: clock, idle: true, readOnly: false), "the setting off: no check")
 expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: false, readOnly: false), "a job, a queued build or a playing game: no check")
 expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: true, readOnly: true), "a read-only library: no check")
@@ -2046,6 +2089,17 @@ do {
     expect(fileText(b.game.appendingPathComponent(layoutID + "/save.dmsync")) == "T-own", "the game's own save stays in place")
     expect(backupsHold(b.game, prefix: "other ", text: "X-own") && !exists(b.root.appendingPathComponent(layoutID + "/save.dmsync")),
            "the other save is a backup, and its original is out of the place it was in")
+
+    // b2. three places, three saves: the one chosen takes the game's place, and both others are backups and out of their places
+    let b2 = try choiceFixture("choose-of-three", title: "T-three", other: "X-three")
+    try putFile(b2.root.appendingPathComponent("Other/.aethernx-title"), layoutID + "\n")
+    try putFile(b2.root.appendingPathComponent("Other/" + layoutID + "/save.dmsync"), "Y-three")
+    expect(CloudFolders.conflictPlaces(game: b2.game, titleID: layoutID).count == 3, "three saves that differ are three places")
+    do { try CloudFolders.choose(b2.root.appendingPathComponent("Other/" + layoutID + "/save.dmsync"), game: b2.game, titleID: layoutID) } catch { expect(false, "choosing one of three failed: \(error)") }
+    expect(fileText(b2.game.appendingPathComponent(layoutID + "/save.dmsync")) == "Y-three" && backupsHold(b2.game, prefix: "replaced ", text: "T-three")
+           && backupsHold(b2.game, prefix: "other ", text: "X-three") && !exists(b2.root.appendingPathComponent(layoutID + "/save.dmsync"))
+           && !exists(b2.root.appendingPathComponent("Other/" + layoutID + "/save.dmsync")) && CloudFolders.conflictPlaces(game: b2.game, titleID: layoutID).isEmpty,
+           "one choice among three settles all three, and keeps the two not chosen")
 
     // c. identical saves are not a choice at all
     let c = try choiceFixture("identical", title: "same", other: "same")

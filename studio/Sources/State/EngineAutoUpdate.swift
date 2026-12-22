@@ -101,6 +101,12 @@ enum EngineAutoUpdate {
     static func installs(_ rows: [EngineUpdateRow]) -> [EngineUpdateRow] {
         rows.filter { $0.state == .available && $0.updatable && $0.hold == nil && $0.target != nil }
     }
+
+    /// The installed version is the target: the same release, or a commit whose folder is named by its first digits (0.2.1 is not 0.2.10).
+    static func isSameVersion(_ installed: String, _ target: String) -> Bool {
+        if installed == target { return true }
+        return installed.count >= 7 && target.count == 40 && target.allSatisfy(\.isHexDigit) && target.hasPrefix(installed)
+    }
 }
 
 /// The installed engines and when they were last checked, read with `aethernx engines updates --json`, and the automatic path that checks
@@ -185,7 +191,7 @@ final class EngineUpdates {
             guard await host.runEngineUpdate(row.id) else { continue }
             // The command also ends well with nothing to do: only a version that is there now is said
             await check(engine: host.engineFolder, refresh: false)
-            if let now = self.row(row.id)?.installed, !now.isEmpty, target.hasPrefix(now) {
+            if let now = self.row(row.id)?.installed, EngineAutoUpdate.isSameVersion(now, target) {
                 let line = String(localized: "Updated \(row.id) to \(EngineRecord.shortVersion(target)) on \(Date().formatted(date: .abbreviated, time: .shortened)).")
                 lastUpdate = line
                 defaults.set(line, forKey: Self.lastUpdateKey)

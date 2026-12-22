@@ -8,10 +8,13 @@ import SwiftUI
 struct SaveChoiceSheet: View {
     @Environment(\.studioPalette) private var palette
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(AppModel.self) private var model
     let game: Game
     let titleID: String
     /// The game's folder in its cloud folder (`<game name>`), the folder that holds the title's folder and Backups
     let gameFolder: URL
+    /// Folders whose save is read and stays where it is (iCloud Drive › HorizonNative Saves)
+    var extra: [URL] = []
     var onChanged: () -> Void = {}
     @State private var places: [CloudFolders.SavePlace] = []
     @State private var loaded = false
@@ -100,20 +103,24 @@ struct SaveChoiceSheet: View {
     }
 
     private func reload() async {
-        let folder = gameFolder, id = titleID
-        places = await Task.detached(priority: .utility) { CloudFolders.conflictPlaces(game: folder, titleID: id) }.value
+        let folder = gameFolder, id = titleID, extra = extra
+        places = await Task.detached(priority: .utility) { CloudFolders.conflictPlaces(game: folder, titleID: id, extra: extra) }.value
         loaded = true
     }
 
     private func choose(_ index: Int) {
         guard !busy, places.indices.contains(index) else { return }
+        guard !model.playLog.isRunning(game) else {   // the game started while the sheet was open: its save must not change under it
+            failure = String(localized: "Quit \(game.name), then choose the save to keep.")
+            return
+        }
         busy = true
         failure = nil
-        let chosen = places[index].url, folder = gameFolder, id = titleID
+        let chosen = places[index].url, folder = gameFolder, id = titleID, extra = extra
         Task {
             let problem: String? = await Task.detached(priority: .utility) {
                 do {
-                    try CloudFolders.choose(chosen, game: folder, titleID: id)
+                    try CloudFolders.choose(chosen, game: folder, titleID: id, extra: extra)
                     return nil
                 } catch let error as CloudFolders.SaveChoiceError {
                     return saveChoiceMessage(error)

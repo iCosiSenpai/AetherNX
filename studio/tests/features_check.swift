@@ -171,6 +171,7 @@ write(spaceRoot.appending(path: "logs-game.log"), 10)
 write(engines.appending(path: "dm/1.0/bin"), 700)
 write(engines.appending(path: "dm/0.9/bin"), 800)
 write(engines.appending(path: "dm/.staging-99-ab/half"), 900)
+write(engines.appending(path: "dm/.old-99-ab-1.0/bin"), 900)
 write(engines.appending(path: "dm/src-tree.txt"), 50)
 write(downloads.appending(path: ".AetherNX-download-7/part"), 1100)
 write(artwork.appending(path: "icon.png"), 120)
@@ -208,6 +209,7 @@ expect(!report.items.contains { $0.paths.contains(engines.appending(path: "dm/1.
        "the active and the previous engine versions are never offered")
 expect(report.items.contains { $0.reason == .interruptedEngine && $0.paths == [engines.appending(path: "dm/.staging-99-ab").path] },
        "a staging folder of an engine install that did not end is offered")
+expect(!offeredPaths.contains { $0.contains("/.old-") }, "a version a reinstall set aside is never offered: it can be the only copy")
 expect(!offeredPaths.contains { $0.hasSuffix("src-tree.txt") }, "a file in an engine folder that its state does not name is never offered")
 expect(report.items.contains { $0.reason == .interruptedDownload && $0.paths == [downloads.appending(path: ".AetherNX-download-7").path] },
        "a partial engine download is offered")
