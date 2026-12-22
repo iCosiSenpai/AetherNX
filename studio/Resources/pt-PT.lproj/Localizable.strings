@@ -1616,4 +1616,3 @@
 "Xcode stopped with an error this guide does not recognise." = "O Xcode parou com um erro que este guia não reconhece.";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Abra a saída completa (o ficheiro de registo que a mensagem indica), ou use a via do IPA: Sem assinatura neste Mac? Use o IPA.";
 "%lld paired" = "%lld emparelhado(s)";
-"The status could not be read (exit code %d)." = "Não foi possível ler o estado (código de saída %d).";

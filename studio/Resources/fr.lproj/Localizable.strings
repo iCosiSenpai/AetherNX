@@ -1639,4 +1639,3 @@
 "Xcode stopped with an error this guide does not recognise." = "Xcode s'est arrêté sur une erreur que ce guide ne reconnaît pas.";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Ouvrez la sortie complète (le fichier journal que le message indique), ou passez par l'IPA : Pas de signature sur ce Mac ? Utilisez l'IPA.";
 "%lld paired" = "%lld appairé(s)";
-"The status could not be read (exit code %d)." = "L'état n'a pas pu être lu (code de sortie %d).";

@@ -1639,4 +1639,3 @@
 "Xcode stopped with an error this guide does not recognise." = "Xcode 因本指南無法辨識的錯誤而停止。";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "請開啟完整輸出（訊息所指的記錄檔），或改用 IPA 方式：這台 Mac 上無法簽署？請使用 IPA。";
 "%lld paired" = "已配對 %lld 台";
-"The status could not be read (exit code %d)." = "無法讀取狀態（結束代碼 %d）。";

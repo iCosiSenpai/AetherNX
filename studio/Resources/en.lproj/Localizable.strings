@@ -25,4 +25,4 @@
 "Xcode stopped with an error this guide does not recognise." = "Xcode stopped with an error this guide does not recognise.";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA.";
 "%lld paired" = "%lld paired";
-"The status could not be read (exit code %d)." = "The status could not be read (exit code %d).";
+"The status could not be read (exit code %lld)." = "The status could not be read (exit code %lld).";
