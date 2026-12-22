@@ -84,7 +84,7 @@ private struct DetailsSectionList: View {
                         Text(item.title)
                             .font(.body.weight(selection == item ? .semibold : .regular))
                             .foregroundStyle(selection == item ? palette.selectionInk : palette.ink)
-                            .lineLimit(1)
+                            .lineLimit(2)
                             .minimumScaleFactor(0.85)
                         Spacer(minLength: 0)
                     }

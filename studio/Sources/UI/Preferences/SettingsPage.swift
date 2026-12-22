@@ -30,8 +30,10 @@ struct SettingsPaneList: View {
                 }
             }
             .padding(.vertical, 6)
+            .padding(.horizontal, 5)   // the focus ring goes around a row: the scroll view would cut its sides
         }
         .scrollIndicators(.never)
+        .padding(.horizontal, -5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Settings"))
         .onChange(of: selection.settingsPane) { _, pane in withAnimation(motion.standard) { grounded = pane } }
@@ -70,7 +72,7 @@ private struct SettingsPaneRow: View {
                 Text(pane.title)
                     .font(.body.weight(isCurrent ? .semibold : .regular))
                     .foregroundStyle(isCurrent ? palette.selectionInk : palette.ink)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
                 if badge > 0 {

@@ -65,7 +65,10 @@ struct PlayStatsView: View {
                 .cornerRadius(3)
         }
         .chartXAxis { AxisMarks(values: .stride(by: .day, count: 7)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
-        .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel() } }
+        .chartYAxis { AxisMarks(position: .leading) { mark in
+                AxisGridLine()
+                AxisValueLabel { if let hours = mark.as(Double.self) { Text(verbatim: Self.hours(hours)) } }
+            } }
         .frame(height: style == .panel ? 120 : 200)
         .accessibilityChartDescriptor(PlayChartDescriptor(days: stats.lastFourWeeks, title: title))
     }
@@ -91,6 +94,12 @@ struct PlayStatsView: View {
     /// "3 h 20 min", or "0 min" under a minute.
     static func duration(_ seconds: Double) -> String {
         GameFacts.playTime(seconds: seconds) ?? String(localized: "\(0) min")
+    }
+
+    /// "2h", "0.5h": a mark of the chart's axis, in the reader's language.
+    static func hours(_ hours: Double) -> String {
+        Measurement(value: hours, unit: UnitDuration.hours)
+            .formatted(.measurement(width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
     }
 
     /// What the number of a streak counts.

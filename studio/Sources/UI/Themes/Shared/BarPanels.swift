@@ -220,6 +220,7 @@ struct ProfilePanel: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
                 place(.statistics, title: "Play Statistics", image: "chart.bar")
+                place(.captures, title: "Captures", image: "photo.on.rectangle")
                 ForEach(ProfileItem.places) { route in place(.place(route), title: route.title, image: route.systemImage) }
                 place(.addGames, title: "Add Games…", image: "plus").disabled(model.engine == nil)
             }

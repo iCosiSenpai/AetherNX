@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Prepare asks first.** The button opens a sheet with what will be made (Mac app, IPA, or an install on a device), the engine and why it is recommended, the packages used and the build's options; **Ask every time** turns it off. Settings › Building brings it back.
+- **The menu for where to play and the profile are panels of the theme**, readable in all four themes. The profile panel shows your picture and name, the time played, the last three games, how cloud saves, Nextendo and the Companion stand, and the way to every page.
+- **One cloud layout, on iCloud Drive and Google Drive:** `AetherNX/<game>/<title ID>/`, with the game's `Mods` and `Cheats` beside it and AetherNX's icon on the folder. Saves in the older layouts are copied, checked and only then set aside in `Backups`; when two saves differ, Studio shows both and you choose.
+- **Engines update:** `./aethernx engines updates`, `update` and `rollback`, and the same in Settings › Engines. Once a day, while nothing runs, Studio installs by itself only the engines whose publisher's signature AetherNX pins and whose game version matches the verified one; every other update waits for a click. An update that fails leaves the working version ([docs/engines.md](docs/engines.md)).
+- **AetherNX Companion pairs with a QR code**, has Studio's four themes with their motion, and shows a build's progress on the Lock Screen and in the Dynamic Island, with widgets for the last games and the running job. The widgets need a build signed with a team that has the App Group ([docs/companion.md](docs/companion.md)). Not yet tried on a device.
+- **Play statistics:** each day's play time, streaks and the last four weeks, for one game or the whole library. Days are recorded from this version on.
+- **Captures:** the screenshots of every game in one grid, with Quick Look, Share and Move to Trash.
+- **Settings › Disk Space:** what the library takes, by kind, and what can be made again, moved to the Trash one item at a time. Packages, saves and built apps are never offered there.
+- **Spotlight, the Dock menu and `aethernx-studio://` links** open a game; a link that starts one asks first.
+
 ## 2.0.0
 
 A new AetherNX Studio, engines chosen per game, twelve languages, and the engine synced with nxnative up to `e269d64a` (19 December).

@@ -18,7 +18,7 @@ struct PreferencesSpacePane: View {
                     HStack {
                         Button("Measure Again") { refresh(force: true) }.disabled(model.space.isComputing)
                         Spacer()
-                        Text("Measured \(report.computedAt.formatted(.relative(presentation: .named)))").font(.callout).foregroundStyle(.secondary)
+                        Text("Measured \(report.computedAt.formatted(.relative(presentation: .named)))").font(.callout).foregroundStyle(palette.secondary)
                     }
                 } else {
                     ProgressView("Measuring…").frame(maxWidth: .infinity, alignment: .leading)
@@ -33,7 +33,7 @@ struct PreferencesSpacePane: View {
                 let offered = report.items.filter { $0.reason != nil }
                 Section {
                     if offered.isEmpty {
-                        Text("Nothing here can be made again: there is nothing to remove.").foregroundStyle(.secondary)
+                        Text("Nothing here can be made again: there is nothing to remove.").foregroundStyle(palette.secondary)
                     } else {
                         ForEach(offered) { item in row(item) }
                     }
@@ -90,7 +90,7 @@ struct PreferencesSpacePane: View {
                     Circle().fill(Self.color(share.category)).frame(width: 9, height: 9).accessibilityHidden(true)
                     Text(Self.title(share.category))
                     Spacer()
-                    Text(verbatim: share.size.fileSize).monospacedDigit().foregroundStyle(.secondary)
+                    Text(verbatim: share.size.fileSize).monospacedDigit().foregroundStyle(palette.secondary)
                 }
                 .font(.callout)
                 .accessibilityElement(children: .combine)
@@ -133,14 +133,14 @@ struct PreferencesSpacePane: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: item.title).font(.system(size: 13, weight: .medium))
                 if item.category != .artwork {   // the artwork row is named for its kind: it says that once
-                    Text(Self.title(item.category)).font(.caption).foregroundStyle(.secondary)
+                    Text(Self.title(item.category)).font(.caption).foregroundStyle(palette.secondary)
                 }
                 if let reason = item.reason {
-                    Text(verbatim: Self.cost(reason)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: Self.cost(reason)).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 12)
-            Text(verbatim: item.size.fileSize).monospacedDigit().foregroundStyle(.secondary)
+            Text(verbatim: item.size.fileSize).monospacedDigit().foregroundStyle(palette.secondary)
             if let reason = item.reason {
                 Button("Move to Trash…") { offer(item, reason) }
                     .disabled(model.space.isComputing || isRunning(item) || Library.isReadOnly)

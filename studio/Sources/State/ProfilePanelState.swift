@@ -3,12 +3,12 @@ import Foundation
 /// A row of the person's panel that does something, in the panel's order: the arrow keys and a controller move along these.
 enum ProfileItem: Hashable {
     case game(Game.ID)
-    case statistics, saves, online, companion
+    case statistics, captures, saves, online, companion
     case place(StudioRoute)
     case addGames
 
     /// The places the panel leads to: the ones a theme's bar may have no room for, and Settings.
-    static let places: [StudioRoute] = [.library, .recents, .devices, .engines, .settings]
+    static let places: [StudioRoute] = [.library, .recents, .activity, .devices, .engines, .settings]
 }
 
 /// What the person's panel says, read from the play log and the services as they are now.
@@ -38,7 +38,7 @@ extension StudioPresentation {
             .prefix(3).map(\.0)
     }
 
-    var profileItems: [ProfileItem] { lastPlayed.map { .game($0.id) } + [.statistics, .saves, .online, .companion] + ProfileItem.places.map { .place($0) } + [.addGames] }
+    var profileItems: [ProfileItem] { lastPlayed.map { .game($0.id) } + [.saves, .online, .companion, .statistics, .captures] + ProfileItem.places.map { .place($0) } + [.addGames] }
 
     /// How many of the library's games have something to play or install at a destination now.
     func readyCount(at destination: Destination) -> (ready: Int, all: Int) {
@@ -90,6 +90,7 @@ extension StudioPresentation {
             selection.selectedID = id
             perform(action(for: game), for: game)
         case .statistics: open(.statistics)   // the play statistics of the whole library (PlayStatsView)
+        case .captures: open(.captures)       // the captures of every game
         case .saves: openSettings(.saves)
         case .online: openSettings(.online)
         case .companion: openSettings(.companion)

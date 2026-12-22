@@ -46,7 +46,8 @@ struct SearchPalette: View {
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(verbatim: game.name).lineLimit(1)
                                             Text(verbatim: [game.generationName, homonyms[game.id], presentation.status(for: game)].compactMap { $0 }.joined(separator: " · "))
-                                                .font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1)
+                                                .font(.system(size: 11)).lineLimit(1)
+                                                .foregroundStyle(highlighted == game.id ? palette.selectionInk.opacity(0.78) : palette.secondary)
                                         }
                                         Spacer()
                                     }

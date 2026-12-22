@@ -72,6 +72,7 @@ struct SaveChoiceSheet: View {
             Button("Keep this save") { choose(index) }
                 .buttonStyle(StudioProminentButtonStyle())
                 .disabled(busy)
+                .accessibilityHint(Text(verbatim: index == 0 ? String(localized: "Read by the game now") : String(localized: "In another place")))
         }
         .font(.callout)
         .foregroundStyle(palette.ink)
