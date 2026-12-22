@@ -300,7 +300,7 @@
 "mods.json is not on this iPhone yet: no mod is used until iCloud brings it." = "mods.jsonはまだこのiPhoneにありません。iCloudから届くまで、Modは使用されません。";
 "program %d" = "プログラム%d";
 "the launch environment" = "起動環境";
-"The save of this game is not on this Mac yet" = "このゲームのセーブデータはまだこの Mac にありません";
+"The save of this game is not on this Mac yet" = "このゲームのセーブデータはまだこの Macにありません";
 "It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "まだクラウドにあり、ダウンロードを要求しています。今開始すると、それなしで始まり、新しいセーブデータが古いものの隣にできます。このまま開始するか、待ってから開始し直してください。";
 "Start Anyway" = "このまま開始";
 "Wait" = "待つ";

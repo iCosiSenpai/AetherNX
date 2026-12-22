@@ -1432,9 +1432,9 @@
 "Paired: %lld · Connected now: %lld" = "Abbinati: %lld · Collegati ora: %lld";
 "Choose a picture" = "Scegli un'immagine";
 "Choose a picture; it stays on this Mac" = "Scegli un'immagine: resta su questo Mac";
-"Choose Picture…" = "Scegli immagine…";
+"Choose Picture…" = "Scegli un'immagine…";
 "That file is not a picture this Mac can read." = "Questo file non è un'immagine che il Mac sa leggere.";
-"Playing %@" = "Stai giocando a %@";
+"Playing %@" = "In gioco: %@";
 "Remove Picture" = "Rimuovi immagine";
 "Choose a picture for your profile." = "Scegli un'immagine per il tuo profilo.";
 "AetherNX keeps a square copy on this Mac and never sends it." = "AetherNX ne tiene una copia quadrata su questo Mac e non la invia mai.";
@@ -1442,7 +1442,7 @@
 "Ask before preparing a game" = "Chiedi prima di preparare un gioco";
 "Shows the engine, the options and the space it needs first. Off: the button prepares at once." = "Prima mostra il motore, le opzioni e lo spazio che serve. Se disattivato, il pulsante prepara subito.";
 "Keep the Mac awake while a job runs" = "Tieni attivo il Mac durante un lavoro";
-"The display can still turn off. Closing a MacBook's lid still puts it to sleep." = "Lo schermo può comunque spegnersi. Chiudere il coperchio di un MacBook lo mette comunque in stop.";
+"The display can still turn off. Closing a MacBook's lid still puts it to sleep." = "Lo schermo può comunque spegnersi. Chiudere il coperchio di un MacBook lo mette comunque in standby.";
 "Preparing Games" = "Preparazione dei giochi";
 "Choose the iPhone or iPad to install on, and connect it with a cable." = "Scegli l'iPhone o l'iPad su cui installare e collegalo con un cavo.";
 "%@ is not connected now: connect it with a cable, or unlock it on the same network." = "%@ non è collegato: collegalo con un cavo, oppure sbloccalo sulla stessa rete.";
@@ -1475,7 +1475,7 @@
 "Your profile" = "Il tuo profilo";
 "Your profile: play time, the last games, saves and accounts" = "Il tuo profilo: tempo di gioco, ultimi giochi, salvataggi e account";
 "Update engines automatically" = "Aggiorna i motori automaticamente";
-"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX controlla una volta al giorno, quando non è in corso nessuna attività, nessuna build è in coda e nessun gioco è in esecuzione. Installa da solo una versione più recente di un motore solo se la firma dell'editore è fissata in AetherNX e la versione del gioco che richiede è quella coperta dal registro verificato. Il resto aspetta il tuo clic.";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX controlla una volta al giorno, quando non è in corso nessun lavoro, nessuna build è in coda e nessun gioco è in esecuzione. Installa da solo una versione più recente di un motore solo se la firma dell'editore è fissata in AetherNX e la versione del gioco che richiede è quella coperta dal registro verificato. Il resto aspetta il tuo clic.";
 "Update available" = "Aggiornamento disponibile";
 "Newer version not verified by AetherNX yet" = "Versione più recente non ancora verificata da AetherNX";
 "Roll Back" = "Ripristina precedente";
@@ -1486,7 +1486,7 @@
 "Language" = "Lingua";
 "AetherNX looks for newer engines only when you choose Check Now, and never installs one by itself." = "AetherNX cerca motori più recenti solo quando scegli Controlla ora, e non ne installa mai uno da solo.";
 "The picture could not be saved on this Mac." = "Non è stato possibile salvare l'immagine su questo Mac.";
-"%@ could be freed. Each move goes to the Trash, so it can be put back until the Trash is emptied." = "%@ si possono liberare. Ogni spostamento va nel Cestino, quindi si può annullare finché il Cestino non viene svuotato.";
+"%@ could be freed. Each move goes to the Trash, so it can be put back until the Trash is emptied." = "%@ si possono liberare. Ogni spostamento va nel Cestino, quindi si può ripristinare finché il Cestino non viene svuotato.";
 "%@ goes to the Trash. You can put it back until the Trash is emptied." = "%@ va nel Cestino. Puoi rimetterlo a posto finché il Cestino non viene svuotato.";
 "%@ in all" = "%@ in tutto";
 "A link from outside AetherNX asks to start this game. Nothing else is started." = "Un link aperto dall'esterno di AetherNX chiede di avviare questo gioco. Non si avvia altro.";
@@ -1525,8 +1525,8 @@
 "Nothing: the build no longer uses them." = "Niente: la build non le usa più.";
 "Nothing: the download starts again from the beginning." = "Niente: il download ricomincia da capo.";
 "Nothing: these are parts that never finished." = "Niente: sono parti che non sono mai state completate.";
-"Open in Quick Look" = "Apri con Anteprima rapida";
-"Opens it in Quick Look" = "Lo apre in Quick Look";
+"Open in Quick Look" = "Apri con Visualizzazione Rapida";
+"Opens it in Quick Look" = "Lo apre con Visualizzazione Rapida";
 "Play Statistics" = "Statistiche di gioco";
 "Play Statistics…" = "Statistiche di gioco…";
 "Play time of %@, last four weeks" = "Tempo di gioco di %@, ultime quattro settimane";
@@ -1539,7 +1539,7 @@
 "Spotlight" = "Spotlight";
 "Start %@?" = "Avviare %@?";
 "Start Game" = "Avvia gioco";
-"Take one while a game is open with Window › Take Screenshot (⌘⇧S), or with the controller's Capture button. The picture goes to the game's album." = "Scattane una mentre un gioco è aperto con Window › Take Screenshot (⌘⇧S), oppure con il tasto Capture del controller. L'immagine finisce nell'album del gioco.";
+"Take one while a game is open with Window › Take Screenshot (⌘⇧S), or with the controller's Capture button. The picture goes to the game's album." = "Scattane una mentre un gioco è aperto con Window › Take Screenshot (⌘⇧S), oppure con il pulsante Capture del controller. L'immagine finisce nell'album del gioco.";
 "The bug report of this game has no log of its last run." = "La segnalazione di bug di questo gioco non ha il log dell'ultima esecuzione.";
 "The next build extracts the files again from the game's packages, which takes a while." = "La prossima build estrae di nuovo i file dai pacchetti del gioco, e ci vuole un po'.";
 "The next build of this game starts from scratch." = "La prossima build di questo gioco ricomincia da zero.";

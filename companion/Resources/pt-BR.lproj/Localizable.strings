@@ -167,14 +167,14 @@
 "Scan the Code on the Mac" = "Escanear o código do Mac";
 "Looking for %@ on this network…" = "Procurando %@ nesta rede…";
 "Stop Looking" = "Parar de procurar";
-"Pair Again" = "Parear de novo";
-"The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "O código QR ao lado do código no Mac pareia este aparelho com o Mac que ele indica, como digitar.";
+"Pair Again" = "Emparelhar de novo";
+"The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "O código QR ao lado do código no Mac emparelha este aparelho com o Mac que ele indica, como digitar.";
 "The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again." = "O Mac não aceitou este código. Ele pode ter expirado, ou o Mac mostra outro agora: mostre um código novo no Mac e leia-o de novo.";
 "The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again." = "O Mac deste código não está nesta rede. Abra o AetherNX no Mac, ligue o AetherNX Companion e leia de novo.";
 "This code has expired. Show a new code on the Mac and scan it again." = "Este código expirou. Mostre um código novo no Mac e leia-o de novo.";
 "This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "Este código é de outra versão do AetherNX. Atualize este app e o AetherNX no Mac para que usem a mesma ligação.";
-"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "Este não é um código de pareamento do AetherNX. Leia o código que o AetherNX mostra no Mac.";
-"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "Parear este aparelho com %@? Pareie só com um Mac seu, e só com um código que a tela dele mostra agora.";
+"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "Este não é um código de emparelhamento do AetherNX. Leia o código que o AetherNX mostra no Mac.";
+"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "Emparelhar este aparelho com %@? Emparelhe só com um Mac seu, e só com um código que a tela dele mostra agora.";
 "Not Now" = "Agora não";
 "About" = "Sobre";
 "Dark: a large picture for the game, and a row of covers" = "Escuro: uma imagem grande do jogo e uma fileira de capas";
@@ -214,7 +214,7 @@
 "Choose a game" = "Escolha um jogo";
 "No save yet" = "Nenhum salvamento ainda";
 "Last save %@" = "Último salvamento %@";
-"Pair a Mac in the app" = "Pareie um Mac no app";
+"Pair a Mac in the app" = "Emparelhe um Mac no app";
 "Last seen at %@" = "Visto às %@";
 "Installing on %@" = "Instalando em %@";
 "Building" = "Compilando";

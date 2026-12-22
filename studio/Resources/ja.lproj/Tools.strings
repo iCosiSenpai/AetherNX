@@ -374,5 +374,5 @@
 "updates.diverged" = "{installed}と{other}はプロジェクトの別の系統にあり、どちらが新しいとも言えないため、インストール済みのものを残します";
 "updates.kept_said" = "{engine}：{reason}";
 "updates.cannot_compare" = "{other}が{installed}より新しいかを判定できません：エンジンの保存領域にコミットがありません";
-"updates.game_hold" = "バージョン {version} にはゲームの {need} が必要ですが、検証済みの記録は {verified} を対象としているため、AetherNX は自動でインストールしません";
-"updates.game_hold_unknown" = "バージョン {version} に記録されたゲームのバージョンがないため、AetherNX は自動でインストールしません";
+"updates.game_hold" = "バージョン {version} にはゲームの {need} が必要ですが、検証済みの記録は {verified} を対象としているため、AetherNXは自動でインストールしません";
+"updates.game_hold_unknown" = "バージョン {version} に記録されたゲームのバージョンがないため、AetherNXは自動でインストールしません";

@@ -343,7 +343,7 @@
 "updates.none_installed" = "nenhum motor descarregado pelo AetherNX está instalado";
 "updates.up_to_date" = "atualizado";
 "updates.update_available" = "atualização disponível";
-"updates.newer_not_verified" = "no GitHub existe uma versão mais recente ({version}) que o AetherNX ainda não verificou: o AetherNX não a instala por si";
+"updates.newer_not_verified" = "no GitHub existe uma versão mais recente ({version}) que o AetherNX ainda não verificou: o AetherNX não a instala sozinho";
 "updates.rate_limited" = "o GitHub está a limitar os pedidos por agora: a consulta é repetida mais tarde, ou com --refresh quando o limite passar";
 "updates.unreachable" = "não foi possível consultar o GitHub ({detail})";
 "updates.bad_version" = "{version} não é uma versão que o AetherNX possa instalar";
