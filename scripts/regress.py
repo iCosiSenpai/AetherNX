@@ -1284,7 +1284,15 @@ def save_source(g, route):
     if route['save'] != 'run': return g.folder / route['save']
     frozen = game_root(g) / 'save-run'
     if not frozen.is_dir():
-        shutil.copytree(g.build / 'run/save', frozen.with_name('save-run.partial'), symlinks=True, dirs_exist_ok=True); frozen.with_name('save-run.partial').rename(frozen)
+        # Its own partial folder per process: two regress.py runs on this game may reach here together, and a shared one lets the second copy into the first's
+        # rename. A run that loses the race takes the copy the other made.
+        part = frozen.with_name(f'save-run.partial.{os.getpid()}')
+        shutil.rmtree(part, ignore_errors=True)
+        shutil.copytree(g.build / 'run/save', part, symlinks=True)
+        try: part.rename(frozen)
+        except OSError:
+            shutil.rmtree(part, ignore_errors=True)
+            if not frozen.is_dir(): raise
     return frozen
 
 
