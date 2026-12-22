@@ -224,6 +224,20 @@
 - **Fix:** the NSP script's `cli` turns SIGHUP into `Stopped` as it does SIGTERM (the running tool's group stopped, the stage line ended, exit code 129; both handlers set only while `cli` runs and given back after), and `regress.py`'s main exits with 129 on SIGHUP as with 143 on SIGTERM, so the finally blocks stop the game or build's group. `test_proc_group` (`Cli.test_sighup_during_a_tool`) sends a real SIGHUP to the script while a tool's group runs and checks the group is gone and the tool got its SIGTERM.
 - **Found on:** no game; found in the audit of the review's process-group change.
 
+### Two builds of one game at once break each other
+
+- **Symptom:** a build started from a terminal while AetherNX Studio builds the same game (or a second one after the first front end quit without its build) makes one of the two stop with a file that is not there, in any step: the extraction, `nsz -D`, a shader worker's temporary file. `aethernx move-build` during a build moved the folder and deleted what the build had written meanwhile.
+- **Cause:** nothing said that a build folder was in use. Each run starts by removing the unfinished outputs of the last one (`nsp.partial`, `extract/<version>.partial`) and ends by removing `tmp/`, which were the other run's. `move-build` compared its copy with a listing made before the copy, not with the original as it was when it deleted it.
+- **Fix:** `scripts/build_ipa_from_nsp.py` `build_lock` holds an `flock` on the build folder itself from before the first write to the end of the run, so no file is left and the system drops it with the process; a second run, and `move-build`, stop with `build.in_use` before they touch the folder. It works on APFS, HFS+ and exFAT volumes; a file system without `flock` gets no lock. `move-build` also compares the original with its state before the copy (sizes and times) and keeps it when anything changed, for what takes no lock (a game running from the folder). `./aethernx install` holds it during its build, not while Xcode signs. Tests: `dm/tools/tests/test_nsp_nsz.py` `test_a_second_build_of_the_game_leaves_the_first_one_alone`, `dm/tools/tests/test_aethernx_cli.py` `SecondRead`.
+- **Found on:** no game; found in an audit of the tools, with synthetic packages.
+
+### A stopped extraction leaves as much as a game on the disk
+
+- **Symptom:** after an extraction that stopped because the disk was full, or that the player stopped, the disk stays as full as it was: the build folder holds `extract/<version>.partial` (or `aoc.partial`), up to the size of the game, until that game is built again.
+- **Cause:** `extract` and `extract_aoc` removed the folder of an earlier run at their start and never their own when `nx_extract` did not end. `pack_dump.py` and `pack_nup.py` do remove theirs.
+- **Fix:** `dropped_unless_done` removes it on any failure or stop. Nothing is lost: an extraction always starts over.
+- **Found on:** no game; found in an audit of the tools, with synthetic packages.
+
 ### Stopping a benchmark left its host running
 
 - **Symptom:** after `bench.py` was stopped with SIGTERM (`kill <pid>`, a front end's or a wrapper's stop), the game host it had started went on running the route headless or in its window, and `--lock` stayed. The next measuring run on that Mac (another `bench.py --lock`, `regress.py --lock`) then waits: its stale check (`lock_holder`) takes a lock whose process is gone for held while a `dmhost` runs, and the leftover host is one (read in the code, not run).
@@ -534,6 +548,13 @@
 - **Found on:** [Super Smash Bros. Ultimate](../../dm/games/01006A800016E000/README.md#found-on-this-game), base game 1.0.0.
 
 ## Diagnostic reports
+
+### A bug report names the person who signed the app
+
+- **Symptom:** the zip of `scripts/bug_report.py` (Studio's bug report, `./aethernx report`) for a game installed on an iPhone or iPad holds the name or e-mail address of the Apple development certificate, the team ID, the device's identifier and name, and, for an install with an App Store Connect API key, the key's ID and issuer. The zip is meant for a public issue.
+- **Cause:** `./aethernx install` keeps xcodebuild's whole output in `<title ID>_build/logs/device_build.log`, which the report takes with the other build logs, and `redact` knew the home folder and key material only. It also missed the home folder where JSON writes it (`\/Users\/…`) or a `file://` URL has it.
+- **Fix:** `redact` takes those out (`PERSONAL`), and a team or certificate ID seen in one file is taken out of all that follow. Test: `dm/tools/tests/test_bug_report.py` `test_who_signed_the_app_and_on_which_device_is_taken_out`.
+- **Found on:** no game; found in an audit of the tools, with a synthetic log.
 
 ### A large log can retain key material after redaction
 
@@ -953,6 +974,13 @@
 - **Fix:** `scripts/build_ipa_from_nsp.py` `scan_nsps` takes a file only when its header is one nx_extract opens (`is_package`: `PFS0` at 0, or an XCI's `HEAD` at 0x100), and says which files it skips. The name tag alone no longer counts, so the same check also rejects any other tagged file that is not a package. Names that start with `._` are skipped without a line. The script's `rmtree` passes ENOENT from `shutil.rmtree` (the entry is gone, which is the goal) and raises every other error. `dm/tools/tests/test_nsp_external_drive.py` and `test_nsp_scan.py` cover both without game files.
 - **Found on:** the NX2Apple fork's users, who keep games on external drives (upstream PR #476, part of upstream issue #388); reproduced on an exFAT disk image made with `hdiutil create -fs ExFAT`. Applies to every game.
 
+### A build cannot be moved to an exFAT drive, and the library lists games that are not there
+
+- **Symptom:** `aethernx move-build` (Studio's *Move the build*) to an exFAT or FAT drive copies everything and then stops with `the copy of <title ID>_build differs from the original (._extract: 4096, …); the original is unchanged`, every time. A library folder on such a drive lists each archive at its top twice, the second as a game `._<name>`, and each IPA twice. `aethernx unpack` there stops with `FileNotFoundError: … ._(USA) Game.nsp` for a package whose name begins with a character that sorts before `.`, such as `(`. On an HFS+ drive a move stops the same way when a file name in the build has an accent.
+- **Cause:** the same AppleDouble files as above: macOS gives every file an attribute (`com.apple.provenance`), so every file on the drive has its `._<name>`, and moves and removes it with the file. `tree_listing` counted them as files the original lacked; `scan_library` and the IPA list took them by their suffix; `merge_into` moved the package and then looked for the sidecar that had moved with it. HFS+ gives names back decomposed.
+- **Fix:** `scripts/aethernx_cli.py` leaves out a `._x` beside its x (`without_doubles`) where it lists, copies and merges, and compares names composed. Checked on exFAT and HFS+ disk images made with `hdiutil create`: a build and its app move there and back, and `codesign --verify --deep --strict` accepts the app in both places.
+- **Found on:** no game; found in an audit of the tools, with synthetic packages.
+
 ### The c1 guard stops on an AppleDouble file after the shader build
 
 - **Symptom:** with the build folder on an exFAT or FAT drive, the shader step compiles every library and then stops in `c1_guard.py` with `UnicodeDecodeError: 'utf-8' codec can't decode byte …` (dmsh_build.py: `[RED] c1_guard.py failed`), reading a `._<key>_b.metal`.
@@ -1017,6 +1045,13 @@
 - **Cause:** `nsz` 4.6.1 has no `--keys` argument. It loads `keys.txt` beside `sys.argv[0]`, or falls back to `~/.switch/prod.keys`, while importing its modules, before parsing arguments ([4.6.1 key loader](https://github.com/nicoboss/nsz/blob/4.6.1/nsz/nut/Keys.py)). Version 5.0 supports `--keys` ([argument parser](https://github.com/nicoboss/nsz/blob/5.0.0/nsz/ParseArguments.py)); staging `keys.txt` also supports 4.6.1.
 - **Fix:** `scripts/build_ipa_from_nsp.py` `NszDecompressor` prefers the current Python's module: it links the file selected by `-k` as `keys.txt` in the conversion's temporary folder and runs `nsz -D` there, with `sys.argv[0]` set to `nsz` before import. Without the module, `nsz_command` probes `nsz` and `nsz-cli-macos-arm64` on the build's PATH and passes `--keys` to the first whose successful help lists that option. An unsupported or failed candidate does not hide the next one; when none works, the error lists the reasons and installation options. Executable, input and output paths are absolute because conversion changes directories. The temporary folder and link are removed on success or failure; the user's default keys are untouched.
 - **Found on:** [Super Mario Odyssey](../../dm/games/0100000000010000/README.md), converting its v0 NSZ. Applies to NSZ and XCZ inputs for every game. Synthetic tests during upstream PR #327 also reproduce an older console script hiding the release binary, a failed help probe containing `--keys`, and a relative PATH executable failing after the directory change; no game files are needed for those cases.
+
+### Two NSZ files of one name in two folders become one
+
+- **Symptom:** a game whose base and update are `Base/Game.nsz` and `Update/Game.nsz` (one file name, two subfolders) stops at the extraction as if the package had no base game, although the scan reads both.
+- **Cause:** `NszDecompressor` named each converted file after its source alone, in one folder: the update's replaced the base game's, and `nx_extract` was given the update twice.
+- **Fix:** a converted file whose name is taken goes into a numbered folder of its own in `nsp.partial`. A package with a name of nearly 255 characters no longer fails on its log's longer name either. Test: `dm/tools/tests/test_nsp_nsz.py` `test_two_packages_of_one_name_in_two_folders_each_keep_their_own`.
+- **Found on:** no game; found in an audit of the tools, with synthetic packages.
 
 ### ZBIC-compressed NSO segments
 

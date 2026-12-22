@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "Vergeet ook de voorkeuren van %@.";
 "Also on the network" = "Ook op het netwerk";
 "Always Allow %@" = "Sta %@ altijd toe";
-"Ambient Motion" = "Achtergrondbeweging";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Een App Store Connect-API-sleutel (AuthKey_….p8, met de uitgever-ID) ondertekent zonder Apple ID in Xcode. De installatie krijgt de locatie van het sleutelbestand en de uitgever-ID alleen in haar eigen omgeving, zodat geen van beide in het activiteitenlogboek komt. AetherNX toont de sleutel zelf nooit.";
 "An empty save folder." = "Een lege savegamemap.";
 "An engine update is available" = "Er is een engine-update beschikbaar";
@@ -158,7 +157,6 @@
 "Any State" = "Elke status";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect-API-sleutel";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: af en toe trekt er langzaam een licht over de Home-banner.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "De ontwikkelaarsapp van Apple: compileert de engine en de Metal-shaders, en ondertekent en installeert de iPhone- en iPad-apps. Gratis in de App Store.";
 "Apps are signed by %@ (%@)." = "Apps worden ondertekend door %@ (%@).";
 "Apps are signed by team %@." = "Apps worden ondertekend door team %@.";
@@ -173,7 +171,6 @@
 "Back" = "Terug";
 "Back Up Now" = "Maak nu reservekopie";
 "Backups" = "Reservekopieën";
-"Banner light" = "Licht over de banner";
 "Base game" = "Basisgame";
 "Before the first build" = "Vóór de eerste build";
 "Beside each game" = "Naast elke game";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Kies je App Store Connect-API-sleutel (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Kies je prod.keys-bestand, of de map waarin het staat.";
 "Game packages need the engine first: add them again once it is in place." = "Gamepakketten hebben eerst de engine nodig: voeg ze opnieuw toe zodra die er is.";
-"Gold dust" = "Goudstof";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: een paar gouden spikkels zweven achter de kaart van de game.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Uit tot je ze aanzet. Ze bewegen alleen met Beweging op Volledig, zolang het venster te zien is, en komen tot rust na een minuut zonder invoer.";
 "There is no prod.keys in “%@”." = "Er staat geen prod.keys in ‘%@’.";
 "Choose…" = "Kies…";
 "Chosen for this game." = "Gekozen voor deze game.";
@@ -1609,3 +1603,9 @@
 "Ambient light and motion" = "Omgevingslicht en beweging";
 "One setting for the Home banner in every theme." = "Eén instelling voor de Home-banner in elk thema.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Vóór 2.2.0: twee schakelaars, Banner-licht en Goudstof.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Fel";
+"Subtle" = "Subtiel";
+"Ambient Light" = "Sfeerlicht";
+"Light and motion" = "Licht en beweging";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht het uitgelichte spel op zijn eigen manier: de kleuren van het spel en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het rust terwijl je speelt, in de energiebesparingsmodus en als Beweging niet op Volledig staat.";

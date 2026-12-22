@@ -4,7 +4,8 @@
     python3 scripts/bug_report.py <title ID | path to the .app | NSP folder> [--ios-log FILE] [--out FILE]
 
 The zip holds report.md (one section per field of the bug form, filled in where the script can know it) and the text files below.
-ALLOWED is the whole list of what can go in; nothing else is read. Every text file is redacted (home folder -> ~, lines that look like key material dropped) and cut to a size cap;
+ALLOWED is the whole list of what can go in; nothing else is read. Every text file is redacted (home folder -> ~, lines that look like key material dropped, who signed an app and on
+which device taken out: PERSONAL) and cut to a size cap;
 a file that reads as a keys file (lines of <name> = <key>, as prod.keys, title.keys or a keys.txt hold) is left out whatever it is called.
 Exit code: 0 done, 1 the file could not be written, 2 the target was not understood."""
 import argparse
@@ -15,6 +16,7 @@ import re
 import stat
 import subprocess
 import sys
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -58,14 +60,36 @@ BUILD_LINE = re.compile(r'^\[dm\] build: commit ([^,\r\n]+), shader chain ([0-9a
 MODS_LINE = re.compile(r'^\[dm\] (?:\[RED\] )?mods: .*$', re.M)   # the host's start-up list of the run's mods (dm/host/hle_mods.c)
 
 
-def redact(text, home):
-    """text with the home folder written as ~ and the lines that look like key material dropped; (text, number of dropped lines)"""
+# Who the player is to Apple, which xcodebuild and codesign write into the logs of ./aethernx install (logs/device_build.log): the signing certificate's name (a person's, or an
+# e-mail address) and its ID, the team, the App Store Connect API key's IDs, the device's identifier and name. The report is attached to a public issue
+TEAM_ID = re.compile(r'(?i)(?:DEVELOPMENT_TEAM|TeamIdentifier(?:Prefix)?|AppIdentifierPrefix|team-identifier|teamID)\W{1,12}([A-Z0-9]{10})\b')
+CERTIFICATE = r'(?:Apple Development|Apple Distribution|(?:iPhone|iOS|Mac) (?:Developer|Development|Distribution)|3rd Party Mac Developer (?:Application|Installer)|Developer ID (?:Application|Installer))'
+PERSONAL = (
+    (re.compile(rf'({CERTIFICATE}: )[^"\n]*?\([A-Z0-9]{{10}}\)'), r'\1<removed>'),
+    (re.compile(rf'({CERTIFICATE}: )(?!<removed>)[^"\n]+'), r'\1<removed>'),
+    (re.compile(r'(-authenticationKey(?:ID|IssuerID)[ =]+)[^\s"\']+'), r'\1<removed>'),
+    (re.compile(r'(AuthKey_)[A-Z0-9]+(\.p8)'), r'\1<removed>\2'),
+    (re.compile(r'\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}\b'), '<device>'),   # a device's UDID; an older one is 40 digits, as a Git commit is: only where a destination names it
+    (re.compile(r'(\bid[=:] ?)[0-9a-f]{40}\b'), r'\1<device>'),
+    (re.compile(r'(\{[^{}\n]*\bplatform:[^{}\n]*\bname:)[^{}\n]*?(?=,[^,{}\n]*:|\s*\})'), r'\1<removed>'),   # { platform:iOS, id:…, name:Someone's iPhone }
+    (re.compile(r'(?<![\w.+-])[\w.+-]+@(?:[\w-]+\.)+(?!(?:dylib|tbd|png|jpe?g|framework|app|h|a)\b)[A-Za-z]{2,}\b'), '<e-mail>'),
+)
+
+
+def redact(text, home, teams=None):
+    """text with the home folder written as ~, the lines that look like key material dropped and what PERSONAL matches taken out; (text, number of dropped lines). teams: the
+    signing teams' and certificates' IDs seen so far, taken out wherever they stand (another log can name one with nothing around it that says what it is)"""
     homes = {h for h in (home, os.path.realpath(home)) if h and h != '/'}
+    homes |= {h.replace('/', '\\/') for h in homes} | {urllib.parse.quote(h) for h in homes}   # as JSON writes a path in a crash report, and as a file:// URL has it
+    teams = set() if teams is None else teams
+    teams.update(t for t in TEAM_ID.findall(text) + re.findall(rf'{CERTIFICATE}: [^"\n]*?\(([A-Z0-9]{{10}})\)', text) if t != '0' * 10)
     out, dropped = [], 0
     for line in text.splitlines(keepends=True):
         if KEY_LINE.search(line) or KEY_LINE2.search(line) or KEYS_FILE_LINE.search(line):
             dropped += 1; continue
         for h in sorted(homes, key=len, reverse=True): line = line.replace(h, '~')
+        for rx, to in PERSONAL: line = rx.sub(to, line)
+        for t in teams: line = re.sub(rf'(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])', '<team>', line)
         out.append(line)
     if dropped: out.append(f'[bug_report: {dropped} line(s) that look like key material were removed]\n')
     return ''.join(out), dropped
@@ -214,11 +238,11 @@ def device():
 class Bundle:
     def __init__(self, home, total_cap=TOTAL_CAP, file_cap=FILE_CAP):
         self.home, self.total_cap, self.file_cap = home, total_cap, file_cap
-        self.files, self.notes, self.used = {}, [], 0
+        self.files, self.notes, self.used, self.teams = {}, [], 0, set()
 
     def add(self, arc, text, what):
         """add a text file: redacted, cut to the file cap, and refused when the total cap would be passed"""
-        text, dropped = redact(text, self.home)
+        text, dropped = redact(text, self.home, self.teams)
         text, was_cut = cut(text, self.file_cap)
         n = len(text.encode('utf-8', 'replace'))
         if self.used + n > self.total_cap:
@@ -460,7 +484,7 @@ def collect(target, ios_log=None, home=None, total_cap=TOTAL_CAP, file_cap=FILE_
          '## Logs and files included'] + [f'- {n}' for n in b.notes] + ['', 'Nothing here contains game files or keys.', '']
     text = '\n'.join(r)
     # env.txt and report.md go through the same redaction as the files
-    text, _ = redact(text, home)
+    text, _ = redact(text, home, b.teams)
     text, _ = cut(text, report_cap)
     b.used += len(text.encode('utf-8')) - report_cap
     return b, text

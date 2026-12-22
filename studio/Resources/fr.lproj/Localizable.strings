@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "Oublie aussi les préférences de %@.";
 "Also on the network" = "Aussi sur le réseau";
 "Always Allow %@" = "Toujours autoriser %@";
-"Ambient Motion" = "Animations d'ambiance";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Une clé API App Store Connect (AuthKey_….p8, avec son ID de l'émetteur) signe sans identifiant Apple dans Xcode. L'installation reçoit l'emplacement du fichier de clé et l'ID de l'émetteur uniquement dans son environnement, si bien qu'aucun des deux n'est écrit dans le journal d'activité. AetherNX n'affiche jamais la clé elle-même.";
 "An empty save folder." = "Un dossier de sauvegarde vide.";
 "An engine update is available" = "Une mise à jour du moteur est disponible";
@@ -158,7 +157,6 @@
 "Any State" = "Tous les états";
 "App" = "App";
 "App Store Connect API Key" = "Clé API App Store Connect";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium : de temps en temps, une lumière lente traverse la bannière de l'Accueil.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "L'app de développement d'Apple : elle compile le moteur et les shaders Metal, et signe et installe les apps iPhone et iPad. Gratuite sur l'App Store.";
 "Apps are signed by %@ (%@)." = "Les apps sont signées par %@ (%@).";
 "Apps are signed by team %@." = "Les apps sont signées par l'équipe %@.";
@@ -173,7 +171,6 @@
 "Back" = "Retour";
 "Back Up Now" = "Copier la sauvegarde";
 "Backups" = "Copies de sauvegarde";
-"Banner light" = "Lumière sur la bannière";
 "Base game" = "Jeu de base";
 "Before the first build" = "Avant le premier build";
 "Beside each game" = "À côté de chaque jeu";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Choisissez votre clé API App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Choisissez votre fichier prod.keys, ou le dossier qui le contient.";
 "Game packages need the engine first: add them again once it is in place." = "Les paquets de jeux ont d'abord besoin du moteur : ajoutez-les à nouveau une fois qu'il est en place.";
-"Gold dust" = "Poussière d'or";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming : quelques paillettes d'or flottent derrière la fiche du jeu.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Désactivées tant que vous ne les activez pas. Elles ne bougent qu'avec Animations sur Complètes, tant que la fenêtre est visible, et s'arrêtent après une minute sans action.";
 "There is no prod.keys in “%@”." = "Il n'y a pas de prod.keys dans « %@ ».";
 "Choose…" = "Choisir…";
 "Chosen for this game." = "Choisi pour ce jeu.";
@@ -1609,3 +1603,9 @@
 "Ambient light and motion" = "Lumière et mouvement d'ambiance";
 "One setting for the Home banner in every theme." = "Un seul réglage pour la bannière Accueil dans chaque thème.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Avant la 2.2.0 : deux interrupteurs, Lumière de bannière et Poussière d'or.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Vive";
+"Subtle" = "Discrète";
+"Ambient Light" = "Lumière d'ambiance";
+"Light and motion" = "Lumière et mouvement";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Chaque thème éclaire le jeu mis en avant à sa façon : les couleurs du jeu et des faisceaux dans Next-Gen Console, une bande de lumière nette dans Apple Premium, un projecteur et de la poussière d'or dans Luxury Gaming, le soleil à travers les feuilles dans Neo Japanese. Elle s'arrête pendant une partie, en mode Économie d'énergie et si Animations n'est pas sur Complètes.";

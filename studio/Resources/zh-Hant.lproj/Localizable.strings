@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "同時清除 %@ 的偏好設定。";
 "Also on the network" = "其他網路服務";
 "Always Allow %@" = "一律允許 %@";
-"Ambient Motion" = "環境動態效果";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 金鑰（AuthKey_….p8 及其 Issuer ID）無需在 Xcode 中使用 Apple 帳號即可簽署。安裝作業只會在其環境中取得金鑰檔案的位置與 Issuer ID，因此兩者都不會寫入活動記錄。AetherNX 絕不會顯示金鑰本身。";
 "An empty save folder." = "空的存檔檔案夾。";
 "An engine update is available" = "有可用的引擎更新";
@@ -158,7 +157,6 @@
 "Any State" = "任何狀態";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect API 金鑰";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：首頁橫幅上不時有一道光緩緩劃過。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apple 的開發者 App：它會編譯引擎與 Metal 著色器，並簽署和安裝 iPhone 與 iPad App。可從 App Store 免費取得。";
 "Apps are signed by %@ (%@)." = "App 由 %@（%@）簽署。";
 "Apps are signed by team %@." = "App 由團隊 %@ 簽署。";
@@ -173,7 +171,6 @@
 "Back" = "返回";
 "Back Up Now" = "立即備份";
 "Backups" = "備份";
-"Banner light" = "橫幅光效";
 "Base game" = "遊戲本體";
 "Before the first build" = "首次建置前";
 "Beside each game" = "在每款遊戲旁";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "選擇你的 App Store Connect API 金鑰（AuthKey_….p8）。";
 "Choose your prod.keys file, or the folder that holds it." = "選擇你的 prod.keys 檔案，或存放它的檔案夾。";
 "Game packages need the engine first: add them again once it is in place." = "遊戲包需要先有引擎：引擎就緒後，請再次加入它們。";
-"Gold dust" = "金色微塵";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：幾點金色微粒在遊戲卡片後方飄動。";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "預設關閉，開啟後才會出現。只有在「動態效果」為「完整」且視窗可見時才會動，一分鐘沒有操作後便會靜止。";
 "There is no prod.keys in “%@”." = "「%@」中沒有 prod.keys。";
 "Choose…" = "選擇…";
 "Chosen for this game." = "已為此遊戲選擇。";
@@ -1609,3 +1603,9 @@
 "Ambient light and motion" = "環境光和動態效果";
 "One setting for the Home banner in every theme." = "所有主題中首頁橫幅的單一設定。";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 之前：兩個開關，「橫幅光線」和「金色塵埃」。";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "明亮";
+"Subtle" = "柔和";
+"Ambient Light" = "環境光";
+"Light and motion" = "光與動態";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "每個主題都以自己的方式照亮精選遊戲：Next-Gen Console 用遊戲的色彩和光束，Apple Premium 用一道乾淨的光帶，Luxury Gaming 用帶金粉的聚光燈，Neo Japanese 用葉間的陽光。遊戲執行時、低耗電模式下，以及「動態效果」未設為「完整」時，它會靜止。";

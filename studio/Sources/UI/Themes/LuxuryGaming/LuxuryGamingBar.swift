@@ -62,6 +62,7 @@ struct LuxuryGamingBar: View {
             HStack(spacing: compact ? min(22, gap) : 32) {
                 SearchButton { LuxuryIcon(name: "magnifyingglass", size: 19.5) }
                     .buttonStyle(LuxuryPlainButtonStyle())
+                    .barHover(enabled: !model.games.isEmpty)
                 DestinationMenu { destination in
                     HStack(spacing: 10) {
                         if destination == .mac { LuxuryLineIcon(kind: .monitor) } else { LuxuryIcon(name: destination.systemImage, size: 18) }
@@ -82,10 +83,11 @@ struct LuxuryGamingBar: View {
                 }
                 .buttonStyle(LuxuryPlainButtonStyle())
                 ProfileButton {
-                    ProfileAvatar(ground: Luxury.avatarGround, ink: Luxury.avatarText, font: ThemeFont.system(13, weight: 680))
+                    ProfileChip(avatar: ProfileAvatar(size: 33, ground: Luxury.avatarGround, ink: Luxury.avatarText, font: ThemeFont.system(12.5, weight: 680)))
                 }
             }
             .foregroundStyle(Luxury.ivory)
+            .environment(\.barLook, BarLook(ground: Luxury.gold.opacity(0.12), openGround: Luxury.gold.opacity(0.2), ring: Luxury.gold, ink: Luxury.ivory, bar: Luxury.ground, radius: 10))
         }
     }
 

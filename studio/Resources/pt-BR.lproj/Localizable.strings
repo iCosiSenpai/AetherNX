@@ -131,7 +131,6 @@
 "Also forgets the preferences of %@." = "Também esquece as preferências de %@.";
 "Also on the network" = "Também na rede";
 "Always Allow %@" = "Permitir sempre para %@";
-"Ambient Motion" = "Movimento ambiente";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Uma chave de API do App Store Connect (AuthKey_….p8, com o Issuer ID dela) assina sem um ID Apple no Xcode. A instalação recebe o local do arquivo da chave e o Issuer ID só no próprio ambiente, então nenhum dos dois é gravado no registro de atividade. O AetherNX nunca mostra a chave em si.";
 "An empty save folder." = "Uma pasta de salvamentos vazia.";
 "An engine update is available" = "Uma atualização do motor está disponível";
@@ -153,7 +152,6 @@
 "Any State" = "Qualquer estado";
 "App" = "App";
 "App Store Connect API Key" = "Chave de API do App Store Connect";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: de vez em quando, uma luz lenta atravessa o banner do Início.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "O app de desenvolvimento da Apple: compila o motor e os shaders Metal, e assina e instala os apps para iPhone e iPad. Grátis na App Store.";
 "Apps are signed by %@ (%@)." = "Os apps são assinados por %1$@ (%2$@).";
 "Apps are signed by team %@." = "Os apps são assinados pela equipe %@.";
@@ -168,7 +166,6 @@
 "Back" = "Voltar";
 "Back Up Now" = "Fazer backup agora";
 "Backups" = "Backups";
-"Banner light" = "Luz no banner";
 "Base game" = "Jogo base";
 "Before the first build" = "Antes da primeira compilação";
 "Beside each game" = "Ao lado de cada jogo";
@@ -238,9 +235,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Escolha a sua chave de API do App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Escolha o seu arquivo prod.keys ou a pasta que o contém.";
 "Game packages need the engine first: add them again once it is in place." = "Os pacotes de jogos precisam do motor primeiro: adicione-os de novo quando ele estiver pronto.";
-"Gold dust" = "Pó de ouro";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: alguns grãos de ouro flutuam atrás do cartão do jogo.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Desativados até você ativá-los. Só se movem com Movimento em Completo, enquanto a janela está visível, e param após um minuto sem interação.";
 "There is no prod.keys in “%@”." = "Não há um arquivo prod.keys em “%@”.";
 "Choose…" = "Escolher…";
 "Chosen for this game." = "Escolhido para este jogo.";
@@ -1586,3 +1580,9 @@
 "Ambient light and motion" = "Luz e movimento ambiente";
 "One setting for the Home banner in every theme." = "Uma só definição para o banner Início em cada tema.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Antes da 2.2.0: dois interruptores, Luz do banner e Pó dourado.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Intensa";
+"Subtle" = "Sutil";
+"Ambient Light" = "Luz ambiente";
+"Light and motion" = "Luz e movimento";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina o jogo em destaque do seu jeito: as cores do jogo e feixes de luz no Next-Gen Console, uma faixa de luz limpa no Apple Premium, um holofote com pó de ouro no Luxury Gaming, o sol entre as folhas no Neo Japanese. Ela descansa enquanto você joga, no Modo Pouca Energia e quando Movimento não está em Completo.";

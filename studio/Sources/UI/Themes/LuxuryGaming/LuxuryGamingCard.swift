@@ -55,9 +55,9 @@ struct LuxuryGamingCard: View {
             ZStack(alignment: .topLeading) {
                 LuxuryCardArtwork(game: game)
                     .frame(width: layout.width, height: layout.artHeight)
-                // The optional gold dust (Settings › Appearance): a few specks behind the card, played by the window server
+                // The warm spotlight and the gold dust (Settings › Appearance: AmbientLight), behind the card, played by the window server
                 if motion.ambient == .goldDust {
-                    ThemeAmbientLayer(kind: .goldDust, running: gate.themeAmbientRuns, color: Luxury.gold)
+                    AmbientBackdrop(kind: .goldDust, gain: motion.ambientGain, running: gate.themeAmbientRuns)
                         .frame(width: layout.width, height: layout.artHeight + layout.cover)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

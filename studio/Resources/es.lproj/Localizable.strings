@@ -131,7 +131,6 @@
 "Also forgets the preferences of %@." = "También olvida las preferencias de %@.";
 "Also on the network" = "También en la red";
 "Always Allow %@" = "Permitir siempre a %@";
-"Ambient Motion" = "Movimiento ambiental";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Una clave API de App Store Connect (AuthKey_….p8, con su Issuer ID) firma sin un ID de Apple en Xcode. La instalación recibe la ubicación del archivo de la clave y el Issuer ID solo en su entorno, así que ninguno de los dos se escribe en el registro de actividad. AetherNX nunca muestra la clave.";
 "An empty save folder." = "Carpeta de partidas vacía.";
 "An engine update is available" = "Hay una actualización del motor disponible";
@@ -153,7 +152,6 @@
 "Any State" = "Cualquier estado";
 "App" = "App";
 "App Store Connect API Key" = "Clave de API de App Store Connect";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: de vez en cuando, una luz lenta cruza el banner de Inicio.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "La app para desarrolladores de Apple: compila el motor y los shaders de Metal, y firma e instala las apps para iPhone y iPad. Gratis en el App Store.";
 "Apps are signed by %@ (%@)." = "Las apps las firma %@ (%@).";
 "Apps are signed by team %@." = "Las apps las firma el equipo %@.";
@@ -168,7 +166,6 @@
 "Back" = "Atrás";
 "Back Up Now" = "Realizar copia de seguridad ahora";
 "Backups" = "Copias de seguridad";
-"Banner light" = "Luz en el banner";
 "Base game" = "Juego base";
 "Before the first build" = "Antes de la primera compilación";
 "Beside each game" = "Junto a cada juego";
@@ -238,9 +235,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Elige tu clave de API de App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Elige tu archivo prod.keys, o la carpeta que lo contiene.";
 "Game packages need the engine first: add them again once it is in place." = "Los paquetes de juegos necesitan primero el motor: vuelve a añadirlos cuando esté listo.";
-"Gold dust" = "Polvo de oro";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: unas motas de oro flotan detrás de la ficha del juego.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Desactivados hasta que los actives. Solo se mueven con Movimiento en Completo, mientras la ventana está a la vista, y se detienen tras un minuto sin actividad.";
 "There is no prod.keys in “%@”." = "No hay ningún prod.keys en “%@”.";
 "Choose…" = "Seleccionar…";
 "Chosen for this game." = "Elegido para este juego.";
@@ -1586,3 +1580,9 @@
 "Ambient light and motion" = "Luz y movimiento ambientales";
 "One setting for the Home banner in every theme." = "Un solo ajuste para el banner de Inicio en cada tema.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Antes de la 2.2.0: dos interruptores, Luz del banner y Polvo dorado.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Intensa";
+"Subtle" = "Sutil";
+"Ambient Light" = "Luz ambiental";
+"Light and motion" = "Luz y movimiento";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina a su manera el juego destacado: los colores del juego y haces de luz en Next-Gen Console, una franja de luz limpia en Apple Premium, un foco con polvo de oro en Luxury Gaming, el sol entre las hojas en Neo Japanese. Descansa mientras juegas, en modo de bajo consumo y si Movimiento no está en Completo.";

@@ -186,3 +186,5 @@
 "dump.romfs_changed" = "{own}: 패키징 중에 RomFS가 바뀌었어요. 파일이 안정되면 다시 실행하세요";
 "dump.entries" = "{entries}개 항목, {size}GB";
 "build.trinity_script" = "Trinity 이동 스크립트를 준비할 수 없어요({log} 참고)";
+/* One command at a time in a build folder; folder: its path */
+"build.in_use" = "{folder}은(는) 이 게임의 다른 빌드나 이동 작업에서 사용 중이에요. 끝날 때까지 기다리거나 중단하세요";

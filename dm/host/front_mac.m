@@ -1213,7 +1213,8 @@ static void pads_reassign(void) {
 }
 static void pads_start(void) {
     const char *layout = getenv("DM_PAD_BUTTONS"), *deadzone = getenv("DM_PAD_DEADZONE");
-    g_pad_label = layout ? !strcmp(layout, "label") : dm_pad_letters();   // DM_PAD_LETTERS=1, upstream's name for the label mapping, when DM_PAD_BUTTONS is not set g_pad_deadzone = pad_deadzone_value(deadzone ? strtof(deadzone, NULL) : 0);
+    g_pad_label = layout ? !strcmp(layout, "label") : dm_pad_letters();   // DM_PAD_LETTERS=1, upstream's name for the label mapping, when DM_PAD_BUTTONS is not set
+    g_pad_deadzone = pad_deadzone_value(deadzone ? strtof(deadzone, NULL) : 0);   // DM_PAD_DEADZONE: the launcher's Stick dead zone at start (a change later comes from the menu)
     pad_launch_players();
     key_map_default(&g_keys); key_state_clear(&g_key_state); pad_map_default(&g_padmap);
     const char *km = getenv("DM_KEYMAP"), *pm = getenv("DM_PAD_MAP");

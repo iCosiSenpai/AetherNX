@@ -186,3 +186,5 @@
 "dump.romfs_changed" = "{own}：封裝期間 RomFS 有所變更；請在檔案穩定後再次執行封裝工具";
 "dump.entries" = "{entries} 個項目，{size} GB";
 "build.trinity_script" = "無法準備 Trinity 移動腳本（參見 {log}）";
+/* One command at a time in a build folder; folder: its path */
+"build.in_use" = "{folder} 正由此遊戲的另一個建置或搬移作業使用：請等待其結束，或將其停止";

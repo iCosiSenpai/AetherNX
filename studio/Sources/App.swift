@@ -13,6 +13,8 @@ struct AetherNXApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
+        // The two ambient switches of 2.1.0 become the one ambient-light setting, once (AmbientLight.migrate)
+        AmbientLight.migrate()
         let model = AppModel()
         let selection = StudioSelection()
         _model = State(initialValue: model)
