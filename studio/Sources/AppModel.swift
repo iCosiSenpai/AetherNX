@@ -62,6 +62,7 @@ enum Pref {
             keepsAwake: true,
             checkUpdatesAtLaunch: true,
             showsMenuBarItem: true,
+            EngineAutoUpdate.settingKey: true,
         ])
     }
 }
@@ -249,6 +250,8 @@ final class AppModel {
     let nextendo = NextendoAccount()
     /// The engines this Mac can build with (`aethernx engines --json`), read with the engine folder.
     let engines = EngineCatalog()
+    /// The engines' updates and the automatic path (State/EngineAutoUpdate.swift).
+    let engineUpdates = EngineUpdates()
     /// What each game takes on disk, by kind, for its Danger Zone; measured when its page opens, forgotten at each scan.
     private(set) var removalPlans: [Game.ID: RemovalPlan] = [:]
     @ObservationIgnored private var measuring: Set<Game.ID> = []
@@ -272,6 +275,7 @@ final class AppModel {
         }
         gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
+        engineUpdates.start(host: self)
         updates.isJobRunning = { [weak self] in (self?.isJobBusy ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
     }
 
@@ -430,6 +434,30 @@ final class AppModel {
                     log(String(localized: "\(engines.shortName(id)) passed every check."), kind: .info)
                 }
             }
+        }
+    }
+
+    /// Brings an installed engine to the newer version its update check names (`aethernx engines update <id>`, docs/engines.md, Updates): the
+    /// version it replaces stays installed for Roll Back. `then` runs once it ended, with whether it installed.
+    func startEngineUpdate(_ id: String, then: (@MainActor (Bool) -> Void)? = nil) {
+        guard let engine, canStartJob else { then?(false); return }
+        let job = Job(title: String(localized: "Updating \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "update", id, "--progress", "json"], directory: engine) { [weak self] ok in
+            guard let self else { return }
+            engines.load(engine: self.engine) { then?(ok) }
+        }
+    }
+
+    /// Returns an engine to its previous version (`aethernx engines rollback <id>`), when that is whole and passes its check.
+    func startEngineRollBack(_ id: String) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Roll Back \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        job.keepsOutput = true
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "rollback", id], directory: engine) { [weak self] _ in
+            guard let self else { return }
+            engines.load(engine: self.engine) { Task { await self.engineUpdates.check(engine: self.engine, refresh: false) } }
         }
     }
 

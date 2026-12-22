@@ -1456,3 +1456,12 @@
 "What it makes" = "製作內容";
 "Your profile" = "你的個人檔案";
 "Your profile: play time, the last games, saves and accounts" = "你的個人檔案：遊玩時間、最近的遊戲、存檔和帳號";
+"Update engines automatically" = "自動更新引擎";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX 每天檢查一次，且僅在沒有工作執行、沒有建置排隊、沒有遊戲執行時進行。只有當發行者的簽章已固定在 AetherNX 中，且該引擎所需的遊戲版本與已驗證紀錄涵蓋的版本一致時，才會自動安裝較新的引擎版本。其餘情況需要你點擊確認。";
+"Update available" = "有可用更新";
+"Newer version not verified by AetherNX yet" = "較新的版本尚未經 AetherNX 驗證";
+"Roll Back" = "回復";
+"Updated %@ to %@ on %@." = "已於 %3$@ 將 %1$@ 更新到 %2$@。";
+"The engine updates could not be read." = "無法讀取引擎更新資訊。";
+"Updating %@" = "正在更新 %@";
+"Roll Back %@" = "回復 %@";

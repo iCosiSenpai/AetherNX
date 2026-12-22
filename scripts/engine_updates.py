@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Updates of the engines aethernx downloaded (docs/engines.md, Updates): what is newer upstream than what is installed, whether aethernx may install it by itself,
+and the update, which keeps the version it replaces until the new one is verified and passes its check. The command line is `engines updates`, `engines update`
+and `engines rollback` (scripts/engine_adapters.py).
+
+An update only moves forward. A newer release installs by itself only when its publisher's signature is pinned here: nxkit's Ed25519 release key, d2r-metal's
+manifest key and team, ReTri's Sparkle key (SIGNED). An engine checked only by a pinned SHA-256 or a pinned commit moves only to what the catalogue pins
+(scripts/engine_sources.py); a newer one upstream is reported as not verified yet, and is never installed by itself. A commit that is newer than the pin
+(installed by hand) is kept. The upstream answer is cached in the engines home (updates.json): a found version for 24 hours, a failed check for an hour, so an
+offline Mac or a GitHub rate limit does not repeat the question at every look."""
+import json
+import re
+import subprocess
+import sys
+import time
+
+import engine_adapters as ea
+import engine_sources as es
+from engine_adapters import T, EngineError
+
+SIGNED = ('nxkit', 'ed25519-manifest', 'sparkle')   # the verify kinds whose publisher signature AetherNX pins
+HOURS_ANSWER, HOURS_FAILED = 24, 1
+RATE_LIMIT = re.compile(r'\b(403|429)\b')   # GitHub's API answers a rate limit with 403 or 429
+
+
+def cache_file(): return ea.engines_home() / 'updates.json'
+
+
+def label_of(engine_id, version):   # a version folder's name: a release's version, or a commit's first 12 digits
+    return version[:12] if es.source(engine_id)['kind'] == 'git' else version
+
+
+def git_head(s):   # the commit HEAD of the official repository names (git ls-remote: nothing is cloned, no ignore rules read, no prompt)
+    url = es.repo_url(s)
+    es.check_url(url)
+    try: r = subprocess.run([*es.GIT, 'ls-remote', url, 'HEAD'], env=es.git_env(), capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as e: raise EngineError('download', f'git ls-remote did not run ({e})') from e
+    if r.returncode != 0 or not re.match(r'[0-9a-f]{40}\s', r.stdout): raise EngineError('download', f'git ls-remote {url}: {r.stderr.strip() or "no HEAD"}')
+    return r.stdout.split()[0]
+
+
+def upstream_answer(engine_id):   # {version, error, detail, at}: the newest version (a release's, or a git engine's HEAD commit), or why it is not known
+    s = es.source(engine_id)
+    now = time.time()
+    try: version = git_head(s) if s['kind'] == 'git' else es.latest_version(s)
+    except EngineError as e:
+        detail = str(e)
+        return {'version': None, 'error': 'rate_limited' if RATE_LIMIT.search(detail) else 'unreachable', 'detail': detail, 'at': now}
+    return {'version': version, 'error': None, 'detail': None, 'at': now}
+
+
+def upstream_error(up):   # the reason the upstream is not known, as a message (a code and its arguments for a front end), or None
+    if not up.get('error'): return None
+    return T('updates.rate_limited') if up['error'] == 'rate_limited' else T('updates.unreachable', detail=up.get('detail') or '')
+
+
+def upstream(engine_id, refresh=False):   # upstream_answer, from the cache while it is fresh (unless refresh); the answer is stored there
+    now = time.time()
+    data = ea.read_json(cache_file(), {})
+    entries: dict = {}
+    if isinstance(data, dict) and isinstance(data.get('engines'), dict): entries = data['engines']
+    old = entries.get(engine_id)
+    if not refresh and isinstance(old, dict):
+        limit = (HOURS_FAILED if old.get('error') else HOURS_ANSWER) * 3600
+        if now - float(old.get('at') or 0) < limit: return {**old, 'cached': True}
+    answer = upstream_answer(engine_id)
+    entries[engine_id] = answer
+    ea.write_json(cache_file(), {'schema': 1, 'engines': entries})
+    return {**answer, 'cached': False}
+
+
+def version_key(v):   # (numbers, a release rather than a pre-release) of a version's name; None for a name without numbers
+    m = re.fullmatch(r'v?(\d+(?:\.\d+)*)(.*)', v or '')
+    return (tuple(int(x) for x in m[1].split('.')), not m[2]) if m else None
+
+
+def newer(want, have):   # whether release version want is newer than have; False when either is no version number
+    a, b = version_key(want), version_key(have)
+    return a is not None and b is not None and a > b
+
+
+def commit_newer(want, have):   # whether commit want is a descendant of commit have, in the engines' store (both fetched there by an install); None when unknown
+    r = es.git(es.git_store(), 'merge-base', '--is-ancestor', have, want, capture_output=True, text=True)
+    return {0: True, 1: False}.get(r.returncode)
+
+
+def plan(engine_id, installed, up, rec=None):
+    """(target, key, text) for an installed engine: the version (or commit) an update installs now, else None with the key and the reason it does not.
+    key: 'update' (target is what install takes), 'up-to-date', 'kept' (the installed version is newer than the one AetherNX would install), 'not-verified'
+    (a newer version exists upstream, not verified by AetherNX yet), 'unknown' (it cannot be told: text says why)"""
+    s = es.source(engine_id)
+    newest, error = up.get('version'), upstream_error(up)
+    if s['kind'] == 'git':
+        pinned = s['revision']
+        if installed != pinned[:12]:
+            later = commit_newer(pinned, (rec or {}).get('revision') or installed)
+            if later: return pinned, 'update', None   # a commit named by hand, older than the pin: to the pinned one
+            if later is None: return None, 'unknown', T('updates.cannot_compare', other=pinned[:12], installed=installed)
+            return None, 'kept', T('updates.kept', installed=installed, other=pinned[:12])
+        if newest is None: return None, 'unknown', error
+        if newest != pinned: return None, 'not-verified', T('updates.newer_not_verified', version=newest[:12])
+        return None, 'up-to-date', T('updates.up_to_date')
+    if s['verify'] in SIGNED:
+        if newest is None: return None, 'unknown', error
+        if version_key(newest) is None: return None, 'unknown', T('updates.bad_version', version=newest)
+        if installed == newest: return None, 'up-to-date', T('updates.up_to_date')
+        if newer(newest, installed): return newest, 'update', None   # its publisher's signature is checked on install, against the pinned key
+        return None, 'kept', T('updates.kept', installed=installed, other=newest)
+    pinned = s['default']
+    if installed != pinned:
+        if newer(pinned, installed): return pinned, 'update', None
+        return None, 'kept', T('updates.kept', installed=installed, other=pinned)
+    if newest is None: return None, 'unknown', error
+    if newest != pinned: return None, 'not-verified', T('updates.newer_not_verified', version=newest)
+    return None, 'up-to-date', T('updates.up_to_date')
+
+
+def game_hold(engine_id, target):   # why an update to target is not installed by itself, or None: the game version it needs must be one the verified record covers
+    needs = es.SOURCES[engine_id].get('game_needs')
+    if not needs: return None
+    verified, need = needs.get(es.SOURCES[engine_id]['default']), needs.get(target)
+    verified_key, need_key = version_key(verified or ''), version_key(need or '')
+    if verified is None or need is None or verified_key is None or need_key is None:
+        return T('updates.game_hold_unknown', version=target)   # not recorded: AetherNX cannot tell what the game must be
+    if need_key > verified_key: return T('updates.game_hold', version=target, need=need, verified=verified)
+    return None
+
+
+def status(engine_id, refresh=False):   # one installed engine's row; None when it is not installed
+    s = es.source(engine_id)
+    got = es.installed(engine_id)
+    if got is None: return None
+    label = got[0]
+    up = upstream(engine_id, refresh)
+    target, key, text = plan(engine_id, label, up, got[2])
+    updatable = target is not None and label_of(engine_id, target) != label
+    previous = es.state(engine_id).get('previous')
+    row = {'id': engine_id, 'installed': label, 'catalogued': s['revision'] if s['kind'] == 'git' else s['default'], 'upstream': up.get('version'),
+           'checked_at': up.get('at'), 'cached': up['cached'], 'updatable': updatable, 'target': target if updatable else None, 'verify': s['verify'],
+           'key': key, 'reason': None if updatable else text, 'previous': previous if previous and (es.engine_root(engine_id) / previous).is_dir() else None}
+    if updatable:
+        hold = game_hold(engine_id, target)
+        if hold: row['hold'] = hold   # shown as available with this reason; the automatic path leaves it to a click
+    if up.get('error'): row['upstream_error'] = upstream_error(up)
+    return row
+
+
+def update(engine_id, ev, refresh=True):
+    """Installs the version plan() names, then runs its check. A failed check removes that version again, so the one it replaces stays active; an install that
+    fails leaves the installed version as it was (install's own rule). A refusal (EngineError 'update') says why. → (exit code, what was said)"""
+    got = es.installed(engine_id)
+    if got is None: raise EngineError('not-installed', T('updates.engine_not_installed', engine=engine_id))
+    label = got[0]
+    target, key, text = plan(engine_id, label, upstream(engine_id, refresh), got[2])
+    if target is None:
+        if key == 'up-to-date': return 0, T('updates.already_current', engine=engine_id, version=label)
+        if key == 'kept': return 0, T('updates.kept_said', engine=engine_id, reason=text)
+        raise EngineError('update', text)
+    new = label_of(engine_id, target)
+    if new == label: return 0, T('updates.already_current', engine=engine_id, version=label)
+    code = ea.install_with_events(engine_id, ev, version=target)
+    if code != 0: return code, None
+    passed, line = es.probe_checked(engine_id)
+    if not passed:
+        es.uninstall(engine_id, new)   # the active version is the one it replaced again (state.json's previous)
+        raise EngineError('check', T('updates.check_failed', engine=engine_id, version=new, previous=label, check=line))
+    return 0, T('updates.updated', engine=engine_id, old=label, new=new)
+
+
+def rollback(engine_id):
+    """Makes the previous version active again: the version before the active one, which stays installed until a newer one is installed and removed by
+    `engines uninstall`. Its files must be whole and its check must pass, else nothing changes. → the version now active"""
+    root = ea.nxkit_root() if engine_id == 'nxkit' else es.engine_root(engine_id)
+    with ea.records_lock():
+        st = es.state(engine_id)
+        prev, active = st['previous'], st['active']
+        if not isinstance(prev, str) or prev not in st['versions'] or prev == active: raise EngineError('not-installed', T('updates.no_previous', engine=engine_id))
+        if not version_whole(engine_id, root / prev): raise EngineError('not-installed', T('updates.previous_gone', engine=engine_id, version=prev))
+        ea.write_json(root / 'state.json', {'schema': 1, 'active': prev, 'previous': active, 'versions': st['versions']})
+    passed, line = es.probe_checked(engine_id)
+    if not passed:
+        with ea.records_lock(): ea.write_json(root / 'state.json', {'schema': 1, 'active': active, 'previous': prev, 'versions': st['versions']})
+        raise EngineError('check', T('updates.rollback_check_failed', engine=engine_id, version=prev, check=line))
+    return prev
+
+
+def version_whole(engine_id, folder):   # the version folder holds what its record names (nxkit: both programs; else the record and its payload)
+    if engine_id == 'nxkit': return all((folder / p).is_file() for p in ea.PROGRAMS)
+    rec = ea.read_json(folder / 'aethernx-engine.json', None)
+    return isinstance(rec, dict) and (folder / str(rec.get('payload', ''))).exists()
+
+
+# ---- the command line ----
+
+def shown(engine_id, version): return version[:12] if version and es.source(engine_id)['kind'] == 'git' else (version or '?')
+
+
+def cmd_updates(args):
+    """{"schema": 1, "engines": [status rows]} for the installed engines: installed, catalogued and upstream versions, whether an update may install by itself,
+    and the reason it may not; a text line each"""
+    rows = [r for r in (status(eid, refresh=args.refresh) for eid in sorted(es.SOURCES)) if r]
+    if args.json:
+        print(json.dumps(ea.messages.annotate({'schema': 1, 'engines': rows}), ensure_ascii=False, indent=1)); return 0
+    if not rows: print(T('updates.none_installed')); return 0
+    for r in rows:
+        state = T('updates.update_available') if r['updatable'] else r['reason']
+        print(f'{r["id"]}: installed {shown(r["id"], r["installed"])}, catalogued {shown(r["id"], r["catalogued"])}, '
+              f'upstream {shown(r["id"], r["upstream"])}: {state}')
+    return 0
+
+
+def cmd_update(args):
+    if args.all: targets = [eid for eid in sorted(es.SOURCES) if es.installed(eid) is not None]
+    elif args.engine: targets = [args.engine]
+    else: print('aethernx: name an engine to update, or give --all', file=sys.stderr); return 2
+    if not targets: print(T('updates.none_installed')); return 0
+    code = 0
+    for eid in targets:
+        ev = ea.Events(args.progress == 'json', n=3)
+        try:
+            c, line = update(eid, ev, refresh=True)
+            if c and not code: code = c
+            if line: print(line)
+        except EngineError as e:
+            if args.all and e.key == 'update': print(str(e))   # a refusal of one engine is not a failure of the others
+            else:
+                print(f'aethernx: {e}', file=sys.stderr); code = 1
+    return code
+
+
+def cmd_rollback(args):
+    try: version = rollback(args.engine)
+    except EngineError as e: print(f'aethernx: {e}', file=sys.stderr); return 1
+    print(T('updates.rolled_back', engine=args.engine, version=shown(args.engine, version)))
+    return 0

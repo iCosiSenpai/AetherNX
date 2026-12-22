@@ -1456,3 +1456,12 @@
 "What it makes" = "Was entsteht";
 "Your profile" = "Dein Profil";
 "Your profile: play time, the last games, saves and accounts" = "Dein Profil: Spielzeit, letzte Spiele, Spielstände und Accounts";
+"Update engines automatically" = "Motoren automatisch aktualisieren";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX prüft einmal am Tag, wenn kein Vorgang läuft, kein Build wartet und kein Spiel läuft. Eine neuere Version eines Motors installiert es nur dann selbst, wenn die Signatur des Herausgebers in AetherNX festgelegt ist und die Spielversion, die sie braucht, die ist, die der geprüfte Eintrag abdeckt. Alles andere wartet auf deinen Klick.";
+"Update available" = "Update verfügbar";
+"Newer version not verified by AetherNX yet" = "Neuere Version noch nicht von AetherNX geprüft";
+"Roll Back" = "Zurücksetzen";
+"Updated %@ to %@ on %@." = "%@ auf %@ aktualisiert am %@.";
+"The engine updates could not be read." = "Die Engine-Updates konnten nicht gelesen werden.";
+"Updating %@" = "%@ wird aktualisiert";
+"Roll Back %@" = "%@ zurücksetzen";

@@ -1717,15 +1717,30 @@ def add_parser(sub):
     k.add_argument('engine', choices=[x['id'] for x in VARIANTS])
     k.add_argument('checkout', nargs='?')
     k.add_argument('--remove', action='store_true')
+    up = es_.add_parser('updates', help='for each installed engine: its version, the catalogued one, the newest upstream, and whether AetherNX may install the newer one '
+                                        'by itself (docs/engines.md, Updates)', allow_abbrev=False)
+    up.add_argument('--json', action='store_true', help='as JSON: {"schema": 1, "engines": [...]}')
+    up.add_argument('--refresh', action='store_true', help='ask upstream again instead of the answer of the last 24 hours (a failed check: the last hour)')
+    ud = es_.add_parser('update', help='install the newer version of an engine (or of every installed one, --all) that AetherNX may install: the version it '
+                                       'replaces stays until the new one passes its check', allow_abbrev=False)
+    ud.add_argument('engine', nargs='?', choices=gets)
+    ud.add_argument('--all', action='store_true', help='every installed engine')
+    ud.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line (docs/frontends.md)')
+    rb = es_.add_parser('rollback', help='make the version before the active one active again, when its check passes', allow_abbrev=False)
+    rb.add_argument('engine', choices=gets)
     return p
 
 
 def cmd_engines(args):
     """aethernx engines [--json] | verify <engine> [<nxkit release>] [--json] | install <engine> [<nxkit release>] [--version V] [--progress json] |
     uninstall <engine> [--version V] [--json] | recommend <title ID> [--version V] [--build B] [--platform mac|ios] [--json] | blocklist [--json] |
-    link <variant> <checkout> [--remove]. Exit codes: 0 done; 1 refused or failed (the reason in a say starting with [RED] with --progress json, and on stderr as
-    aethernx: …); 2 bad arguments; 143, 130, 129 when an install is stopped by SIGTERM, SIGINT, SIGHUP (nothing installed then)"""
+    link <variant> <checkout> [--remove] | updates [--json] [--refresh] | update <engine> | update --all [--progress json] | rollback <engine>.
+    Exit codes: 0 done; 1 refused or failed (the reason in a say starting with [RED] with --progress json, and on stderr as aethernx: …); 2 bad arguments;
+    143, 130, 129 when an install is stopped by SIGTERM, SIGINT, SIGHUP (nothing installed then)"""
     cmd = args.engines_cmd
+    if cmd in ('updates', 'update', 'rollback'):
+        import engine_updates
+        return {'updates': engine_updates.cmd_updates, 'update': engine_updates.cmd_update, 'rollback': engine_updates.cmd_rollback}[cmd](args)
     if cmd is None:
         recs = engine_records()
         if args.json: print(json.dumps(messages.annotate({'schema': 1, 'engines': recs, 'blocklist': BLOCKLIST}), ensure_ascii=False, indent=1)); return 0
