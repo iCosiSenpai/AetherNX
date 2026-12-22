@@ -192,7 +192,7 @@ struct GamePrimaryButton<Label: View>: View {
     var body: some View {
         let action = presentation.action(for: game)
         Button { presentation.perform(presentation.action(for: game), for: game) } label: { label(action) }
-            .keyboardShortcut(isDefault ? .defaultAction : nil)
+            .keyboardShortcut(isDefault && presentation.popover == nil ? .defaultAction : nil)   // a panel of the bar hands its Return to this window too
             .accessibilityLabel(Self.accessibilityLabel(action))
             .accessibilityHint(Self.accessibilityHint(action, game: game))
             .help(Self.accessibilityHint(action, game: game))

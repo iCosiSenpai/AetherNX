@@ -30,6 +30,7 @@ private struct PanelKeys: ViewModifier {
 
 /// A row of a panel: the whole width answers the pointer. `isOn` fills it with the theme's selection; `isHighlighted` draws the ring of
 /// the keys and the controller.
+/// A row is never focused itself: the panel is, so Return always chooses the highlighted row, not the row a focus happened to land on.
 private struct PanelRowStyle: ButtonStyle {
     var isOn = false
     var isHighlighted = false
@@ -138,12 +139,13 @@ struct DestinationPanel: View {
                     }
                 }
                 .buttonStyle(PanelRowStyle(isOn: isOn, isHighlighted: presentation.destinationHighlight == destination))
+                .focusable(false)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
             }
         }
         .padding(12)
-        .frame(width: 360)
+        .frame(width: 390)
         .modifier(PanelKeys())
     }
 }
@@ -268,6 +270,7 @@ struct ProfilePanel: View {
             }
         }
         .buttonStyle(PanelRowStyle(isHighlighted: presentation.profileHighlight == .game(game.id)))
+        .focusable(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -284,6 +287,7 @@ struct ProfilePanel: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(PanelRowStyle(isHighlighted: presentation.profileHighlight == item))
+        .focusable(false)
     }
 
     // MARK: Saves and accounts
@@ -302,6 +306,7 @@ struct ProfilePanel: View {
             }
         }
         .buttonStyle(PanelRowStyle(isHighlighted: presentation.profileHighlight == item))
+        .focusable(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Opens its settings"))
