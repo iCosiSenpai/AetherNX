@@ -4,14 +4,14 @@
 name: AetherNXCompanion
 options:
   bundleIdPrefix: io.github.icosisenpai
+  deploymentTarget:   # under options: anywhere else XcodeGen ignores it, and the app then needs the SDK's own iOS
+    iOS: "26.0"   # the game apps' own (dm/ios/project.yml)
+  developmentLanguage: en
 # The app's identifier is one build setting: the guided install (scripts/companion_install.py) signs with another one when the team's own is taken,
 # and the widget extension follows it (its identifier is that with .widgets)
 settings:
   base:
     COMPANION_BUNDLE_ID: io.github.icosisenpai.aethernx.companion
-  deploymentTarget:
-    iOS: "26.0"   # the game apps' own (dm/ios/project.yml)
-  developmentLanguage: en
 targets:
   AetherNXCompanion:
     type: application
