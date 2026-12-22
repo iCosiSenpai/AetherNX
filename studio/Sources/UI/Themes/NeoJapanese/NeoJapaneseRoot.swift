@@ -219,9 +219,11 @@ struct NeoNavigation: View {
                 SettingsButton { _ in NeoGlyph(kind: .gear) }
                     .buttonStyle(NeoNavButtonStyle(selected: selection.route == .settings))
                 ProfileButton {
-                    ProfileAvatar(size: 30, ground: NeoPalette.ink, ink: NeoPalette.paper, font: NeoType.micro)
+                    ProfileChip(avatar: ProfileAvatar(size: 28, ground: NeoPalette.ink, ink: NeoPalette.paper, font: NeoType.micro))
                 }
             }
+            .environment(\.barLook, BarLook(ground: NeoPalette.ink.opacity(0.07), openGround: NeoPalette.vermilion.opacity(0.14), ring: NeoPalette.vermilion, ink: NeoPalette.ink,
+                                            bar: NeoPalette.paper, radius: 4))
             .fixedSize()
         }
     }

@@ -6,6 +6,7 @@
 # SNAPSHOT_FIXTURE, SNAPSHOT_THEMES, SNAPSHOT_ROUTES (settings: one picture per pane), SNAPSHOT_PANES, SNAPSHOT_LIBRARY_FOLDERS, SNAPSHOT_SCALE
 # and SNAPSHOT_SHEETS: see snapshots.swift. SNAPSHOT_TABLES names a folder of extra <language>.lproj string tables put beside the program
 # (a language in the works, or a pseudo-language of long words to check the layouts at 960 × 640); SNAPSHOT_LANGUAGE picks the language.
+# SNAPSHOT_TOOL=ambient_frames draws the themes' ambient light over time instead (ambient_frames.swift).
 set -euo pipefail
 studio="$(cd "$(dirname "$0")/.." && pwd -P)"
 root="$(cd "$studio/.." && pwd -P)"
@@ -19,7 +20,7 @@ xcrun swiftc -emit-library -enable-testing -parse-as-library -swift-version 5 -t
   -emit-module-path "$work/AetherNXStudio.swiftmodule" "${sources[@]}" "$root/dm/ios/Sources/CloudFolders.swift" \
   "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/companion/Sources/Core/ToolText.swift" "$root/dm/ios/Sources/Nextendo.swift" -o "$work/libAetherNXStudio.dylib"
 xcrun swiftc -swift-version 5 -target "$target" -I "$work" -L "$work" -lAetherNXStudio -Xlinker -rpath -Xlinker "$work" \
-  "$studio/tools/snapshots.swift" -o "$work/snapshots"
+  "$studio/tools/${SNAPSHOT_TOOL:-snapshots}.swift" -o "$work/snapshots"
 cp -R "$studio/Resources/"*.lproj "$work/"   # the app's string tables, beside the program: SNAPSHOT_LANGUAGE=it draws it in Italian
 if [ -n "${SNAPSHOT_TABLES:-}" ]; then cp -R "$SNAPSHOT_TABLES"/*.lproj "$work/"; fi
 AETHERNX_ROOT="$root" CFFIXED_USER_HOME="$home" "$work/snapshots" "$out" "$scan" "$@" -AppleLanguages "(${SNAPSHOT_LANGUAGE:-en})" -AppleLocale "${SNAPSHOT_LOCALE:-en_US}"
