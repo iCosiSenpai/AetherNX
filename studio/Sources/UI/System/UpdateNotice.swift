@@ -46,7 +46,7 @@ private struct UpdateNoticeModifier: ViewModifier {
         let offer = offersNewSteps
         content
             .overlay(alignment: .bottom) {
-                VStack(spacing: 12) {
+                VStack(spacing: RunNotice.spacing) {
                     if offer {
                         UpdateNoticeBanner(text: String(localized: "New in setup: engines, a keys file, a builds folder and themes."),
                                            symbol: "sparkles", primary: Text("Set Up Now"),

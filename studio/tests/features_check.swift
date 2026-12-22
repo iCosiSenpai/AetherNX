@@ -351,6 +351,9 @@ if let forced = decode(Diagnosis.self, #"{"state": "problem", "what": "w", "rule
     expect(!DiagnosisCenter.isWorthANotice(forced) && DiagnosisCenter.isWorthANotice(answer), "a game closed by force is not told back to the person who closed it")
 }
 
+let ended = decode(Diagnosis.self, #"{"state": "problem", "what": "w", "cause": "c", "ended": "2026-12-22T11:00:00Z"}"#)!
+expect(DiagnosisCenter.isOf(ended, runClosed: at("2026-12-22 12:01")) && !DiagnosisCenter.isOf(ended, runClosed: at("2026-12-23 12:01")),
+       "an old run's log is not taken for the run that just closed (another engine's app writes its own)")
 let tool = URL(filePath: "/x/aethernx"), shell = URL(filePath: "/bin/zsh"), git = URL(filePath: "/usr/bin/git")
 func kind(_ executable: URL, _ arguments: [String], _ engine: String? = nil) -> String { let k = JobKind.of(executable: executable, arguments: arguments, engineID: engine); return "\(k.0.rawValue) \(k.1 ?? "-")" }
 expect(kind(tool, ["build", "/g", "--engine", "nxnative"]) == "build nxnative" && kind(tool, ["build", "/g", "--engine", "auto"], "nx18") == "build nx18" && kind(tool, ["build", "/g"]) == "build -",

@@ -146,7 +146,8 @@ struct RemedyButton {
         case .retry: return retry.map { retry in RemedyButton(title: "Try Again", isEnabled: model.canStartJob, run: retry) }
         case .prepare:
             guard let game, game.isBuildable else { return nil }
-            return RemedyButton(title: "Prepare…", isEnabled: model.canQueueBuild) { presentation.prepare(game, target: .mac) }
+            let target = model.jobFor(game)?.target ?? .mac   // what failed, else the Mac app that ran
+            return RemedyButton(title: "Prepare…", isEnabled: model.canQueueBuild) { presentation.prepare(game, target: target) }
         case .buildOptions: return settings("Building Settings…", .building)
         case .chooseEngine: return section("Choose Engine…", .engine)
         case .engines: return settings("Engines…", .engines)
@@ -192,9 +193,13 @@ struct RunNotice: View {
                 .transition(gate.level == .full ? .move(edge: .bottom).combined(with: .opacity) : .opacity)
             }
         }
+        .padding(.top, shown == nil ? -Self.spacing : 0)   // with nothing to say it takes no room among the notices
         .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: shown?.0.id)
         .studioPalette(StudioPalette.of(StudioTheme.effective(storedTheme)))
     }
+
+    /// Between two notices (UpdateNotice).
+    static let spacing: CGFloat = 12
 
     /// The window is free, and the game is still in the library and closed.
     private var content: (Game, Diagnosis)? {

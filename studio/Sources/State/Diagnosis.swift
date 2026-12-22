@@ -189,6 +189,7 @@ final class DiagnosisCenter {
         guard let model, let game = model.games.first(where: { PlayLog.key(for: $0) == key }), !model.snapshotMode else { return }
         if notice == game.id { notice = nil }
         runs[game.id] = nil
+        let closed = Date.now
         Task {
             for wait in [1, 4, 15, 40] {
                 try? await Task.sleep(for: .seconds(wait))
@@ -196,12 +197,18 @@ final class DiagnosisCenter {
                 guard let answer = await ask([game.folder, "--run"]) else { return }
                 if answer.state == "nothing" { continue }
                 await readCard(game)
-                guard answer.isProblem else { return }
+                guard answer.isProblem, Self.isOf(answer, runClosed: closed) else { return }
                 runs[game.id] = answer
                 if Self.isWorthANotice(answer) { notice = game.id }
                 return
             }
         }
+    }
+
+    /// Whether an answer is about the run that just closed: the log it read ends then. The app of another engine writes its log elsewhere, and
+    /// the last run of HorizonNative's app of the same game, days ago, is not told as this one.
+    nonisolated static func isOf(_ answer: Diagnosis, runClosed closed: Date) -> Bool {
+        CompatibilityText.moment(answer.ended).map { $0 > closed.addingTimeInterval(-180) } ?? false
     }
 
     /// A game the player closed by force is not told back to them; its Details still says it.
