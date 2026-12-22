@@ -58,6 +58,7 @@ struct LibraryView: View {
     private var content: some View {
         if store.hasLoaded && store.games.isEmpty {
             ScrollView { empty.padding(.top, 80) }
+                .background(palette.window.ignoresSafeArea())
         } else {
             switch palette.theme {
             case .applePremium: AppleLibrary(games: store.games, open: open)
@@ -146,6 +147,7 @@ private struct AppleLibrary: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .background(palette.window)
     }
 }
 
@@ -189,6 +191,7 @@ private struct ConsoleLibrary: View {
             .padding(.vertical, 20)
         }
         .safeAreaInset(edge: .bottom) { ConsoleFooter(title: store.title) }
+        .background(palette.window)
     }
 }
 
@@ -303,7 +306,7 @@ private struct ConsoleFooter: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(palette.surface)
+        .background(palette.window)
         .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1) }
     }
 }
@@ -346,6 +349,7 @@ private struct LuxuryLibrary: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .background(palette.window)
     }
 }
 
@@ -382,6 +386,7 @@ private struct NeoLibrary: View {
             .padding(.vertical, 16)
         }
         .safeAreaInset(edge: .bottom) { LibrarySummary().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8) }
+        .background(palette.window)
     }
 }
 
