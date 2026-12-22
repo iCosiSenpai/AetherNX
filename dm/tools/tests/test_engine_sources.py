@@ -81,6 +81,7 @@ class Server:   # a local HTTP server: path -> (bytes, how) with how 'ok', 'cut'
                 if to is not None:
                     self.send_response(301); self.send_header('Location', to); self.send_header('Content-Length', '0'); self.end_headers(); return
                 data, how = files.get(self.path, (None, None))
+                if isinstance(how, int): self.send_error(how); return   # a status the path answers with (a rate limit: 403)
                 if data is None: self.send_error(404); return
                 self.send_response(200)
                 self.send_header('Content-Length', str(len(data)))
@@ -92,7 +93,7 @@ class Server:   # a local HTTP server: path -> (bytes, how) with how 'ok', 'cut'
         self.base = f'http://127.0.0.1:{self.httpd.server_address[1]}'
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
-    def put(self, path, data, how='ok'): self.files[path] = (data, how)
+    def put(self, path, data, how: 'str | int' = 'ok'): self.files[path] = (data, how)   # how: 'ok', 'cut', or a status code the path answers with
 
     def close(self): self.httpd.shutdown(); self.httpd.server_close()
 
@@ -140,13 +141,13 @@ class Base(unittest.TestCase):
         tag = es.fmt(es.SOURCES[engine], version, 'tag')
         for name, data in files.items(): self.srv.put(f'/{es.SOURCES[engine]["repo"]}/releases/download/{tag}/{name}', data)
 
-    def sha_release(self, engine='bowshot', version='9.9.9', tamper=False, pin=True, sums_digest=None):
+    def sha_release(self, engine='bowshot', version='9.9.9', tamper=False, pin=True, sums_digest=None, script='echo "Usage: bowshot_build.sh --build <game-folder>"\nexit 2\n'):
         """A release of a SHA-256 checked engine: its ZIP (an app holding the Bowshot build script) and checksum file, and its digest pinned in the source"""
         s = es.SOURCES[engine]
         src = self.root / f'src-{engine}-{version}'; src.mkdir()
         app = make_app(src, 'Bowshot ' + version)
         (app / 'Contents/Resources/engine/scripts').mkdir(parents=True)
-        (app / 'Contents/Resources/engine/scripts/bowshot_build.sh').write_text('echo "Usage: bowshot_build.sh --build <game-folder>"\nexit 2\n')
+        (app / 'Contents/Resources/engine/scripts/bowshot_build.sh').write_text(script)
         name = es.fmt(s, version, 'asset')
         data = zip_app(app, self.root / name)
         sums = f'{sums_digest or sha(data)}  {name}\n'.encode()
@@ -792,6 +793,158 @@ class Recommendation(unittest.TestCase):
             self.assertFalse(ea.offer('napple', 'mac', TID, 1)[0])
             self.assertFalse(ea.offer('klk-ios', 'mac', TID, 1)[0])
             with mock.patch.object(ea, 'this_macos', return_value=(26, 6, 0)): self.assertFalse(ea.offer('nx18', 'mac', '0400C3F00006E000', 2)[0])   # macOS 27.2
+
+
+class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forward only, keeps the version it replaces until the new one passes its check, and says why not
+    def setUp(self):
+        super().setUp()
+        self.eu = importlib.import_module('engine_updates')
+
+    def pin(self, version, **kw):   # a SHA-256 release that the catalogue pins as bowshot's default
+        es.SOURCES['bowshot']['default'] = version
+        return self.sha_release(version=version, **kw)
+
+    def listing(self, engine, *versions):   # GitHub's release list, newest first: what the upstream answer is made of
+        s = es.SOURCES[engine]
+        rels = [{'tag_name': es.fmt(s, v, 'tag'), 'draft': False, 'prerelease': False, 'assets': [{'name': 'a'}]} for v in versions]
+        self.srv.put(f'/api/repos/{s["repo"]}/releases?per_page=20', json.dumps(rels).encode())
+
+    def signed(self, version, key=SEED):   # a release of d2r-metal whose manifest is signed by key (its launcher's ZIP is the stand-in app)
+        s = es.SOURCES['d2r-metal']
+        s['keys'] = [base64.b64encode(KEY).decode()]; s['pinned'] = {}
+        zname = f'D2R-Metal-Launcher-{version}.zip'
+        src = self.root / f'd2r-{version}'; src.mkdir()
+        data = zip_app(make_app(src, 'D2R Metal Launcher', version=version), self.root / zname)
+        man = json.dumps({'version': version, 'team_id': s['team'], 'macos_min': '27.0', 'launcher': {'name': zname, 'sha256': sha(data), 'size': len(data)}}).encode()
+        self.release('d2r-metal', version, {'manifest.json': man, 'manifest.json.sig': base64.b64encode(ea.ed25519_sign(key, man)) + b'\n', zname: data})
+
+    def stand_in(self):   # the test app has no Developer ID, and its check is not run here: both stand in, as in the install tests
+        for p in (mock.patch.object(es, 'codesign_team', side_effect=lambda app, team, checks: checks.append({'key': 'developer-id', 'ok': True, 'detail': 'stand-in'})),
+                  mock.patch.object(es, 'probe_checked', return_value=(True, 'stand-in'))):
+            p.start(); self.addCleanup(p.stop)
+
+    def state(self, engine): return es.state(engine)
+
+    def test_an_update_installs_the_newer_release_and_keeps_the_one_it_replaces(self):
+        name, data = self.sha_release(version='9.9.8', pin=False)   # not pinned: the install needs GitHub's own digest of it to agree
+        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases/tags/v9.9.8',
+                     json.dumps({'tag_name': 'v9.9.8', 'assets': [{'name': name, 'digest': 'sha256:' + sha(data)}]}).encode())
+        self.assertEqual(self.install('bowshot', '--version', '9.9.8')[0], 0)
+        self.pin('9.9.9'); self.listing('bowshot', '9.9.9', '9.9.8')
+        code, out, err = run('engines', 'update', 'bowshot')
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual((self.state('bowshot')['active'], self.state('bowshot')['previous']), ('9.9.9', '9.9.8'))
+        self.assertTrue((es.engine_root('bowshot') / '9.9.8').is_dir())
+        self.assertIn('updated from 9.9.8 to 9.9.9', out)
+        self.assertEqual(run('engines', 'update', 'bowshot')[1].strip(), 'bowshot 9.9.9 is up to date')   # and nothing again
+
+    def test_a_signed_release_newer_than_the_catalogue_installs_by_update(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        code, out, err = run('engines', 'update', 'd2r-metal')
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual((self.state('d2r-metal')['active'], self.state('d2r-metal')['previous']), ('9.9.9', '9.9.8'))
+
+    def test_a_release_signed_by_another_key_is_refused_and_the_old_version_stays(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9', key=OTHER); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        code, out, err = run('engines', 'update', 'd2r-metal')
+        self.assertEqual(code, 1)
+        self.assertIn('release key', err + out)
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.8')
+        self.assertEqual(sorted(self.state('d2r-metal')['versions']), ['9.9.8'])
+
+    def test_a_pinned_engine_refuses_a_newer_upstream_and_installs_nothing(self):
+        self.pin('9.9.8'); self.assertEqual(self.install('bowshot')[0], 0)
+        self.listing('bowshot', '9.9.9', '9.9.8')
+        row = json.loads(run('engines', 'updates', '--json')[1])['engines'][0]
+        self.assertFalse(row['updatable'])
+        self.assertIn('not verified by AetherNX yet', row['reason'])
+        code, out, err = run('engines', 'update', 'bowshot')
+        self.assertEqual(code, 1)
+        self.assertIn('not verified by AetherNX yet', err)
+        self.assertEqual(sorted(self.state('bowshot')['versions']), ['9.9.8'])
+        self.assertEqual(run('engines', 'update', '--all')[0], 0)   # one refusal is not a failure of --all
+
+    def test_a_rate_limit_and_an_offline_Mac_are_reasons_not_failures(self):
+        self.pin('9.9.8'); self.install('bowshot')
+        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases?per_page=20', b'', how=403)
+        code, out, err = run('engines', 'updates', '--json')
+        row = json.loads(out)['engines'][0]
+        self.assertEqual(code, 0, err)
+        self.assertIn('limiting requests', row['upstream_error'])
+        self.assertFalse(row['updatable'])
+        with mock.patch.object(es, 'API', 'http://127.0.0.1:9/api'):   # nothing listens there
+            code, out, err = run('engines', 'updates', '--json', '--refresh')
+        row = json.loads(out)['engines'][0]
+        self.assertEqual(code, 0, err)
+        self.assertIn('could not be asked', row['upstream_error'])
+
+    def test_the_upstream_answer_is_kept_for_a_day_and_refresh_asks_again(self):
+        self.pin('9.9.8'); self.install('bowshot'); self.listing('bowshot', '9.9.8')
+        run('engines', 'updates', '--json')
+        n = len(self.srv.requests)
+        self.assertTrue(json.loads(run('engines', 'updates', '--json')[1])['engines'][0]['cached'])
+        self.assertEqual(len(self.srv.requests), n)   # no question put to GitHub again
+        run('engines', 'updates', '--json', '--refresh')
+        self.assertEqual(len(self.srv.requests), n + 1)
+
+    def test_an_update_whose_download_is_cut_short_keeps_the_old_version(self):
+        self.pin('9.9.8'); self.install('bowshot')
+        name, data = self.pin('9.9.9')
+        self.srv.put(f'/{es.SOURCES["bowshot"]["repo"]}/releases/download/v9.9.9/{name}', data, how='cut')
+        self.listing('bowshot', '9.9.9', '9.9.8')
+        code, out, err = run('engines', 'update', 'bowshot')
+        self.assertEqual(code, 1)
+        self.assertEqual(self.state('bowshot')['active'], '9.9.8')
+        self.assertEqual(sorted(p.name for p in es.engine_root('bowshot').iterdir()), ['9.9.8', 'state.json'])
+
+    def test_a_new_version_that_fails_its_check_is_removed_and_the_old_stays(self):
+        self.pin('9.9.8'); self.install('bowshot')
+        self.pin('9.9.9', script='exit 1\n'); self.listing('bowshot', '9.9.9', '9.9.8')
+        code, out, err = run('engines', 'update', 'bowshot')
+        self.assertEqual(code, 1)
+        self.assertIn('did not pass its check', err)
+        self.assertEqual(self.state('bowshot')['active'], '9.9.8')
+        self.assertFalse((es.engine_root('bowshot') / '9.9.9').exists())
+
+    def test_rollback_returns_to_the_previous_version_and_refuses_one_that_fails_its_check(self):
+        self.pin('9.9.8'); self.install('bowshot')
+        self.pin('9.9.9'); self.listing('bowshot', '9.9.9', '9.9.8')
+        self.assertEqual(run('engines', 'update', 'bowshot')[0], 0)
+        self.assertEqual(run('engines', 'rollback', 'bowshot')[0], 0)
+        self.assertEqual((self.state('bowshot')['active'], self.state('bowshot')['previous']), ('9.9.8', '9.9.9'))
+        self.assertEqual(run('engines', 'rollback', 'bowshot')[0], 0)   # and forward again
+        self.assertEqual(self.state('bowshot')['active'], '9.9.9')
+        broken = es.engine_root('bowshot') / '9.9.8' / 'Bowshot 9.9.8.app' / 'Contents/Resources/engine/scripts/bowshot_build.sh'
+        broken.write_text('exit 1\n')
+        code, out, err = run('engines', 'rollback', 'bowshot')
+        self.assertEqual(code, 1)
+        self.assertIn('did not pass its check', err)
+        self.assertEqual(self.state('bowshot')['active'], '9.9.9')
+
+    def test_rollback_with_no_previous_version_says_so(self):
+        self.pin('9.9.8'); self.install('bowshot')
+        code, out, err = run('engines', 'rollback', 'bowshot')
+        self.assertEqual(code, 1)
+        self.assertIn('has no previous version', err)
+
+    def test_the_version_order_and_the_commit_rule(self):
+        self.assertTrue(self.eu.newer('0.10.0', '0.9.0'))
+        self.assertTrue(self.eu.newer('1.0.0', '1.0.0-beta'))
+        self.assertFalse(self.eu.newer('1.0.0-beta', '1.0.0'))
+        self.assertFalse(self.eu.newer('2', 'x'))
+        pinned = es.SOURCES['nxnative']['revision']
+        up = {'version': pinned, 'error': None}
+        hand = 'a' * 40
+        with mock.patch.object(self.eu, 'commit_newer', return_value=False):   # the install is newer than the pin: kept
+            self.assertEqual(self.eu.plan('nxnative', hand[:12], up, {'revision': hand})[1], 'kept')
+        with mock.patch.object(self.eu, 'commit_newer', return_value=True):    # the pin is newer: moved to it
+            self.assertEqual(self.eu.plan('nxnative', hand[:12], up, {'revision': hand})[:2], (pinned, 'update'))
+        with mock.patch.object(self.eu, 'commit_newer', return_value=None):    # not known: said, not guessed
+            self.assertEqual(self.eu.plan('nxnative', hand[:12], up, {'revision': hand})[1], 'unknown')
 
 
 if __name__ == '__main__':
