@@ -373,3 +373,5 @@
 "updates.kept" = "{installed} è più recente di {other}: viene mantenuto";
 "updates.kept_said" = "{engine}: {reason}";
 "updates.cannot_compare" = "non si può dire se {other} sia più recente di {installed}: nel deposito dei motori manca un commit";
+"updates.game_hold" = "la versione {version} richiede il gioco in {need}, e il registro verificato copre {verified}: AetherNX non la installa da sola";
+"updates.game_hold_unknown" = "per la versione {version} non c'è una versione di gioco registrata: AetherNX non la installa da sola";

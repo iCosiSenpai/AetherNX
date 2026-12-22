@@ -366,3 +366,5 @@ updates.rolled_back	-	engine,version
 updates.kept	-	installed,other
 updates.kept_said	-	engine,reason
 updates.cannot_compare	-	installed,other
+updates.game_hold	-	need,verified,version
+updates.game_hold_unknown	-	version

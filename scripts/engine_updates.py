@@ -115,6 +115,17 @@ def plan(engine_id, installed, up, rec=None):
     return None, 'up-to-date', T('updates.up_to_date')
 
 
+def game_hold(engine_id, target):   # why an update to target is not installed by itself, or None: the game version it needs must be one the verified record covers
+    needs = es.SOURCES[engine_id].get('game_needs')
+    if not needs: return None
+    verified, need = needs.get(es.SOURCES[engine_id]['default']), needs.get(target)
+    verified_key, need_key = version_key(verified or ''), version_key(need or '')
+    if verified is None or need is None or verified_key is None or need_key is None:
+        return T('updates.game_hold_unknown', version=target)   # not recorded: AetherNX cannot tell what the game must be
+    if need_key > verified_key: return T('updates.game_hold', version=target, need=need, verified=verified)
+    return None
+
+
 def status(engine_id, refresh=False):   # one installed engine's row; None when it is not installed
     s = es.source(engine_id)
     got = es.installed(engine_id)
@@ -123,9 +134,13 @@ def status(engine_id, refresh=False):   # one installed engine's row; None when 
     up = upstream(engine_id, refresh)
     target, key, text = plan(engine_id, label, up, got[2])
     updatable = target is not None and label_of(engine_id, target) != label
+    previous = es.state(engine_id).get('previous')
     row = {'id': engine_id, 'installed': label, 'catalogued': s['revision'] if s['kind'] == 'git' else s['default'], 'upstream': up.get('version'),
            'checked_at': up.get('at'), 'cached': up['cached'], 'updatable': updatable, 'target': target if updatable else None, 'verify': s['verify'],
-           'reason': None if updatable else text}
+           'key': key, 'reason': None if updatable else text, 'previous': previous if previous and (es.engine_root(engine_id) / previous).is_dir() else None}
+    if updatable:
+        hold = game_hold(engine_id, target)
+        if hold: row['hold'] = hold   # shown as available with this reason; the automatic path leaves it to a click
     if up.get('error'): row['upstream_error'] = upstream_error(up)
     return row
 

@@ -373,3 +373,5 @@
 "updates.kept" = "{installed} 比 {other} 更新，因此保留";
 "updates.kept_said" = "{engine}：{reason}";
 "updates.cannot_compare" = "無法判斷 {other} 是否比 {installed} 更新：引擎儲存中缺少一個提交";
+"updates.game_hold" = "版本 {version} 需要遊戲版本 {need}，而已驗證紀錄涵蓋的是 {verified}：AetherNX 不會自動安裝它";
+"updates.game_hold_unknown" = "版本 {version} 沒有記錄的遊戲版本：AetherNX 不會自動安裝它";

@@ -373,3 +373,5 @@
 "updates.kept" = "{installed}이(가) {other}보다 새로워서 그대로 둬요";
 "updates.kept_said" = "{engine}: {reason}";
 "updates.cannot_compare" = "{other}이(가) {installed}보다 새로운지 알 수 없어요: 엔진 저장소에 커밋이 없어요";
+"updates.game_hold" = "버전 {version}에는 게임 {need}이(가) 필요하지만 검증 기록은 {verified}을(를) 다루므로, AetherNX가 스스로 설치하지 않습니다";
+"updates.game_hold_unknown" = "버전 {version}에는 기록된 게임 버전이 없으므로, AetherNX가 스스로 설치하지 않습니다";

@@ -373,3 +373,5 @@
 "updates.kept" = "{installed} is nieuwer dan {other}: het blijft staan";
 "updates.kept_said" = "{engine}: {reason}";
 "updates.cannot_compare" = "niet te zeggen of {other} nieuwer is dan {installed}: er ontbreekt een commit in de engine-opslag";
+"updates.game_hold" = "versie {version} heeft het spel in {need} nodig, en het geverifieerde overzicht dekt {verified}: AetherNX installeert hem niet zelf";
+"updates.game_hold_unknown" = "versie {version} heeft geen vastgelegde spelversie: AetherNX installeert hem niet zelf";

@@ -412,6 +412,8 @@ TEXTS = {
     'updates.kept': '{installed} is newer than {other}: it is kept',
     'updates.kept_said': '{engine}: {reason}',
     'updates.cannot_compare': 'cannot tell whether {other} is newer than {installed}: a commit is missing from the engines store',
+    'updates.game_hold': 'version {version} needs the game at {need}, and the verified record covers {verified}: AetherNX does not install it by itself',
+    'updates.game_hold_unknown': 'version {version} has no recorded game version: AetherNX does not install it by itself',
 }
 
 NOTES = {

@@ -931,6 +931,36 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         self.assertEqual(code, 1)
         self.assertIn('has no previous version', err)
 
+    def test_an_update_that_needs_a_newer_game_is_held_and_says_why_but_still_installs_on_a_click(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        es.SOURCES['d2r-metal']['game_needs'] = {'2.1.0': '1.0.34.0', '9.9.9': '1.0.35.0', '9.9.8': '1.0.34.0'}   # 9.9.8 needs what the record covers
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        row = json.loads(run('engines', 'updates', '--json')[1])['engines'][0]
+        self.assertTrue(row['updatable'])
+        self.assertEqual(row['key'], 'update')
+        self.assertIn('1.0.35.0', row['hold'])   # shown as available, with the reason
+        self.assertEqual(row['previous'], None)
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)   # a click installs it
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.9')
+
+    def test_a_newer_game_requirement_that_is_the_recorded_one_is_not_held(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        es.SOURCES['d2r-metal']['game_needs'] = {'2.1.0': '1.0.34.0', '9.9.9': '1.0.34.0'}
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        row = json.loads(run('engines', 'updates', '--json')[1])['engines'][0]
+        self.assertTrue(row['updatable'])
+        self.assertNotIn('hold', row)
+
+    def test_a_version_not_pinned_installs_by_hand_and_the_check_says_so(self):
+        name, data = self.sha_release(version='9.9.8', pin=False)
+        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases/tags/v9.9.8',
+                     json.dumps({'tag_name': 'v9.9.8', 'assets': [{'name': name, 'digest': 'sha256:' + sha(data)}]}).encode())
+        code, out, err = run('engines', 'install', 'bowshot', '--version', '9.9.8')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('not pinned in AetherNX', out + err)
+
     def test_the_version_order_and_the_commit_rule(self):
         self.assertTrue(self.eu.newer('0.10.0', '0.9.0'))
         self.assertTrue(self.eu.newer('1.0.0', '1.0.0-beta'))

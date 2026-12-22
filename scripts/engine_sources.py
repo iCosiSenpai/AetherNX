@@ -76,7 +76,7 @@ SOURCES = {
               'pinned': {'0.18.4': {'nxb-v0.18.4-macos-arm64.zip': 'd176a74ff8fdca54ff08f73a95516371064d7b55ea406567695947fd3aa78072',
                                     'SHA256SUMS': '1a9e5febfb80e249095120951447cf3d0e1f53f7847cecc1699664e232c37198'}},
               'adapter': 'nxkit', 'telemetry': {'env': {}, 'files': [], 'note': 'none found in its README at v0.18.4'}},
-    'd2r-metal': {'repo': 'PowerBeef/d2r-metal', 'size': 5245150, 'kind': 'release', 'verify': 'ed25519-manifest', 'default': '2.1.0', 'tag': 'v{v}',
+    'd2r-metal': {'repo': 'PowerBeef/d2r-metal', 'size': 5245150, 'kind': 'release', 'verify': 'ed25519-manifest', 'default': '2.1.0', 'tag': 'v{v}', 'game_needs': {'2.1.0': '1.0.34.0', '2.2.1': '1.0.35.0'},
                   'manifest': 'manifest.json', 'keys': ['JZye1bCazr0+vl8CNhlJAJorsMJROp2mDHUZcViR1m8='], 'team': 'FK2D8X36G2', 'unpack': 'zip',
                   'pinned': {'2.1.0': {'manifest.json': 'ecf8113e4731a22ec62dcc8d9e84663b399560f06e26d133bfe5bce06e72b8b4',
                                        'D2R-Metal-Launcher-2.1.0.zip': 'f5f53b3fd95412c7419096d2e247710a6c4429bf275758df91703f76a6294acb'}},
@@ -264,7 +264,8 @@ def check_sha256(s, version, tag, path, sums_path, checks):
         if s['verify'] == 'digest': how += ' (integrity against the release page, not proof of authorship)'
     got = ea.sha256_of(path)
     if got != want: raise EngineError('hash', f'{name} does not match {how} (SHA-256 {got[:16]}…, expected {want[:16]}…): download it again')
-    checks.append({'key': 'checksums', 'ok': True, 'detail': f'{name} matches {how}'})
+    note = '' if pinned else '; not pinned in AetherNX: the release\'s own checksums and GitHub\'s digest are all that stands behind it'
+    checks.append({'key': 'checksums', 'ok': True, 'detail': f'{name} matches {how}{note}'})
     return got
 
 
