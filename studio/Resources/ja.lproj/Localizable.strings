@@ -1598,7 +1598,6 @@
 "A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "無料のApple Accountで署名したAppは7日間使えます。1台のデバイスにインストールできるAppは3つまで、7日間に登録できるApp IDは10個までです。7日を過ぎると、もう一度署名するまでAppは開かなくなります。「設定」›「Companion」から更新してください。";
 "Without Xcode, an unsigned IPA of the Companion can be installed with a sideloading tool that signs it with your own Apple Account: SideStore or AltStore. Their own guides explain each step." = "Xcodeがなくても、署名なしのCompanionのIPAを、あなたのApple Accountで署名するサイドロードツール（SideStoreまたはAltStore）でインストールできます。手順はそれぞれの公式ガイドで説明されています。";
 "All done" = "準備完了";
-"Works until %@" = "%@まで使えます";
 "Works until %@." = "%@まで使えます。";
 "Installed on %@, version %@." = "%@にインストール済み、バージョン%@。";
 "The install could not start: %@" = "インストールを開始できませんでした：%@";
