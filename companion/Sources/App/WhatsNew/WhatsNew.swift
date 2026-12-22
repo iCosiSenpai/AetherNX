@@ -215,7 +215,7 @@ private struct ReleaseSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            ThemedHeading("Version \(release.version.description)")
+            ThemedHeading("Highlights")
             VStack(spacing: 12) {
                 ForEach(Array(release.highlights.enumerated()), id: \.offset) { _, highlight in
                     HighlightCard(highlight: highlight)

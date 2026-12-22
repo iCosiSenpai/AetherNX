@@ -19,7 +19,7 @@ studio	cloudSavesGoogleDrive	1.2.0	1.2.0		the Google Drive folder the cloud save
 studio	cloudSavesSettlements	2.1.0	2.1.0		internal record of the saves that were compared, not a setting
 studio	companionLink	1.2.0	2.1.0	companionLink	
 studio	downloadArtwork	0.2.0	0.2.0		Download game artwork, not changed by 2.1.0
-studio	engineAutoUpdate	2.1.0	2.1.0	engineAutoUpdate	
+studio	engineAutoUpdate	2.1.0	2.2.0	engineAutoUpdate	
 studio	engineCheckedAt	2.1.0	2.1.0		when the engine update check last ran: a record, not a setting
 studio	engineLastLook	2.1.0	2.1.0		when the engine's source was last looked at: a record, not a setting
 studio	engineLastUpdate	2.1.0	2.1.0		the last engine update: a record, not a setting
@@ -71,3 +71,4 @@ companion	companionMotion	2.1.0	2.1.0	motion
 companion	companionFollowMac	2.1.0	2.1.0	followMac	
 companion	companionMacTheme	2.1.0	2.1.0		the Mac's theme as the Companion last saw it: a record, not a setting
 companion	companionWhatsNewSeen	2.2.0	2.2.0		the version the Companion last showed What's New for: a record, not a setting
+studio	studioAmbientLight	2.2.0	2.2.0	ambientLight	

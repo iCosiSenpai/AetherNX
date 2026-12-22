@@ -56,23 +56,27 @@ enum WhatsNewCatalog {
                           changed: "Pairs by QR code in 2.1.0. Off until you turn it on.")
         ]),
         WhatsNewRelease(version: "2.2.0", highlights: [
+            WhatsNewHighlight(symbol: "sparkles", title: "Ambient light on the Home banner",
+                              text: "The Home banner has light and motion in all four themes.",
+                              opens: .appearance),
             WhatsNewHighlight(symbol: "iphone.and.arrow.forward", title: "Install the Companion step by step",
                               text: "Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account.",
                               opens: .companion),
             WhatsNewHighlight(symbol: "list.bullet.rectangle", title: "Engines name their games",
                               text: "Each engine lists the games it covers. A game with several shows them in a list you can scroll.",
                               opens: .engines),
-            WhatsNewHighlight(symbol: "sparkles", title: "Ambient light on the Home banner",
-                              text: "The Home banner has light and motion in all four themes.",
-                              opens: .appearance),
-            WhatsNewHighlight(symbol: "person.crop.circle", title: "The profile button looks clickable",
-                              text: "It answers the pointer and a press in every theme, and opens the profile panel as before."),
-            WhatsNewHighlight(symbol: "sparkles.rectangle.stack", title: "What's New after each update",
-                              text: "After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again.")
+            WhatsNewHighlight(symbol: "checkmark.seal", title: "A compatibility card for each game",
+                              text: "A game's Details show an honest card of what runs and what does not, and a note of your own."),
+            WhatsNewHighlight(symbol: "text.bubble", title: "Failures explained in plain words",
+                              text: "A failed step says what went wrong and what to do next, in plain words."),
+            WhatsNewHighlight(symbol: "person.crop.circle", title: "A profile button with progress",
+                              text: "The profile button shows the progress of a job and the devices connected."),
         ], settings: [
             SettingReview(.ambientLight, title: "Ambient light and motion",
                           changed: "One setting for the Home banner in every theme.",
-                          before: "Before 2.2.0: two switches, Banner light and Gold dust.")
+                          before: "Before 2.2.0: two switches, Banner light and Gold dust."),
+            SettingReview(.engineAutoUpdate, title: "Engine automatic updates",
+                          changed: "A rolled-back engine stays where it is until you update it.")
         ])
     ]
 

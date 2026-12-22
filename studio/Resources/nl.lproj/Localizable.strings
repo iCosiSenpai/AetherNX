@@ -1596,10 +1596,6 @@
 "Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Elke engine somt de games op die hij dekt. Heeft een game er meerdere, dan staan ze in een lijst die je kunt scrollen.";
 "Ambient light on the Home banner" = "Omgevingslicht op de Home-banner";
 "The Home banner has light and motion in all four themes." = "De Home-banner heeft licht en beweging in alle vier thema's.";
-"The profile button looks clickable" = "De profielknop ziet er klikbaar uit";
-"It answers the pointer and a press in every theme, and opens the profile panel as before." = "Hij reageert in elk thema op de aanwijzer en op indrukken, en opent het profielpaneel zoals voorheen.";
-"What's New after each update" = "Wat is er nieuw na elke update";
-"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "Na een update toont dit venster de hoogtepunten en de instellingen die veranderd zijn. Help › Wat is er nieuw in AetherNX opent het opnieuw.";
 "Ambient light and motion" = "Omgevingslicht en beweging";
 "One setting for the Home banner in every theme." = "Eén instelling voor de Home-banner in elk thema.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Vóór 2.2.0: twee schakelaars, Banner-licht en Goudstof.";
@@ -1609,3 +1605,13 @@
 "Ambient Light" = "Sfeerlicht";
 "Light and motion" = "Licht en beweging";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht het uitgelichte spel op zijn eigen manier: de kleuren van het spel en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het rust terwijl je speelt, in de energiebesparingsmodus en als Beweging niet op Volledig staat.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Een compatibiliteitskaart voor elk spel";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "De details van een spel tonen een eerlijke kaart van wat werkt en wat niet, en een notitie van jou.";
+"Failures explained in plain words" = "Fouten uitgelegd in duidelijke taal";
+"A failed step says what went wrong and what to do next, in plain words." = "Een mislukte stap zegt in duidelijke taal wat er misging en wat je daarna moet doen.";
+"A profile button with progress" = "Een profielknop met voortgang";
+"The profile button shows the progress of a job and the devices connected." = "De profielknop toont de voortgang van een taak en de aangesloten apparaten.";
+"Engine automatic updates" = "Automatische engine-updates";
+"A rolled-back engine stays where it is until you update it." = "Een teruggedraaide engine blijft staan waar hij is tot je hem bijwerkt.";

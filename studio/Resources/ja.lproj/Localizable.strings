@@ -1596,10 +1596,6 @@
 "Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "各エンジンが対応するゲームを一覧にします。複数ある場合はスクロールできるリストで表示します。";
 "Ambient light on the Home banner" = "ホームのバナーの環境光";
 "The Home banner has light and motion in all four themes." = "ホームのバナーは 4 つのテーマすべてで光と動きがあります。";
-"The profile button looks clickable" = "プロフィールボタンがクリックできるように見える";
-"It answers the pointer and a press in every theme, and opens the profile panel as before." = "すべてのテーマでポインタとクリックに反応し、これまでどおりプロフィールパネルを開きます。";
-"What's New after each update" = "更新後の新機能";
-"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "更新後、このウィンドウには主な変更点と影響を受けた設定が表示されます。ヘルプ › AetherNX の新機能で再び開けます。";
 "Ambient light and motion" = "環境光とモーション";
 "One setting for the Home banner in every theme." = "すべてのテーマのホームバナーに対する設定が 1 つ。";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 より前は、「バナーの光」と「ゴールドダスト」の 2 つのスイッチでした。";
@@ -1609,3 +1605,13 @@
 "Ambient Light" = "アンビエントライト";
 "Light and motion" = "光と動き";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "注目のゲームを、テーマごとに違う光が照らします。Next-Gen Consoleはゲームの色と光の筋、Apple Premiumは澄んだ光の帯、Luxury Gamingは金の粉が舞うスポットライト、Neo Japaneseは木漏れ日です。ゲームのプレイ中、低電力モード中、「モーション」が「フル」でないときは止まります。";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "ゲームごとの互換性カード";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "ゲームの詳細には、動くものと動かないものを正直に示すカードと、あなた自身のメモが表示されます。";
+"Failures explained in plain words" = "失敗を平易な言葉で説明";
+"A failed step says what went wrong and what to do next, in plain words." = "失敗した手順は、何が問題だったか、次に何をすべきかを平易な言葉で伝えます。";
+"A profile button with progress" = "進捗を示すプロフィールボタン";
+"The profile button shows the progress of a job and the devices connected." = "プロフィールボタンには、実行中の処理の進捗と接続中のデバイスが表示されます。";
+"Engine automatic updates" = "エンジンの自動アップデート";
+"A rolled-back engine stays where it is until you update it." = "ロールバックされたエンジンは、更新するまでそのままです。";

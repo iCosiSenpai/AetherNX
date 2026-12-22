@@ -1596,10 +1596,6 @@
 "Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "每個引擎都會列出它支援的遊戲。若某遊戲有多個，會以可捲動的清單顯示。";
 "Ambient light on the Home banner" = "首頁橫幅的環境光";
 "The Home banner has light and motion in all four themes." = "首頁橫幅在四種主題中都有光線和動態效果。";
-"The profile button looks clickable" = "個人資料按鈕看起來可以點擊";
-"It answers the pointer and a press in every theme, and opens the profile panel as before." = "在每種主題中都會回應指標和按下，並像以前一樣開啟個人資料面板。";
-"What's New after each update" = "每次更新後的新功能";
-"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "更新後，此視窗會顯示主要新功能以及更新影響的設定。「說明」›「AetherNX 新功能」可再次開啟。";
 "Ambient light and motion" = "環境光和動態效果";
 "One setting for the Home banner in every theme." = "所有主題中首頁橫幅的單一設定。";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 之前：兩個開關，「橫幅光線」和「金色塵埃」。";
@@ -1609,3 +1605,13 @@
 "Ambient Light" = "環境光";
 "Light and motion" = "光與動態";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "每個主題都以自己的方式照亮精選遊戲：Next-Gen Console 用遊戲的色彩和光束，Apple Premium 用一道乾淨的光帶，Luxury Gaming 用帶金粉的聚光燈，Neo Japanese 用葉間的陽光。遊戲執行時、低耗電模式下，以及「動態效果」未設為「完整」時，它會靜止。";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "每款遊戲的相容性卡片";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "遊戲詳情會顯示一張如實的卡片，說明哪些可以執行、哪些不能，還有你自己的備註。";
+"Failures explained in plain words" = "用簡單的語言解釋失敗原因";
+"A failed step says what went wrong and what to do next, in plain words." = "失敗的步驟會用簡單的語言說明出了什麼問題以及接下來該怎麼做。";
+"A profile button with progress" = "帶進度顯示的個人資料按鈕";
+"The profile button shows the progress of a job and the devices connected." = "個人資料按鈕顯示工作的進度和已連接的裝置。";
+"Engine automatic updates" = "引擎自動更新";
+"A rolled-back engine stays where it is until you update it." = "回滾的引擎會保持原樣，直到你更新它。";

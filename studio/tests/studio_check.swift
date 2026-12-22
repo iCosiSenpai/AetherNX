@@ -1784,8 +1784,8 @@ expect(WhatsNewCatalog.releases(for: [version("2.1.0"), version("2.2.0")]).map(\
        "the catalogue lists the releases shown, newest first")
 expect(WhatsNewCatalog.releases.allSatisfy { !$0.highlights.isEmpty && (3...6).contains($0.highlights.count) },
        "each release has three to six highlights")
-expect(!WhatsNewCatalog.releases.flatMap(\.settings).contains { $0.setting == .ambientLight && WhatsNewControl.hasControl($0.setting) },
-       "the ambient light slot has no control yet, so its row is not drawn")
+expect(WhatsNewCatalog.releases.flatMap(\.settings).allSatisfy { WhatsNewControl.hasControl($0.setting) },
+       "every setting a release reviews has its real control, ambient light's the one AmbientLightControl draws")
 
 // B7: the cached settings of a removed game app are cleared only for the domains whose file went
 expect(RemovalPlan.preferencesFile("io.example.game", home: URL(filePath: "/Users/someone")) == "/Users/someone/Library/Preferences/io.example.game.plist",

@@ -1596,10 +1596,6 @@
 "Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Chaque moteur liste les jeux qu'il couvre. Un jeu qui en a plusieurs les montre dans une liste que vous pouvez faire défiler.";
 "Ambient light on the Home banner" = "Lumière d'ambiance sur la bannière Accueil";
 "The Home banner has light and motion in all four themes." = "La bannière Accueil a de la lumière et du mouvement dans les quatre thèmes.";
-"The profile button looks clickable" = "Le bouton de profil a l'air cliquable";
-"It answers the pointer and a press in every theme, and opens the profile panel as before." = "Il réagit au pointeur et à l'appui dans chaque thème, et ouvre le panneau de profil comme avant.";
-"What's New after each update" = "Nouveautés après chaque mise à jour";
-"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "Après une mise à jour, cette fenêtre montre les nouveautés et les réglages touchés. Aide › Nouveautés d'AetherNX la rouvre.";
 "Ambient light and motion" = "Lumière et mouvement d'ambiance";
 "One setting for the Home banner in every theme." = "Un seul réglage pour la bannière Accueil dans chaque thème.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Avant la 2.2.0 : deux interrupteurs, Lumière de bannière et Poussière d'or.";
@@ -1609,3 +1605,13 @@
 "Ambient Light" = "Lumière d'ambiance";
 "Light and motion" = "Lumière et mouvement";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Chaque thème éclaire le jeu mis en avant à sa façon : les couleurs du jeu et des faisceaux dans Next-Gen Console, une bande de lumière nette dans Apple Premium, un projecteur et de la poussière d'or dans Luxury Gaming, le soleil à travers les feuilles dans Neo Japanese. Elle s'arrête pendant une partie, en mode Économie d'énergie et si Animations n'est pas sur Complètes.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Une carte de compatibilité pour chaque jeu";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "Les détails d'un jeu affichent une carte honnête de ce qui marche et de ce qui ne marche pas, et une note à vous.";
+"Failures explained in plain words" = "Les échecs expliqués simplement";
+"A failed step says what went wrong and what to do next, in plain words." = "Une étape échouée dit simplement ce qui n'a pas marché et quoi faire ensuite.";
+"A profile button with progress" = "Un bouton de profil avec la progression";
+"The profile button shows the progress of a job and the devices connected." = "Le bouton de profil affiche la progression d'une tâche et les appareils connectés.";
+"Engine automatic updates" = "Mises à jour automatiques des moteurs";
+"A rolled-back engine stays where it is until you update it." = "Un moteur restauré reste en l'état jusqu'à ce que vous le mettiez à jour.";

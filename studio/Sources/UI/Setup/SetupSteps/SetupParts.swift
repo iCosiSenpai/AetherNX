@@ -213,24 +213,11 @@ struct SetupDropZone<Label: View>: View {
             .background {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(skin.accent.opacity(isTargeted ? 0.14 : 0.04))
-                if isTargeted, gate.level == .full {
-                    // Endless only while a drag is held over the zone: removed, not hidden, when it leaves
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(skin.accent.opacity(0.12))
-                        .phaseAnimator([0.3, 1.0]) { glow, phase in glow.opacity(phase) } animation: { _ in .easeInOut(duration: 0.9) }
-                }
             }
             .overlay {
-                if isTargeted, gate.level == .full {
-                    // The dashes run around the outline: a phase of one dash and gap looks like none, so the jump back is unseen
-                    Color.clear.phaseAnimator([0.0, 12.0]) { _, phase in
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(skin.accent, style: StrokeStyle(lineWidth: 1.5, dash: [7, 5], dashPhase: -phase))
-                    } animation: { phase in phase > 0 ? .linear(duration: 0.5) : nil }
-                } else {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(isTargeted ? skin.accent : skin.line, style: StrokeStyle(lineWidth: 1.5, dash: [7, 5]))
-                }
+                // A held drag shows its accent on the dashed line: no motion runs while it waits, so nothing loops
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(isTargeted ? skin.accent : skin.line, style: StrokeStyle(lineWidth: 1.5, dash: [7, 5]))
             }
             .animation(gate.animation(.easeOut(duration: 0.2)), value: isTargeted)
     }

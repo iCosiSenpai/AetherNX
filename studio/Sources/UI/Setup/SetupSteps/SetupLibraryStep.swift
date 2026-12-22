@@ -120,7 +120,7 @@ private struct ShelfOfCovers: View {
                         .frame(width: 38, height: 38)
                         .transition(gate.level == .full
                                     ? .scale(scale: 0.8).combined(with: .opacity).combined(with: .offset(y: -18))
-                                        .animation(.spring(duration: 0.4, bounce: 0.2).delay(Double(index) * 0.04))
+                                        .animation(gate.animation(.spring(duration: 0.4, bounce: 0.2).delay(Double(index) * 0.04)))
                                     : .opacity)
                 }
             }

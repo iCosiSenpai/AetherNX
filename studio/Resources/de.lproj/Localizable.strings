@@ -1596,10 +1596,6 @@
 "Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Jede Engine listet die Spiele auf, die sie abdeckt. Hat ein Spiel mehrere, werden sie in einer scrollbaren Liste gezeigt.";
 "Ambient light on the Home banner" = "Umgebungslicht auf dem Home-Banner";
 "The Home banner has light and motion in all four themes." = "Das Home-Banner hat Licht und Bewegung in allen vier Designs.";
-"The profile button looks clickable" = "Der Profil-Button wirkt anklickbar";
-"It answers the pointer and a press in every theme, and opens the profile panel as before." = "Er reagiert in jedem Design auf den Zeiger und auf das Drücken und öffnet das Profilfenster wie bisher.";
-"What's New after each update" = "Neuerungen nach jedem Update";
-"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "Nach einem Update zeigt dieses Fenster die Neuerungen und die geänderten Einstellungen. Hilfe › Neuerungen in AetherNX öffnet es erneut.";
 "Ambient light and motion" = "Umgebungslicht und Bewegung";
 "One setting for the Home banner in every theme." = "Eine Einstellung für das Home-Banner in jedem Design.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Vor 2.2.0: zwei Schalter, Banner-Licht und Goldstaub.";
@@ -1609,3 +1605,13 @@
 "Ambient Light" = "Umgebungslicht";
 "Light and motion" = "Licht und Bewegung";
 "Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Jedes Theme beleuchtet das vorgestellte Spiel auf seine Weise: die Farben des Spiels und Lichtstrahlen in Next-Gen Console, ein klares Lichtband in Apple Premium, ein Scheinwerfer mit Goldstaub in Luxury Gaming, Sonne durch die Blätter in Neo Japanese. Es ruht, während ein Spiel läuft, im Stromsparmodus und wenn Bewegung nicht auf Voll steht.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Eine Kompatibilitätskarte für jedes Spiel";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "Die Details eines Spiels zeigen eine ehrliche Karte, was läuft und was nicht, dazu deine eigene Notiz.";
+"Failures explained in plain words" = "Fehler in einfachen Worten erklärt";
+"A failed step says what went wrong and what to do next, in plain words." = "Ein fehlgeschlagener Schritt sagt in einfachen Worten, was schiefging und was als Nächstes zu tun ist.";
+"A profile button with progress" = "Ein Profil-Button mit Fortschritt";
+"The profile button shows the progress of a job and the devices connected." = "Der Profil-Button zeigt den Fortschritt eines Auftrags und die verbundenen Geräte.";
+"Engine automatic updates" = "Automatische Engine-Updates";
+"A rolled-back engine stays where it is until you update it." = "Eine zurückgesetzte Engine bleibt, wo sie ist, bis du sie aktualisierst.";

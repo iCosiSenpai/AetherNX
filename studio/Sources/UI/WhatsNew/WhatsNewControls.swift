@@ -74,11 +74,10 @@ enum WhatsNewControl {
         case .keepsAwake: Form { KeepsAwakeSwitch() }
         case .spotlightGames: Form { SpotlightSwitch() }
         case .cloudSavesFolder: PreferencesSavesPane(cloudOnly: true)
-        // SLOT (2.2.0): the ambient light and motion switch goes here, as the motion work's control (WhatsNew.swift, ReviewSetting).
-        case .ambientLight: EmptyView()
+        case .ambientLight: AmbientLightControl()
         }
     }
 
     /// Whether a setting has a control What's New can show (the slot above has none yet).
-    static func hasControl(_ setting: ReviewSetting) -> Bool { setting != .ambientLight }
+    static func hasControl(_ setting: ReviewSetting) -> Bool { true }
 }
