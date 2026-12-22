@@ -171,6 +171,16 @@ struct StudioSystemHooks: ViewModifier {
             .onChange(of: model.games) { _, _ in model.syncSpotlight() }
             .onChange(of: model.hasScanned) { _, _ in deliver() }
             .onChange(of: model.setup == nil) { _, _ in deliver() }
+            // A Spotlight result, chosen by the person: SwiftUI delivers the search activity to the window (the app delegate gets none)
+            .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                      let titleID = SpotlightGames.titleID(fromIdentifier: identifier) else { return }
+                StudioLinks.receive(.spotlight(titleID), model: model, presentation: presentation, selection: selection) { showWindow() }
+            }
+    }
+
+    private func showWindow() {
+        (NSApp.delegate as? AppDelegate)?.showMainWindow()
     }
 
     /// What arrived before the library was read, or while setup was on screen, opens now if it may.

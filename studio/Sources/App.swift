@@ -84,15 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// A Spotlight result, chosen by the person in Spotlight.
-    @MainActor func application(_ application: NSApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
-        guard userActivity.activityType == CSSearchableItemActionType,
-              let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
-              let titleID = SpotlightGames.titleID(fromIdentifier: identifier) else { return false }
-        StudioLinks.receive(.spotlight(titleID), model: model, presentation: presentation, selection: selection) { showMainWindow() }
-        return true
-    }
-
     @MainActor func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         guard let model else { return nil }
         return StudioLinks.dockMenu(model: model, target: self, action: #selector(dockItemChosen(_:))) { [weak self] in self?.showMainWindow() }

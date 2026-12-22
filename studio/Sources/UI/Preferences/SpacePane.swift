@@ -140,7 +140,9 @@ struct PreferencesSpacePane: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: item.title).font(.system(size: 13, weight: .medium))
-                Text(Self.title(item.category)).font(.caption).foregroundStyle(.secondary)
+                if item.category != .artwork {   // the artwork row is named for its kind: it says that once
+                    Text(Self.title(item.category)).font(.caption).foregroundStyle(.secondary)
+                }
                 if let reason = item.reason {
                     Text(verbatim: Self.cost(reason)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
