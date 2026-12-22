@@ -186,3 +186,5 @@
 "dump.romfs_changed" = "{own}: Die RomFS hat sich beim Packen geändert; starte den Packer erneut, wenn ihre Dateien stabil sind";
 "dump.entries" = "{entries} Einträge, {size} GB";
 "build.trinity_script" = "Das Trinity-Bewegungsskript konnte nicht vorbereitet werden (siehe {log})";
+/* One command at a time in a build folder; folder: its path */
+"build.in_use" = "{folder} wird gerade von einem anderen Build oder einer Verschiebung dieses Spiels verwendet: warte, bis der Vorgang endet, oder stoppe ihn";
