@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "Dimentica anche le preferenze di %@.";
 "Also on the network" = "Altro in rete";
 "Always Allow %@" = "Consenti sempre a %@";
-"Ambient Motion" = "Animazioni d'ambiente";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Una chiave API di App Store Connect (AuthKey_….p8, con il suo Issuer ID) firma senza un ID Apple in Xcode. L'installazione riceve la posizione del file della chiave e l'Issuer ID solo nel proprio ambiente, così nessuno dei due finisce nel registro delle attività. AetherNX non mostra mai la chiave.";
 "An empty save folder." = "Una cartella dei salvataggi vuota.";
 "An engine update is available" = "È disponibile un aggiornamento del motore";
@@ -158,7 +157,6 @@
 "Any State" = "Qualsiasi stato";
 "App" = "App";
 "App Store Connect API Key" = "Chiave API di App Store Connect";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: ogni tanto una luce lenta attraversa il banner della Home.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "L'app per sviluppatori di Apple: compila il motore e gli shader Metal, e firma e installa le app per iPhone e iPad. Gratis sull'App Store.";
 "Apps are signed by %@ (%@)." = "Le app sono firmate da %1$@ (%2$@).";
 "Apps are signed by team %@." = "Le app sono firmate dal team %@.";
@@ -173,7 +171,6 @@
 "Back" = "Indietro";
 "Back Up Now" = "Backup ora";
 "Backups" = "Backup";
-"Banner light" = "Luce sul banner";
 "Base game" = "Gioco base";
 "Before the first build" = "Prima della prima build";
 "Beside each game" = "Accanto a ogni gioco";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Scegli la tua chiave API di App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Scegli il tuo file prod.keys, o la cartella che lo contiene.";
 "Game packages need the engine first: add them again once it is in place." = "I pacchetti dei giochi richiedono prima il motore: aggiungili di nuovo quando è pronto.";
-"Gold dust" = "Polvere d'oro";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: qualche granello d'oro fluttua dietro la scheda del gioco.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Disattivate finché non le attivi. Si muovono solo con Animazioni su Complete, mentre la finestra è visibile, e si fermano dopo un minuto senza input.";
 "There is no prod.keys in “%@”." = "In “%@” non c’è un file prod.keys.";
 "Choose…" = "Scegli…";
 "Chosen for this game." = "Scelto per questo gioco.";
@@ -1590,3 +1584,10 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un salvataggio di questo gioco non è ancora su questo Mac, e non si sta scaricando: il servizio cloud non ha accettato la richiesta. Controlla che sia connesso e che stia sincronizzando.";
 "Saves of games that are not in your library: %lld" = "Salvataggi di giochi che non sono nella tua libreria: %lld";
 "Quit %@, then choose the save to keep." = "Chiudi %@, poi scegli il salvataggio da tenere.";
+
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Intensa";
+"Subtle" = "Leggera";
+"Ambient Light" = "Luce d'ambiente";
+"Light and motion" = "Luce e movimento";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Ogni tema illumina a modo suo il gioco in primo piano: i colori del gioco e fasci di luce in Next-Gen Console, una banda di luce pulita in Apple Premium, un faretto con polvere d'oro in Luxury Gaming, il sole tra le foglie in Neo Japanese. Si ferma mentre giochi, con il Risparmio energetico e se Animazioni non è su Complete.";

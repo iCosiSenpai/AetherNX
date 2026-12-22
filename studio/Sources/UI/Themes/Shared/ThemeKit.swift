@@ -332,16 +332,26 @@ struct DestinationItems: View {
     }
 }
 
-/// The person at this Mac: the theme draws the disc (`ProfileAvatar`), which opens their panel (`ProfilePanel`).
+/// The person at this Mac: the theme draws their picture (`ProfileChip`), which opens their panel (`ProfilePanel`).
 struct ProfileButton<Label: View>: View {
+    @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
     @ViewBuilder var label: () -> Label
 
     var body: some View {
         PopoverButton(popover: .profile) { label() } panel: { ProfilePanel() }
             .accessibilityLabel(Text("Your profile"))
-            .accessibilityValue(Text(verbatim: presentation.person.name))
+            .accessibilityValue(value)
             .help(Text("Your profile: play time, the last games, saves and accounts"))
+    }
+
+    /// The name, then what the picture's ring and dot show.
+    private var value: Text {
+        let signal = ProfileSignal(model)
+        var parts = [presentation.person.name]
+        if signal.running { parts.append(signal.progress.formatted(.percent.precision(.fractionLength(0)))) }
+        if signal.connected { parts.append(String(localized: "Connected now")) }
+        return Text(verbatim: parts.joined(separator: ", "))
     }
 }
 
@@ -358,7 +368,7 @@ private struct PopoverButton<Label: View, Panel: View>: View {
 
     var body: some View {
         Button { presentation.popover = presentation.popover == popover ? nil : popover } label: { label() }
-            .buttonStyle(.plain)
+            .buttonStyle(BarButtonStyle(open: presentation.popover == popover))
             .fixedSize()
             .popover(isPresented: Binding(get: { presentation.popover == popover },
                                           set: { if !$0, presentation.popover == popover { presentation.popover = nil } }), arrowEdge: .bottom) {

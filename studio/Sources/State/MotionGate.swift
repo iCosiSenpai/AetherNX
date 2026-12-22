@@ -37,8 +37,9 @@ final class MotionGate {
 
     /// The defaults key of the Motion setting. No dot in it: `@AppStorage` observes a key by key-value observing, which reads a dot as a key path.
     static let preferenceKey = "studioMotion"
-    /// How long themes keep their ambient motion after the last key, click or controller press.
-    nonisolated static let settleAfter: Duration = .seconds(60)
+    /// How long themes keep their ambient motion after the last key, click, pointer move or controller press. It was a minute: a person who
+    /// looks at the Home without touching anything saw the light stop. The window server plays it, so a longer stay costs the app nothing.
+    nonisolated static let settleAfter: Duration = .seconds(600)
 
     // What the gate reads. Set only when a value changes, so a view that reads the gate is not invalidated by a notification that changed nothing.
     private(set) var preference: Level
@@ -93,7 +94,7 @@ final class MotionGate {
     var ambientRuns: Bool {
         Self.ambientRuns(level: level, windowVisible: windowVisible, miniaturized: miniaturized, appActive: appActive, gameRunning: playLog?.isPlaying ?? false)
     }
-    /// A theme's ambient motion: as `ambientRuns`, and settled to a still frame after a minute without input.
+    /// A theme's ambient motion: as `ambientRuns`, and settled to a still frame after ten minutes without input.
     var themeAmbientRuns: Bool { Self.themeAmbientRuns(ambientRuns: ambientRuns, inputRecent: inputRecent, covered: themeCovered) }
     /// Finite motion (transitions, presses, hovers) is drawn; off, every change is immediate.
     var interactionMotion: Bool { level != .off }
@@ -107,7 +108,7 @@ final class MotionGate {
         }
     }
 
-    /// A key, a click or a controller press: themes' ambient motion wakes, and settles again a minute later.
+    /// A key, a click or a controller press: themes' ambient motion wakes, and settles again ten minutes later.
     func noteInput() {
         lastInput = .now
         if !inputRecent { inputRecent = true }
@@ -182,7 +183,7 @@ final class MotionGate {
                 return event
             }
         }
-        noteInput()   // the minute starts now
+        noteInput()   // the ten minutes start now
     }
 
     private func readWindow() {

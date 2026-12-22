@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "Vergisst auch die Einstellungen von %@.";
 "Also on the network" = "Ebenfalls im Netzwerk";
 "Always Allow %@" = "%@ immer erlauben";
-"Ambient Motion" = "Bewegung im Hintergrund";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Ein API-Schlüssel für App Store Connect (AuthKey_….p8, mit seiner Aussteller-ID) signiert ohne Apple-ID in Xcode. Die Installation erhält den Speicherort der Schlüsseldatei und die Aussteller-ID nur in ihrer Umgebung, sodass keines von beiden im Aktivitätsprotokoll landet. AetherNX zeigt den Schlüssel selbst nie an.";
 "An empty save folder." = "Ein leerer Spielstand-Ordner.";
 "An engine update is available" = "Ein Engine-Update ist verfügbar";
@@ -158,7 +157,6 @@
 "Any State" = "Beliebiger Status";
 "App" = "App";
 "App Store Connect API Key" = "API-Schlüssel für App Store Connect";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: Ab und zu zieht ein langsames Licht über das Home-Banner.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apples Entwickler-App: Sie kompiliert die Engine und die Metal-Shader und signiert und installiert die iPhone- und iPad-Apps. Kostenlos im App Store.";
 "Apps are signed by %@ (%@)." = "Apps werden von %@ (%@) signiert.";
 "Apps are signed by team %@." = "Apps werden vom Team %@ signiert.";
@@ -173,7 +171,6 @@
 "Back" = "Zurück";
 "Back Up Now" = "Jetzt sichern";
 "Backups" = "Backups";
-"Banner light" = "Licht auf dem Banner";
 "Base game" = "Hauptspiel";
 "Before the first build" = "Vor dem ersten Build";
 "Beside each game" = "Neben jedem Spiel";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Wähle deinen API-Schlüssel für App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Wähle deine Datei prod.keys oder den Ordner, der sie enthält.";
 "Game packages need the engine first: add them again once it is in place." = "Spielpakete brauchen zuerst die Engine: Füge sie erneut hinzu, sobald sie eingerichtet ist.";
-"Gold dust" = "Goldstaub";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: Ein paar Goldflocken schweben hinter der Karte des Spiels.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Aus, bis du sie einschaltest. Sie bewegen sich nur mit Bewegung auf Voll, solange das Fenster zu sehen ist, und kommen nach einer Minute ohne Eingabe zur Ruhe.";
 "There is no prod.keys in “%@”." = "In „%@“ gibt es keine prod.keys.";
 "Choose…" = "Auswählen …";
 "Chosen for this game." = "Für dieses Spiel gewählt.";
@@ -1572,3 +1566,10 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Ein Spielstand dieses Spiels ist noch nicht auf diesem Mac, und er wird nicht geladen: Der Cloud-Dienst hat die Anfrage nicht angenommen. Prüfe, ob er angemeldet ist und synchronisiert.";
 "Saves of games that are not in your library: %lld" = "Spielstände von Spielen, die nicht in deiner Bibliothek sind: %lld";
 "Quit %@, then choose the save to keep." = "Beende %@ und wähle dann den Spielstand, den du behalten möchtest.";
+
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Hell";
+"Subtle" = "Dezent";
+"Ambient Light" = "Umgebungslicht";
+"Light and motion" = "Licht und Bewegung";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Jedes Theme beleuchtet das vorgestellte Spiel auf seine Weise: die Farben des Spiels und Lichtstrahlen in Next-Gen Console, ein klares Lichtband in Apple Premium, ein Scheinwerfer mit Goldstaub in Luxury Gaming, Sonne durch die Blätter in Neo Japanese. Es ruht, während ein Spiel läuft, im Stromsparmodus und wenn Bewegung nicht auf Voll steht.";

@@ -1637,11 +1637,11 @@ for (what, visible, miniaturized, active, game, level) in [("occluded or ordered
     expect(!MotionGate.ambientRuns(level: level, windowVisible: visible, miniaturized: miniaturized, appActive: active, gameRunning: game), "and stops \(what)")
 }
 expect(MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true) && !MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: false)
-       && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and input in the last minute")
+       && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and some input lately")
 expect(!MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true, covered: true), "and holds while the setup's stage covers the theme")
 let lastInput = ContinuousClock.now
-expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(59))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(60))),
-       "a theme's ambient motion settles to a still frame a minute after the last input")
+expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(599))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(600))),
+       "a theme's ambient motion settles to a still frame ten minutes after the last input")
 for theme in StudioTheme.allCases {
     let tokens = ThemeMotion.tokens(for: theme)
     let off = tokens.resolved(for: .off), reduced = tokens.resolved(for: .reduced), full = tokens.resolved(for: .full)
@@ -1650,7 +1650,8 @@ for theme in StudioTheme.allCases {
     expect(reduced.quick != nil && reduced.page != nil && reduced.pageMove == .crossFade && reduced.entrance == nil && reduced.ambient == nil,
            "\(theme.rawValue): reduced motion cross-fades, nothing travels, nothing runs on its own")
     expect(full.page != nil && full.pageMove != nil && full.entrance != nil, "\(theme.rawValue): full motion has its page move and its entrance")
-    expect((full.ambient != nil) == (theme == .nextGenConsole), "\(theme.rawValue): ambient motion only where the spec allows it (Next-Gen Console's Ken Burns)")
+    expect(full.ambient == theme.ambientKind && ThemeMotion.tokens(for: theme, light: .off).ambient == nil,
+           "\(theme.rawValue): its own ambient light at full strength, none when the setting is off")
     if case .spring = full.pageMove?.curve {
         expect(theme == .nextGenConsole, "\(theme.rawValue): only Next-Gen Console's pages overshoot")
     }
@@ -1806,25 +1807,55 @@ if let release = try? Data(contentsOf: URL(filePath: "\(root)/archives/good-ditt
            "an archive that unpacks to more than its ceiling is refused before ditto runs")
 }
 
-// The two ambients a theme has only when asked for (spec §4): Apple Premium's banner light, Luxury Gaming's gold dust
-let bothAmbients: Set<ThemeMotion.Ambient> = [.bannerLight, .goldDust]
-expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).ambient == .bannerLight
-       && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).ambient == .goldDust
-       && ThemeMotion.tokens(for: .neoJapanese, optional: bothAmbients).ambient == nil
-       && ThemeMotion.tokens(for: .nextGenConsole, optional: bothAmbients).ambient == .kenBurns, "each theme takes only its own ambient: Neo Japanese's paper stays still")
-expect(ThemeMotion.tokens(for: .applePremium).ambient == nil && ThemeMotion.tokens(for: .luxuryGaming).ambient == nil, "both are off unless turned on")
-for level in [MotionGate.Level.reduced, .off] {
-    expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).resolved(for: level).ambient == nil
-           && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).resolved(for: level).ambient == nil, "and nothing runs with motion \(level.stored)")
+// Ambient light (AmbientLight): one setting, on by default, each theme its own light, strength by setting
+expect(AmbientLight(stored: nil) == .full && AmbientLight(stored: "nonsense") == .full && AmbientLight(stored: "subtle") == .subtle,
+       "ambient light is on by default, and an unknown value is the default")
+expect(AmbientLight.off.gain == 0 && AmbientLight.subtle.gain == 0.5 && AmbientLight.full.gain == 1, "subtle is half the strength of full")
+expect(AmbientLight.preferenceKey == "studioAmbientLight" && !AmbientLight.preferenceKey.contains("."), "the setting has a key with no dot")
+let themeAmbients = StudioTheme.allCases.map { ThemeMotion.tokens(for: $0, light: .full).ambient }
+expect(themeAmbients == [.bannerLight, .kenBurns, .goldDust, .dappledLight], "each theme draws its own light, in the theme order")
+for theme in StudioTheme.allCases {
+    expect(ThemeMotion.tokens(for: theme, light: .subtle).ambientGain == 0.5 && ThemeMotion.tokens(for: theme, light: .full).ambientGain == 1,
+           "\(theme.rawValue): the strength follows the setting")
+    for level in [MotionGate.Level.reduced, .off] {
+        expect(ThemeMotion.tokens(for: theme, light: .full).resolved(for: level).ambient == nil, "\(theme.rawValue): nothing runs with motion \(level.stored)")
+    }
 }
-let ambientDomain = "\(checkPreferences)/studio-check.ambient"
-let ambientDefaults = UserDefaults(suiteName: ambientDomain)!
-ambientDefaults.set(true, forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
-expect(ThemeMotion.Ambient.chosen(in: ambientDefaults) == [.goldDust], "the switches of Settings › Appearance")
-expect(ThemeMotion.Ambient.allCases.compactMap(\.preferenceKey).allSatisfy { !$0.contains(".") } && ThemeMotion.Ambient.kenBurns.preferenceKey == nil,
-       "their keys have no dot; Console's Ken Burns has no switch of its own")
-ambientDefaults.removeObject(forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
-CFPreferencesAppSynchronize(ambientDomain as CFString)
+// Migration of the two switches of 2.1.0
+expect(AmbientLight.migrated(stored: nil, bannerLight: true, goldDust: nil) == .full, "a person who had the banner light on keeps the light on")
+expect(AmbientLight.migrated(stored: nil, bannerLight: nil, goldDust: true) == .full, "and one who had the gold dust on")
+expect(AmbientLight.migrated(stored: nil, bannerLight: false, goldDust: nil) == .off, "a person who turned the switches off keeps the light off")
+expect(AmbientLight.migrated(stored: nil, bannerLight: nil, goldDust: nil) == nil, "a person who never touched them gets the default: nothing stored")
+expect(AmbientLight.migrated(stored: "subtle", bannerLight: true, goldDust: nil) == nil, "a setting already stored is never overwritten")
+// The light's colours: a coloured picture keeps its hue at full brightness, a grey one gives white light, none gives the theme's own
+let redTint = ArtworkTint(dominant: .init(red: 0.3, green: 0.04, blue: 0.05), vivid: .init(red: 0.8, green: 0.1, blue: 0.1))
+let redLight = AmbientBackdropView.light(redTint, fallback: .white)
+expect(redLight.vivid.brightnessComponent > 0.99 && redLight.vivid.redComponent > redLight.vivid.greenComponent && redLight.vivid.saturationComponent <= 0.73
+       && redLight.dominant.brightnessComponent > 0.99, "a red picture lights the banner in a bright red, never so saturated that it looks painted")
+let greyTint = ArtworkTint(dominant: .init(red: 0.4, green: 0.4, blue: 0.4), vivid: .init(red: 0.4, green: 0.4, blue: 0.4))
+expect(AmbientBackdropView.light(greyTint, fallback: .red).vivid.saturationComponent < 0.05, "a grey picture gives white light")
+expect(AmbientBackdropView.light(nil, fallback: .systemBlue).vivid == .systemBlue, "a game without a picture has the theme's own light")
+expect(AmbientBackdropView.leaves != nil && AmbientBackdropView.beam(.white) != nil, "the leaves' shadow and the beams can be drawn")
+func plain(_ value: CGFloat) -> CGImage {
+    AmbientLayerView.image(width: 40, height: 40, scale: 1) { context, rect in
+        context.setFillColor(CGColor(srgbRed: value, green: value, blue: value, alpha: 1))
+        context.fill(rect)
+    }!
+}
+expect((ArtworkTint.sample(plain(0.9))?.lightness ?? 0) > 0.85 && (ArtworkTint.sample(plain(0.1))?.lightness ?? 1) < 0.15,
+       "a light picture is known as light: Next-Gen Console darkens the ground under its white title")
+let lightDomain = "\(checkPreferences)/studio-check.ambient"
+let lightDefaults = UserDefaults(suiteName: lightDomain)!
+lightDefaults.removeObject(forKey: AmbientLight.preferenceKey)
+lightDefaults.set(true, forKey: "studioGoldDust")
+lightDefaults.set(false, forKey: "studioBannerLight")
+expect(AmbientLight.migrate(in: lightDefaults) == .full && lightDefaults.string(forKey: AmbientLight.preferenceKey) == "full",
+       "the migration writes the setting once")
+expect(lightDefaults.object(forKey: "studioGoldDust") == nil && lightDefaults.object(forKey: "studioBannerLight") == nil,
+       "and removes both retired switches")
+expect(AmbientLight.migrate(in: lightDefaults) == nil, "a second start migrates nothing")
+lightDefaults.removeObject(forKey: AmbientLight.preferenceKey)
+CFPreferencesAppSynchronize(lightDomain as CFString)
 
 // Nit: the window's selection is kept under keys with no dot, the dotted ones of earlier versions moved once
 let selectionDomain = "\(checkPreferences)/studio-check.selection"

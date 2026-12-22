@@ -41,6 +41,8 @@ struct NeoHero: View {
     let height: CGFloat
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
 
     var body: some View {
         let inner = height - NeoMetrics.rule
@@ -58,6 +60,13 @@ struct NeoHero: View {
         let status = NeoHeroText.showsStatus(presentation.action(for: game)) ? presentation.status(for: game) : nil
         let geometry = NeoHeroGeometry(width: width, height: height, facts: facts, status: status, detailsWidth: Self.detailsWidth)
         return ZStack(alignment: .topLeading) {
+            // The light moving over the paper (AmbientLight; Neo Japanese's own, behind the hero's figures)
+            if motion.ambient == .dappledLight {
+                AmbientBackdrop(kind: .dappledLight, gain: motion.ambientGain, running: gate.themeAmbientRuns)
+                    .frame(width: width, height: inner)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             NeoComposition(game: game, facts: facts, geometry: geometry)
                 .allowsHitTesting(false)
             if let japanese = facts.japaneseTitle, !japanese.isEmpty {
