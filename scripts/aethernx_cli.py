@@ -65,7 +65,7 @@ HORIZON_LOGS = Path.home() / 'Library' / 'Logs' / 'HorizonNative'
 
 
 class CliError(Exception):
-    pass
+    said = False   # whether a --progress json command wrote it as its last say already
 
 
 def cli_text(e):
@@ -112,6 +112,13 @@ def same_place(a, b):   # whether two paths name the same file or folder on disk
     except OSError: return False
 
 
+def without_doubles(names):
+    """names (one folder's) without the "._x" beside each x: where a disk without extended attributes of its own (exFAT, FAT, some shares) keeps x's. macOS makes, moves
+    and removes it with x, so it is no file of the player's or of a build"""
+    have = set(names)
+    return [n for n in names if not (n.startswith('._') and n[2:] in have)]
+
+
 def name_key(path):   # a path as a case-insensitive disk compares names: Unicode composed the same way, letter case ignored
     return unicodedata.normalize('NFC', str(path)).casefold()
 
@@ -146,7 +153,7 @@ def signals_held():   # SIGTERM, SIGHUP and SIGINT ignored while a cleanup runs:
 
 def is_archive(p):
     low = p.name.lower()
-    if not low.endswith(ARCHIVE_SUFFIXES): return False
+    if not low.endswith(ARCHIVE_SUFFIXES) or low.startswith('._'): return False   # "._Game.zip" is where an exFAT drive keeps the attributes of Game.zip
     part = re.search(r'\.part(\d+)\.rar$', low) or re.search(r'\.(\d{3})$', low)
     return not (part and int(part.group(1)) > 1) and not re.search(r'\.r\d{2}$', low)
 
@@ -217,6 +224,15 @@ def volume_of(path):   # the mount point holding path: /Volumes/<name> for a dri
     return Path('/', parts[1], parts[2]) if len(parts) > 2 and parts[1] == 'Volumes' else Path('/')
 
 
+def disk_name(path):   # the disk's name as Finder shows it: the Mac's own is the entry of /Volumes that leads to / (Macintosh HD), whose mount point has no name
+    v = volume_of(path)
+    if v.name: return v.name
+    with contextlib.suppress(OSError):
+        for d in sorted(Path('/Volumes').iterdir()):
+            if d.is_symlink() and os.path.realpath(d) == '/': return d.name
+    return '/'
+
+
 def reachable(path):   # whether the disk that holds path is there: an unplugged drive or a share not connected leaves no mount at /Volumes/<name>
     v = volume_of(path)
     return v == Path('/') or os.path.ismount(v)
@@ -250,16 +266,24 @@ def work_folder(folder, tid):
     return here if here.exists() else wanted_work(folder, tid)
 
 
-def record_work(folder, tid, work):   # BUILD_POINTER names the build folder when it is not beside the game, and goes away when it is
+def record_work(folder, tid, work):
+    """BUILD_POINTER names the build folder when it is not beside the game, and goes away when it is. Written whole or not at all (on a full disk the record there stays).
+    → None, or the error that kept it from being written"""
     pointer = folder / BUILD_POINTER
-    with contextlib.suppress(OSError):
-        if work == folder / f'{tid}_build': pointer.unlink(missing_ok=True)
-        else: pointer.write_text(f'{work}\n', encoding='utf-8')
+    tmp = pointer.with_name(f'{BUILD_POINTER}.{os.getpid()}.tmp')
+    try:
+        if work == folder / f'{tid}_build': pointer.unlink(missing_ok=True); return None
+        tmp.write_text(f'{work}\n', encoding='utf-8')
+        os.replace(tmp, pointer)
+    except OSError as e:
+        with contextlib.suppress(OSError): tmp.unlink()
+        return e
+    return None
 
 
 def prepare_work(folder, tid, work):   # a build folder that is not beside the game: its disk must be there, and its folder made and recorded
     if work == folder / f'{tid}_build': return
-    if not reachable(work): raise CliError(T('cli.build_disk_not_connected', folder=work, disk=volume_of(work).name))
+    if not reachable(work): raise CliError(T('cli.build_disk_not_connected', folder=work, disk=disk_name(work)))
     try: work.parent.mkdir(parents=True, exist_ok=True)
     except OSError as e: raise CliError(T('cli.cannot_make_folder', folder=work.parent, reason=e.strerror)) from e
     record_work(folder, tid, work)
@@ -435,7 +459,7 @@ def scan_game(folder, keys=None):
         'nextendo_version': (prof.get('nextendo_version', '') or None) if prof else None,   # the version Nextendo's guide opens a game its catalog does not list at (dm/games/README.md)
         'icon': str(newest / 'icon.jpg') if newest and (newest / 'icon.jpg').is_file() else None,
         'mac_apps': built_apps(folder, tid) + (built_apps(work.parent, tid) if work.parent != folder and online else []),   # a build elsewhere writes its app beside it
-        'ipas': [str(p) for d in dict.fromkeys([folder, work.parent]) if d == folder or online for p in sorted(d.glob('*.ipa')) if p.is_file()],
+        'ipas': [str(p) for d in dict.fromkeys([folder, work.parent]) if d == folder or online for p in sorted(d.glob('*.ipa')) if p.is_file() and not p.name.startswith('._')],
         'device_install': device_install_record(work),   # the last ./aethernx install: the device, the team and the bundle ID it was signed with
         'save_dir': str(HORIZON_SUPPORT / tid),
         'log_file': str(HORIZON_LOGS / f'{tid}.log'),
@@ -573,8 +597,8 @@ def free_name(path, n):   # "Game [v0].nsp" → "Game [v0] (2).nsp": a name besi
 
 def merge_into(src, dst, renamed):
     """Each entry of the folder src moved into the folder dst, replacing nothing: a folder of the same name is merged, a file that is there already with the same
-    bytes is not added again, and another one goes in beside it as "<name> (2)" (each such move listed in renamed)"""
-    for entry in sorted(src.iterdir()):
+    bytes is not added again, and another one goes in beside it as "<name> (2)" (each such move listed in renamed). A "._x" beside x goes with it (without_doubles)"""
+    for entry in [src / n for n in sorted(without_doubles(os.listdir(src)))]:
         there = dst / entry.name
         if entry.is_dir() and not entry.is_symlink() and there.is_dir() and not there.is_symlink():
             merge_into(entry, there, renamed); continue
@@ -588,13 +612,18 @@ def merge_into(src, dst, renamed):
             break
 
 
-def unpack_leftovers(dest):   # the staging folders of an unpack that did not end (its process is gone): what they hold never reached dest
+def leftovers(folder, prefix):
+    """The <prefix><pid>-<random> entries in folder of a command that did not end (its process is gone) go: what an unpack staged (UNPACK_STAGE), the copy a gather was
+    writing (GATHER_PARTIAL). Neither ever became one of the player's files"""
     with contextlib.suppress(OSError):
-        for d in dest.iterdir():
-            m = re.fullmatch(re.escape(UNPACK_STAGE) + r'(\d+)-\w+', d.name)
-            if not m or not d.is_dir() or d.is_symlink(): continue
+        for d in folder.iterdir():
+            m = re.fullmatch(re.escape(prefix) + r'(\d+)-\w+', d.name)
+            if not m or d.is_symlink(): continue
             try: os.kill(int(m[1]), 0)
-            except ProcessLookupError: shutil.rmtree(d, ignore_errors=True)
+            except ProcessLookupError:
+                if d.is_dir(): shutil.rmtree(d, ignore_errors=True)
+                else:
+                    with contextlib.suppress(OSError): d.unlink()
             except PermissionError: pass
 
 
@@ -610,21 +639,23 @@ def cmd_unpack(args):
         dest, todo = Path(args.out).expanduser() if args.out else target, archives_in(target)
         if not todo: raise CliError(T('unpack.no_archives', folder=target))
     made = not dest.exists()
-    dest.mkdir(parents=True, exist_ok=True)
-    unpack_leftovers(dest)
-    stage, renamed = None, []
+    try: dest.mkdir(parents=True, exist_ok=True)
+    except OSError as e: raise CliError(T('cli.cannot_make_folder', folder=dest, reason=e.strerror or str(e))) from e   # a file of that name (Game.nsp beside Game.nsp.zip), a read-only disk
+    leftovers(dest, UNPACK_STAGE)
+    stage, renamed, arc = None, [], todo[0]
     try:
         with engine_adapters.stop_on_signals():
             stage = Path(tempfile.mkdtemp(prefix=f'{UNPACK_STAGE}{os.getpid()}-', dir=dest))
             for i, arc in enumerate(todo):
                 print(f'extracting {arc.name} → {dest}', file=sys.stderr)
                 extract_archive(arc, stage / str(i))
-            for i in range(len(todo)): merge_into(stage / str(i), dest, renamed)
-    except BaseException:
+            for i, arc in enumerate(todo): merge_into(stage / str(i), dest, renamed)
+    except BaseException as e:
         with signals_held():
             if stage: shutil.rmtree(stage, ignore_errors=True)
             if made:
                 with contextlib.suppress(OSError): dest.rmdir()   # the folder made for this unpack, empty again
+        if isinstance(e, OSError): raise CliError(T('unpack.failed', archive=arc.name, output=e.strerror or str(e))) from e   # the disk is full, read-only or gone
         raise
     shutil.rmtree(stage, ignore_errors=True)
     for r in renamed: print(f'{Path(r["from"]).name} is in {dest} already, and is another file: this one is {Path(r["to"]).name}', file=sys.stderr)
@@ -699,7 +730,7 @@ def build_with_nxkit(args, rest):
             with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
             if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=folder))
             place = wanted_work(folder, g['title_id']).parent
-            if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=volume_of(place).name))
+            if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=disk_name(place)))
             keys = Path(args.keys).expanduser() if args.keys else default_keys()
             if keys and not keys.is_file() and g['kind'] == 'packages': raise CliError(T('cli.keys_not_a_file'))
             return engine_adapters.build_nxkit(g, place, keys, opts, ev)
@@ -719,7 +750,7 @@ def game_for(args):   # (game folder, its scan, where an engine's app and work f
     with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
     if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=folder))
     place = wanted_work(folder, g['title_id']).parent
-    if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=volume_of(place).name))
+    if not reachable(place): raise CliError(T('cli.not_connected', place=place, disk=disk_name(place)))
     return folder, g, place
 
 
@@ -831,7 +862,8 @@ def cmd_install(args, rest):
                           launch=args.launch, as_json=args.progress == 'json', api_key=args.api_key, api_key_id=args.api_key_id, api_issuer=args.api_issuer)
     except di.InstallError as e:
         if args.progress == 'json': print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', cli_text(e))}), ensure_ascii=False), flush=True)
-        raise CliError(cli_text(e)) from e
+        err = CliError(cli_text(e)); err.said = True
+        raise err from e
 
 
 def install_with_engine(args, rest, folder):
@@ -873,7 +905,8 @@ def install_with_engine(args, rest, folder):
                           api_issuer=args.api_issuer, script=checkout / 'scripts' / 'build_ipa_from_nsp.py', environ=engine_sources.run_env(engine))
     except di.InstallError as e:
         if as_json: print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', cli_text(e))}), ensure_ascii=False), flush=True)
-        raise CliError(cli_text(e)) from e
+        err = CliError(cli_text(e)); err.said = as_json
+        raise err from e
 
 
 # ---- move-build ----
@@ -908,18 +941,37 @@ class MoveReport:   # move-build's events: --progress json as the build script w
         elif summary: print(f'      {summary}', flush=True)
 
 
-def tree_listing(root):   # {relative path: size of a file, or 'link:<target>', or 'dir'} of a folder, a bundle or one file
+def walk_whole(root):
+    """os.walk of a folder to be moved: a folder that cannot be listed is an error (os.walk passes over it, and a copy without it would look whole), and the "._x" an exFAT
+    drive or a share keeps beside each x is left out (without_doubles)"""
+    def stop(e): raise e
+    for d, dirs, files in os.walk(root, onerror=stop):
+        both = set(without_doubles(dirs + files))
+        files[:] = [n for n in files if n in both]
+        yield d, dirs, files
+
+
+def tree_listing(root, times=False):
+    """{relative path: size of a file, or 'link:<target>', or 'dir'} of a folder, a bundle or one file; times: a file's (size, modification time), to see whether anything
+    wrote there meanwhile. Names compare as the disks compare them, whichever way each composes its accents (HFS+ and exFAT give "é" back as two characters)"""
     root = Path(root)
-    if root.is_symlink() or root.is_file(): return {'.': f'link:{os.readlink(root)}' if root.is_symlink() else root.stat().st_size}
-    out: dict[str, int | str] = {'.': 'dir'}
-    for d, dirs, files in os.walk(root):
+    def file(p): st = p.stat(); return (st.st_size, st.st_mtime_ns) if times else st.st_size
+    if root.is_symlink() or root.is_file(): return {'.': f'link:{os.readlink(root)}' if root.is_symlink() else file(root)}
+    out: dict[str, int | str | tuple[int, int]] = {'.': 'dir'}
+    for d, dirs, files in walk_whole(root):
         for name in dirs + files:
             p = Path(d) / name
-            rel = str(p.relative_to(root))
+            rel = unicodedata.normalize('NFC', str(p.relative_to(root)))
             if p.is_symlink(): out[rel] = f'link:{os.readlink(p)}'
             elif p.is_dir(): out[rel] = 'dir'
-            else: out[rel] = p.stat().st_size
+            else: out[rel] = file(p)
     return out
+
+
+def compare_trees(name, got, want):   # move-build's check: two tree_listings are the same, else a CliError naming the first differences
+    if got == want: return
+    diff = sorted(set(got.items()) ^ set(want.items()), key=lambda kv: kv[0])[:3]
+    raise CliError(T('move.differs', name=name, diff=', '.join(f'{k}: {v[0] if isinstance(v, tuple) else v}' for k, v in diff)))
 
 
 def copy_file(src, dst, on_bytes):   # one file, its data in 8 MB pieces so a large one (a game's RomFS image) reports its progress; then its mode and times
@@ -976,7 +1028,7 @@ def copy_tree(src, dst, on_bytes, jobs=8):
         if not stop.is_set(): copy_file(a, b, counted)
     dst.mkdir()
     todo, links = [], []
-    for d, dirs, files in os.walk(src):
+    for d, dirs, files in walk_whole(src):
         here = dst / Path(d).relative_to(src)
         for name in dirs + files:
             q = Path(d) / name
@@ -1048,15 +1100,17 @@ def processes_inside(bundle):
 
 def cmd_move_build(args):
     """Moves a game's build folder, and the Mac apps and IPAs beside it, to the builds folder (--to, else AETHERNX_BUILDS), or back beside the game (--here).
-    Copies, compares the copy with the original file by file, then deletes the original and records where the build is (BUILD_POINTER). Stopped or failed, the
-    copy is removed and the original stays as it was"""
+    Copies, compares the copy with the original file by file, records where the build is (BUILD_POINTER), then deletes the original. Stopped or failed, the
+    copy is removed and the original stays as it was: also when something wrote to the original meanwhile. A build of the game keeps its folder from being moved, and
+    a move from being built in (the packing script's build_lock)"""
+    nsp = builder()
     rep = MoveReport(args.progress == 'json', 3)
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
     with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder)
     if not g or not g.get('title_id'): raise CliError(T('cli.no_game', folder=folder))
     tid, src = g['title_id'], Path(g['work_dir'])
-    if not g['work_reachable']: raise CliError(T('move.not_connected', game=g['name'], disk=volume_of(src).name))
+    if not g['work_reachable']: raise CliError(T('move.not_connected', game=g['name'], disk=disk_name(src)))
     if not src.is_dir(): raise CliError(T('move.nothing_yet', game=g['name'], folder=wanted_work(folder, tid)))
     if args.here: dst = folder / f'{tid}_build'
     else:
@@ -1065,7 +1119,7 @@ def cmd_move_build(args):
         dst = wanted_work(folder, tid, root)
     if dst == src:
         rep.say(T('move.there_already', game=g['name'], folder=dst)); return 0
-    if not reachable(dst): raise CliError(T('move.disk_not_connected', disk=volume_of(dst).name))
+    if not reachable(dst): raise CliError(T('move.disk_not_connected', disk=disk_name(dst)))
     # The apps and IPAs built from this game: a library folder can hold IPAs of other games beside its packages (the scan lists every one there)
     beside = [Path(a) for a in g['mac_apps'] if Path(a).parent == src.parent] + [Path(a) for a in g['ipas'] if Path(a).parent == src.parent and ipa_title(a) == tid]
     moves = [(src, dst)] + [(a, dst.parent / a.name) for a in beside]
@@ -1073,59 +1127,78 @@ def cmd_move_build(args):
         if b.exists() or b.is_symlink(): raise CliError(T('move.in_the_way', path=b))
     for a in beside:
         if a.suffix == '.app' and processes_inside(a): raise CliError(T('move.app_open', app=a.name))
-    listings = {a: tree_listing(a) for a, _ in moves}
+    try:
+        with nsp.build_lock(src): return move_build(rep, nsp, g, folder, src, dst, moves, args.here)
+    except nsp.BuildError as e: raise CliError(cli_text(e)) from e   # another command holds the build folder
+
+
+def move_build(rep, nsp, g, folder, src, dst, moves, here):   # cmd_move_build's work, the build folder locked and the destination known to be free
+    tid = g['title_id']
+    try: before = {a: tree_listing(a, times=True) for a, _ in moves}
+    except OSError as e: raise CliError(T('move.copy_stopped', disk=disk_name(dst), reason=f'{e.filename}: {e.strerror}' if e.filename else e.strerror or str(e))) from e
+    listings = {a: {k: v[0] if isinstance(v, tuple) else v for k, v in lst.items()} for a, lst in before.items()}
     total = sum(v for lst in listings.values() for v in lst.values() if isinstance(v, int))
     base = dst.parent
     while not base.exists(): base = base.parent
     free = shutil.disk_usage(base).free
-    if free < total + (1 << 30): raise CliError(T('move.no_room', disk=volume_of(dst).name, free_bytes=free, need_bytes=total))
+    if free < total + (1 << 30): raise CliError(T('move.no_room', disk=disk_name(dst), free_bytes=free, need_bytes=total + (1 << 30)))
     new_parent = not dst.parent.exists()
-    dst.parent.mkdir(parents=True, exist_ok=True)
+    try: dst.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e: raise CliError(T('cli.cannot_make_folder', folder=dst.parent, reason=e.strerror or str(e))) from e   # a drive this Mac can only read (NTFS)
     links = sum(1 for lst in listings.values() for v in lst.values() if isinstance(v, str) and v.startswith('link:'))
     if links and not keeps_links(dst.parent):
         if new_parent:
             with contextlib.suppress(OSError): dst.parent.rmdir()
-        raise CliError(T('move.no_links', disk=volume_of(dst).name, links=links))
+        raise CliError(T('move.no_links', disk=disk_name(dst), links=links))
+    # Each copy is <name>.partial until all of it is there and checked: no scan and no build takes that name for a build or an app, so what a drive pulled out on the way (or a
+    # kill) leaves half written is no build either, and the next move clears it
     made = []
+    def undo():   # by now no copying process is left (copy_bundle and copy_tree end theirs first)
+        with signals_held():
+            for b in made:
+                with contextlib.suppress(OSError): nsp.rmtree(b)
+            if new_parent:
+                with contextlib.suppress(OSError): dst.parent.rmdir()   # the game's folder on that disk, made for this move and empty again
     try:
         with engine_adapters.stop_on_signals():   # SIGTERM (a front end's cancel) and SIGHUP stop it as an interrupt does: the copy goes, the original stays
-            rep.stage(T('move.stage_copy_beside') if args.here else T('move.stage_copy_to', folder=dst.parent), step=T('move.size', size_bytes=total))
+            rep.stage(T('move.stage_copy_beside') if here else T('move.stage_copy_to', folder=dst.parent), step=T('move.size', size_bytes=total))
             done = 0
             def on_bytes(n):
                 nonlocal done
                 done += n; rep.progress(done, total, T('move.copying'))
             for a, b in moves:
-                made.append(b)
-                (copy_bundle if a.suffix == '.app' else copy_tree)(a, b, on_bytes)
+                part = b.with_name(b.name + '.partial'); nsp.rmtree(part)
+                made.append(part)
+                (copy_bundle if a.suffix == '.app' else copy_tree)(a, part, on_bytes)
             rep.progress(total, total, T('move.copied'), force=True)
             rep.end(True, T('move.size', size_bytes=total))
             rep.stage(T('move.stage_check'), step=T('move.step_check'))
-            for a, b in moves:
-                got = tree_listing(b)
-                if got != listings[a]:
-                    diff = sorted(set(got.items()) ^ set(listings[a].items()))[:3]
-                    raise CliError(T('move.differs', name=a.name, diff=', '.join(f'{k}: {v}' for k, v in diff)))
+            for (a, _), part in zip(moves, made):
+                compare_trees(a.name, tree_listing(part), listings[a])
+                compare_trees(a.name, tree_listing(a, times=True), before[a])   # what was written there since (a program that takes no lock) is not in the copy, and would go with the original
+            for i, (_, b) in enumerate(moves):
+                try: rename_no_replace(made[i], b); made[i] = b
+                except FileExistsError as e: raise CliError(T('move.in_the_way', path=b)) from e   # it came there meanwhile, and is not this move's to replace or remove
             rep.end(True, T('move.items_match', count=sum(len(lst) for lst in listings.values())))
     except BaseException as e:
-        with signals_held():   # by now no copying process is left (copy_bundle and copy_tree end theirs first)
-            for b in made:
-                with contextlib.suppress(OSError):
-                    if b.is_dir() and not b.is_symlink(): shutil.rmtree(b)
-                    else: b.unlink()
-            if new_parent:
-                with contextlib.suppress(OSError): dst.parent.rmdir()   # the game's folder on that disk, made for this move and empty again
-        if isinstance(e, OSError): raise CliError(T('move.copy_stopped', disk=volume_of(dst).name, reason=e.strerror or e)) from e
+        undo()
+        if isinstance(e, OSError): raise CliError(T('move.copy_stopped', disk=disk_name(dst), reason=e.strerror or e)) from e
         raise
-    rep.stage(T('move.stage_remove'))
-    record_work(folder, tid, dst)   # from here the scan finds the copy, whatever the removal leaves
     left = []
-    for a, _ in moves:
-        try:
-            if a.is_dir() and not a.is_symlink(): shutil.rmtree(a)
-            else: a.unlink()
-        except OSError as e: left.append(f'{a} ({e.strerror})')
-    if not left and src.parent != folder:
-        with contextlib.suppress(OSError): src.parent.rmdir()   # the game's folder on the disk it left, empty now
+    with signals_held():   # the copy is whole: a stop now would leave half of the original and no word of where the build is
+        # From here the scan finds the copy, whatever the removal leaves. A record that cannot be written (the Mac's disk is full, which may be why the build is moved) is
+        # tried again once the original's room is free, when the builds folder names the copy by itself; else the scan would find neither, and the original stays
+        unrecorded = record_work(folder, tid, dst)
+        if unrecorded and wanted_work(folder, tid) != dst:
+            undo()
+            raise CliError(T('cli.cannot_make_folder', folder=folder / BUILD_POINTER, reason=unrecorded.strerror or str(unrecorded)))
+        rep.stage(T('move.stage_remove'))
+        for a, _ in moves:
+            try: nsp.rmtree(a)
+            except OSError as e: left.append(f'{a} ({e.strerror})')
+        if unrecorded: record_work(folder, tid, dst)
+        if not left and src.parent != folder:
+            with contextlib.suppress(OSError): src.parent.rmdir()   # the game's folder on the disk it left, empty now
     rep.end(not left, T('move.removed') if not left else T('move.not_all_removed', paths='; '.join(left)))
     if left: rep.say(messages.wrap('[RED] ', T('move.moved_with_leftovers', folder=dst, paths='; '.join(left)))); return 1
     rep.say(T('move.moved', game=g['name'], folder=dst))
@@ -1137,7 +1210,7 @@ def cmd_move_build(args):
 # become one folder per game in a library folder: the scan and the build read one game's folder with its subfolders. Each package's game comes from
 # package_contents (its tickets, else a [title ID] in its name). A game whose base already sits in a folder of its own in the library keeps that folder; else the
 # library's folder of that game, else a new folder named after it. On the same disk a package moves (a rename: nothing is copied, nothing can be half written); from
-# another disk it is copied and the original stays; --copy always copies. A copy is written as <name>.partial, checked by size and only then renamed. A package
+# another disk it is copied and the original stays; --copy always copies. A copy is written under a name of its own (GATHER_PARTIAL), checked by size and only then renamed. A package
 # whose very bytes are in its game's folder already is removed where a move would take it (it is a second copy), and left where it is when copying. A folder the
 # moves leave empty (but for Finder's .DS_Store) is removed, up to the folders given and the library folder, which stay
 
@@ -1196,6 +1269,17 @@ def remove_emptied(folders, stops):   # the folders that moves left empty (but f
             except OSError: break
             removed.append(d); d = d.parent
     return removed
+
+
+GATHER_PARTIAL = '.aethernx-gather-'   # <game's folder>/.aethernx-gather-<pid>-<random>: a copy being written, no other command's and no file of the player's
+
+
+def move_package(src, dst):
+    """src renamed to dst on its disk: nothing copied, nothing replaced (FileExistsError). A relative symbolic link names its package from the folder it is in, and moved as
+    it is it would name nothing: the link made at dst names the same file by its full path"""
+    if not src.is_symlink() or os.path.isabs(os.readlink(src)): rename_no_replace(src, dst); return
+    os.symlink(os.path.realpath(src), dst)
+    src.unlink()
 
 
 def folder_name(name):   # "The Legend of Zelda: Tears of the Kingdom" → "The Legend of Zelda - Tears of the Kingdom", a name any disk takes
@@ -1297,7 +1381,7 @@ def cmd_gather(args):
     copying = sum(size for _, _, action, size in todo if action == 'copy')
     if copying:
         free = shutil.disk_usage(next(x for x in [into, *into.parents] if x.exists())).free
-        if free < copying + (1 << 30): raise CliError(T('gather.no_room', folder=into, free_bytes=free, need_bytes=copying))
+        if free < copying + (1 << 30): raise CliError(T('gather.no_room', folder=into, free_bytes=free, need_bytes=copying + (1 << 30)))
     for u in plan['unknown']: rep.say(T('gather.left_unknown', path=u['path'], why=u['why']))
     for g in plan['games']:
         for r in g['parts']:
@@ -1318,14 +1402,15 @@ def cmd_gather(args):
                     continue
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 if action == 'move':
-                    try: rename_no_replace(src, dst); emptied.add(src.parent)   # the same disk: a new name, nothing copied, nothing replaced
+                    try: move_package(src, dst); emptied.add(src.parent)   # the same disk: a new name, nothing copied, nothing replaced
                     except FileExistsError: leave(src, dst, T('gather.why_appeared', path=dst)); continue
                     except OSError as e:
                         if e.errno != errno.EXDEV: raise
                         action = 'copy'   # a folder on another disk mounted inside this one
                 if action == 'copy':
-                    partial = dst.with_name(dst.name + '.partial')
-                    with open(src, 'rb') as fi, open(partial, 'wb') as fo:
+                    leftovers(dst.parent, GATHER_PARTIAL)
+                    fd, name = tempfile.mkstemp(prefix=f'{GATHER_PARTIAL}{os.getpid()}-', dir=dst.parent); partial = Path(name)
+                    with open(fd, 'wb') as fo, open(src, 'rb') as fi:
                         while chunk := fi.read(8 << 20):
                             fo.write(chunk); done += len(chunk); rep.progress(done, copying, T('gather.step_copying', name=src.name))
                     if partial.stat().st_size != src.stat().st_size: raise CliError(T('gather.wrong_size', name=src.name))
@@ -1501,15 +1586,24 @@ def cmd_report(args):
 
 # ---- setup ----
 
+def make_venv(venv):
+    """The environment made from nothing (--clear), whatever is there: venv leaves what it finds as it is, and links to a Python that is gone (the one of Homebrew it was made
+    with, removed by an update) stayed links to nothing"""
+    print(f'creating {venv}', file=sys.stderr)
+    if subprocess.run([sys.executable, '-m', 'venv', '--clear', str(venv)]).returncode: raise CliError(T('setup.pip_failed'))
+
+
 def cmd_setup(args):
     if sys.version_info < (3, 12): raise CliError(T('setup.python_too_old', version=platform.python_version(), path=sys.executable))
     venv = ROOT / '.venv'
     py = venv / 'bin' / 'python3'
-    if not py.exists():
-        print(f'creating {venv}', file=sys.stderr)
-        subprocess.run([sys.executable, '-m', 'venv', str(venv)], check=True)
+    if not py.exists(): make_venv(venv)
     pkgs = ['-r', str(ROOT / 'scripts' / 'requirements.txt')] + (['-r', str(ROOT / 'scripts' / 'requirements-tools.txt')] if args.tools else [])   # pinned: the versions the tools are tested with
-    r = subprocess.run([str(py), '-m', 'pip', 'install', '--disable-pip-version-check', *pkgs])
+    install = [str(py), '-m', 'pip', 'install', '--disable-pip-version-check', *pkgs]
+    r = subprocess.run(install)
+    if r.returncode and run_out([str(py), '-m', 'pip', '--version'], timeout=120)[0]:   # no pip there: a setup stopped while the environment was being made, which failed here ever after
+        make_venv(venv)
+        r = subprocess.run(install)
     if r.returncode: raise CliError(T('setup.pip_failed'))
     # The second check: pip's "installed" is not "works". A download cut off, or a package built for another Python or CPU, is found and then fails at its first
     # import, which a build reaches only after it has unpacked the whole game. Each module is imported in the new environment; one that fails is installed again
@@ -1812,11 +1906,12 @@ def main(argv=None):
         if args.cmd == 'install': return cmd_install(args, rest)
         return {'devices': cmd_devices, 'report': cmd_report, 'scan': cmd_scan, 'unpack': cmd_unpack, 'decomp-init': cmd_decomp_init, 'lift': cmd_lift, 'setup': cmd_setup,
                 'doctor': cmd_doctor, 'studio': cmd_studio, 'move-build': cmd_move_build, 'gather': cmd_gather, 'engines': engine_adapters.cmd_engines}[args.cmd](args)
-    except CliError as e:
+    except (CliError, OSError) as e:   # an OSError no command turned into a sentence (a disk that went away, a folder it may not read): its text, not a traceback, on every channel
         msg = cli_text(e)
-        if args.cmd in ('move-build', 'gather') and args.progress == 'json':
+        as_json = progress_json(rest) if args.cmd == 'build' else args.cmd in ('move-build', 'gather', 'install') and args.progress == 'json'
+        if as_json and not getattr(e, 'said', False):   # a build or an install refused before it starts too (no game there, its build on a disk that is not connected)
             print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', msg)}), ensure_ascii=False), flush=True)
-        print(f'aethernx: {e}', file=sys.stderr)
+        print(f'aethernx: {msg}', file=sys.stderr)
         # A front end that runs a command without --progress json reads why it stopped from stderr: with AETHERNX_JSON_ERRORS=1, one more line, a JSON object
         # {"ev": "error", "msg", "msg_i18n"} (docs/frontends.md, Messages in the player's language)
         if os.environ.get('AETHERNX_JSON_ERRORS') == '1': print(json.dumps(messages.annotate({'ev': 'error', 'msg': msg}), ensure_ascii=False), file=sys.stderr)
