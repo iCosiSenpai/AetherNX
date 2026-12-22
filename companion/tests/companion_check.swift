@@ -340,324 +340,445 @@ if var followed = BuildProgress(jobLine) {
 
 // MacLink lives on the main actor, and this file's top level is not async: the main thread says so itself.
 MainActor.assumeIsolated {
+    MainActor.assumeIsolated {
     let scripted = MacLink(store: MemoryPairingStore(), phoneID: "P1", deviceName: "iPhone", deviceKind: "iPhone")
-    var endedJobs: [BuildProgress] = []
-    scripted.onJobEnded = { endedJobs.append($0) }
-    expect(!scripted.isConnected && scripted.status == .off && !scripted.requestInstall(titleId: title), "no Mac: nothing to ask")
-    scripted.play([#"{"link": "hello", "format": 1, "mac": "M1", "name": "Studio Mac", "app": "1.1.0"}"#, jobLine.encoded()] + stageLines, from: "A Mac")
-    expect(scripted.status == .connected("Studio Mac") && scripted.job?.stageIndex == 3 && scripted.job?.game == "Starfall Tactics", "the Mac's name from its hello, its job and where it is")
-    expect(scripted.requestInstall(titleId: title.lowercased()) && scripted.answers[title]?.state == "asked", "an install asked of the scripted Mac")
-    var succeededLine = jobLine
-    succeededLine.state = "succeeded"
-    scripted.play([succeededLine.encoded(), succeededLine.encoded()], from: "A Mac")
-    expect(scripted.job?.state == .succeeded && endedJobs.map(\.id) == ["J1"], "a job that ends while it is followed is announced, once")
-    scripted.dismissJob()
-    expect(scripted.job == nil, "a job that ended is put away")
-}
-
-// MARK: Nextendo Network (dm/ios/Sources/Nextendo.swift, compiled into this check by test_companion.py): the sign-in, the routes against canned answers, the signed catalog. No network, no Keychain.
-
-/// An async call run to its end from this top-level code, which is not async: on the cooperative pool, while this thread waits.
-final class Outcome<T>: @unchecked Sendable {
-    var result: Result<T, Error>?
-}
-func blocking<T>(_ work: @escaping @Sendable () async throws -> T) -> Result<T, Error> {
-    let outcome = Outcome<T>()
-    let done = DispatchSemaphore(value: 0)
-    Task.detached {
-        do { outcome.result = .success(try await work()) } catch { outcome.result = .failure(error) }
-        done.signal()
-    }
-    done.wait()
-    return outcome.result!
-}
-
-/// Canned answers by path, and the requests they answered.
-final class CannedNextendo: @unchecked Sendable {
-    private let lock = NSLock()
-    var answers: [String: (Int, String, [String: String])] = [:]
-    private(set) var requests: [URLRequest] = []
-
-    func send(_ request: URLRequest) throws -> (Data, HTTPURLResponse) {
-        lock.lock()
-        defer { lock.unlock() }
-        requests.append(request)
-        let path = request.url?.path ?? ""
-        guard let answer = answers[path] else { throw NextendoError.network("no answer for \(path)") }
-        return (Data(answer.1.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.0, httpVersion: "HTTP/1.1", headerFields: answer.2)!)
+        var endedJobs: [BuildProgress] = []
+        scripted.onJobEnded = { endedJobs.append($0) }
+        expect(!scripted.isConnected && scripted.status == .off && !scripted.requestInstall(titleId: title), "no Mac: nothing to ask")
+        scripted.play([#"{"link": "hello", "format": 1, "mac": "M1", "name": "Studio Mac", "app": "1.1.0"}"#, jobLine.encoded()] + stageLines, from: "A Mac")
+        expect(scripted.status == .connected("Studio Mac") && scripted.job?.stageIndex == 3 && scripted.job?.game == "Starfall Tactics", "the Mac's name from its hello, its job and where it is")
+        expect(scripted.requestInstall(titleId: title.lowercased()) && scripted.answers[title]?.state == "asked", "an install asked of the scripted Mac")
+        var succeededLine = jobLine
+        succeededLine.state = "succeeded"
+        scripted.play([succeededLine.encoded(), succeededLine.encoded()], from: "A Mac")
+        expect(scripted.job?.state == .succeeded && endedJobs.map(\.id) == ["J1"], "a job that ends while it is followed is announced, once")
+        scripted.dismissJob()
+        expect(scripted.job == nil, "a job that ended is put away")
     }
 
-    var last: URLRequest? { lock.lock(); defer { lock.unlock() }; return requests.last }
-}
+    // MARK: Nextendo Network (dm/ios/Sources/Nextendo.swift, compiled into this check by test_companion.py): the sign-in, the routes against canned answers, the signed catalog. No network, no Keychain.
 
-func formFields(_ request: URLRequest?) -> [String: String] {
-    let body = request?.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""
-    var out: [String: String] = [:]
-    for pair in body.split(separator: "&") {
-        let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? "" }
-        if parts.count == 2 { out[parts[0]] = parts[1] }
+    /// An async call run to its end from this top-level code, which is not async: on the cooperative pool, while this thread waits.
+    final class Outcome<T>: @unchecked Sendable {
+        var result: Result<T, Error>?
     }
-    return out
-}
-
-let rfc = NextendoAuthorization(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", state: "s1")
-expect(rfc.challenge == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "the PKCE challenge of RFC 7636's own example")
-let fresh = NextendoAuthorization()
-expect(fresh.verifier.count == 43 && fresh.verifier.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } && fresh.verifier != NextendoAuthorization().verifier,
-       "a new verifier: 43 base64url characters, never the same twice")
-let signInURL = URLComponents(url: rfc.url(clientID: "nxc_test"), resolvingAgainstBaseURL: false)!
-let signInItems = Dictionary(uniqueKeysWithValues: (signInURL.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-expect(signInURL.host == "nextendo.network" && signInURL.path == "/api/oauth/authorize" && signInItems["client_id"] == "nxc_test"
-       && signInItems["response_type"] == "code" && signInItems["redirect_uri"] == "aethernx://oauth/callback" && signInItems["code_challenge"] == rfc.challenge
-       && signInItems["code_challenge_method"] == "S256" && signInItems["scope"] == Nextendo.scopes && signInItems["state"] == "s1",
-       "the sign-in page asks for a code with PKCE, the app's redirect, its scopes and the state")
-expect((try? rfc.code(from: URL(string: "aethernx://oauth/callback?code=C0DE&state=s1")!)) == "C0DE", "the code of the answer to this sign-in")
-func codeError(_ callback: String) -> NextendoError? {
-    do { _ = try rfc.code(from: URL(string: callback)!); return nil } catch { return error as? NextendoError }
-}
-expect(codeError("aethernx://oauth/callback?code=C0DE&state=other") == .stateMismatch, "an answer to another sign-in is refused")
-expect(codeError("aethernx://oauth/callback?error=access_denied&state=s1") == .declined, "the player said no")
-expect(codeError("https://example.org/callback?code=C0DE&state=s1") == .badResponse, "a redirect that is not the app's")
-expect(Nextendo.isClientID("nxc_AbC-12_x") && !Nextendo.isClientID("nxc_") && !Nextendo.isClientID("abc") && !Nextendo.isClientID("nxc_a b"),
-       "a client ID as the developer portal gives it")
-expect(Nextendo.sameVersion("1.8", "1.8.0") && Nextendo.sameVersion("4.0.1", " 4.0.1") && !Nextendo.sameVersion("4.0.0", "4.0.1") && !Nextendo.sameVersion("1.10", "1.1"),
-       "versions compare by their numbers")
-
-let clock = Date(timeIntervalSince1970: 1_800_000_000)
-let canned = CannedNextendo()
-let client = NextendoClient(clientID: "nxc_test", send: { try canned.send($0) }, now: { clock })
-canned.answers["/api/oauth/token"] = (200, #"{"access_token": "A1", "refresh_token": "R1", "token_type": "Bearer", "expires_in": 3600, "scope": "game.matchmaking identity"}"#, [:])
-let signedIn = try? blocking { try await client.exchange(code: "C0DE", verifier: rfc.verifier) }.get()
-let exchange = canned.last
-expect(signedIn == NextendoTokens(access: "A1", refresh: "R1", expires: clock.addingTimeInterval(3600), scope: "game.matchmaking identity") && signedIn?.allowsOnlinePlay == true,
-       "a code exchanged for tokens that last an hour")
-expect(exchange?.httpMethod == "POST" && exchange?.value(forHTTPHeaderField: "X-Nextendo-Client-Id") == "nxc_test"
-       && exchange?.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded"
-       && formFields(exchange) == ["grant_type": "authorization_code", "client_id": "nxc_test", "code": "C0DE", "code_verifier": rfc.verifier,
-                                   "redirect_uri": "aethernx://oauth/callback"],
-       "the exchange is a form with the verifier and the same redirect, and names the app")
-canned.answers["/api/oauth/token"] = (200, #"{"access_token": "A2", "refresh_token": "R2", "expires_in": 3600}"#, [:])
-let renewed = try? blocking { try await client.refreshed(signedIn!) }.get()
-expect(renewed?.access == "A2" && renewed?.refresh == "R2" && renewed?.scope == "game.matchmaking identity" && formFields(canned.last)["refresh_token"] == "R1",
-       "a renewal sends the refresh token and keeps the new one")
-func failure<T>(_ result: Result<T, Error>) -> NextendoError? {
-    if case .failure(let error) = result { return error as? NextendoError }
-    return nil
-}
-canned.answers["/api/oauth/token"] = (400, #"{"error": "invalid_grant"}"#, [:])
-expect(failure(blocking { try await client.refreshed(signedIn!) }) == .signedOut, "a refused renewal means signing in again")
-canned.answers["/api/oauth/token"] = (403, #"{"error": "access_denied", "code": "app_suspended"}"#, [:])
-expect(failure(blocking { try await client.refreshed(signedIn!) }) == .appRefused("app_suspended"), "a suspended app, as Nextendo names it")
-canned.answers["/api/oauth/token"] = (429, "", ["Retry-After": "30"])
-expect(failure(blocking { try await client.refreshed(signedIn!) }) == .rateLimited(30), "too many requests, with the wait Nextendo asks for")
-canned.answers["/api/oauth/token"] = (503, "", [:])
-expect(failure(blocking { try await client.refreshed(signedIn!) }) == .unavailable, "a server that does not answer as it should")
-
-canned.answers["/api/oauth/userinfo"] = (200, #"{"scope": "identity", "pid": 1234567890, "username": "player", "friend_code": "SW-0000-0000-0001"}"#, [:])
-let profile = try? blocking { try await client.profile(access: "A1") }.get()
-expect(profile == NextendoProfile(pid: 1_234_567_890, username: "player", friendCode: "SW-0000-0000-0001") && profile?.name == "player"
-       && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && canned.last?.url?.query == nil,
-       "who signed in, asked with the token in its header and never in the address")
-canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.T0K3N", "pid": 1234567890, "friend_code": "SW-0000-0000-0001", "username": "player", "expires_in": 86400}"#, [:])
-let gameToken = try? blocking { try await client.gameToken(access: "A1") }.get()
-expect(gameToken == NextendoGameToken(token: "nx2.T0K3N", expires: clock.addingTimeInterval(86_400), pid: 1_234_567_890, username: "player"),
-       "a game token for 24 hours, with the account it belongs to")
-canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.A B", "pid": 1234567890}"#, [:])
-expect(failure(blocking { try await client.gameToken(access: "A1") }) == .badResponse, "a token that is not one word of printable ASCII is not passed on")
-canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.T0K3N"}"#, [:])
-expect(failure(blocking { try await client.gameToken(access: "A1") }) == .badResponse, "a token with no account is not passed on")
-canned.answers["/api/nex-token"] = (403, "{}", [:])
-expect(failure(blocking { try await client.gameToken(access: "A1") }) == .missingScope, "no game token without game.matchmaking")
-canned.answers["/api/online-status"] = (200, #"{"allow": false, "reason": "discord_unlinked"}"#, [:])
-let onlineStatus = try? blocking { try await client.onlineStatus(gameToken: "NX2") }.get()
-expect(onlineStatus == NextendoOnlineStatus(allow: false, reason: "discord_unlinked") && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer NX2",
-       "the account's status, asked with the game token")
-canned.answers["/api/developers/network-config"] = (200, #"""
-{"server_host": "nex.nextendo.network", "nat_host": "nat.nextendo.network", "npln": {"nextrupees": {"hosts": ["a.npln.srv.nintendo.net"], "port": 443}},
- "ca_pem": "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"}
-"""#, [:])
-let network = try? blocking { try await client.networkConfig(access: "A1") }.get()
-expect(network == NextendoNetworkConfig(serverHost: "nex.nextendo.network", natHost: "nat.nextendo.network",
-                                        caPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n")
-       && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1", "where the game's connections go, asked with the access token")
-canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.nextendo.network -o x", "ca_pem": "-----BEGIN CERTIFICATE-----"}"#, [:])
-expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "a server that is not a host name is not passed on")
-canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.nextendo.network"}"#, [:])
-expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "no roots, no online play: TLS would fail")
-expect(Nextendo.isHostName("nex.nextendo.network") && Nextendo.isHostName("a-1.b") && !Nextendo.isHostName("Nex.nextendo.network") && !Nextendo.isHostName("nextendo")
-       && !Nextendo.isHostName("-a.b") && !Nextendo.isHostName("a..b") && !Nextendo.isHostName("a.b/c"), "host names")
-canned.answers["/api/presence"] = (200, #"{"ok": true, "platform": "emulator", "pf": 1}"#, [:])
-_ = blocking { try await client.publishPresence(access: "A1", status: 2, titleID: "0100152000022000") }
-let presence = canned.last.flatMap { $0.httpBody }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-expect(canned.last?.httpMethod == "POST" && canned.last?.value(forHTTPHeaderField: "Content-Type") == "application/json"
-       && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && presence?["status"] as? Int == 2
-       && presence?["app_id"] as? String == "0100152000022000" && presence?["platform"] as? String == "emulator" && presence?.count == 3,
-       "what friends see: in a game, which one, from an emulator")
-_ = blocking { try await client.publishPresence(access: "A1", status: 0, titleID: nil) }
-expect(canned.last.flatMap { $0.httpBody }.map { String(decoding: $0, as: UTF8.self) }.map { !$0.contains("app_id") } == true, "offline names no game")
-canned.answers["/api/nex-session"] = (200, #"{"ok": true, "session_id": "s"}"#, [:])
-_ = blocking { try await client.markSession(gameToken: "nx2.T0K3N") }
-expect(canned.last?.url?.path == "/api/nex-session" && canned.last?.httpMethod == "POST" && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer nx2.T0K3N",
-       "the device's session, with the game token")
-if let gameToken, let network {
-    let environment = Nextendo.gameEnvironment(token: gameToken, network: network, rootsFile: "/r/nextendo-roots.pem", version: "4.0.1")
-    expect(environment == ["DM_ONLINE": "nextendo", "DM_NEXTENDO_TOKEN": "nx2.T0K3N", "DM_NEXTENDO_PID": "1234567890", "DM_NEXTENDO_NAME": "player",
-                           "DM_NEXTENDO_SERVER": "nex.nextendo.network", "DM_NEXTENDO_NAT": "nat.nextendo.network", "DM_NEXTENDO_CA": "/r/nextendo-roots.pem",
-                           "DM_NEXTENDO_VERSION": "4.0.1"], "a game's environment, as the engine reads it (docs/frontends.md)")
-    let bare = Nextendo.gameEnvironment(token: NextendoGameToken(token: "nx2.T", expires: clock, pid: 7, username: nil),
-                                        network: NextendoNetworkConfig(serverHost: "nex.nextendo.network", natHost: nil, caPEM: ""), rootsFile: "/r.pem", version: nil)
-    expect(Set(bare.keys) == ["DM_ONLINE", "DM_NEXTENDO_TOKEN", "DM_NEXTENDO_PID", "DM_NEXTENDO_SERVER", "DM_NEXTENDO_CA"], "and without what Nextendo did not give")
-} else {
-    expect(false, "a game token and a network configuration to build an environment with")
-}
-
-let catalogKey = Curve25519.Signing.PrivateKey()
-let catalogKeyText = catalogKey.publicKey.rawRepresentation.base64EncodedString()
-func catalogEnvelope(_ payload: String, keyID: String = Nextendo.catalogKeyID, signedBy key: Curve25519.Signing.PrivateKey = catalogKey, tamper: Bool = false) -> Data {
-    let bytes = Data(payload.utf8)
-    let signature = try! key.signature(for: bytes)
-    let sent = tamper ? Data(payload.replacingOccurrences(of: "4.0.1", with: "4.0.0").utf8) : bytes
-    return Data(#"{"key_id": "\#(keyID)", "payload": "\#(sent.base64EncodedString())", "signature": "\#(signature.base64EncodedString())"}"#.utf8)
-}
-let catalogPayload = #"""
-{"revision": 7, "document_type": "game_catalog", "schema_version": 1, "issued_at": "2027-01-15T08:00:00.123456Z", "expires_at": "2027-01-15T20:00:00.381129Z",
- "games": [
-  {"title_ids": ["0100152000022000"], "name": "Mario Kart 8 Deluxe", "enabled": true, "protocol": "nex", "required_capabilities": ["versions.exact.v1"],
-   "versions": {"policy": "exact", "accepted": ["4.0.1"], "recommended": "4.0.1"}},
-  {"title_ids": ["0100aaaa00000000"], "name": "Paused Game", "enabled": false, "versions": {"policy": "exact", "accepted": ["1.0.0"], "recommended": "1.0.0"}},
-  {"title_ids": ["0100bbbb00000000"], "name": "Newer Rules", "enabled": true, "required_capabilities": ["versions.range.v2"]},
-  {"title_ids": "not a list", "name": "Odd Entry"}
- ]}
-"""#
-let catalog = try? NextendoCatalog(verifying: catalogEnvelope(catalogPayload), key: catalogKeyText, now: clock)
-expect(catalog?.revision == "7" && catalog?.games.count == 3 && catalog?.expires == Nextendo.date("2027-01-15T20:00:00Z")
-       && catalog?.issued == Nextendo.date("2027-01-15T08:00:00Z"),
-       "a signed catalog is read, its times with fractions of a second, an entry of an unknown shape left out")
-func catalogError(_ envelope: Data, now: Date = clock) -> NextendoError? {
-    do { _ = try NextendoCatalog(verifying: envelope, key: catalogKeyText, now: now); return nil } catch { return error as? NextendoError }
-}
-expect(catalogError(catalogEnvelope(catalogPayload, tamper: true)) == .untrustedCatalog, "a changed catalog fails its signature")
-expect(catalogError(catalogEnvelope(catalogPayload, signedBy: Curve25519.Signing.PrivateKey())) == .untrustedCatalog, "a catalog signed by another key")
-expect(catalogError(catalogEnvelope(catalogPayload, keyID: "catalog-key-2")) == .untrustedCatalog, "a catalog that names another key")
-expect(catalogError(catalogEnvelope(catalogPayload), now: Nextendo.date("2027-01-16T00:00:00Z")!) == .untrustedCatalog, "a catalog whose time is over")
-expect(catalogError(catalogEnvelope(catalogPayload.replacingOccurrences(of: "game_catalog", with: "npln_title_index"))) == .untrustedCatalog,
-       "a signed document of another kind")
-if let catalog {
-    expect(catalog.availability(titleID: "0100152000022000", version: "4.0.1") == .ready, "Mario Kart 8 Deluxe at 4.0.1 is taken")
-    expect(catalog.availability(titleID: "0100152000022000", version: "4.0.0") == .needsVersion("4.0.1")
-           && catalog.availability(titleID: "0100152000022000", version: nil) == .needsVersion("4.0.1"), "another version, or one not read yet, needs 4.0.1")
-    expect(catalog.availability(titleID: "0100AAAA00000000", version: "1.0.0") == .paused, "an entry that is not open now, by a title ID in upper case")
-    expect(catalog.availability(titleID: "0100BBBB00000000", version: "1.0.0") == .unsupported, "an entry that needs what this build cannot do")
-    expect(catalog.availability(titleID: "0100F2C0115B6000", version: "1.4.2") == .notListed, "a game Nextendo does not list")
-    expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8", guideVersion: "1.8.0") == .ready
-           && catalog.availability(titleID: "0400C3F00006E000", version: "1.7.0", guideVersion: "1.8.0") == .needsVersion("1.8.0"),
-           "Mario Kart World, opened by the guide (its profile's nextendo_version) and not in the catalog, at 1.8.0")
-    expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8.0") == .notListed && catalog.availability(titleID: "0400C3F00006E000", version: "1.8.0", guideVersion: " ") == .notListed,
-           "without a guide version, a game the catalog does not list is not listed")
-    expect(catalog.availability(titleID: "0100152000022000", version: "4.0.1", guideVersion: "9.9.9") == .ready, "the catalog's entry wins over a guide version")
-} else {
-    expect(false, "the signed catalog")
-}
-
-let sessionStore = MemoryNextendoSessionStore()
-sessionStore.save(NextendoSession(tokens: signedIn!, profile: profile))
-let roundTrip = try? JSONDecoder().decode(NextendoSession.self, from: JSONEncoder().encode(sessionStore.load()!))
-expect(roundTrip == sessionStore.load(), "a session survives the store's encoding")
-sessionStore.save(nil)
-expect(sessionStore.load() == nil, "signing out forgets it")
-
-// MARK: The tools' messages by code (ToolText.swift, docs/frontends.md: Messages in the player's language)
-
-do {
-    // The engine's and the tool's Italian tables, as the apps bundle them, read from a folder of their own
-    let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let italian = root.appending(path: "tables/it.lproj")
-    try? fm.createDirectory(at: italian, withIntermediateDirectories: true)
-    for source in [repo.appending(path: "dm/i18n/it.lproj/Engine.strings"), repo.appending(path: "dm/i18n/it.lproj/Engine.stringsdict"),
-                   repo.appending(path: "studio/Resources/it.lproj/Tools.strings"), repo.appending(path: "studio/Resources/it.lproj/Tools.stringsdict")] {
-        try? fm.copyItem(at: source, to: italian.appending(path: source.lastPathComponent))
+    func blocking<T>(_ work: @escaping @Sendable () async throws -> T) -> Result<T, Error> {
+        let outcome = Outcome<T>()
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            do { outcome.result = .success(try await work()) } catch { outcome.result = .failure(error) }
+            done.signal()
+        }
+        done.wait()
+        return outcome.result!
     }
-    let tables = Bundle(url: italian)!
-    let noBase = ToolMessage(code: "build.no_base", args: ["folder": .text("/Giochi/Zelda"), "title_id": .text("0100000000010000")])
-    expect(ToolText.render("no base game NSP found in /Giochi/Zelda (title ID 0100000000010000)", noBase, bundle: tables)
-           == "nessun NSP del gioco base trovato in /Giochi/Zelda (title ID 0100000000010000)", "a scan error in the app's language, by its code")
-    let failed = ToolMessage(code: "run.tool_failed", args: ["reason": .message(ToolMessage(code: "run.tool_exit", args: ["tool": .text("nx_extract"), "status": .text("6")])),
-                                                             "log": .text("/tmp/x.log")])
-    expect(ToolText.render(failed, bundle: tables) == "nx_extract: codice di uscita 6 (output completo: /tmp/x.log)", "a message inside a message")
-    let one = ToolMessage(code: "summary.files_size", args: ["count": .integer(1), "size_ibytes": .integer(3 << 20)])
-    let many = ToolMessage(code: "summary.files_size", args: ["count": .integer(2), "size_ibytes": .integer(3 << 20)])
-    expect(ToolText.render(one, bundle: tables)?.hasPrefix("1 file, ") == true && ToolText.render(many, bundle: tables)?.hasPrefix("2 file, ") == true,
-           "a counted message takes its form by the count, and a size in binary units")
-    expect(ToolText.render(ToolMessage(code: "build.tools_missing", args: ["tools": .list(["zstd", "make"])]), bundle: tables)?.hasPrefix("strumenti non trovati: zstd") == true,
-           "a list as the language joins one")
-    expect(ToolText.render("english", ToolMessage(code: "build.no_such_code"), bundle: tables) == "english", "a code the tables do not have: the English")
-    expect(ToolText.render("english", ToolMessage(code: "build.no_base", args: ["folder": .text("/x")]), bundle: tables) == "english",
-           "an argument missing: the English, never a sentence with a hole")
-    expect(ToolText.render("english", ToolMessage(code: "summary.files_size", args: ["count": .text("2"), "size_ibytes": .integer(1)]), bundle: tables) == "english",
-           "a count that is not a number: the English")
-    let event = try! JSONSerialization.jsonObject(with: Data(#"{"ev": "stage", "name": "extract v0", "name_i18n": {"code": "stage.extract", "args": {"name": "v0"}}, "step": "x", "step_i18n": {"code": 7}}"#.utf8)) as! [String: Any]
-    expect(ToolLine(event, "name") == ToolLine("extract v0", ToolMessage(code: "stage.extract", args: ["name": .text("v0")])) && ToolLine(event, "step").message == nil,
-           "a field with its code from an event; a code that is not one is ignored")
-    expect(ToolStage(ToolLine(event, "name")) == .extract && ToolStage(ToolLine("sign for the device")) == .sign && ToolStage(ToolLine("something new")) == nil
-           && ToolStage(ToolLine("nothing like it", ToolMessage(code: "install.stage_copy"))) == .copyGameFiles
-           && ToolStage(ToolLine("copy the game files", ToolMessage(code: "engines.stage_verify_nxkit"))) == .copyGameFiles,
-           "a stage told by its code, else by its English name")
-    struct Scan: Decodable { var reasonI18N: ToolMessage? }
-    let decoder = JSONDecoder()
-    decoder.keyDecodingStrategy = .convertFromSnakeCase
-    let scanned = try? decoder.decode(Scan.self, from: Data(#"{"reason_i18n": {"code": "engines.titles_only", "args": {"engine": "X", "titles": ["0100"], "size_bytes": 5}}}"#.utf8))
-    expect(scanned?.reasonI18N == ToolMessage(code: "engines.titles_only", args: ["engine": .text("X"), "titles": .list(["0100"]), "size_bytes": .integer(5)]),
-           "a message decoded from the scan's JSON keeps its argument names as written")
-    let stderr = "aethernx: no such folder: /x\n" + #"{"ev": "error", "msg": "no such folder: /x", "msg_i18n": {"code": "cli.no_such_folder", "args": {"folder": "/x"}}}"#
-    expect(ToolText.error(stderr: stderr, bundle: tables) == ToolText.render(ToolMessage(code: "cli.no_such_folder", args: ["folder": .text("/x")]), bundle: tables)
-           && ToolText.error(stderr: stderr, bundle: tables) != "no such folder: /x", "why a command stopped, from its JSON error line")
-    expect(ToolText.error(stderr: "Traceback\nValueError: x\n") == "ValueError: x", "without one, the last line it wrote")
 
-    var jobLine = LinkLine.mac("job")
-    jobLine.id = "J"
-    jobLine.state = "running"
-    var job = BuildProgress(jobLine)!
-    job.apply(event)
-    job.apply(["ev": "say", "msg": "[12:00:00] [RED] no base game NSP found in /x (title ID 01)",
-               "msg_i18n": ["code": "build.no_base", "args": ["folder": "/x", "title_id": "01"]]])
-    expect(job.stage.message?.code == "stage.extract" && job.failure == "no base game NSP found in /x (title ID 01)" && job.failureMessage?.code == "build.no_base",
-           "the phone keeps the codes of the stage and the failure, to show them in its own language")
+    /// Canned answers by path, and the requests they answered.
+    final class CannedNextendo: @unchecked Sendable {
+        private let lock = NSLock()
+        var answers: [String: (Int, String, [String: String])] = [:]
+        private(set) var requests: [URLRequest] = []
+
+        func send(_ request: URLRequest) throws -> (Data, HTTPURLResponse) {
+            lock.lock()
+            defer { lock.unlock() }
+            requests.append(request)
+            let path = request.url?.path ?? ""
+            guard let answer = answers[path] else { throw NextendoError.network("no answer for \(path)") }
+            return (Data(answer.1.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.0, httpVersion: "HTTP/1.1", headerFields: answer.2)!)
+        }
+
+        var last: URLRequest? { lock.lock(); defer { lock.unlock() }; return requests.last }
+    }
+
+    func formFields(_ request: URLRequest?) -> [String: String] {
+        let body = request?.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""
+        var out: [String: String] = [:]
+        for pair in body.split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? "" }
+            if parts.count == 2 { out[parts[0]] = parts[1] }
+        }
+        return out
+    }
+
+    let rfc = NextendoAuthorization(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", state: "s1")
+    expect(rfc.challenge == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "the PKCE challenge of RFC 7636's own example")
+    let fresh = NextendoAuthorization()
+    expect(fresh.verifier.count == 43 && fresh.verifier.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } && fresh.verifier != NextendoAuthorization().verifier,
+           "a new verifier: 43 base64url characters, never the same twice")
+    let signInURL = URLComponents(url: rfc.url(clientID: "nxc_test"), resolvingAgainstBaseURL: false)!
+    let signInItems = Dictionary(uniqueKeysWithValues: (signInURL.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+    expect(signInURL.host == "nextendo.network" && signInURL.path == "/api/oauth/authorize" && signInItems["client_id"] == "nxc_test"
+           && signInItems["response_type"] == "code" && signInItems["redirect_uri"] == "aethernx://oauth/callback" && signInItems["code_challenge"] == rfc.challenge
+           && signInItems["code_challenge_method"] == "S256" && signInItems["scope"] == Nextendo.scopes && signInItems["state"] == "s1",
+           "the sign-in page asks for a code with PKCE, the app's redirect, its scopes and the state")
+    expect((try? rfc.code(from: URL(string: "aethernx://oauth/callback?code=C0DE&state=s1")!)) == "C0DE", "the code of the answer to this sign-in")
+    func codeError(_ callback: String) -> NextendoError? {
+        do { _ = try rfc.code(from: URL(string: callback)!); return nil } catch { return error as? NextendoError }
+    }
+    expect(codeError("aethernx://oauth/callback?code=C0DE&state=other") == .stateMismatch, "an answer to another sign-in is refused")
+    expect(codeError("aethernx://oauth/callback?error=access_denied&state=s1") == .declined, "the player said no")
+    expect(codeError("https://example.org/callback?code=C0DE&state=s1") == .badResponse, "a redirect that is not the app's")
+    expect(Nextendo.isClientID("nxc_AbC-12_x") && !Nextendo.isClientID("nxc_") && !Nextendo.isClientID("abc") && !Nextendo.isClientID("nxc_a b"),
+           "a client ID as the developer portal gives it")
+    expect(Nextendo.sameVersion("1.8", "1.8.0") && Nextendo.sameVersion("4.0.1", " 4.0.1") && !Nextendo.sameVersion("4.0.0", "4.0.1") && !Nextendo.sameVersion("1.10", "1.1"),
+           "versions compare by their numbers")
+
+    let clock = Date(timeIntervalSince1970: 1_800_000_000)
+    let canned = CannedNextendo()
+    let client = NextendoClient(clientID: "nxc_test", send: { try canned.send($0) }, now: { clock })
+    canned.answers["/api/oauth/token"] = (200, #"{"access_token": "A1", "refresh_token": "R1", "token_type": "Bearer", "expires_in": 3600, "scope": "game.matchmaking identity"}"#, [:])
+    let signedIn = try? blocking { try await client.exchange(code: "C0DE", verifier: rfc.verifier) }.get()
+    let exchange = canned.last
+    expect(signedIn == NextendoTokens(access: "A1", refresh: "R1", expires: clock.addingTimeInterval(3600), scope: "game.matchmaking identity") && signedIn?.allowsOnlinePlay == true,
+           "a code exchanged for tokens that last an hour")
+    expect(exchange?.httpMethod == "POST" && exchange?.value(forHTTPHeaderField: "X-Nextendo-Client-Id") == "nxc_test"
+           && exchange?.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded"
+           && formFields(exchange) == ["grant_type": "authorization_code", "client_id": "nxc_test", "code": "C0DE", "code_verifier": rfc.verifier,
+                                       "redirect_uri": "aethernx://oauth/callback"],
+           "the exchange is a form with the verifier and the same redirect, and names the app")
+    canned.answers["/api/oauth/token"] = (200, #"{"access_token": "A2", "refresh_token": "R2", "expires_in": 3600}"#, [:])
+    let renewed = try? blocking { try await client.refreshed(signedIn!) }.get()
+    expect(renewed?.access == "A2" && renewed?.refresh == "R2" && renewed?.scope == "game.matchmaking identity" && formFields(canned.last)["refresh_token"] == "R1",
+           "a renewal sends the refresh token and keeps the new one")
+    func failure<T>(_ result: Result<T, Error>) -> NextendoError? {
+        if case .failure(let error) = result { return error as? NextendoError }
+        return nil
+    }
+    canned.answers["/api/oauth/token"] = (400, #"{"error": "invalid_grant"}"#, [:])
+    expect(failure(blocking { try await client.refreshed(signedIn!) }) == .signedOut, "a refused renewal means signing in again")
+    canned.answers["/api/oauth/token"] = (403, #"{"error": "access_denied", "code": "app_suspended"}"#, [:])
+    expect(failure(blocking { try await client.refreshed(signedIn!) }) == .appRefused("app_suspended"), "a suspended app, as Nextendo names it")
+    canned.answers["/api/oauth/token"] = (429, "", ["Retry-After": "30"])
+    expect(failure(blocking { try await client.refreshed(signedIn!) }) == .rateLimited(30), "too many requests, with the wait Nextendo asks for")
+    canned.answers["/api/oauth/token"] = (503, "", [:])
+    expect(failure(blocking { try await client.refreshed(signedIn!) }) == .unavailable, "a server that does not answer as it should")
+
+    canned.answers["/api/oauth/userinfo"] = (200, #"{"scope": "identity", "pid": 1234567890, "username": "player", "friend_code": "SW-0000-0000-0001"}"#, [:])
+    let profile = try? blocking { try await client.profile(access: "A1") }.get()
+    expect(profile == NextendoProfile(pid: 1_234_567_890, username: "player", friendCode: "SW-0000-0000-0001") && profile?.name == "player"
+           && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && canned.last?.url?.query == nil,
+           "who signed in, asked with the token in its header and never in the address")
+    canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.T0K3N", "pid": 1234567890, "friend_code": "SW-0000-0000-0001", "username": "player", "expires_in": 86400}"#, [:])
+    let gameToken = try? blocking { try await client.gameToken(access: "A1") }.get()
+    expect(gameToken == NextendoGameToken(token: "nx2.T0K3N", expires: clock.addingTimeInterval(86_400), pid: 1_234_567_890, username: "player"),
+           "a game token for 24 hours, with the account it belongs to")
+    canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.A B", "pid": 1234567890}"#, [:])
+    expect(failure(blocking { try await client.gameToken(access: "A1") }) == .badResponse, "a token that is not one word of printable ASCII is not passed on")
+    canned.answers["/api/nex-token"] = (200, #"{"nex_token": "nx2.T0K3N"}"#, [:])
+    expect(failure(blocking { try await client.gameToken(access: "A1") }) == .badResponse, "a token with no account is not passed on")
+    canned.answers["/api/nex-token"] = (403, "{}", [:])
+    expect(failure(blocking { try await client.gameToken(access: "A1") }) == .missingScope, "no game token without game.matchmaking")
+    canned.answers["/api/online-status"] = (200, #"{"allow": false, "reason": "discord_unlinked"}"#, [:])
+    let onlineStatus = try? blocking { try await client.onlineStatus(gameToken: "NX2") }.get()
+    expect(onlineStatus == NextendoOnlineStatus(allow: false, reason: "discord_unlinked") && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer NX2",
+           "the account's status, asked with the game token")
+    canned.answers["/api/developers/network-config"] = (200, #"""
+    {"server_host": "nex.nextendo.network", "nat_host": "nat.nextendo.network", "npln": {"nextrupees": {"hosts": ["a.npln.srv.nintendo.net"], "port": 443}},
+     "ca_pem": "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"}
+    """#, [:])
+    let network = try? blocking { try await client.networkConfig(access: "A1") }.get()
+    expect(network == NextendoNetworkConfig(serverHost: "nex.nextendo.network", natHost: "nat.nextendo.network",
+                                            caPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n")
+           && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1", "where the game's connections go, asked with the access token")
+    canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.nextendo.network -o x", "ca_pem": "-----BEGIN CERTIFICATE-----"}"#, [:])
+    expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "a server that is not a host name is not passed on")
+    canned.answers["/api/developers/network-config"] = (200, #"{"server_host": "nex.nextendo.network"}"#, [:])
+    expect(failure(blocking { try await client.networkConfig(access: "A1") }) == .badResponse, "no roots, no online play: TLS would fail")
+    expect(Nextendo.isHostName("nex.nextendo.network") && Nextendo.isHostName("a-1.b") && !Nextendo.isHostName("Nex.nextendo.network") && !Nextendo.isHostName("nextendo")
+           && !Nextendo.isHostName("-a.b") && !Nextendo.isHostName("a..b") && !Nextendo.isHostName("a.b/c"), "host names")
+    canned.answers["/api/presence"] = (200, #"{"ok": true, "platform": "emulator", "pf": 1}"#, [:])
+    _ = blocking { try await client.publishPresence(access: "A1", status: 2, titleID: "0100152000022000") }
+    let presence = canned.last.flatMap { $0.httpBody }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    expect(canned.last?.httpMethod == "POST" && canned.last?.value(forHTTPHeaderField: "Content-Type") == "application/json"
+           && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer A1" && presence?["status"] as? Int == 2
+           && presence?["app_id"] as? String == "0100152000022000" && presence?["platform"] as? String == "emulator" && presence?.count == 3,
+           "what friends see: in a game, which one, from an emulator")
+    _ = blocking { try await client.publishPresence(access: "A1", status: 0, titleID: nil) }
+    expect(canned.last.flatMap { $0.httpBody }.map { String(decoding: $0, as: UTF8.self) }.map { !$0.contains("app_id") } == true, "offline names no game")
+    canned.answers["/api/nex-session"] = (200, #"{"ok": true, "session_id": "s"}"#, [:])
+    _ = blocking { try await client.markSession(gameToken: "nx2.T0K3N") }
+    expect(canned.last?.url?.path == "/api/nex-session" && canned.last?.httpMethod == "POST" && canned.last?.value(forHTTPHeaderField: "Authorization") == "Bearer nx2.T0K3N",
+           "the device's session, with the game token")
+    if let gameToken, let network {
+        let environment = Nextendo.gameEnvironment(token: gameToken, network: network, rootsFile: "/r/nextendo-roots.pem", version: "4.0.1")
+        expect(environment == ["DM_ONLINE": "nextendo", "DM_NEXTENDO_TOKEN": "nx2.T0K3N", "DM_NEXTENDO_PID": "1234567890", "DM_NEXTENDO_NAME": "player",
+                               "DM_NEXTENDO_SERVER": "nex.nextendo.network", "DM_NEXTENDO_NAT": "nat.nextendo.network", "DM_NEXTENDO_CA": "/r/nextendo-roots.pem",
+                               "DM_NEXTENDO_VERSION": "4.0.1"], "a game's environment, as the engine reads it (docs/frontends.md)")
+        let bare = Nextendo.gameEnvironment(token: NextendoGameToken(token: "nx2.T", expires: clock, pid: 7, username: nil),
+                                            network: NextendoNetworkConfig(serverHost: "nex.nextendo.network", natHost: nil, caPEM: ""), rootsFile: "/r.pem", version: nil)
+        expect(Set(bare.keys) == ["DM_ONLINE", "DM_NEXTENDO_TOKEN", "DM_NEXTENDO_PID", "DM_NEXTENDO_SERVER", "DM_NEXTENDO_CA"], "and without what Nextendo did not give")
+    } else {
+        expect(false, "a game token and a network configuration to build an environment with")
+    }
+
+    let catalogKey = Curve25519.Signing.PrivateKey()
+    let catalogKeyText = catalogKey.publicKey.rawRepresentation.base64EncodedString()
+    func catalogEnvelope(_ payload: String, keyID: String = Nextendo.catalogKeyID, signedBy key: Curve25519.Signing.PrivateKey = catalogKey, tamper: Bool = false) -> Data {
+        let bytes = Data(payload.utf8)
+        let signature = try! key.signature(for: bytes)
+        let sent = tamper ? Data(payload.replacingOccurrences(of: "4.0.1", with: "4.0.0").utf8) : bytes
+        return Data(#"{"key_id": "\#(keyID)", "payload": "\#(sent.base64EncodedString())", "signature": "\#(signature.base64EncodedString())"}"#.utf8)
+    }
+    let catalogPayload = #"""
+    {"revision": 7, "document_type": "game_catalog", "schema_version": 1, "issued_at": "2027-01-15T08:00:00.123456Z", "expires_at": "2027-01-15T20:00:00.381129Z",
+     "games": [
+      {"title_ids": ["0100152000022000"], "name": "Mario Kart 8 Deluxe", "enabled": true, "protocol": "nex", "required_capabilities": ["versions.exact.v1"],
+       "versions": {"policy": "exact", "accepted": ["4.0.1"], "recommended": "4.0.1"}},
+      {"title_ids": ["0100aaaa00000000"], "name": "Paused Game", "enabled": false, "versions": {"policy": "exact", "accepted": ["1.0.0"], "recommended": "1.0.0"}},
+      {"title_ids": ["0100bbbb00000000"], "name": "Newer Rules", "enabled": true, "required_capabilities": ["versions.range.v2"]},
+      {"title_ids": "not a list", "name": "Odd Entry"}
+     ]}
+    """#
+    let catalog = try? NextendoCatalog(verifying: catalogEnvelope(catalogPayload), key: catalogKeyText, now: clock)
+    expect(catalog?.revision == "7" && catalog?.games.count == 3 && catalog?.expires == Nextendo.date("2027-01-15T20:00:00Z")
+           && catalog?.issued == Nextendo.date("2027-01-15T08:00:00Z"),
+           "a signed catalog is read, its times with fractions of a second, an entry of an unknown shape left out")
+    func catalogError(_ envelope: Data, now: Date = clock) -> NextendoError? {
+        do { _ = try NextendoCatalog(verifying: envelope, key: catalogKeyText, now: now); return nil } catch { return error as? NextendoError }
+    }
+    expect(catalogError(catalogEnvelope(catalogPayload, tamper: true)) == .untrustedCatalog, "a changed catalog fails its signature")
+    expect(catalogError(catalogEnvelope(catalogPayload, signedBy: Curve25519.Signing.PrivateKey())) == .untrustedCatalog, "a catalog signed by another key")
+    expect(catalogError(catalogEnvelope(catalogPayload, keyID: "catalog-key-2")) == .untrustedCatalog, "a catalog that names another key")
+    expect(catalogError(catalogEnvelope(catalogPayload), now: Nextendo.date("2027-01-16T00:00:00Z")!) == .untrustedCatalog, "a catalog whose time is over")
+    expect(catalogError(catalogEnvelope(catalogPayload.replacingOccurrences(of: "game_catalog", with: "npln_title_index"))) == .untrustedCatalog,
+           "a signed document of another kind")
+    if let catalog {
+        expect(catalog.availability(titleID: "0100152000022000", version: "4.0.1") == .ready, "Mario Kart 8 Deluxe at 4.0.1 is taken")
+        expect(catalog.availability(titleID: "0100152000022000", version: "4.0.0") == .needsVersion("4.0.1")
+               && catalog.availability(titleID: "0100152000022000", version: nil) == .needsVersion("4.0.1"), "another version, or one not read yet, needs 4.0.1")
+        expect(catalog.availability(titleID: "0100AAAA00000000", version: "1.0.0") == .paused, "an entry that is not open now, by a title ID in upper case")
+        expect(catalog.availability(titleID: "0100BBBB00000000", version: "1.0.0") == .unsupported, "an entry that needs what this build cannot do")
+        expect(catalog.availability(titleID: "0100F2C0115B6000", version: "1.4.2") == .notListed, "a game Nextendo does not list")
+        expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8", guideVersion: "1.8.0") == .ready
+               && catalog.availability(titleID: "0400C3F00006E000", version: "1.7.0", guideVersion: "1.8.0") == .needsVersion("1.8.0"),
+               "Mario Kart World, opened by the guide (its profile's nextendo_version) and not in the catalog, at 1.8.0")
+        expect(catalog.availability(titleID: "0400C3F00006E000", version: "1.8.0") == .notListed && catalog.availability(titleID: "0400C3F00006E000", version: "1.8.0", guideVersion: " ") == .notListed,
+               "without a guide version, a game the catalog does not list is not listed")
+        expect(catalog.availability(titleID: "0100152000022000", version: "4.0.1", guideVersion: "9.9.9") == .ready, "the catalog's entry wins over a guide version")
+    } else {
+        expect(false, "the signed catalog")
+    }
+
+    let sessionStore = MemoryNextendoSessionStore()
+    sessionStore.save(NextendoSession(tokens: signedIn!, profile: profile))
+    let roundTrip = try? JSONDecoder().decode(NextendoSession.self, from: JSONEncoder().encode(sessionStore.load()!))
+    expect(roundTrip == sessionStore.load(), "a session survives the store's encoding")
+    sessionStore.save(nil)
+    expect(sessionStore.load() == nil, "signing out forgets it")
+
+    // MARK: The tools' messages by code (ToolText.swift, docs/frontends.md: Messages in the player's language)
+
+    do {
+        // The engine's and the tool's Italian tables, as the apps bundle them, read from a folder of their own
+        let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let italian = root.appending(path: "tables/it.lproj")
+        try? fm.createDirectory(at: italian, withIntermediateDirectories: true)
+        for source in [repo.appending(path: "dm/i18n/it.lproj/Engine.strings"), repo.appending(path: "dm/i18n/it.lproj/Engine.stringsdict"),
+                       repo.appending(path: "studio/Resources/it.lproj/Tools.strings"), repo.appending(path: "studio/Resources/it.lproj/Tools.stringsdict")] {
+            try? fm.copyItem(at: source, to: italian.appending(path: source.lastPathComponent))
+        }
+        let tables = Bundle(url: italian)!
+        let noBase = ToolMessage(code: "build.no_base", args: ["folder": .text("/Giochi/Zelda"), "title_id": .text("0100000000010000")])
+        expect(ToolText.render("no base game NSP found in /Giochi/Zelda (title ID 0100000000010000)", noBase, bundle: tables)
+               == "nessun NSP del gioco base trovato in /Giochi/Zelda (title ID 0100000000010000)", "a scan error in the app's language, by its code")
+        let failed = ToolMessage(code: "run.tool_failed", args: ["reason": .message(ToolMessage(code: "run.tool_exit", args: ["tool": .text("nx_extract"), "status": .text("6")])),
+                                                                 "log": .text("/tmp/x.log")])
+        expect(ToolText.render(failed, bundle: tables) == "nx_extract: codice di uscita 6 (output completo: /tmp/x.log)", "a message inside a message")
+        let one = ToolMessage(code: "summary.files_size", args: ["count": .integer(1), "size_ibytes": .integer(3 << 20)])
+        let many = ToolMessage(code: "summary.files_size", args: ["count": .integer(2), "size_ibytes": .integer(3 << 20)])
+        expect(ToolText.render(one, bundle: tables)?.hasPrefix("1 file, ") == true && ToolText.render(many, bundle: tables)?.hasPrefix("2 file, ") == true,
+               "a counted message takes its form by the count, and a size in binary units")
+        expect(ToolText.render(ToolMessage(code: "build.tools_missing", args: ["tools": .list(["zstd", "make"])]), bundle: tables)?.hasPrefix("strumenti non trovati: zstd") == true,
+               "a list as the language joins one")
+        expect(ToolText.render("english", ToolMessage(code: "build.no_such_code"), bundle: tables) == "english", "a code the tables do not have: the English")
+        expect(ToolText.render("english", ToolMessage(code: "build.no_base", args: ["folder": .text("/x")]), bundle: tables) == "english",
+               "an argument missing: the English, never a sentence with a hole")
+        expect(ToolText.render("english", ToolMessage(code: "summary.files_size", args: ["count": .text("2"), "size_ibytes": .integer(1)]), bundle: tables) == "english",
+               "a count that is not a number: the English")
+        let event = try! JSONSerialization.jsonObject(with: Data(#"{"ev": "stage", "name": "extract v0", "name_i18n": {"code": "stage.extract", "args": {"name": "v0"}}, "step": "x", "step_i18n": {"code": 7}}"#.utf8)) as! [String: Any]
+        expect(ToolLine(event, "name") == ToolLine("extract v0", ToolMessage(code: "stage.extract", args: ["name": .text("v0")])) && ToolLine(event, "step").message == nil,
+               "a field with its code from an event; a code that is not one is ignored")
+        expect(ToolStage(ToolLine(event, "name")) == .extract && ToolStage(ToolLine("sign for the device")) == .sign && ToolStage(ToolLine("something new")) == nil
+               && ToolStage(ToolLine("nothing like it", ToolMessage(code: "install.stage_copy"))) == .copyGameFiles
+               && ToolStage(ToolLine("copy the game files", ToolMessage(code: "engines.stage_verify_nxkit"))) == .copyGameFiles,
+               "a stage told by its code, else by its English name")
+        struct Scan: Decodable { var reasonI18N: ToolMessage? }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let scanned = try? decoder.decode(Scan.self, from: Data(#"{"reason_i18n": {"code": "engines.titles_only", "args": {"engine": "X", "titles": ["0100"], "size_bytes": 5}}}"#.utf8))
+        expect(scanned?.reasonI18N == ToolMessage(code: "engines.titles_only", args: ["engine": .text("X"), "titles": .list(["0100"]), "size_bytes": .integer(5)]),
+               "a message decoded from the scan's JSON keeps its argument names as written")
+        let stderr = "aethernx: no such folder: /x\n" + #"{"ev": "error", "msg": "no such folder: /x", "msg_i18n": {"code": "cli.no_such_folder", "args": {"folder": "/x"}}}"#
+        expect(ToolText.error(stderr: stderr, bundle: tables) == ToolText.render(ToolMessage(code: "cli.no_such_folder", args: ["folder": .text("/x")]), bundle: tables)
+               && ToolText.error(stderr: stderr, bundle: tables) != "no such folder: /x", "why a command stopped, from its JSON error line")
+        expect(ToolText.error(stderr: "Traceback\nValueError: x\n") == "ValueError: x", "without one, the last line it wrote")
+
+        var jobLine = LinkLine.mac("job")
+        jobLine.id = "J"
+        jobLine.state = "running"
+        var job = BuildProgress(jobLine)!
+        job.apply(event)
+        job.apply(["ev": "say", "msg": "[12:00:00] [RED] no base game NSP found in /x (title ID 01)",
+                   "msg_i18n": ["code": "build.no_base", "args": ["folder": "/x", "title_id": "01"]]])
+        expect(job.stage.message?.code == "stage.extract" && job.failure == "no base game NSP found in /x (title ID 01)" && job.failureMessage?.code == "build.no_base",
+               "the phone keeps the codes of the stage and the failure, to show them in its own language")
+    }
+
+    // MARK: The look (Appearance.swift): the choice, the motion, and the Mac's look the phone follows
+
+    let lookDefaults = UserDefaults(suiteName: "companion-check-look-\(UUID().uuidString)")!
+    expect(Appearance.chosen(in: lookDefaults) == .applePremium && Appearance.motion(in: lookDefaults) == .full && !Appearance.followsMac(in: lookDefaults),
+           "a phone that made no choice shows Apple Premium, full motion, and does not follow the Mac")
+    lookDefaults.set("neoJapanese", forKey: Appearance.themeKey)
+    lookDefaults.set("reduced", forKey: Appearance.motionKey)
+    lookDefaults.set(true, forKey: Appearance.followKey)
+    expect(Appearance.chosen(in: lookDefaults) == .neoJapanese && Appearance.motion(in: lookDefaults) == .reduced && Appearance.followsMac(in: lookDefaults),
+           "the stored choice, motion and follow flag are read back")
+    lookDefaults.set("studioSomething", forKey: Appearance.themeKey)
+    lookDefaults.set("loud", forKey: Appearance.motionKey)
+    expect(Appearance.chosen(in: lookDefaults) == .applePremium && Appearance.motion(in: lookDefaults) == .full,
+           "a value that is not one of the four looks, or of the three motion levels, is the default")
+    expect(Appearance.resolved(.full, reduceMotion: true) == .reduced && Appearance.resolved(.full, reduceMotion: false) == .full,
+           "Reduce Motion in iOS makes full motion reduced, and full stays full without it")
+    expect(Appearance.resolved(.off, reduceMotion: true) == .off && Appearance.resolved(.reduced, reduceMotion: false) == .reduced,
+           "off stays off with Reduce Motion, and reduced stays reduced")
+    expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: .neoJapanese) == .neoJapanese,
+           "following a paired Mac, the phone takes the Mac's look")
+    expect(Appearance.effective(chosen: .luxuryGaming, follows: false, paired: true, macTheme: .neoJapanese) == .luxuryGaming,
+           "not following, the phone keeps its own choice, whatever the Mac shows")
+    expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: false, macTheme: .neoJapanese) == .luxuryGaming,
+           "not paired, the Mac's last look is not followed")
+    expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: nil) == .luxuryGaming,
+           "a Mac that says no look (an older Studio) leaves the phone's choice in place")
+    Appearance.storeMacTheme(.nextGenConsole, in: lookDefaults)
+    expect(Appearance.macTheme(in: lookDefaults) == .nextGenConsole, "the Mac's look is kept for the phone")
+    Appearance.storeMacTheme(nil, in: lookDefaults)
+    expect(Appearance.macTheme(in: lookDefaults) == nil && lookDefaults.object(forKey: Appearance.macThemeKey) == nil,
+           "a hello with no look of the Mac's forgets the stored one")
+    expect(CompanionTheme.allCases.map(\.rawValue) == ["applePremium", "nextGenConsole", "luxuryGaming", "neoJapanese"],
+           "the four looks keep Studio's raw values, so the link's theme names them")
+    expect([Appearance.themeKey, Appearance.motionKey, Appearance.followKey, Appearance.macThemeKey].allSatisfy { !$0.contains(".") }, "no preference key has a dot in it")
+
+    // MARK: Live Activities and widgets (LiveActivity.swift, JobActivityMapping.swift): the job's state, the stale rule, the snapshot and the neutral state
+
+    let stageText: (ToolLine) -> String = { $0.text }
+    var live = BuildProgress(jobLine)!   // the running install of the checks above
+    apply(stageLines, to: &live)
+    apply([#"{"ev": "progress", "k": 3, "name": "sign for the device", "step": "", "frac": 0.5, "eta": 150}"#], to: &live)
+    let running = JobActivityState.make(from: live, device: "Test iPhone", stageText: stageText)
+    expect(running.outcome == .running && running.kind == .install && running.stageIndex == 3 && running.stageCount == 7 && running.stage == "sign for the device",
+           "a running install is at step 3 of 7, with its stage's name")
+    expect(running.progress.map { abs($0 - 2.5 / 7.0) < 0.0001 } == true && running.minutesLeft == 3 && running.device == "Test iPhone",
+           "progress over the whole job, three minutes left for 150 s (rounded up), the phone's name for the device")
+    var buildLine = jobLine
+    buildLine.id = "B1"
+    buildLine.kind = "build"
+    buildLine.target = nil
+    let build = JobActivityState.make(from: BuildProgress(buildLine)!, device: "Test iPhone", stageText: stageText)
+    expect(build.kind == .build && build.device == nil && build.stageIndex == 0 && build.stage.isEmpty && build.minutesLeft == nil,
+           "a build is not an install: no device, and no stage before the first one")
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    expect(!JobFreshness.isStale(updatedAt: t0, now: t0.addingTimeInterval(120)) && JobFreshness.isStale(updatedAt: t0, now: t0.addingTimeInterval(121)),
+           "a running job is stale only after its window: not at 120 s without a word, stale at 121 s")
+    expect(JobFreshness.staleDate(after: t0) == t0.addingTimeInterval(120) && JobFreshness.isLive(running, now: running.updatedAt),
+           "the activity's stale date is the window after the last word; a job just heard of is live")
+    var endedLine = jobLine
+    endedLine.state = "failed"
+    endedLine.message = "The install stopped."
+    var failedJob = live
+    failedJob.update(endedLine)
+    let failed = JobActivityState.make(from: failedJob, device: "Test iPhone", stageText: stageText)
+    expect(failed.outcome == .failed && failed.detail == "The install stopped." && failed.minutesLeft == nil && failed.outcome.isEnded,
+           "a failed job keeps the Mac's words for why, and shows no time left")
+    var doneJob = live
+    var doneLine = jobLine
+    doneLine.state = "succeeded"
+    doneJob.update(doneLine)
+    let succeeded = JobActivityState.make(from: doneJob, device: "Test iPhone", stageText: stageText)
+    expect(succeeded.outcome == .succeeded && succeeded.progress == 1 && succeeded.detail.isEmpty && succeeded.device == "Test iPhone",
+           "a succeeded job is full, with no detail, and names the device of an install")
+    expect(JobFreshness.isRecent(succeeded, now: succeeded.updatedAt.addingTimeInterval(JobFreshness.bannerAfterEnd)) && !JobFreshness.isRecent(succeeded, now: succeeded.updatedAt.addingTimeInterval(JobFreshness.bannerAfterEnd + 1)),
+           "a finished job is news for the banner's window, then not")
+    var stoppedLine = jobLine
+    stoppedLine.state = "cancelled"
+    var stoppedJob = live
+    stoppedJob.update(stoppedLine)
+    expect(JobActivityState.make(from: stoppedJob, device: nil, stageText: stageText).outcome == .cancelled, "a cancelled job is cancelled")
+
+    var freshJob = running
+    freshJob.updatedAt = t0
+    let snapshot0 = CompanionSnapshot(written: t0, theme: "luxuryGaming",
+                                   mac: CompanionSnapshot.Mac(name: "Studio Mac", connected: true, job: running),
+                                   games: [CompanionSnapshot.Game(titleId: title, name: "Starfall Tactics", lastSaved: t0, hasCover: false)])
+    expect(MacHeadline.of(nil, now: t0) == .notPaired && MacHeadline.of(CompanionSnapshot(written: t0, theme: nil, mac: nil, games: []), now: t0) == .notPaired,
+           "no snapshot, or one with no Mac, is not paired")
+    var liveSnapshot = snapshot0
+    liveSnapshot.mac?.job = freshJob
+    expect(MacHeadline.of(liveSnapshot, now: t0.addingTimeInterval(10)) == .running(name: "Studio Mac", freshJob),
+           "a connected Mac with a job heard of within the window is running, with its stage and progress")
+    expect(MacHeadline.of(liveSnapshot, now: t0.addingTimeInterval(200)) == .lastSeen(name: "Studio Mac", freshJob),
+           "the same job past the window is last seen: no progress is claimed")
+    var offSnapshot = liveSnapshot
+    offSnapshot.mac?.connected = false
+    expect(MacHeadline.of(offSnapshot, now: t0.addingTimeInterval(10)) == .notConnected(name: "Studio Mac"), "a Mac not connected says so")
+    var idleSnapshot = snapshot0
+    idleSnapshot.mac?.job = nil
+    expect(MacHeadline.of(idleSnapshot, now: t0) == .ready(name: "Studio Mac"), "a connected Mac with no job is ready")
+
+    // The shared snapshot, the App Group store and the neutral state (SnapshotStore): without a group nothing is written or read
+    let noGroup = SnapshotStore(root: nil)
+    expect(!noGroup.isAvailable && !noGroup.write(snapshot0) && noGroup.read() == nil && noGroup.coverURL(titleId: title) == nil && !noGroup.storeCover(Data([1, 2, 3]), titleId: title),
+           "no App Group: nothing is written, nothing is read, no cover is kept")
+    expect(WidgetContent.of(noGroup.read()) == .neutral && MacHeadline.of(noGroup.read(), now: t0) == .notPaired,
+           "no App Group: the widgets' neutral state, and the Mac reads as not paired")
+    let shared = root.appending(path: "shared")
+    try? fm.createDirectory(at: shared, withIntermediateDirectories: true)
+    let store = SnapshotStore(root: shared)
+    expect(store.isAvailable && store.write(snapshot0) && store.read() == snapshot0, "the snapshot is written and read back unchanged")
+    expect(store.coverURL(titleId: title) == nil && store.storeCover(Data([0xFF, 0xD8, 0xFF]), titleId: title.lowercased()) && store.coverURL(titleId: title) != nil,
+           "a game's cover is kept under its title ID in upper case, and found")
+    var newer = snapshot0
+    newer.format = 2
+    store.write(newer)
+    expect(store.read() == nil, "a snapshot of another layout is read as nothing, so the widgets show their neutral state")
+    store.write(snapshot0)
+    let shapeOf = liveSnapshot.shape
+    expect(shapeOf.mac?.job?.progress == nil && shapeOf.written == Date.distantPast && shapeOf.mac?.job?.updatedAt == .distantPast && shapeOf.mac?.job?.stage == liveSnapshot.mac?.job?.stage,
+           "the shape of a snapshot leaves out what changes with each tick, so the widgets reload only for a change of shape")
+    let many = (0..<14).map { index in CompanionSnapshot.Game(titleId: String(format: "0100A1B2C3D%05d", index), name: "Game \(index)",
+                                                              lastSaved: index % 3 == 0 ? nil : t0.addingTimeInterval(Double(index)), hasCover: false) }
+    let recent = CompanionSnapshot(written: t0, theme: nil, mac: nil, games: many).recentGames
+    expect(recent.count == CompanionSnapshot.gameLimit && recent.first?.name == "Game 13" && recent.last?.name == "Game 6",
+           "the widgets get the twelve most recently saved games first, then the games with no save by name")
+
+    // The companion's own links (CompanionRoute): the game's page, its play, and the Mac's page; a pairing link is not one of them
+    expect(CompanionRoute.read(URL(string: "aethernx-companion://game/0100a1b2c3d40000")!) == .game(titleId: title), "a game's page link reads its title ID in upper case")
+    expect(CompanionRoute.read(URL(string: "aethernx-companion://game/0100a1b2c3d40000/play")!) == .play(titleId: title), "a play link reads the same title ID")
+    expect(CompanionRoute.read(URL(string: "aethernx-companion://mac")!) == .mac, "the Mac's page link")
+    expect(CompanionRoute.read(URL(string: "aethernx-companion://game/xyz")!) == nil && CompanionRoute.read(URL(string: "aethernx-companion://game/0100A1B2C3D40000/other")!) == nil,
+           "a link with no valid title ID, or another path, is no route")
+    expect(CompanionRoute.read(URL(string: "aethernx-companion://pair?v=2&code=ABCD")!) == nil, "a pairing link is not a companion route")
+    expect(CompanionRoute.url(.play(titleId: title))?.absoluteString == "aethernx-companion://game/0100A1B2C3D40000/play", "a play link is built from the title ID")
+
+    // MARK: The phone's Mac page state (MacLink.swift): a job goes when its Mac is forgotten; an answer of an old connection is not news on a new one
+
+    let scripted = MacLink(store: MemoryPairingStore(), phoneID: "phone-check", deviceName: "Check iPhone", deviceKind: "iPhone")
+    var seenChanges: [Bool] = []
+    scripted.onJobChanged = { job in seenChanges.append(job != nil) }
+    scripted.play([
+        #"{"link": "hello", "format": 1, "mac": "demo", "name": "Demo Mac", "app": "1.1.0"}"#,
+        #"{"link": "job", "id": "demo-job", "state": "running", "kind": "install", "target": "device", "titleId": "0100A1B2C3D40000", "game": "Starfall Tactics", "title": "Installing on iPhone"}"#,
+        #"{"link": "answer", "id": "none", "state": "started"}"#,
+    ], from: "Demo Mac")
+    expect(scripted.job?.isRunning == true && seenChanges.last == true, "a job line reaches the app's Live Activity hook")
+    scripted.forget("demo")
+    expect(scripted.job == nil && seenChanges.last == false, "forgetting the Mac whose job it was drops the job, so no banner or activity is left for it")
+    scripted.play([#"{"link": "job", "id": "demo-job-2", "state": "succeeded", "kind": "build", "title": "Building"}"#], from: "Demo Mac")
+    expect(scripted.job?.state == .succeeded, "a job that ended before the phone looked is shown once, as the last job")
+    scripted.play([#"{"link": "hello", "format": 1, "mac": "demo", "name": "Demo Mac", "app": "1.1.0"}"#], from: "Demo Mac")
+    expect(scripted.answers.isEmpty, "a new connection starts with no answers of the old one")
 }
-
-// MARK: The look (Appearance.swift): the choice, the motion, and the Mac's look the phone follows
-
-let lookDefaults = UserDefaults(suiteName: "companion-check-look-\(UUID().uuidString)")!
-expect(Appearance.chosen(in: lookDefaults) == .applePremium && Appearance.motion(in: lookDefaults) == .full && !Appearance.followsMac(in: lookDefaults),
-       "a phone that made no choice shows Apple Premium, full motion, and does not follow the Mac")
-lookDefaults.set("neoJapanese", forKey: Appearance.themeKey)
-lookDefaults.set("reduced", forKey: Appearance.motionKey)
-lookDefaults.set(true, forKey: Appearance.followKey)
-expect(Appearance.chosen(in: lookDefaults) == .neoJapanese && Appearance.motion(in: lookDefaults) == .reduced && Appearance.followsMac(in: lookDefaults),
-       "the stored choice, motion and follow flag are read back")
-lookDefaults.set("studioSomething", forKey: Appearance.themeKey)
-lookDefaults.set("loud", forKey: Appearance.motionKey)
-expect(Appearance.chosen(in: lookDefaults) == .applePremium && Appearance.motion(in: lookDefaults) == .full,
-       "a value that is not one of the four looks, or of the three motion levels, is the default")
-expect(Appearance.resolved(.full, reduceMotion: true) == .reduced && Appearance.resolved(.full, reduceMotion: false) == .full,
-       "Reduce Motion in iOS makes full motion reduced, and full stays full without it")
-expect(Appearance.resolved(.off, reduceMotion: true) == .off && Appearance.resolved(.reduced, reduceMotion: false) == .reduced,
-       "off stays off with Reduce Motion, and reduced stays reduced")
-expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: .neoJapanese) == .neoJapanese,
-       "following a paired Mac, the phone takes the Mac's look")
-expect(Appearance.effective(chosen: .luxuryGaming, follows: false, paired: true, macTheme: .neoJapanese) == .luxuryGaming,
-       "not following, the phone keeps its own choice, whatever the Mac shows")
-expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: false, macTheme: .neoJapanese) == .luxuryGaming,
-       "not paired, the Mac's last look is not followed")
-expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: nil) == .luxuryGaming,
-       "a Mac that says no look (an older Studio) leaves the phone's choice in place")
-Appearance.storeMacTheme(.nextGenConsole, in: lookDefaults)
-expect(Appearance.macTheme(in: lookDefaults) == .nextGenConsole, "the Mac's look is kept for the phone")
-Appearance.storeMacTheme(nil, in: lookDefaults)
-expect(Appearance.macTheme(in: lookDefaults) == nil && lookDefaults.object(forKey: Appearance.macThemeKey) == nil,
-       "a hello with no look of the Mac's forgets the stored one")
-expect(CompanionTheme.allCases.map(\.rawValue) == ["applePremium", "nextGenConsole", "luxuryGaming", "neoJapanese"],
-       "the four looks keep Studio's raw values, so the link's theme names them")
-expect([Appearance.themeKey, Appearance.motionKey, Appearance.followKey, Appearance.macThemeKey].allSatisfy { !$0.contains(".") }, "no preference key has a dot in it")
 
 print("companion check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -79,7 +79,10 @@ class CompanionTests(unittest.TestCase):
     def test_every_string_has_its_italian(self):
         strings = self.dir / 'strings'
         strings.mkdir()
-        sources = sorted(map(str, (COMPANION / 'Sources').rglob('*.swift')))
+        # the app's sources, the widget extension's and the shared attributes: the widgets' strings are in the same tables. The widget bundle's entry
+        # (@main) is left out: the app has its own, and both would be one library here
+        sources = sorted(str(f) for folder in ('Sources', 'Widgets', 'Shared') for f in (COMPANION / folder).rglob('*.swift')
+                         if f.name != 'AetherNXCompanionWidgets.swift')
         built = subprocess.run(['xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-emit-library', '-parse-as-library', '-swift-version', '5', '-target', SIM_TARGET,
                                 '-sdk', simulator_sdk(), *self.cache, '-module-name', 'AetherNXCompanion', '-emit-localized-strings',
                                 '-emit-localized-strings-path', str(strings), *sources, '-o', str(self.dir / 'libAetherNXCompanion.dylib')],
@@ -100,7 +103,8 @@ class CompanionTests(unittest.TestCase):
         keys = set(json.loads(subprocess.run(['plutil', '-convert', 'json', '-o', '-', str(italian)], capture_output=True, text=True, check=True).stdout))
         self.assertEqual(len(keys), len(written), 'every key the file has is read back')
         keys |= set(l10n_check.stringsdict(italian.with_suffix('.stringsdict')))   # the counted texts, with their plural forms
-        self.assertEqual(sorted(f'{k!r} ({where})' for (_, k), where in used.items() if k not in keys), [], 'strings with no Italian')
+        # a string that is only a value (an interpolated name, say: '%@') has no words to translate, and is left out
+        self.assertEqual(sorted(f'{k!r} ({where})' for (_, k), where in used.items() if k not in keys and re.search(r'[^\W\d_]', k)), [], 'strings with no Italian')
         self.assertEqual(sorted(k for k in keys if ('Localizable', k) not in used), [], 'Italian strings no source uses')
 
 
