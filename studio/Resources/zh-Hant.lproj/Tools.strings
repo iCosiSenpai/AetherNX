@@ -431,6 +431,7 @@
 "diagnose.cause_archived" = "遊戲還在壓縮檔裡。";
 "diagnose.cause_not_found" = "遊戲檔案夾或其中的檔案已不在原來的位置。";
 "diagnose.cause_damaged" = "遊戲的某個檔案已損壞，或只複製了一部分。";
+"diagnose.cause_unreadable" = "檔案夾裡沒有一個套件能讀取：它們已損壞，或者你的 prod.keys 打不開它們。";
 "diagnose.cause_unsupported_file" = "遊戲的檔案類型 AetherNX 還無法讀取。";
 "diagnose.cause_disk_full" = "磁碟已滿。";
 "diagnose.cause_disk_gone" = "需要的磁碟沒有連接。";

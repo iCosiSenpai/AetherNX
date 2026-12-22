@@ -507,3 +507,4 @@ diagnose.do_quit_copy	-	-
 diagnose.do_saves	-	-
 diagnose.do_report	-	-
 card.no_platform	-	-
+diagnose.cause_unreadable	-	-

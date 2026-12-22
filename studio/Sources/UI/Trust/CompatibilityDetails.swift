@@ -79,15 +79,17 @@ private struct PlatformCard: View {
     }
 }
 
-/// The answer with its symbol: the words say it, the colour only repeats it. Also the compact line of Overview and Prepare.
+/// The answer with its symbol: the words say it, the colour only repeats it. In one line, beside the engine that would make the game (Overview,
+/// Prepare), it names the engine of the record: it can be another.
 struct CompatibilityHeadline: View {
     let platform: GameCompatibility.Platform
     var size: CGFloat = 12
+    var namesEngine = false
     @Environment(\.studioPalette) private var palette
 
     var body: some View {
         Label {
-            Text(verbatim: platform.headline).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: namesEngine ? CompatibilityText.compact(platform) : platform.headline).fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: symbol.name).foregroundStyle(symbol.color).accessibilityHidden(true)
         }
@@ -122,7 +124,7 @@ private struct RecordRow: View {
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             if let url = GameCompatibility.link(record.source) {
-                Button("Source") { NSWorkspace.shared.open(url) }
+                Button("View Source") { NSWorkspace.shared.open(url) }
                     .controlSize(.small)
                     .help(Text(verbatim: url.absoluteString))
                     .accessibilityLabel(Text("Source of the record of \(record.name)"))

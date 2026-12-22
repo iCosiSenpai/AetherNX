@@ -111,7 +111,7 @@ struct PrepareSheet: View {
                 Text(verbatim: line).font(.callout).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let card = model.diagnoses.card(for: game) {
-                CompatibilityHeadline(platform: card.platform(for: draft.destination)).foregroundStyle(palette.secondary)
+                CompatibilityHeadline(platform: card.platform(for: draft.destination), namesEngine: true).foregroundStyle(palette.secondary)
             }
             if let plan = model.engineInstallPlan(for: game, target: draft.target, engine: choice.buildEngine) {
                 PreferenceNote(.info, verbatim: EngineWords.installFirst(name: plan.name, download: plan.download))

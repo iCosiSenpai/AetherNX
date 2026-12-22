@@ -14,13 +14,17 @@ rule	what	codes	exit	pattern	facts	certainty	says	clean	do
 keys_missing	job	cli.keys_not_a_file engines.keys	-	-	-	certain	own	-	keys
 keys_missing	job	build.not_given build.not_given_json	-	prod\.keys	-	certain	own	-	keys
 keys_incomplete	job	keys.too_old keys.too_old_more engines.nxb_exit_6	-	-	-	certain	own	-	keys_new
+keys_incomplete	job	-	-	prod\.keys has no \w+ \(master key	-	certain	own	-	keys_new
 no_ticket	job	keys.no_title_key keys.no_title_key_more	-	-	-	certain	own	-	good_copy
+no_ticket	job	-	-	is not a common ticket|the package has no common ticket	-	certain	own	-	good_copy
 no_base	job	build.no_base	-	-	-	certain	own	-	base
 no_update	job	build.no_update_nsp build.version_missing build.dump_version_missing	-	-	-	certain	own	-	update
 several_games	job	build.several_games build.several_nups gather.not_in_place gather.mixed	-	-	-	certain	own	-	one_game
 archived	job	cli.no_game_archived engines.archived scan.archived	-	-	-	certain	own	-	unpack
-not_found	job	cli.no_game cli.no_such_folder cli.no_such_path engines.no_game build.not_a_folder build.not_a_folder_or_nup build.no_such_file build.no_readable_meta	-	-	-	certain	own	-	find_files
+not_found	job	cli.no_game cli.no_such_folder cli.no_such_path engines.no_game build.not_a_folder build.not_a_folder_or_nup build.no_such_file	-	-	-	certain	own	-	find_files
 damaged	job	build.damaged nup.truncated nup.lz4b_* engines.nxb_exit_3	-	-	-	certain	own	-	good_copy
+damaged	job	-	-	\[RED\] the NSP is damaged|\[RED\] hash check failed|fail the NCA's hash check|truncated PFS0 header|ResultFsNonRealDataVerificationFailed	-	certain	own	-	good_copy
+unreadable	job	build.no_readable_meta	-	-	-	likely	own	-	good_copy keys_new
 unsupported_file	job	nup.unsupported_header nup.unsupported_codec	-	-	-	certain	own	-	other_engine report
 disk_full	job	build.disk_full move.no_room gather.no_room	-	-	-	certain	own	-	free_space other_builds_folder
 disk_full	job	-	-	No space left on device|\[Errno 28\]|ENOSPC	-	certain	own	-	free_space other_builds_folder

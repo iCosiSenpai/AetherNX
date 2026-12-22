@@ -431,6 +431,7 @@
 "diagnose.cause_archived" = "게임이 아직 압축 파일 안에 있어요.";
 "diagnose.cause_not_found" = "게임 폴더나 그 안의 파일이 원래 자리에 없어요.";
 "diagnose.cause_damaged" = "게임 파일 하나가 손상됐거나 일부만 복사됐어요.";
+"diagnose.cause_unreadable" = "폴더의 패키지를 하나도 읽을 수 없어요. 손상됐거나, 가지고 있는 prod.keys로 열리지 않아요.";
 "diagnose.cause_unsupported_file" = "AetherNX가 아직 읽지 못하는 형식의 파일이에요.";
 "diagnose.cause_disk_full" = "디스크가 가득 찼어요.";
 "diagnose.cause_disk_gone" = "필요한 디스크가 연결되어 있지 않아요.";

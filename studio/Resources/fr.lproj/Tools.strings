@@ -431,6 +431,7 @@
 "diagnose.cause_archived" = "Le jeu est encore dans une archive.";
 "diagnose.cause_not_found" = "Le dossier du jeu, ou l'un de ses fichiers, n'est plus à sa place.";
 "diagnose.cause_damaged" = "Un fichier du jeu est endommagé, ou n'a été copié qu'en partie.";
+"diagnose.cause_unreadable" = "Aucun paquet du dossier n'est lisible : ils sont endommagés, ou votre prod.keys ne les ouvre pas.";
 "diagnose.cause_unsupported_file" = "Le jeu est dans un type de fichier qu'AetherNX ne sait pas encore lire.";
 "diagnose.cause_disk_full" = "Le disque est plein.";
 "diagnose.cause_disk_gone" = "Le disque nécessaire n'est pas connecté.";

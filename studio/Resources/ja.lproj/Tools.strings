@@ -431,6 +431,7 @@
 "diagnose.cause_archived" = "ゲームがまだアーカイブの中にあります。";
 "diagnose.cause_not_found" = "ゲームのフォルダか、その中のファイルが元の場所にありません。";
 "diagnose.cause_damaged" = "ゲームのファイルが壊れているか、一部しかコピーされていません。";
+"diagnose.cause_unreadable" = "フォルダ内のパッケージをどれも読み取れません。壊れているか、お使いのprod.keysでは開けません。";
 "diagnose.cause_unsupported_file" = "AetherNXがまだ読めない種類のファイルです。";
 "diagnose.cause_disk_full" = "ディスクがいっぱいです。";
 "diagnose.cause_disk_gone" = "必要なディスクが接続されていません。";

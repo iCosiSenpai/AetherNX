@@ -54,6 +54,8 @@ struct GameCompatibility: Decodable, Hashable {
         /// Nil: a state this app does not know, whose headline still says it.
         var state: State?
         var level: String?
+        /// The engine of the record that gives the state.
+        var engine: String?
         var headline: String
         var detail: String?
         var records: [Record]
@@ -62,12 +64,13 @@ struct GameCompatibility: Decodable, Hashable {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             state = c.lossyString(.state).flatMap(State.init)
             level = c.lossyString(.level)
+            engine = c.lossyString(.engine)
             headline = try c.toolText(.headline, message: .headlineI18N)
             detail = c.coded(.detail, .detailI18N)
             records = ((try? c.decodeIfPresent([Lossy<Record>].self, forKey: .records)) ?? []).compactMap(\.value)
         }
 
-        private enum CodingKeys: String, CodingKey { case state, level, headline, headlineI18N, detail, detailI18N, records }
+        private enum CodingKeys: String, CodingKey { case state, level, engine, headline, headlineI18N, detail, detailI18N, records }
     }
 
     /// This Mac: its model, the game's Mac apps, and how its last run ended.
@@ -156,6 +159,13 @@ enum CompatibilityText {
          record.version.map { String(localized: "version \($0)") } ?? String(localized: "version not stated"),
          record.device ?? String(localized: "device not stated"),
          RecommendationText.date(record.date)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// "This version was played · nxnative": the answer, and whose record it is when there is one.
+    static func compact(_ platform: GameCompatibility.Platform) -> String {
+        guard platform.state == .verified || platform.state == .otherVersion, let id = platform.engine,
+              let name = platform.records.first(where: { $0.engine == id })?.name else { return platform.headline }
+        return "\(platform.headline) · \(EngineWords.shortName(name))"
     }
 
     /// "nxnative 173427ea": an engine and the version it was, a commit in short.

@@ -416,6 +416,7 @@
 "diagnose.cause_archived" = "O jogo ainda está num arquivo comprimido.";
 "diagnose.cause_not_found" = "A pasta do jogo, ou um ficheiro dela, já não está onde estava.";
 "diagnose.cause_damaged" = "Um ficheiro do jogo está danificado ou foi copiado só em parte.";
+"diagnose.cause_unreadable" = "Nenhum pacote da pasta pode ser lido: estão danificados ou o teu prod.keys não os abre.";
 "diagnose.cause_unsupported_file" = "O jogo está num tipo de ficheiro que o AetherNX ainda não sabe ler.";
 "diagnose.cause_disk_full" = "O disco está cheio.";
 "diagnose.cause_disk_gone" = "O disco necessário não está ligado.";

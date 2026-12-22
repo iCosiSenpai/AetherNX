@@ -431,6 +431,7 @@
 "diagnose.cause_archived" = "Das Spiel steckt noch in einem Archiv.";
 "diagnose.cause_not_found" = "Der Ordner des Spiels oder eine Datei darin ist nicht mehr dort, wo sie war.";
 "diagnose.cause_damaged" = "Eine Datei des Spiels ist beschädigt oder wurde nur teilweise kopiert.";
+"diagnose.cause_unreadable" = "Kein Paket im Ordner lässt sich lesen: Sie sind beschädigt, oder deine prod.keys öffnet sie nicht.";
 "diagnose.cause_unsupported_file" = "Das Spiel liegt in einer Dateiart vor, die AetherNX noch nicht lesen kann.";
 "diagnose.cause_disk_full" = "Das Volume ist voll.";
 "diagnose.cause_disk_gone" = "Das benötigte Volume ist nicht verbunden.";

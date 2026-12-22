@@ -431,6 +431,7 @@
 "diagnose.cause_archived" = "De game zit nog in een archief.";
 "diagnose.cause_not_found" = "De map van de game, of een bestand erin, staat niet meer waar die stond.";
 "diagnose.cause_damaged" = "Een bestand van de game is beschadigd of maar deels gekopieerd.";
+"diagnose.cause_unreadable" = "Geen enkel pakket in de map is te lezen: ze zijn beschadigd, of je prod.keys opent ze niet.";
 "diagnose.cause_unsupported_file" = "De game zit in een soort bestand dat AetherNX nog niet kan lezen.";
 "diagnose.cause_disk_full" = "De schijf is vol.";
 "diagnose.cause_disk_gone" = "De schijf die nodig is, is niet aangesloten.";

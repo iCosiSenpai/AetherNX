@@ -174,6 +174,8 @@ struct RunNotice: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
     @Environment(MotionGate.self) private var gate
+    /// The notices lie outside the theme's palette (StudioRootView): the theme on screen gives this one its colours.
+    @AppStorage(StudioTheme.key) private var storedTheme: String?
 
     var body: some View {
         let shown = content
@@ -187,6 +189,7 @@ struct RunNotice: View {
             }
         }
         .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: shown?.0.id)
+        .studioPalette(StudioPalette.of(StudioTheme.effective(storedTheme)))
     }
 
     /// The window is free, and the game is still in the library and closed.
@@ -205,6 +208,8 @@ private struct RunNoticeBanner: View {
     let dismiss: () -> Void
     @Environment(\.studioPalette) private var palette
     @Environment(\.colorSchemeContrast) private var contrast
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: max(palette.radius, 4), style: .continuous) }
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
@@ -225,8 +230,12 @@ private struct RunNoticeBanner: View {
         .padding(.trailing, 10)
         .padding(.vertical, 10)
         .foregroundStyle(palette.ink)
-        .background(.paletteSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(contrast == .increased ? 0.6 : 0.15), lineWidth: 1))
+        .background {   // a surface can let the page through: the window's own colour under it keeps the words readable over a banner
+            shape.fill(palette.window)
+            shape.fill(palette.surface)
+        }
+        .overlay(shape.strokeBorder(contrast == .increased ? palette.ink.opacity(0.6) : palette.surfaceStroke, lineWidth: 1))
+        .compositingGroup()   // one shadow, of the whole notice
         .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement("\(game.name). \(diagnosis.what)").post() }

@@ -1,7 +1,7 @@
 import Foundation
 @testable import AetherNXStudio
 
-// Checks of the features of 2026-12-22: play statistics (the day log, its migration, midnight, time zones, daylight saving), captures, the
+// Checks of the features of 2026-12-22: the compatibility card, the player's word and the diagnosis, play statistics (the day log, its migration, midnight, time zones, daylight saving), captures, the
 // space report (what is offered and what never is), and the studio:// links. test_studio.py compiles this against the app's sources, with
 // synthetic folders only; there is no window, network, Spotlight or game file here.
 
@@ -287,6 +287,85 @@ for text in hostile {
 }
 expect(StudioLink.game("0100000000990000") == URL(string: "aethernx-studio://game/0100000000990000"), "the link for a game's page")
 expect(StudioLink.game("../x") == nil, "no link is made for a title ID that is not 16 hex digits")
+
+// MARK: What is known of a game: the card, the player's word, and why something failed
+
+func decode<T: Decodable>(_ type: T.Type, _ json: String) -> T? { try? JSONDecoder.snakeCase.decode(T.self, from: Data(json.utf8)) }
+let cardJSON = """
+{"schema": 1, "title_id": "0100000000990000", "version": "1.3.0", "profile": "registered",
+ "mac": {"state": "verified", "level": "gameplay", "engine": "nxnative", "headline": "This version was played", "headline_i18n": {"code": "card.played", "args": {}},
+  "detail": "x", "detail_i18n": null, "records": [
+   {"engine": "nxnative", "name": "nxnative (seedds, command line)", "engine_version": "173427ead3b0", "version": "1.3.0", "match": "version", "platforms": [], "device": null,
+    "date": "2026-12-18", "level": "gameplay", "fps": null, "problem": null, "by": "project", "source": "https://github.com/seedds/nxnative/blob/1/README.md"},
+   {"name": "no engine: left out"},
+   {"engine": "nx18", "name": "NX 18", "version": "1.2.1", "match": "other version", "platforms": ["mac"], "device": "M4", "date": "2026-11-01", "level": "launched", "by": "project",
+    "source": "javascript:alert(1)"}]},
+ "ios": {"state": "a new state", "headline": "Something new", "records": []},
+ "notes": ["One level is not checked."], "note_source": "https://example.com/x",
+ "here": {"mac": {"model": "Mac17,3", "chip": "Apple M5", "macos": "27.2"}, "apps": [
+   {"path": "/g/Game.app", "engine": "horizonnative", "version": "1.3.0", "made": "2026-12-20T10:00:00Z", "commit": "0696af0731", "chain": "00"}],
+  "last_run": {"outcome": "crash", "exit": 139, "signal": 11, "ended": "2026-12-22T10:00:00Z"}}}
+"""
+let knownCard = decode(GameCompatibility.self, cardJSON)
+expect(knownCard?.mac.state == .verified && knownCard?.mac.records.count == 2, "the card is read, and a record that cannot be read leaves out itself only")
+expect(knownCard?.ios.state == nil && knownCard?.ios.headline == "Something new", "a state this app does not know keeps its sentence")
+if let known = knownCard {
+    let first = known.mac.records[0]
+    expect(CompatibilityText.facts(first).contains("device not stated") && !CompatibilityText.facts(first).contains("version not stated"), "what a record does not say is said: \(CompatibilityText.facts(first))")
+    expect(CompatibilityText.engine(first) == "nxnative 173427ea", "an engine's commit in short")
+    expect(CompatibilityText.compact(known.mac) == "This version was played · nxnative", "the compact line names whose record it is: \(CompatibilityText.compact(known.mac))")
+    expect(first.isOfThisVersion && !known.mac.records[1].isOfThisVersion, "a record of another version is told apart")
+    expect(GameCompatibility.link(first.source) != nil && GameCompatibility.link(known.mac.records[1].source) == nil && GameCompatibility.link(known.noteSource) == nil,
+           "only a page of GitHub over HTTPS is a link")
+    expect(known.here?.lastRun?.outcome == "crash", "how the last run ended")
+}
+expect(decode(Game.self, gameJSON("g6", "Old", folder: gameFolder, work: nil, apps: [], saves: nil, log: nil))?.compatibility == nil, "a scan older than the card has none")
+
+let verdictDefaults = UserDefaults(suiteName: "\(root)/verdicts")!
+MainActor.assumeIsolated {
+    let verdicts = PlayerVerdicts(defaults: verdictDefaults)
+    let long = String(repeating: "a", count: 400)
+    let said = PlayerVerdict.about(game, card: knownCard, app: "/g/Game.app", word: .problems, note: "  \(long) ", now: at("2026-12-22 12:00"))
+    expect(said.note.count == PlayerVerdict.noteLimit && said.engine == "horizonnative" && said.version == "1.3.0" && said.commit == "0696af0731", "a word on a game keeps the version and the build it is about")
+    verdicts.set(said, for: game)
+    expect(PlayerVerdicts(defaults: verdictDefaults).verdict(for: game) == said, "it is kept")
+    let home = FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false)
+    var shared = said
+    shared.note = "slow in \(home)Games"
+    let sharedText = PlayerVerdictText.share(shared, game: game, mac: knownCard?.here?.mac, engineName: "HorizonNative", appVersion: "2.2.0")
+    expect(!sharedText.contains(home) && sharedText.contains("Apple M5, Mac17,3, macOS 27.2") && sharedText.contains("AetherNX 2.2.0") && sharedText.contains("HorizonNative (0696af07)"),
+           "the text to share has the Mac and the versions, never the home folder: \(sharedText)")
+    verdicts.set(nil, for: game)
+    expect(verdicts.all.isEmpty && verdictDefaults.data(forKey: PlayerVerdicts.key) == nil, "removed, nothing of it stays")
+}
+
+let answer = decode(Diagnosis.self, """
+{"schema": 1, "about": "build", "state": "problem", "what": "w", "rule": "disk_full", "certainty": "certain", "cause": "The disk is full.", "said": null,
+ "remedies": [{"remedy": "free_space", "action": "disk_space", "text": "Free"}, {"remedy": "new", "action": "a newer action", "text": "New"}, {"text": "no name"}],
+ "others": [], "lines": ["error: x"], "guide": null}
+""")
+expect(answer?.isProblem == true && answer?.certainty == .certain && answer?.remedies.map(\.action) == [.diskSpace, nil], "an answer is read; an action this app does not know has no button")
+expect(answer?.text(game: game, appVersion: "2.2.0").contains("The disk is full.") == true, "it can be copied as text")
+expect(decode(Diagnosis.self, #"{"state": "fine", "what": "w", "certainty": null, "remedies": [], "others": [], "lines": []}"#)?.isProblem == false, "a run that went well is no problem")
+if let forced = decode(Diagnosis.self, #"{"state": "problem", "what": "w", "rule": "run_forced", "certainty": "likely", "cause": "c"}"#), let answer {
+    expect(!DiagnosisCenter.isWorthANotice(forced) && DiagnosisCenter.isWorthANotice(answer), "a game closed by force is not told back to the person who closed it")
+}
+
+let tool = URL(filePath: "/x/aethernx"), shell = URL(filePath: "/bin/zsh"), git = URL(filePath: "/usr/bin/git")
+func kind(_ executable: URL, _ arguments: [String], _ engine: String? = nil) -> String { let k = JobKind.of(executable: executable, arguments: arguments, engineID: engine); return "\(k.0.rawValue) \(k.1 ?? "-")" }
+expect(kind(tool, ["build", "/g", "--engine", "nxnative"]) == "build nxnative" && kind(tool, ["build", "/g", "--engine", "auto"], "nx18") == "build nx18" && kind(tool, ["build", "/g"]) == "build -",
+       "a build and the engine it uses")
+expect(kind(tool, ["engines", "install", "nx18"], "nx18") == "engine nx18" && kind(tool, ["move-build", "/g"]) == "move -" && kind(tool, ["report", "/g"]) == "other -", "the tool's other jobs")
+expect(kind(git, ["pull"]) == "aethernx -" && kind(shell, ["-c", "git fsck --no-progress"]) == "aethernx -" && kind(shell, ["-c", "brew install zstd"]) == "setup -", "the engine folder's own jobs, and the setup's")
+let failed = ToolLine("[RED] x", ToolMessage(code: "build.disk_full", args: ["gb": .text("20"), "folder": .text("/x")]))
+let evidence = DiagnosisCenter.evidence(kind: .build, status: 1, failure: failed, lines: ["a"], engine: nil)
+let sent = (evidence["failure"] as? [String: Any])?["msg_i18n"] as? [String: Any]
+expect(JSONSerialization.isValidJSONObject(evidence) && sent?["code"] as? String == "build.disk_full" && evidence["status"] as? Int == 1, "what the app saw of a job, as the tool takes it")
+MainActor.assumeIsolated {
+    let talkative = Job(title: "t", gameID: nil, target: nil)
+    for i in 0..<300 { talkative.keep("line \(i)\nsecond \(i)") }
+    expect(talkative.lastLines.count == 200 && talkative.lastLines.last == "second 299", "a job keeps its last lines, one by one")
+}
 
 print("features check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

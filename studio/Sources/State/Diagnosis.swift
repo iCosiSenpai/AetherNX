@@ -134,7 +134,14 @@ final class DiagnosisCenter {
     func attach(_ model: AppModel) {
         self.model = model
         model.playLog.onEnd = { [weak self] key in self?.runEnded(key: key) }
+        // What an earlier AetherNX that quit while it asked left
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: fm.temporaryDirectory.path)) ?? [] where name.hasPrefix(Self.jobFile) {
+            try? fm.removeItem(at: fm.temporaryDirectory.appending(path: name))
+        }
     }
+
+    private static let jobFile = "aethernx-job-"
 
     func card(for game: Game) -> GameCompatibility? { cards[game.id] ?? game.compatibility }
 
@@ -146,7 +153,7 @@ final class DiagnosisCenter {
         let game = job.gameID.flatMap { id in model?.games.first { $0.id == id } }
         if let game { gameJobs[game.id] = nil }
         guard let evidence = try? JSONSerialization.data(withJSONObject: Self.evidence(job)) else { return }
-        let file = FileManager.default.temporaryDirectory.appending(path: "aethernx-job-\(job.id.uuidString).json")
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(Self.jobFile)\(job.id.uuidString).json")
         guard FileManager.default.createFile(atPath: file.path, contents: evidence, attributes: [.posixPermissions: 0o600]) else { return }
         Task {
             let answer = await ask((game.map { [$0.folder] } ?? []) + ["--job", file.path])

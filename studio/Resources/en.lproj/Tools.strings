@@ -436,6 +436,7 @@
 "diagnose.cause_archived" = "The game is still in an archive.";
 "diagnose.cause_not_found" = "The game's folder, or a file in it, is no longer where it was.";
 "diagnose.cause_damaged" = "One of the game's files is damaged, or was copied only in part.";
+"diagnose.cause_unreadable" = "No package in the folder can be read: they are damaged, or your prod.keys does not open them.";
 "diagnose.cause_unsupported_file" = "The game is in a kind of file AetherNX cannot read yet.";
 "diagnose.cause_disk_full" = "The disk is full.";
 "diagnose.cause_disk_gone" = "The disk it needs is not connected.";

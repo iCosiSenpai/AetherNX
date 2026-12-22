@@ -246,7 +246,7 @@ private struct OverviewSection: View {
                         if let line = engineLine(destination) { Text(verbatim: line).font(.caption).foregroundStyle(.secondary) }
                         // What is known of this version there, in one line; Details › Compatibility has the records
                         if let card = model.diagnoses.card(for: game), !game.isSwitch2 || destination == .mac {
-                            CompatibilityHeadline(platform: card.platform(for: destination), size: 11).foregroundStyle(.secondary)
+                            CompatibilityHeadline(platform: card.platform(for: destination), size: 11, namesEngine: true).foregroundStyle(.secondary)
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)

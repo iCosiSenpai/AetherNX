@@ -34,14 +34,18 @@ def run(outcome='crash', status=None, signal=None, lines=(), facts=()):
 CASES = {
     'keys_missing': [(job(codes=['cli.keys_not_a_file']), job(codes=['cli.no_game'])),
                      (job(codes=['build.not_given'], lines=['prod.keys not given and there is no keyboard input']), job(codes=['build.not_given'], lines=['NSP folder not given']))],
-    'keys_incomplete': [(job(codes=['keys.too_old']), job(codes=['keys.no_title_key']))],
-    'no_ticket': [(job(codes=['keys.no_title_key_more']), job(codes=['keys.too_old_more']))],
+    'keys_incomplete': [(job(codes=['keys.too_old']), job(codes=['keys.no_title_key'])),
+                        (job(lines=['a.nsp: prod.keys has no key_area_key_application_14 (master key 14, which came with firmware 21)']), job(lines=['the keys open all 3 packages']))],
+    'no_ticket': [(job(codes=['keys.no_title_key_more']), job(codes=['keys.too_old_more'])),
+                  (job(lines=['[RED] a.tik is not a common ticket; supply the title key separately']), job(lines=['a.tik is a common ticket']))],
     'no_base': [(job(codes=['build.no_base']), job(codes=['build.no_update_nsp']))],
     'no_update': [(job(codes=['build.version_missing']), job(codes=['build.no_base']))],
     'several_games': [(job(codes=['build.several_games']), job(codes=['build.no_such_title']))],
     'archived': [(job(codes=['cli.no_game_archived']), job(codes=['cli.no_game']))],
     'not_found': [(job(codes=['cli.no_such_folder']), job(codes=['cli.no_game_archived']))],
-    'damaged': [(job(codes=['nup.lz4b_extent']), job(codes=['nup.unsupported_codec']))],
+    'damaged': [(job(codes=['nup.lz4b_extent']), job(codes=['nup.unsupported_codec'])),
+                (job(lines=["[RED] the NSP is damaged: a filesystem's own tables fail the NCA's hash check"]), job(lines=['every file passes the hash check of the NCA']))],
+    'unreadable': [(job(codes=['build.no_readable_meta']), job(codes=['build.not_a_folder']))],
     'unsupported_file': [(job(codes=['nup.unsupported_header']), job(codes=['nup.truncated']))],
     'disk_full': [(job(codes=['build.disk_full']), job(codes=['build.no_base'])),
                   (job(lines=['OSError: [Errno 28] No space left on device']), job(lines=['checking the space left on the device: 80 GB']))],
@@ -260,6 +264,7 @@ class Answers(unittest.TestCase):
         lines = [f'compiling shader {i}' for i in range(50)] + ['x.metal:3: error: no member', 'File "x.py", line 3', *(f'error: retry {i}' for i in range(20))]
         self.assertEqual(diagnosis.telling_lines(lines), ['x.metal:3: error: no member', 'error: retry 19'], 'the same line with another number is said once')
         self.assertEqual(diagnosis.telling_lines(['one', '', 'two']), ['one', 'two'], 'with no error in them, the last ones')
+        self.assertEqual(diagnosis.telling_lines(['reading', 'LibHac.Common.HorizonResultException: ResultFsX (2002-1)', 'done']), ['LibHac.Common.HorizonResultException: ResultFsX (2002-1)'])
         self.assertEqual(len(diagnosis.telling_lines(['error: ' + 'x' * 900])[0]), diagnosis.LINE_LENGTH)
 
     def test_every_remedy_has_its_text_and_every_text_its_remedy(self):

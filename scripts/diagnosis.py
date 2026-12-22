@@ -177,7 +177,7 @@ def clean_message(text, wire, home=None, person=None):
     return build(wire) or clean(re.sub(r'^\[RED\] ', '', str(text or '')), home, person, names_in(wire))
 
 
-MEANS = re.compile(r'\[RED\]|\bFATAL\b|CRASH sig=|^dyld\[|\b[Ee]rror\b|\b(failed|denied|refused|not found|No such|cannot|could not|unable to)\b|Traceback|^\w*(Error|Exception):|the host (exited|stopped)')
+MEANS = re.compile(r'\[RED\]|\bFATAL\b|CRASH sig=|^dyld\[|\b[Ee]rror\b|\b(failed|denied|refused|not found|No such|cannot|could not|unable to)\b|Traceback|^[\w.]*(Error|Exception):|the host (exited|stopped)')
 NOISE = re.compile(r'^\s*(File "|\^+\s*$|~+\^)|^x\d+=0x|^\[dm\] (\*x\d+|bt|x\d+ 0x)|warning:')
 
 
