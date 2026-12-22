@@ -158,7 +158,7 @@ private struct ApplePremiumSidebarRow: View {
     }
 }
 
-/// The person at this Mac (`StudioPresentation.person`) and Settings, anchored to the sidebar's foot.
+/// The person at this Mac (`StudioPresentation.person`), whose picture and name open their panel, and Settings, anchored to the sidebar's foot.
 private struct ApplePremiumProfile: View {
     var compact: Bool
     @Environment(StudioPresentation.self) private var presentation
@@ -167,26 +167,25 @@ private struct ApplePremiumProfile: View {
         let person = presentation.person
         if compact {
             VStack(spacing: 8) {
-                avatar(person.initials)
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(verbatim: person.name))
-                    .help(Text(verbatim: person.name))
+                ProfileButton { avatar }
                 preferences
             }
         } else {
             HStack(spacing: 0) {
-                HStack(spacing: 9) {
-                    avatar(person.initials)
-                    Text(verbatim: person.name)
-                        .font(ThemeFont.system(15, weight: 700))
-                        .foregroundStyle(ApplePremium.ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .help(Text(verbatim: person.name))
+                ProfileButton {
+                    HStack(spacing: 9) {
+                        avatar
+                        Text(verbatim: person.name)
+                            .font(ThemeFont.system(15, weight: 700))
+                            .foregroundStyle(ApplePremium.ink)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(width: 136)
+                    .contentShape(Rectangle())
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: person.name))
+                Spacer(minLength: 0)
                 preferences
             }
             .padding(.leading, 11)          // 18 + 11 = 29, the avatar's left edge
@@ -195,13 +194,8 @@ private struct ApplePremiumProfile: View {
         }
     }
 
-    private func avatar(_ initials: String) -> some View {
-        Text(verbatim: initials)
-            .font(ThemeFont.system(13, weight: 680))
-            .foregroundStyle(ApplePremium.avatarText)
-            .frame(width: 35, height: 35)
-            .background(Circle().fill(ApplePremium.avatar))
-            .accessibilityHidden(true)
+    private var avatar: some View {
+        ProfileAvatar(ground: ApplePremium.avatar, ink: ApplePremium.avatarText, font: ThemeFont.system(13, weight: 680))
     }
 
     /// Settings: the gear, on white with the sidebar row's shadow while Settings is the page on screen.

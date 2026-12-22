@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Luxury Gaming's top bar, 84 points: room for the window's own buttons, the mark with a hairline after it, Collection (Home and
-/// the library), Favorites and Activity, then search, the destination, Settings and the person's menu. Its empty space moves the
+/// the library), Favorites and Activity, then search, the destination, Settings and the person's picture, which opens their panel. Its empty space moves the
 /// window, as a title bar does.
 struct LuxuryGamingBar: View {
     /// A narrow window: the utilities sit closer and the destination shows its symbol only.
@@ -81,7 +81,9 @@ struct LuxuryGamingBar: View {
                         .overlay(alignment: .bottom) { if isCurrent { Rectangle().fill(Luxury.gold).frame(height: 2) } }
                 }
                 .buttonStyle(LuxuryPlainButtonStyle())
-                LuxuryAccountMenu()
+                ProfileButton {
+                    ProfileAvatar(ground: Luxury.avatarGround, ink: Luxury.avatarText, font: ThemeFont.system(13, weight: 680))
+                }
             }
             .foregroundStyle(Luxury.ivory)
         }
@@ -135,48 +137,5 @@ private struct LuxuryNavItem: View {
         .buttonStyle(LuxuryPlainButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(count > 0 ? Text("\(count) running or waiting") : Text(verbatim: ""))
-    }
-}
-
-/// The person's initials in the board's blue disc, opening a menu with what the bar has no room for: Add Games, the full library,
-/// Recents, Devices, Engines and Settings.
-private struct LuxuryAccountMenu: View {
-    @Environment(AppModel.self) private var model
-    @Environment(StudioSelection.self) private var selection
-    @Environment(StudioPresentation.self) private var presentation
-
-    var body: some View {
-        let person = presentation.person
-        Menu {
-            Section {
-                Button("Add Games…") { model.chooseLibraryFolder(selectsGames: true) }
-                    .disabled(model.engine == nil)
-            } header: {
-                Text(verbatim: person.name)
-            }
-            Section {
-                ForEach([StudioRoute.library, .recents, .devices, .engines]) { route in
-                    Button {
-                        LuxuryCollection.go(to: route, model: model, selection: selection, presentation: presentation)
-                    } label: { Label(route.title, systemImage: route.systemImage) }
-                }
-            }
-            Section {
-                Button("Settings…") { presentation.openSettings() }
-            }
-        } label: {
-            Text(verbatim: person.initials)
-                .font(ThemeFont.system(13, weight: 680))
-                .foregroundStyle(Luxury.avatarText)
-                .frame(width: 35, height: 35)
-                .background(Circle().fill(Luxury.avatarGround))
-                .contentShape(Circle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(LuxuryPlainButtonStyle())
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel(Text(verbatim: person.name))
-        .help(Text(verbatim: person.name))
     }
 }
