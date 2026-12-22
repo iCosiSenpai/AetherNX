@@ -147,7 +147,8 @@ enum CloudFolders {
         var needsAttention: Bool { !kept.isEmpty || !waiting.isEmpty || !failed.isEmpty }
     }
 
-    /// Moves one file or folder, coordinated so iCloud Drive does not sync it half-moved. `moveItem` never replaces: the caller checked the place is vacant.
+    /// Renames one file or folder in place, coordinated so iCloud Drive does not sync it half-renamed. `moveItem` never replaces: the caller
+    /// checked the place is vacant.
     private static func move(_ from: URL, to: URL, _ fm: FileManager) throws {
         let coordinator = NSFileCoordinator(filePresenter: nil)
         var coordinationError: NSError?, moveError: Error?
@@ -156,6 +157,51 @@ enum CloudFolders {
         }
         if let error = coordinationError ?? moveError { throw error }
     }
+
+    /// Copies one file or folder to a vacant place, coordinated, and checks the copy against the original. `copyItem` never replaces. A copy
+    /// that does not match is removed (it is this run's own, and would otherwise be read as a save); the original is never touched.
+    private static func copy(_ from: URL, to: URL, _ fm: FileManager) throws {
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        var coordinationError: NSError?, copyError: Error?
+        coordinator.coordinate(readingItemAt: from, options: [], writingItemAt: to, options: [], error: &coordinationError) { source, destination in
+            do { try fm.copyItem(at: source, to: destination) } catch { copyError = error }
+        }
+        if let error = coordinationError ?? copyError { throw error }
+        guard identical(from, to, fm) else {
+            try? fm.removeItem(at: to)
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+
+    /// Two files with the same bytes, or two folders with the same entries, all the same; a placeholder that is not downloaded is not the same.
+    static func identical(_ a: URL, _ b: URL, _ fm: FileManager = .default) -> Bool {
+        var aIsFolder: ObjCBool = false, bIsFolder: ObjCBool = false
+        guard fm.fileExists(atPath: a.path, isDirectory: &aIsFolder), fm.fileExists(atPath: b.path, isDirectory: &bIsFolder),
+              aIsFolder.boolValue == bIsFolder.boolValue, !isWaiting(a), !isWaiting(b) else { return false }
+        if aIsFolder.boolValue {
+            guard let names = try? fm.contentsOfDirectory(atPath: a.path), let other = try? fm.contentsOfDirectory(atPath: b.path),
+                  names.sorted() == other.sorted() else { return false }
+            return names.allSatisfy { identical(a.appendingPathComponent($0), b.appendingPathComponent($0), fm) }
+        }
+        guard let x = fm.contents(atPath: a.path), let y = fm.contents(atPath: b.path) else { return false }
+        return x == y
+    }
+
+    /// The name an old copy is set aside under: the same folder, `<name>.migrated-<time>`, never an existing name. Such a name is not a save and
+    /// is never migrated again, so a second run finds nothing to do.
+    private static func asideURL(_ url: URL, _ fm: FileManager) -> URL {
+        let stamp = String(Int(Date().timeIntervalSince1970))
+        var candidate = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".migrated-" + stamp)
+        var number = 2
+        while fm.fileExists(atPath: candidate.path) {
+            candidate = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".migrated-" + stamp + "-\(number)")
+            number += 1
+        }
+        return candidate
+    }
+
+    /// Whether a name is one the migration already set aside.
+    static func isSetAside(_ name: String) -> Bool { name.contains(".migrated-") }
 
     /// The name of a file iCloud Drive has not downloaded (`.save.dmsync.icloud`), as the file itself is named; any other name as it is.
     private static func realName(_ name: String) -> String {
@@ -184,7 +230,7 @@ enum CloudFolders {
                 let real = realName(name)
                 if isSaveName(real) {
                     pending.append((source.appendingPathComponent(real), titleFolder.appendingPathComponent(real)))
-                } else if titleNamed, !name.hasPrefix("."), name != "Icon\r" {
+                } else if titleNamed, !name.hasPrefix("."), name != "Icon\r", !isSetAside(name) {
                     pending.append((source.appendingPathComponent(name), target.appendingPathComponent(name)))
                 }
             }
@@ -195,13 +241,21 @@ enum CloudFolders {
         }
         for (from, to) in pending {
             if isWaiting(from) { result.waiting.append(from.path); continue }
-            if present(to) { result.kept.append(from.path); continue }   // a save there already: both stay (a title's own place wins)
             guard present(from) else { continue }
             do {
+                if present(to) {
+                    // The copy of an earlier run that stopped before the set-aside: the same bytes, so only the old one is set aside. Another
+                    // save there: both stay (a title's own place wins, and nothing is picked by date).
+                    guard identical(from, to, fm) else { result.kept.append(from.path); continue }
+                    try move(from, to: asideURL(from, fm), fm)
+                    result.moved.append(Move(from: from.path, to: to.path))
+                    continue
+                }
                 if !fm.fileExists(atPath: to.deletingLastPathComponent().path) {
                     try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: false)
                 }
-                try move(from, to: to, fm)
+                try copy(from, to: to, fm)                     // copied and checked first
+                try move(from, to: asideURL(from, fm), fm)     // then the old one is set aside, never deleted
                 result.moved.append(Move(from: from.path, to: to.path))
             } catch {
                 result.failed.append(from.path)
