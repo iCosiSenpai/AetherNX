@@ -130,7 +130,7 @@ struct GameView: View {
     private func consoleHeader(_ game: GameFolder) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             ZStack(alignment: .bottomLeading) {
-                GameIcon(game: game, cornerScale: 0)
+                GameIcon(game: game, cornerScale: 0, initialsAt: .topLeading, initialsScale: 0.14)
                     .frame(maxWidth: .infinity)
                     .aspectRatio(1.35, contentMode: .fit)
                     .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))

@@ -151,6 +151,10 @@ struct Chip: View {
 struct GameIcon: View {
     let game: GameFolder
     var cornerScale: CGFloat = 0.16
+    /// Where the initials of a game with no picture sit, and their size as a share of the width. A hero with its text over the picture's foot puts
+    /// them high and small, so the title is never under them.
+    var initialsAt: Alignment = .center
+    var initialsScale: CGFloat = 0.34
 
     var body: some View {
         GeometryReader { geo in
@@ -158,11 +162,12 @@ struct GameIcon: View {
                 if let url = game.iconURL, let image = UIImage(contentsOfFile: url.path) {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    ZStack {
+                    ZStack(alignment: initialsAt) {
                         LinearGradient(colors: [hue(0), hue(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         Text(verbatim: initials)
-                            .font(.system(size: geo.size.width * 0.34, weight: .bold, design: .rounded))
+                            .font(.system(size: geo.size.width * initialsScale, weight: .bold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.95))
+                            .padding(initialsAt == .center ? 0 : 18)
                     }
                 }
             }
