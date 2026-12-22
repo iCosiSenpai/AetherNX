@@ -395,7 +395,8 @@ def build_ipa(out=None, *, as_json=False):
                 run(['xcrun', 'strip', '-S', '-x', str(macho)], timeout=120)
         leaks = personal_paths(payload / APP_NAME)
         if leaks: raise CompanionError(T('companion.personal_path', file=leaks[0]))
-        write_zip(payload, out)
+        try: write_zip(payload, out)
+        except OSError as e: raise CompanionError(T('companion.ipa_zip_failed', reason=str(e))) from e
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     if as_json: print(json.dumps(messages.annotate({'ev': 'done', 'path': str(out)}), ensure_ascii=False), flush=True)
