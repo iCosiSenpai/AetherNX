@@ -1396,3 +1396,12 @@
 "verified by %@" = "geverifieerd door %@";
 "version %@" = "versie %@";
 "wrong revision" = "verkeerde revisie";
+"Update engines automatically" = "Engines automatisch bijwerken";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX controleert één keer per dag, als er geen taak loopt, geen build in de wachtrij staat en er geen spel speelt. Een nieuwere versie van een engine installeert het alleen zelf als de handtekening van de uitgever in AetherNX is vastgelegd en de spelversie die die nodig heeft die is die het geverifieerde overzicht dekt. Al het andere wacht op je klik.";
+"Update available" = "Update beschikbaar";
+"Newer version not verified by AetherNX yet" = "Nieuwere versie nog niet geverifieerd door AetherNX";
+"Roll Back" = "Terugdraaien";
+"Updated %@ to %@ on %@." = "%@ bijgewerkt naar %@ op %@.";
+"The engine updates could not be read." = "De updates van de engines konden niet worden gelezen.";
+"Updating %@" = "%@ bijwerken";
+"Roll Back %@" = "%@ terugdraaien";

@@ -1396,3 +1396,12 @@
 "verified by %@" = "%@이(가) 검증함";
 "version %@" = "버전 %@";
 "wrong revision" = "잘못된 리비전";
+"Update engines automatically" = "엔진 자동으로 업데이트";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX는 하루에 한 번, 작업이 실행 중이 아니고 대기 중인 빌드가 없으며 게임이 실행 중이 아닐 때 확인합니다. 게시자의 서명이 AetherNX에 고정되어 있고 필요한 게임 버전이 검증 기록이 다루는 버전일 때만 새 엔진을 스스로 설치합니다. 그 밖의 것은 클릭을 기다립니다.";
+"Update available" = "업데이트 있음";
+"Newer version not verified by AetherNX yet" = "더 새로운 버전은 아직 AetherNX가 검증하지 않았습니다";
+"Roll Back" = "되돌리기";
+"Updated %@ to %@ on %@." = "%3$@ %1$@ 을(를) %2$@(으)로 업데이트함.";
+"The engine updates could not be read." = "엔진 업데이트 정보를 읽을 수 없습니다.";
+"Updating %@" = "%@ 업데이트 중";
+"Roll Back %@" = "%@ 되돌리기";

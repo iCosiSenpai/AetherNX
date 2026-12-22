@@ -1414,3 +1414,12 @@
 "verified by %@" = "verificato da %@";
 "version %@" = "versione %@";
 "wrong revision" = "revisione sbagliata";
+"Update engines automatically" = "Aggiorna i motori automaticamente";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX controlla una volta al giorno, quando non è in corso nessuna attività, nessuna build è in coda e nessun gioco è in esecuzione. Installa da solo una versione più recente di un motore solo se la firma dell'editore è fissata in AetherNX e la versione del gioco che richiede è quella coperta dal registro verificato. Il resto aspetta il tuo clic.";
+"Update available" = "Aggiornamento disponibile";
+"Newer version not verified by AetherNX yet" = "Versione più recente non ancora verificata da AetherNX";
+"Roll Back" = "Ripristina precedente";
+"Updated %@ to %@ on %@." = "%@ aggiornato a %@ il %@.";
+"The engine updates could not be read." = "Non è stato possibile leggere gli aggiornamenti dei motori.";
+"Updating %@" = "Aggiornamento di %@";
+"Roll Back %@" = "Ripristina %@";

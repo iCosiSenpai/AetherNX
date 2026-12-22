@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 /// claims were checked and by whom, and what it would send and how that is switched off.
 struct PreferencesEnginesPane: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(EngineAutoUpdate.settingKey) private var autoUpdate = true
 
     var body: some View {
         let records = model.engines.records
@@ -18,6 +19,21 @@ struct PreferencesEnginesPane: View {
                 if !model.canStartJob, model.engine != nil {
                     PreferenceNote(.working, "A job is running: installs, checks and removals wait until it ends.")
                 }
+            }
+            Section {
+                Toggle("Update engines automatically", isOn: $autoUpdate)
+                HStack {
+                    Button("Check Now") { Task { await model.engineUpdates.check(engine: model.engine, refresh: true) } }
+                        .disabled(model.engineUpdates.isChecking || model.engine == nil)
+                    Spacer()
+                    if let date = model.engineUpdates.checkedAt {
+                        Text("Checked \(date.formatted(.relative(presentation: .named)))").font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                if let line = model.engineUpdates.lastUpdate { PreferenceNote(.ok, verbatim: line) }
+                if let error = model.engineUpdates.error { PreferenceNote(.warning, verbatim: error) }
+            } footer: {
+                Text("AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click.")
             }
             Section {
                 ForEach(records.filter(\.isBuiltIn)) { EngineCatalogRow(record: $0) }
@@ -107,6 +123,7 @@ private struct EngineCatalogRow: View {
             }
             if let job { progress(job) }
             if let verification = model.engines.verifications[record.id] { verificationNote(verification) }
+            if let update = model.engineUpdates.row(record.id) { updateNote(update) }
             // Why it cannot be used, or was left out, in the command's words
             if ["unsupported here", "wrong revision", "deferred", "excluded"].contains(record.status), let reason = record.reasonText {
                 Text(verbatim: reason).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
@@ -134,8 +151,13 @@ private struct EngineCatalogRow: View {
                     Button("Install") { model.installEngine(record.id) }
                         .help(Text("Downloads it from its official repository, checks it and installs it"))
                 } else {
-                    if record.hasUpdate, let version = record.download?.version {
+                    if let update = model.engineUpdates.row(record.id), update.state == .available, let target = update.target {
+                        Button("Update to \(EngineRecord.shortVersion(target))") { model.startEngineUpdate(record.id) }
+                    } else if record.hasUpdate, let version = record.download?.version {
                         Button("Update to \(EngineRecord.shortVersion(version))") { model.installEngine(record.id) }
+                    }
+                    if model.engineUpdates.row(record.id)?.previous != nil {
+                        Button("Roll Back") { model.startEngineRollBack(record.id) }
                     }
                     Button("Check") { model.verifyEngine(record.id) }
                         .help(Text("Checks its installed files again against what was checked at its install"))
@@ -174,6 +196,27 @@ private struct EngineCatalogRow: View {
             PreferenceNote(.problem, text: Text("The check failed at \(failed.key): \(failed.detail ?? "")"))
         } else if verification.ok {
             PreferenceNote(.ok, text: Text("Every file matched its check, \(verification.date.formatted(date: .omitted, time: .shortened))."))
+        }
+    }
+
+    /// Up to date, an update there (and why it waits for a click), or a newer version upstream that AetherNX has not verified, with why.
+    @ViewBuilder
+    private func updateNote(_ row: EngineUpdateRow) -> some View {
+        switch row.state {
+        case .upToDate:
+            PreferenceNote(.ok, "Up to date")
+        case .available:
+            VStack(alignment: .leading, spacing: 2) {
+                PreferenceNote(.info, "Update available")
+                if let hold = row.holdText { Text(verbatim: hold).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true) }
+            }
+        case .notVerified:
+            VStack(alignment: .leading, spacing: 2) {
+                PreferenceNote(.info, "Newer version not verified by AetherNX yet")
+                if let reason = row.reasonText { Text(verbatim: reason).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true) }
+            }
+        case .other:
+            if let reason = row.reasonText { Text(verbatim: reason).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true) }
         }
     }
 

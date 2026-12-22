@@ -1,1 +1,10 @@
 /* AetherNX Studio, English: the keys are the English text. */
+"Update engines automatically" = "Update engines automatically";
+"AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click." = "AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click.";
+"Update available" = "Update available";
+"Newer version not verified by AetherNX yet" = "Newer version not verified by AetherNX yet";
+"Roll Back" = "Roll Back";
+"Updated %@ to %@ on %@." = "Updated %@ to %@ on %@.";
+"The engine updates could not be read." = "The engine updates could not be read.";
+"Updating %@" = "Updating %@";
+"Roll Back %@" = "Roll Back %@";

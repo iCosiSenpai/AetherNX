@@ -1610,5 +1610,86 @@ expect(StudioSelection.Keys.renamed.allSatisfy { !$0.1.contains(".") }, "no key 
 for (old, new) in StudioSelection.Keys.renamed { selectionDefaults.removeObject(forKey: old); selectionDefaults.removeObject(forKey: new) }
 CFPreferencesAppSynchronize(selectionDomain as CFString)
 
+// MARK: Engine updates: the engines command's answer and the automatic path (docs/engines.md, Updates; State/EngineAutoUpdate.swift)
+
+let updatesJSON = #"""
+{"schema": 1, "engines": [
+ {"id": "d2r-metal", "installed": "2.1.0", "catalogued": "2.1.0", "upstream": "2.2.1", "checked_at": 1790000000.5, "cached": false,
+  "updatable": true, "target": "2.2.1", "verify": "ed25519-manifest", "key": "update", "reason": null,
+  "hold": "version 2.2.1 needs the game at 1.0.35.0, and the verified record covers 1.0.34.0: AetherNX does not install it by itself", "previous": "2.0.0"},
+ {"id": "bowshot", "installed": "0.3.1", "catalogued": "0.3.1", "upstream": "0.3.2", "checked_at": 1790000000, "cached": true,
+  "updatable": false, "target": null, "verify": "sha256", "key": "not-verified",
+  "reason": "a newer version exists upstream (0.3.2), not verified by AetherNX yet: AetherNX does not install it by itself", "previous": null},
+ {"id": "nxnative", "installed": "cc2f8af486a3", "catalogued": "173427ead3b0", "upstream": "cc2f8af486a3", "updatable": false,
+  "key": "kept", "reason": "cc2f8af486a3 is newer than 173427ead3b0: it is kept"},
+ {"id": 5, "updatable": "yes"}
+]}
+"""#
+let updateRows = EngineUpdateRow.decode(Data(updatesJSON.utf8)) ?? []
+expect(updateRows.map(\.id) == ["d2r-metal", "bowshot", "nxnative"], "engines updates --json: each row that reads is kept, one that does not is left out")
+expect(updateRows[0].state == .available && updateRows[0].hold != nil && updateRows[0].previous == "2.0.0" && updateRows[0].checkedAt == 1790000000.5,
+       "d2r-metal: an update that is there but held for its game version, with the version Roll Back returns to")
+expect(updateRows[1].state == .notVerified && updateRows[1].reasonText?.contains("not verified by AetherNX yet") == true && updateRows[1].previous == nil,
+       "bowshot: a newer version upstream, shown as not verified with its reason, and nothing to roll back to")
+expect(updateRows[2].state == .other && updateRows[2].reasonText?.contains("kept") == true, "nxnative: a kept commit is neither up to date nor an update")
+expect(EngineUpdateRow.decode(Data("not json".utf8)) == nil, "an answer that is not JSON is not read at all")
+
+// The daily check: the setting, the idle Mac, a read-only copy, and a day since the last check
+let clock = Date(timeIntervalSince1970: 1_800_000_000)
+expect(!EngineAutoUpdate.checkDue(enabled: false, lastCheck: nil, now: clock, idle: true, readOnly: false), "the setting off: no check")
+expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: false, readOnly: false), "a job, a queued build or a playing game: no check")
+expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: true, readOnly: true), "a read-only library: no check")
+expect(EngineAutoUpdate.checkDue(enabled: true, lastCheck: nil, now: clock, idle: true, readOnly: false), "never checked: due")
+expect(!EngineAutoUpdate.checkDue(enabled: true, lastCheck: clock.addingTimeInterval(-23 * 3600), now: clock, idle: true, readOnly: false), "checked 23 hours ago: not yet")
+expect(EngineAutoUpdate.checkDue(enabled: true, lastCheck: clock.addingTimeInterval(-24 * 3600), now: clock, idle: true, readOnly: false), "checked a day ago: due")
+expect(EngineAutoUpdate.installs(updateRows).isEmpty, "a held update and an unverified one are never installed by themselves")
+
+// One look, end to end: a stand-in aethernx prints the answer; the host records what the automatic path installs
+let autoFolder = "\(root)/engineauto"
+let lookJSON = #"""
+{"schema": 1, "engines": [
+ {"id": "bowshot", "installed": "0.3.1", "catalogued": "0.3.1", "upstream": "0.3.2", "updatable": true, "target": "0.3.2", "verify": "ed25519-manifest", "key": "update"},
+ {"id": "d2r-metal", "installed": "2.1.0", "catalogued": "2.1.0", "upstream": "2.2.1", "updatable": true, "target": "2.2.1", "verify": "ed25519-manifest", "key": "update",
+  "hold": "version 2.2.1 needs the game at 1.0.35.0"},
+ {"id": "nxnative", "installed": "cc2f8af486a3", "catalogued": "173427ead3b0", "updatable": false, "key": "not-verified", "reason": "a newer version exists upstream"}
+]}
+"""#
+put("\(autoFolder)/updates.json", lookJSON)
+put("\(autoFolder)/aethernx", "#!/bin/sh\ncat \"$(dirname \"$0\")/updates.json\"\n")
+try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(autoFolder)/aethernx")
+
+@MainActor
+final class FakeEngineHost: EngineAutoUpdateHost {
+    var engineFolder: URL?
+    var autoUpdateEnabled = true
+    var isIdleForEngines = true
+    var installed: [String] = []
+    init(engineFolder: URL) { self.engineFolder = engineFolder }
+    func runEngineUpdate(_ id: String) async -> Bool { installed.append(id); return true }
+}
+
+let autoDomain = "studio.check.engineauto"
+let autoDefaults = UserDefaults(suiteName: autoDomain)!
+let host = FakeEngineHost(engineFolder: URL(filePath: autoFolder, directoryHint: .isDirectory))
+let looker = EngineUpdates(defaults: autoDefaults)
+looker.attach(host)
+host.isIdleForEngines = false
+await looker.look()
+expect(host.installed.isEmpty && looker.checkedAt == nil, "a job, a queued build or a playing game: no check and no install")
+host.isIdleForEngines = true
+host.autoUpdateEnabled = false
+await looker.look()
+expect(host.installed.isEmpty && looker.checkedAt == nil, "the setting off: nothing is checked or installed")
+host.autoUpdateEnabled = true
+await looker.look()
+expect(host.installed == ["bowshot"], "the automatic path installs the update nothing holds, and not the held or the unverified one")
+expect(looker.rows.count == 3 && looker.checkedAt != nil, "the look read the engines once")
+expect(looker.lastUpdate?.contains("bowshot") == true, "the quiet line says what was updated, and when")
+await looker.look()
+expect(host.installed == ["bowshot"], "a day has not passed: no second check or install")
+let restored = EngineUpdates(defaults: autoDefaults)
+expect(restored.checkedAt != nil && restored.lastUpdate?.contains("bowshot") == true, "the time of the last check and the quiet line are kept across a restart")
+autoDefaults.removePersistentDomain(forName: autoDomain)
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)
