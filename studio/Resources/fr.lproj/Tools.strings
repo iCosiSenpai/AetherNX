@@ -376,3 +376,4 @@
 "updates.cannot_compare" = "impossible de savoir si {other} est plus récent que {installed} : un commit manque dans le dépôt des moteurs";
 "updates.game_hold" = "la version {version} demande le jeu en {need}, et l'enregistrement vérifié couvre {verified} : AetherNX ne l'installe pas toute seule";
 "updates.game_hold_unknown" = "la version {version} n'a pas de version de jeu enregistrée : AetherNX ne l'installe pas toute seule";
+"updates.rolled_back_hold" = "vous êtes revenu à une version antérieure à {version} : AetherNX ne le met pas à jour seul tant que vous ne le faites pas";

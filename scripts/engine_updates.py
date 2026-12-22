@@ -81,14 +81,7 @@ def upstreams(engine_ids, refresh=False):
 def upstream(engine_id, refresh=False): return upstreams([engine_id], refresh)[engine_id]
 
 
-def version_key(v):   # (numbers, a release rather than a pre-release) of a version's name; None for a name without numbers
-    m = re.fullmatch(r'v?(\d+(?:\.\d+)*)(.*)', v or '')
-    return (tuple(int(x) for x in m[1].split('.')), not m[2]) if m else None
-
-
-def newer(want, have):   # whether release version want is newer than have; False when either is no version number
-    a, b = version_key(want), version_key(have)
-    return a is not None and b is not None and a > b
+version_key, newer = es.version_key, es.newer   # (engine_sources: the version order an install and a rollback share)
 
 
 def commit_newer(want, have):   # whether commit want is a descendant of commit have, in the engines' store (both fetched there by an install); None when unknown
@@ -139,6 +132,11 @@ def game_hold(engine_id, target):   # why an update to target is not installed b
     return None
 
 
+def hold_of(engine_id, target):   # why the automatic path does not install target, or None: a rollback put the engine back on purpose, or the game it needs is not the verified one
+    if es.held_back(engine_id): return T('updates.rolled_back_hold', version=shown(engine_id, es.held_back(engine_id)))
+    return game_hold(engine_id, target)
+
+
 def status(engine_id, up=None):   # one installed engine's row (up: its upstream's answer, else asked here); None when it is not installed
     s = es.source(engine_id)
     got = es.installed(engine_id)
@@ -152,15 +150,16 @@ def status(engine_id, up=None):   # one installed engine's row (up: its upstream
            'checked_at': up.get('at'), 'cached': up['cached'], 'updatable': updatable, 'target': target if updatable else None, 'verify': s['verify'],
            'key': key, 'reason': None if updatable else text, 'previous': previous if previous and (es.engine_root(engine_id) / previous).is_dir() else None}
     if updatable:
-        hold = game_hold(engine_id, target)
-        if hold: row['hold'] = hold   # shown as available with this reason; the automatic path leaves it to a click
+        hold = hold_of(engine_id, target)
+        if hold: row['hold'] = hold   # shown as available with this reason; the automatic path and `update --all` leave it to a click
     if up.get('error'): row['upstream_error'] = upstream_error(up)
     return row
 
 
-def update(engine_id, ev, refresh=True):
+def update(engine_id, ev, refresh=True, held_ok=True):
     """Installs the version plan() names, then runs its check. A failed check removes that version again, so the one it replaces stays active; an install that
-    fails leaves the installed version as it was (install's own rule). A refusal (EngineError 'update') says why. → (exit code, what was said)"""
+    fails leaves the installed version as it was (install's own rule). A refusal (EngineError 'update') says why. A held update (hold_of) is installed only
+    when held_ok: the person's own `update <engine>` says so, while `update --all` passes held_ok=False and reports it. → (exit code, what was said)"""
     got = es.installed(engine_id)
     if got is None: raise EngineError('not-installed', T('updates.engine_not_installed', engine=engine_id))
     label = got[0]
@@ -171,6 +170,7 @@ def update(engine_id, ev, refresh=True):
         raise EngineError('update', text)
     new = label_of(engine_id, target)
     if new == label: return 0, T('updates.already_current', engine=engine_id, version=label)
+    if not held_ok and (hold := hold_of(engine_id, target)): raise EngineError('update', hold)
     code = ea.install_with_events(engine_id, ev, version=target)
     if code != 0: return code, None
     try:
@@ -195,9 +195,9 @@ def rollback(engine_id):
         prev, active = st['previous'], st['active']
         if not isinstance(prev, str) or prev not in st['versions'] or prev == active: raise EngineError('not-installed', T('updates.no_previous', engine=engine_id))
         if not version_whole(engine_id, root / prev): raise EngineError('not-installed', T('updates.previous_gone', engine=engine_id, version=prev))
-        ea.write_json(root / 'state.json', {'schema': 1, 'active': prev, 'previous': active, 'versions': st['versions']})
+        ea.write_json(root / 'state.json', es.state_doc(prev, active, st['versions'], held=active))   # the automatic path does not move it forward again (hold_of)
     def undo():
-        with ea.records_lock(): ea.write_json(root / 'state.json', {'schema': 1, 'active': active, 'previous': prev, 'versions': st['versions']})
+        with ea.records_lock(): ea.write_json(root / 'state.json', es.state_doc(active, prev, st['versions'], held=st['held_back']))
     try:
         with ea.stop_on_signals(): passed, line = es.probe_checked(engine_id)
     except (ea.Stopped, KeyboardInterrupt):   # stopped before the check ended: the version that was active stays so
@@ -230,7 +230,7 @@ def cmd_updates(args):
         print(json.dumps(ea.messages.annotate({'schema': 1, 'engines': rows}), ensure_ascii=False, indent=1)); return 0
     if not rows: print(T('updates.none_installed')); return 0
     for r in rows:
-        state = T('updates.update_available') if r['updatable'] else r['reason']
+        state = r.get('hold') or (T('updates.update_available') if r['updatable'] else r['reason'])   # a held update says why it waits
         print(f'{r["id"]}: installed {shown(r["id"], r["installed"])}, catalogued {shown(r["id"], r["catalogued"])}, '
               f'upstream {shown(r["id"], r["upstream"])}: {state}')
     return 0
@@ -245,11 +245,11 @@ def cmd_update(args):
     for eid in targets:
         ev = ea.Events(args.progress == 'json', n=3)
         try:
-            c, line = update(eid, ev, refresh=True)
+            c, line = update(eid, ev, refresh=True, held_ok=not args.all)   # --all installs what nothing holds; a named engine is the person's own choice
             if c and not code: code = c
             if line: print(line)
         except EngineError as e:
-            if args.all and e.key == 'update': print(str(e))   # a refusal of one engine is not a failure of the others
+            if args.all and e.key == 'update': print(f'{eid}: {e}')   # a refusal of one engine is not a failure of the others, and says which
             else:
                 print(f'aethernx: {e}', file=sys.stderr); code = 1
     return code

@@ -990,6 +990,73 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         self.assertEqual(code, 0, out + err)
         self.assertIn('not pinned in AetherNX', out + err)
 
+    def test_a_rate_limit_of_429_is_a_reason_too(self):   # GitHub answers a secondary limit with 429 as well as 403
+        self.pin('9.9.8'); self.install('bowshot')
+        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases?per_page=20', b'', how=429)
+        code, out, err = run('engines', 'updates', '--json', '--refresh')
+        row = json.loads(out)['engines'][0]
+        self.assertEqual(code, 0, err)
+        self.assertIn('limiting requests', row['upstream_error'])
+
+    def test_update_all_leaves_a_held_update_and_the_listing_says_why_while_a_named_update_installs_it(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')   # no game version recorded for 9.9.9: held
+        code, out, err = run('engines', 'update', '--all')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('no recorded game version', out + err)
+        self.assertIn('d2r-metal: ', out)   # a refusal under --all names its engine
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.8')
+        listing = run('engines', 'updates')[1]
+        self.assertIn('no recorded game version', listing)
+        self.assertNotIn('update available', listing)
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)   # the person's own choice installs it
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.9')
+
+    def test_a_rollback_holds_the_automatic_path_until_the_person_updates_by_hand(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)
+        self.assertEqual(run('engines', 'rollback', 'd2r-metal')[0], 0)
+        self.assertEqual(self.state('d2r-metal')['held_back'], '9.9.9')
+        row = json.loads(run('engines', 'updates', '--json')[1])['engines'][0]
+        self.assertEqual((row['installed'], row['target'], row['updatable']), ('9.9.8', '9.9.9', True))
+        self.assertIn('rolled back from 9.9.9', row['hold'])   # shown with its reason; the automatic path leaves it
+        code, out, err = run('engines', 'update', '--all')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('rolled back from 9.9.9', out + err)
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.8')
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)   # a named update is the person's click: it moves forward
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.9')
+        self.assertIsNone(self.state('d2r-metal')['held_back'])   # the version it came from is installed: the hold ends
+
+    def test_a_reinstall_of_the_version_rolled_back_to_keeps_the_hold(self):
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)
+        self.assertEqual(run('engines', 'rollback', 'd2r-metal')[0], 0)
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)   # an install of an older version: still rolled back
+        self.assertEqual(self.state('d2r-metal')['held_back'], '9.9.9')
+        self.assertEqual(run('engines', 'update', '--all')[0], 0)
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.8')
+
+    def test_a_hold_ends_only_when_the_version_it_came_from_or_a_newer_one_is_installed(self):
+        self.assertEqual(es.hold_after('d2r-metal', '9.9.8', '9.9.9'), '9.9.9')
+        self.assertIsNone(es.hold_after('d2r-metal', '9.9.9', '9.9.9'))
+        self.assertIsNone(es.hold_after('d2r-metal', '10.0.0', '9.9.9'))
+        self.assertIsNone(es.hold_after('d2r-metal', '9.9.8', None))
+        self.assertEqual(es.hold_after('nxnative', 'cc2f8af486a3', '173427ead3b0'), '173427ead3b0')   # a commit has no order: only its own ends it
+        self.assertIsNone(es.hold_after('nxnative', '173427ead3b0', '173427ead3b0'))
+
+    def test_nxkit_keeps_a_rollback_hold_that_its_own_install_writes_without(self):   # nxkit's state.json is written by engine_adapters, which knows no hold
+        root = ea.nxkit_root(); root.mkdir(parents=True)
+        ea.write_json(root / 'state.json', {'schema': 1, 'active': '0.18.3', 'previous': '0.18.4', 'versions': {'0.18.3': {}, '0.18.4': {}}})
+        self.assertIsNone(es.held_back('nxkit'))
+        es.keep_hold('nxkit', '0.18.3', '0.18.4')
+        self.assertEqual((es.held_back('nxkit'), es.state('nxkit')['active'], es.state('nxkit')['previous']), ('0.18.4', '0.18.3', '0.18.4'))
+
     def test_the_version_order_and_the_commit_rule(self):
         self.assertTrue(self.eu.newer('0.10.0', '0.9.0'))
         self.assertTrue(self.eu.newer('1.0.0', '1.0.0-beta'))

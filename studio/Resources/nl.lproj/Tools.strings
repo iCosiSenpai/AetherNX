@@ -376,3 +376,4 @@
 "updates.cannot_compare" = "niet te zeggen of {other} nieuwer is dan {installed}: er ontbreekt een commit in de repository van de engine";
 "updates.game_hold" = "versie {version} heeft het spel in {need} nodig, en het geverifieerde overzicht dekt {verified}: AetherNX installeert hem niet zelf";
 "updates.game_hold_unknown" = "versie {version} heeft geen vastgelegde spelversie: AetherNX installeert hem niet zelf";
+"updates.rolled_back_hold" = "je hebt teruggezet van {version}: AetherNX werkt hem niet zelf bij totdat jij dat doet";
