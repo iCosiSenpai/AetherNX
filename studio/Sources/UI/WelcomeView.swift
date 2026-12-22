@@ -131,7 +131,8 @@ struct RequirementRows: View {
 
     var body: some View {
         RequirementRow(ok: model.engine != nil, title: Text("AetherNX engine"),
-                       detail: model.engine.map { Text(verbatim: Redaction.redact($0.path(percentEncoded: false))) } ?? Text("Not found. Download it, or choose the folder you already have.")) {
+                       detail: model.engine.map { Text(verbatim: Redaction.redact($0.path(percentEncoded: false))) }
+                           ?? model.engineFailure(nil).map { Text(verbatim: $0) } ?? Text("Not found. Download it, or choose the folder you already have.")) {
             if model.engine == nil {
                 Button("Download") { model.downloadEngine() }.disabled(model.isJobBusy)
                 Button("Choose…") { model.chooseEngineFolder() }

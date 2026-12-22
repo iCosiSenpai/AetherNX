@@ -2,7 +2,9 @@ import Foundation
 import Observation
 
 /// The guide's two commands, run as the CLI runs them: `./aethernx companion status --json` (read only: it checks, it signs nothing) and
-/// `./aethernx companion install --progress json`, whose events (scripts/device_install.py Report) say what it is doing. One per sheet or pane.
+/// `./aethernx companion install --progress json`, whose events (scripts/device_install.py Report) say what it is doing. The app has one
+/// (AppModel.companionInstall), which the guide and Settings › Companion both show: an install goes on when the view that started it closes, is
+/// never started twice, and quitting stops it.
 @MainActor
 @Observable
 final class CompanionInstallRun {
@@ -23,12 +25,29 @@ final class CompanionInstallRun {
     private(set) var said: [ToolLine] = []
     @ObservationIgnored private var runner: CommandRunner?
     @ObservationIgnored private var stopping = false
+    /// The tool's own error, on its standard error: why it stopped before Xcode ran (no team chosen among several, no device).
+    @ObservationIgnored private var toolError: ToolLine?
+    @ObservationIgnored private var checksAgain = false
 
-    /// Reads the status once. A check already running is not repeated: the sheet polls gently, and a slow Xcode check must not pile up.
-    func check(engine: URL?) async {
-        guard !isChecking, !Library.isReadOnly, let engine else { return }
+    var isRunning: Bool { phase == .running }
+
+    /// Reads the status once. A check already running is not repeated: the sheet polls gently, and a slow Xcode check must not pile up. `after`
+    /// an install, one that was running says how it was before: it is made again.
+    func check(engine: URL?, after install: Bool = false) async {
+        guard !Library.isReadOnly, let engine else { return }
+        guard !isChecking else {
+            if install { checksAgain = true }
+            return
+        }
         isChecking = true
         defer { isChecking = false }
+        repeat {
+            checksAgain = false
+            await readStatus(engine)
+        } while checksAgain
+    }
+
+    private func readStatus(_ engine: URL) async {
         let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["companion", "status", "--json"],
                                                  directory: engine, timeout: 150)
         // status exits 1 while something is missing, and still prints its report
@@ -41,19 +60,32 @@ final class CompanionInstallRun {
         }
     }
 
-    /// The install of the Companion on the device named (its UDID), or on the only one connected when none is named.
-    func install(engine: URL?, device: String?) {
-        guard phase != .running, !Library.isReadOnly, let engine else { return }
-        var arguments = ["companion", "install", "--progress", "json"]
-        if let device, !device.isEmpty { arguments += ["--device", device] }
-        let runner = CommandRunner(executable: engine.appending(path: "aethernx"), arguments: arguments, directory: engine)
+    /// The command: the device named (its UDID), or the only one connected when none is, and the team that signs, as Settings › iPhone & iPad
+    /// has it. With no team named, the tool takes the only one on this Mac, and refuses to choose among several.
+    nonisolated static func arguments(device: String?, team: String?) -> [String] {
+        ["companion", "install", "--progress", "json"] + (device.flatMap { $0.isEmpty ? nil : ["--device", $0] } ?? [])
+            + (team.flatMap { $0.isEmpty ? nil : ["--team", $0] } ?? [])
+    }
+
+    /// The install of the Companion; once it ended well, the status is read again.
+    func install(engine: URL?, device: String?, team: String?) {
+        guard !isRunning, !Library.isReadOnly, let engine else { return }
+        let runner = CommandRunner(executable: engine.appending(path: "aethernx"), arguments: Self.arguments(device: device, team: team), directory: engine,
+                                   environment: ["AETHERNX_JSON_ERRORS": "1"])
         self.runner = runner
         phase = .running
         stopping = false
-        stage = ""; step = ""; fraction = nil; said = []
+        stage = ""; step = ""; fraction = nil; said = []; toolError = nil
         do {
-            try runner.start(onLine: { [weak self] line, _ in self?.event(line) }, onExit: { [weak self] status in self?.ended(status) })
+            try runner.start(onLine: { [weak self] line, isError in
+                if isError { self?.erred(line) } else { self?.event(line) }
+            }, onExit: { [weak self] status in
+                guard let self else { return }
+                ended(status)
+                if phase == .succeeded { Task { await self.check(engine: engine, after: true) } }
+            })
         } catch {
+            self.runner = nil
             phase = .failed(.other)
             said = [ToolLine(String(localized: "The install could not start: \(error.localizedDescription)"))]
         }
@@ -64,6 +96,13 @@ final class CompanionInstallRun {
         guard phase == .running else { return }
         stopping = true
         runner?.interrupt()
+    }
+
+    /// The guide opened again: how an earlier install ended is not said as if it were this one's.
+    func forgetLast() {
+        guard !isRunning else { return }
+        phase = .idle
+        said = []
     }
 
     /// The pictures of the snapshot tool: a status it is given and, when a failure is shown, its kind; no command runs.
@@ -88,16 +127,28 @@ final class CompanionInstallRun {
         case "say":
             let text = ToolLine(object, "msg")
             if !text.english.isEmpty { said.append(text) }
-        case "failure":
+        case "failure" where !stopping:
             phase = .failed(CompanionFailure(kind: object["kind"] as? String ?? ""))
         default:
             break
         }
     }
 
+    /// A line of the standard error: the tool's error, with its code when it gives one (docs/frontends.md, Messages in the player's language).
+    private func erred(_ line: String) {
+        let text = line.trimmingCharacters(in: .whitespaces)
+        if text.hasPrefix("{"), let object = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any], object["ev"] as? String == "error" {
+            toolError = ToolLine(object, "msg")
+        } else if text.hasPrefix("aethernx: ") {
+            toolError = ToolLine(String(text.dropFirst("aethernx: ".count)))
+        }
+    }
+
     private func ended(_ status: Int32) {
         runner = nil
         fraction = nil
-        if phase == .running { phase = stopping ? .stopped : (status == 0 ? .succeeded : .failed(.other)) }
+        guard phase == .running else { return }
+        phase = stopping ? .stopped : (status == 0 ? .succeeded : .failed(.other))
+        if case .failed = phase, let toolError { said.append(toolError) }
     }
 }

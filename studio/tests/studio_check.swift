@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import ImageIO
 import Security
@@ -2278,6 +2279,207 @@ do {
 } catch {
     expect(false, "the guide's status decodes (\(error))")
 }
+
+// MARK: The audit of 2026-12-22, evening: the app with a stand-in aethernx (synthetic answers, each call written to calls.log)
+
+let standIn = "\(root)/standin"
+put("\(standIn)/scripts/build_ipa_from_nsp.py", "")
+put("\(standIn)/VERSION", "2.2.0\n")
+put("\(standIn)/aethernx", #"""
+#!/bin/bash
+here="$(cd "$(dirname "$0")" && pwd)"
+echo "$*" >> "$here/calls.log"
+case "$1 $2" in
+  "scan --json") cat "$here/scan.json";;
+  "engines --json") cat "$here/engines.json";;
+  "engines updates") cat "$here/updates.json";;
+  "engines update") cp "$here/updated.json" "$here/updates.json";;
+  "engines uninstall") echo '{"schema": 1, "engines": []}' > "$here/updates.json";;
+  "devices --json") cat "$here/devices.json";;
+  "companion status") cat "$here/status.json"; exit 1;;
+  "companion install")
+    case "$(cat "$here/install")" in
+      teams) echo "aethernx: several signing teams on this Mac" >&2; exit 1;;
+      coded) echo "aethernx: x" >&2; echo '{"ev": "error", "msg": "the coded one"}' >&2; exit 1;;
+      *) echo '{"ev": "stage", "k": 1, "n": 2, "name": "Signing", "step": ""}'; sleep 1; cp "$here/installed.json" "$here/status.json";;
+    esac;;
+  "build "*|"install "*) sleep 0.4;;
+  *) exit 2;;
+esac
+"""#)
+try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(standIn)/aethernx")
+func standInGame(_ name: String, _ title: String) -> String {
+    #"{"id": "\#(standIn)/\#(name)", "kind": "dump", "title_id": "\#(title)", "name": "\#(name)", "folder": "\#(standIn)/\#(name)", "work_dir": "\#(standIn)/\#(name)/w", "extracted_versions": ["1"], "capabilities": {"generation": 1, "engines": {"horizonnative": {"mac": true, "ios": true}, "nxnative": {"mac": true, "ios": true}}}}"#
+}
+put("\(standIn)/scan.json", #"{"games": [\#(standInGame("Alder", "0100000000A10000")), \#(standInGame("Birch", "0100000000B10000")), \#(standInGame("Cedar", "0100000000C10000"))], "errors": []}"#)
+put("\(standIn)/engines.json", #"""
+{"schema": 1, "engines": [
+ {"id": "horizonnative", "name": "HorizonNative", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build"], "platforms": ["macos", "ios"]},
+ {"id": "nxnative", "name": "nxnative", "role": "generalist engine", "verdict": "a", "status": "installed", "adapter": "nxnative", "build": ["build", "--engine", "nxnative"],
+  "platforms": ["macos", "ios"], "installed": {"active": "1", "versions": ["1"]}, "download": {"repo": "x/y", "version": "2"}}]}
+"""#)
+let rowOfUpdate = #"{"schema": 1, "engines": [{"id": "nxnative", "installed": "1", "updatable": true, "target": "2", "key": "update"}]}"#
+put("\(standIn)/updates.json", rowOfUpdate)
+put("\(standIn)/updated.json", #"{"schema": 1, "engines": [{"id": "nxnative", "installed": "2", "updatable": false, "key": "up-to-date", "previous": "1"}]}"#)
+put("\(standIn)/devices.json", #"{"devices": [{"udid": "DEVICE-1", "identifier": "I", "name": "Test iPhone", "model": "iPhone", "kind": "iPhone", "os": "27.2", "connection": "cable", "paired": true, "developer_mode": true}], "teams": [{"id": "AAAAAAAAAA", "name": "One", "identity": "x"}, {"id": "BBBBBBBBBB", "name": "Two", "identity": "y"}]}"#)
+put("\(standIn)/status.json", guideMissing)
+put("\(standIn)/installed.json", guideMissing.replacingOccurrences(of: "\"key\": \"companion\", \"state\": \"missing\", \"ok\": false", with: "\"key\": \"companion\", \"state\": \"ok\", \"ok\": true"))
+put("\(standIn)/install", "teams")
+func standInCalls(_ prefix: String) -> [String] {
+    ((try? String(contentsOfFile: "\(standIn)/calls.log", encoding: .utf8)) ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix(prefix) }
+}
+
+@MainActor func eventually(_ seconds: Double = 15, _ condition: () -> Bool) async -> Bool {
+    let end = Date().addingTimeInterval(seconds)
+    while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(50)) }
+    return condition()
+}
+
+@MainActor func auditOfTheEvening() async {
+    _ = NSApplication.shared   // a job's end asks whether AetherNX is in front
+    let standard = UserDefaults.standard
+    let settings: [String: Any] = [Pref.checkUpdatesAtLaunch: false, Pref.companionLink: false, Pref.onlinePlay: false, Pref.downloadArtwork: false, Pref.notifyBuilds: false,
+                                   Pref.setupCompleted: true, Pref.whatsNewSeen: "99.0.0", Pref.enginePath: standIn, Pref.libraryFolders: [standIn], Pref.signingTeam: "AAAAAAAAAA"]
+    for (key, value) in settings { standard.set(value, forKey: key) }
+    let choices = UserDefaults(suiteName: "\(checkPreferences)/studio-check.evening")!
+    let model = AppModel()
+    let presentation = StudioPresentation(model: model, selection: StudioSelection(defaults: choices))
+    expect(await eventually { model.games.count == 3 && model.engines.records.count == 2 }, "the stand-in's library and engines are read")
+    guard model.games.count == 3 else { return }
+    let alder = model.games[0], birch = model.games[1], cedar = model.games[2]
+
+    // The queue: the pause after a stop is of the builds that waited then
+    model.build(alder, target: .mac)
+    model.build(birch, target: .mac)
+    model.job?.cancel()
+    expect(await eventually { model.queuePaused }, "a stop pauses the builds that wait")
+    model.buildQueue.forEach { model.removeFromQueue($0) }
+    expect(!model.queuePaused, "with none left the pause is over")
+    model.build(alder, target: .mac)
+    model.build(cedar, target: .mac)
+    expect(await eventually { model.job?.gameID == cedar.id }, "so a build queued later starts by itself when the one before it ends")
+    expect(await eventually { model.job?.isRunning != true && model.buildQueue.isEmpty }, "and ends")
+
+    // Settings › Engines: an engine's row after its Update, and after its removal
+    await model.engineUpdates.check(engine: model.engine, refresh: true)
+    expect(model.engineUpdates.row("nxnative")?.state == .available, "an engine's update is offered")
+    model.startEngineUpdate("nxnative")
+    expect(await eventually { model.engineUpdates.row("nxnative")?.state == .upToDate }, "after Update its row says so, and no longer offers the update just installed")
+    expect(model.engineUpdates.row("nxnative")?.previous == "1", "with the version Roll Back returns to")
+    await model.engineUpdates.engineChanged("nxnative", engine: nil)
+    expect(model.engineUpdates.row("nxnative") == nil, "an engine changed here keeps nothing of what was read before")
+    let unread = EngineUpdates(defaults: choices), asked = standInCalls("engines updates").count
+    await unread.engineChanged("nxnative", engine: model.engine)
+    expect(standInCalls("engines updates").count == asked, "updates never read are not read by an install either")
+
+    // An install a phone asks for, and Install Again: the engine the Install button resolves
+    presentation.selection.setEngine("nxnative", for: alder, at: .iPhone)
+    expect(presentation.engine(for: alder, at: .iPhone).buildEngine == "nxnative" && model.deviceEngine?(alder) == "nxnative" && model.deviceEngine?(birch) == nil,
+           "a device's install takes the engine chosen for the game")
+    model.devices.refresh(engine: model.engine)
+    expect(await eventually { model.devices.devices.count == 1 }, "the device is listed")
+    let link = URL(filePath: "\(root)/evening-link.json")
+    var paired = LinkIdentity.new()
+    let phone = PairedPhone(id: "P", name: "Phone", token: "t", paired: Date(), installsWithoutAsking: false, key: Data(count: 32), keyID: "k")
+    paired.phones = [phone]
+    paired.save(link)
+    model.companion.stand = .init(identityFile: link, name: "Test Mac")
+    model.companion.setOn(true)
+    model.companion.approve(InstallRequest(phone: phone, requestID: nil, game: alder, device: model.devices.devices[0]), always: false)
+    expect(await eventually { standInCalls("install ").last?.contains("--engine nxnative") == true }, "and so does the one a phone asks for")
+    model.companion.setOn(false)
+    expect(await eventually { model.job?.isRunning != true }, "that install ends")
+
+    // The Companion's install
+    let run = model.companionInstall
+    run.install(engine: model.engine, device: "DEVICE-1", team: nil)
+    expect(await eventually { !run.isRunning } && run.phase == .failed(.other) && run.said.last?.text == "several signing teams on this Mac",
+           "an install the tool refuses before Xcode runs says why")
+    put("\(standIn)/install", "coded")
+    run.install(engine: model.engine, device: "DEVICE-1", team: nil)
+    expect(await eventually { !run.isRunning } && run.said.map(\.text) == ["the coded one"], "with its code's text when the tool gives one")
+    put("\(standIn)/install", "works")
+    let before = standInCalls("companion install").count
+    run.install(engine: model.engine, device: "DEVICE-1", team: model.devices.selectedTeam)
+    run.install(engine: model.engine, device: "DEVICE-1", team: model.devices.selectedTeam)
+    expect(run.isRunning && model.holdsUpdates && !model.isJobBusy, "while it runs an update waits, and builds do not")
+    await run.check(engine: model.engine)   // a look that began before the install ended
+    expect(await eventually { run.phase == .succeeded && run.report?.check("companion")?.ok == true }, "once it ended the status is read again: Renew's page shows the new end")
+    let made = standInCalls("companion install")
+    expect(made.count == before + 1 && made.last == "companion install --progress json --device DEVICE-1 --team AAAAAAAAAA", "it runs once, for that device and with the team of Settings \(made.last ?? "")")
+    run.forgetLast()
+    expect(run.phase == .idle && run.said.isEmpty, "the guide opened again does not tell the last install's end as this one's")
+    expect(CompanionInstallRun.arguments(device: "", team: nil) == ["companion", "install", "--progress", "json"], "nothing is named when nothing is known")
+
+    // What's New from Help while a release waits for the window: shown once
+    model.whatsNewDue = WhatsNewPlan(show: WhatsNewCatalog.versions, record: ReleaseVersion("2.2.0"))
+    presentation.openWhatsNew()
+    expect(presentation.sheet == .whatsNew(WhatsNewCatalog.versions) && model.whatsNewDue == nil && standard.string(forKey: Pref.whatsNewSeen) == "2.2.0", "What's New opened by hand shows what was due, and it is not shown again")
+    presentation.close()
+    presentation.openWhatsNew()
+    expect({ if case .whatsNew(let shown) = presentation.sheet { shown.count <= 1 } else { false } }(), "then it shows this version's")
+    presentation.close()
+
+    // Why an engine's download or install failed, for the page that started it
+    let clone = Job(title: "d", gameID: nil, target: nil)
+    clone.kind = .aethernx
+    _ = clone.handle(line: "fatal: unable to access", isError: true)
+    clone.finish(status: 128)
+    expect(AppModel.engineFailure(of: clone, engine: nil) == "fatal: unable to access" && AppModel.engineFailure(of: clone, engine: "nxnative") == nil, "AetherNX's download says why it stopped")
+    let get = Job(title: "i", gameID: nil, target: nil)
+    get.engineID = "nxnative"
+    get.kind = .engine
+    get.finish(status: 1)
+    expect(AppModel.engineFailure(of: get, engine: "nxnative") != nil && AppModel.engineFailure(of: get, engine: nil) == nil, "an engine's install says it on its own row")
+    let tools = Job(title: "s", gameID: nil, target: nil)
+    tools.kind = .setup
+    tools.finish(status: 1)
+    expect(AppModel.engineFailure(of: tools, engine: nil) == nil, "another job's failure is not the engine's")
+
+    for key in Array(settings.keys) + ["engineCheckedAt"] { standard.removeObject(forKey: key) }
+    for (key, _) in choices.persistentDomain(forName: "\(checkPreferences)/studio-check.evening") ?? [:] { choices.removeObject(forKey: key) }
+}
+await auditOfTheEvening()
+
+// The guide of the Companion: a device too old, when it reads the status by itself, a signature that has ended
+do {
+    let old = try guideReport(guideMissing.replacingOccurrences(of: "\"key\": \"os\", \"state\": \"ok\", \"ok\": true", with: "\"key\": \"os\", \"state\": \"missing\", \"ok\": false"))
+    let plan = CompanionGuide.plan(old, pairedPhone: false, trustConfirmed: false)
+    expect(plan.current == .connect && plan.blockers.map(\.key) == ["os"] && !CompanionGuide.canInstall(plan, hasReport: true), "a device whose system is too old is told so before the install")
+    let away = try guideReport(guideMissing.replacingOccurrences(of: "\"key\": \"os\", \"state\": \"ok\", \"ok\": true", with: "\"key\": \"os\", \"state\": \"blocked\", \"ok\": false")
+        .replacingOccurrences(of: "\"key\": \"device\", \"state\": \"ok\", \"ok\": true", with: "\"key\": \"device\", \"state\": \"missing\", \"ok\": false"))
+    expect(CompanionGuide.plan(away, pairedPhone: false, trustConfirmed: false).blockers.map(\.key) == ["device"], "with no device only the device is missing")
+    let there = try guideReport(guideMissing.replacingOccurrences(of: "\"key\": \"companion\", \"state\": \"missing\", \"ok\": false", with: "\"key\": \"companion\", \"state\": \"ok\", \"ok\": true"))
+    let empty = try guideReport(guideMissing)
+    func checks(_ report: CompanionStatusReport?, paired: Bool = false, trusted: Bool = false, installing: Bool = false) -> Bool {
+        CompanionGuide.keepsChecking(CompanionGuide.plan(report, pairedPhone: paired, trustConfirmed: trusted), installing: installing)
+    }
+    expect(checks(nil) && checks(away) && checks(empty), "the open guide looks again while a step the status reads waits")
+    expect(!checks(there) && !checks(there, trusted: true) && !checks(there, paired: true, trusted: true) && !checks(away, installing: true), "never for the trust, the pairing or a guide that is done, nor during the install")
+    func record(_ days: String) throws -> CompanionStatusReport.Installed {
+        try JSONDecoder.snakeCase.decode(CompanionStatusReport.Installed.self, from: Data("{\"version\": \"2.2.0\", \"expires\": \"2027-01-08T00:00:00Z\", \"days_left\": \(days), \"team_kind\": \"free\", \"device_name\": \"iPhone\", \"warn\": true}".utf8))
+    }
+    let (ended, soon, unknown) = (try record("-0.5"), try record("1.5"), try record("null"))
+    expect(ended.hasEnded && !soon.hasEnded && !unknown.hasEnded, "a signature that ended is not one that ends within two days")
+} catch {
+    expect(false, "the evening's statuses decode (\(error))")
+}
+
+// Work that a cloud file holds: a start does not wait for ever
+let heldSince = Date()
+await GameExtras.run(within: .milliseconds(200)) { Thread.sleep(forTimeInterval: 3) }
+expect(Date().timeIntervalSince(heldSince) < 2, "a game's start goes on when its mods folder does not answer")
+let answeredSince = Date()
+await GameExtras.run(within: .seconds(20)) {}
+expect(Date().timeIntervalSince(answeredSince) < 5, "and at once when it does")
+
+// An IPA's copy: whole, over an older one, or not at all
+put("\(root)/ipa/Game.ipa", "new")
+put("\(root)/ipa/out/Game.ipa", "old")
+try StudioPresentation.copyWhole(URL(filePath: "\(root)/ipa/Game.ipa"), to: URL(filePath: "\(root)/ipa/out/Game.ipa"))
+expect((try? String(contentsOfFile: "\(root)/ipa/out/Game.ipa", encoding: .utf8)) == "new", "an exported IPA takes the place of the older one")
+expect((try? StudioPresentation.copyWhole(URL(filePath: "\(root)/ipa/none.ipa"), to: URL(filePath: "\(root)/ipa/out/None.ipa"))) == nil
+       && (try? fm.contentsOfDirectory(atPath: "\(root)/ipa/out")) == ["Game.ipa"], "a copy that fails leaves nothing")
 
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

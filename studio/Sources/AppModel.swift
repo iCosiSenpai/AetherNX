@@ -255,6 +255,8 @@ final class AppModel {
     let devices = DeviceCenter()
     /// The live link with AetherNX Companion on the local network (CompanionLink.swift); off until the person turns it on.
     let companion = CompanionHost()
+    /// The install of AetherNX Companion on a device (the guide, and Renew in Settings › Companion): it goes on when their view closes.
+    let companionInstall = CompanionInstallRun()
     /// The Nextendo Network account (NextendoAccount.swift); off until the person turns online play on in Settings › Online.
     let nextendo = NextendoAccount()
     /// The engines this Mac can build with (`aethernx engines --json`), read with the engine folder.
@@ -296,7 +298,7 @@ final class AppModel {
         companion.attach(self)
         engineUpdates.start(host: self)
         diagnoses.attach(self)
-        updates.isJobRunning = { [weak self] in (self?.isJobBusy ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
+        updates.isJobRunning = { [weak self] in (self?.holdsUpdates ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
     }
 
     var selectedGame: Game? {
@@ -305,6 +307,8 @@ final class AppModel {
     }
 
     var isJobBusy: Bool { pendingDeviceBuild != nil || job?.isRunning == true }
+    /// What Update Now waits for: a job, or the Companion's install, which builds from the engine folder an update changes and ends with the app.
+    var holdsUpdates: Bool { isJobBusy || companionInstall.isRunning }
     /// Files being removed or copied outside a job: a game's removal, mods being added, a save being exported. Quitting and the app's own
     /// update wait for them to end (a removal cut off by a quit left half a game, its settings and its library folder behind).
     var isFileWorkBusy: Bool { removingGameID != nil || fileOperations > 0 }
@@ -335,7 +339,9 @@ final class AppModel {
         /// Its options, as they were chosen when it was queued.
         var options: BuildOptions?
     }
-    private(set) var buildQueue: [QueuedBuild] = []
+    private(set) var buildQueue: [QueuedBuild] = [] {
+        didSet { if buildQueue.isEmpty, queuePaused { queuePaused = false } }   // the pause was of these builds: one queued later starts by itself
+    }
     private var pendingDeviceBuild: Game.ID?
     /// A build the person said yes to waits for something first (Time Machine snapshots being removed): the queue holds until it started.
     private var holdsQueue = false
@@ -408,7 +414,7 @@ final class AppModel {
         job.engineID = "nxkit"
         startJob(job, executable: engine.appending(path: "aethernx"),
                  arguments: ["engines", "install", "nxkit", url.path, "--progress", "json"], directory: engine) { [weak self] _ in
-            self?.engines.load(engine: self?.engine)
+            self?.engineChanged("nxkit")
         }
     }
 
@@ -431,8 +437,7 @@ final class AppModel {
         }
         if let notice = job.notice { log(notice, kind: .info) }
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "install", id, "--progress", "json"], directory: engine) { [weak self] ok in
-            guard let self else { return }
-            engines.load(engine: self.engine) { then?(ok) }   // what comes next reads the catalog with the engine in it
+            self?.engineChanged(id) { then?(ok) }   // what comes next reads the catalog with the engine in it
         }
     }
 
@@ -465,7 +470,8 @@ final class AppModel {
         job.engineID = id
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "update", id, "--progress", "json"], directory: engine) { [weak self] ok in
             guard let self else { return }
-            engines.load(engine: self.engine) { then?(ok) }
+            guard let then else { engineChanged(id); return }
+            engines.load(engine: self.engine) { then(ok) }   // the automatic path reads the updates again by itself
         }
     }
 
@@ -475,10 +481,7 @@ final class AppModel {
         let job = Job(title: String(localized: "Roll Back \(engines.shortName(id))"), gameID: nil, target: nil)
         job.engineID = id
         job.keepsOutput = true
-        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "rollback", id], directory: engine) { [weak self] _ in
-            guard let self else { return }
-            engines.load(engine: self.engine) { Task { await self.engineUpdates.check(engine: self.engine, refresh: false) } }
-        }
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "rollback", id], directory: engine) { [weak self] _ in self?.engineChanged(id) }
     }
 
     /// Asks, then removes an installed engine (`aethernx engines uninstall <engine> --json`): its version folders. The apps built with it
@@ -496,8 +499,16 @@ final class AppModel {
         let job = Job(title: String(localized: "Removing \(engines.shortName(id))"), gameID: nil, target: nil)
         job.engineID = id
         job.keepsOutput = true
-        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "uninstall", id, "--json"], directory: engine) { [weak self] _ in
-            self?.engines.load(engine: self?.engine)
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "uninstall", id, "--json"], directory: engine) { [weak self] _ in self?.engineChanged(id) }
+    }
+
+    /// An engine was installed, updated, rolled back or removed here: the catalog is read again, then what was known of its updates (its row
+    /// went on offering the update just installed, or saying "Up to date" of an engine removed). `then` runs once the catalog is read.
+    private func engineChanged(_ id: String, then: (@MainActor () -> Void)? = nil) {
+        engines.load(engine: engine) { [weak self] in
+            then?()
+            guard let self else { return }
+            Task { await self.engineUpdates.engineChanged(id, engine: self.engine) }
         }
     }
 
@@ -505,6 +516,18 @@ final class AppModel {
     func engineJob(_ id: String) -> Job? {
         guard let job, job.isRunning, job.engineID == id else { return nil }
         return job
+    }
+
+    /// Why the last work on an engine failed (`id`; nil: the download of AetherNX itself), for the place whose button started it: the row and
+    /// the setup's step went back to Install and Download without a word, and only Activity, which the setup covers, said why.
+    func engineFailure(_ id: String?) -> String? {
+        guard let job else { return nil }
+        return Self.engineFailure(of: job, engine: id).map { Redaction.redact($0) }
+    }
+
+    static func engineFailure(of job: Job, engine id: String?) -> String? {
+        guard job.state == .failed, job.gameID == nil, job.engineID == id, id != nil || job.kind == .aethernx else { return nil }
+        return job.failureMessage
     }
 
     func setEngine(_ url: URL) {
@@ -585,7 +608,7 @@ final class AppModel {
     func installUpdates() {
         let updates = updates
         guard updates.hasUpdates, UpdateCenter.canUpdateNow(isInstalling: updates.isInstalling, isChecking: updates.isChecking,
-                                                             isUpdatingEngine: isUpdatingEngine, isJobBusy: isJobBusy) else { return }
+                                                             isUpdatingEngine: isUpdatingEngine, isJobBusy: holdsUpdates) else { return }
         let app = updates.appRelease != nil
         if updates.engineUpdateReady, canStartJob {
             updateEngine { [weak self] ok in
@@ -1105,7 +1128,7 @@ final class AppModel {
             defer { publishManifests() }   // after the folders changed: each game folder of iCloud Drive › AetherNX says what the game is (docs/companion.md)
             guard !targets.isEmpty else { return }
             let changed = CloudSaves.applyLibraryFolders(targets)
-            for game in games where game.macApp != nil { refreshExtras(game) }
+            await refreshExtras(of: games.filter { $0.macApp != nil }, within: .seconds(120))
             if changed > 0 {
                 log(folder.isEmpty ? String(localized: "Cloud saves: off for \(changed) games that followed the library's setting.")
                                    : String(localized: "Cloud saves: \(changed) games now sync through \(CloudSaves.displayName(folder))."), kind: .info)
@@ -1223,6 +1246,9 @@ final class AppModel {
     /// presentation, which knows the engine whose app it is.
     @ObservationIgnored private var playAfterScan: Game.ID?
     @ObservationIgnored var playReady: (@MainActor (Game) -> Void)?
+    /// The engine an install on an iPhone or iPad builds a game with (`build`'s `engine`): the game's choice or the recommended one, as the
+    /// Install button resolves it. The window's presentation, which keeps the choices, sets it; an install a phone asks for uses it.
+    @ObservationIgnored var deviceEngine: (@MainActor (Game) -> String?)?
 
     private func startJob(_ job: Job, executable: URL, arguments: [String], directory: URL?, environment: [String: String] = [:],
                           completion: (@MainActor (Bool) -> Void)? = nil) {
@@ -1297,12 +1323,12 @@ final class AppModel {
     /// `app`: the Mac app of the engine chosen for the game (EngineResolver); the first Mac app by default.
     func play(_ game: Game, app chosenApp: String? = nil) {
         guard removingGameID != game.id, let app = chosenApp ?? game.macApp, !startingGameIDs.contains(game.id) else { return }
-        refreshExtras(game)   // the mods on and the cheats folder, as the game's folder holds them now
         // A game already open comes to the front as it is; one that starts plays online when online play is on and Nextendo takes it
         // (docs/online.md): what it needs goes into its environment only, which the app passes to the engine it starts.
         guard !playLog.isRunning(game) else { return open(app, environment: nil) }
         startingGameIDs.insert(game.id)
         Task {
+            await refreshExtras(of: [game], within: .seconds(5))   // the mods on and the cheats folder, as the game's folder holds them now
             let online = await nextendo.onlineStart(for: game)
             startingGameIDs.remove(game.id)
             open(app, environment: online.environment)
@@ -1438,6 +1464,17 @@ final class AppModel {
     }
 
     // MARK: Danger Zone
+
+    /// Something of Settings › Disk Space went to the Trash: what the app keeps of it goes too. The pictures are forgotten, so each game asks for
+    /// its own again (they stayed missing until the next start); after a build or extracted files the library is read again.
+    func spaceFreed(_ category: SpaceCategory) {
+        switch category {
+        case .artwork: artwork.clear()
+        case .builds, .extracted: rescan()
+        case .engines: engines.load(engine: engine)
+        case .packages, .saves, .downloads, .logs: break
+        }
+    }
 
     func measure(_ game: Game) {
         guard removalPlans[game.id] == nil, !measuring.contains(game.id) else { return }

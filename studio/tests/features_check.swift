@@ -335,6 +335,13 @@ MainActor.assumeIsolated {
     let sharedText = PlayerVerdictText.share(shared, game: game, mac: knownCard?.here?.mac, engineName: "HorizonNative", appVersion: "2.2.0")
     expect(!sharedText.contains(home) && sharedText.contains("Apple M5, Mac17,3, macOS 27.2") && sharedText.contains("AetherNX 2.2.0") && sharedText.contains("HorizonNative (0696af07)"),
            "the text to share has the Mac and the versions, never the home folder: \(sharedText)")
+    // The same word pressed again: for another version or build it is said anew, for the same one it changes nothing
+    var updated = said
+    updated.version = "1.4.0"
+    expect(updated.replaces(said, said: true) && !updated.replaces(said, said: false) && !said.replaces(said, said: true), "a word given again after an update is about the new version")
+    var reworded = said
+    reworded.note = "other"
+    expect(reworded.replaces(said, said: false) && !said.replaces(nil, said: false) && said.replaces(nil, said: true), "other words are kept as they are written; a word just removed does not come back by itself")
     verdicts.set(nil, for: game)
     expect(verdicts.all.isEmpty && verdictDefaults.data(forKey: PlayerVerdicts.key) == nil, "removed, nothing of it stays")
 }

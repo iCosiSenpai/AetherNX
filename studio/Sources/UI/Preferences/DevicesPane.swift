@@ -106,7 +106,7 @@ struct PreferencesDevicesPane: View {
                                      presentation.open(.details(game.id))
                                  },
                                  installAgain: { udid in
-                                     presentation.startJob(for: game) { model.build(game, target: .device, onDevice: udid) }
+                                     presentation.startJob(for: game) { model.build(game, target: .device, onDevice: udid, engine: model.deviceEngine?(game)) }
                                  })
             }
         } header: {
@@ -332,7 +332,7 @@ private struct PreferencesInstalledGameRow: View {
         let name = install?.deviceName ?? device?.name
         // An install that named its device goes back to that one only, and only while it is connected
         let reachable = udid == nil || device?.isReachable == true
-        let canInstall = model.canQueueBuild && game.isBuildable && !game.isSwitch2 && reachable
+        let canInstall = model.canQueueBuild && game.isBuildable && (!game.isSwitch2 || model.deviceEngine?(game) != nil) && reachable
         HStack(spacing: 12) {
             HStack(spacing: 12) {
                 GameArtwork(game: game, kind: .square)

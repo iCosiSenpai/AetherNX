@@ -14,13 +14,20 @@ struct CompanionInstallSheet: View {
     @Environment(\.studioPalette) private var palette
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Pref.companionLink) private var linkOn = false
-    @State private var run = CompanionInstallRun()
+    /// The team that signs, the one setting of Settings › iPhone & iPad: asked here when this Mac has several and none is chosen.
+    @AppStorage(Pref.signingTeam) private var signingTeam = ""
+    /// The pictures' own; the app's is AppModel's, which goes on when this sheet closes.
+    @State private var previewRun = CompanionInstallRun()
+    /// This sheet showed a pairing code: it ends with the sheet.
+    @State private var showedCode = false
     /// The step the person looks at when it is not the one the guide is on (Back), nil for the current one.
     @State private var viewing: CompanionStep?
     /// Whether the person said they trusted the developer on the device: no status item can read that.
     @State private var trustConfirmed = false
     /// The steps of this walk (CompanionGuide.walk): what the first look found to do, and stays listed when it is done.
     @State private var walk: [CompanionStep] = []
+
+    private var run: CompanionInstallRun { preview == nil ? model.companionInstall : previewRun }
 
     private var plan: CompanionGuidePlan {
         CompanionGuide.plan(run.report, pairedPhone: !model.companion.phones.isEmpty, trustConfirmed: trustConfirmed)
@@ -37,11 +44,14 @@ struct CompanionInstallSheet: View {
             MotionStack(key: shown, alignment: .top) { step in
                 ScrollView {
                     VStack(spacing: 0) {
-                        CompanionScene(step: step, progress: run.fraction, installing: run.phase == .running)
-                        page(step, plan: plan)
-                            .padding(.horizontal, 32)
-                            .padding(.vertical, 22)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        if run.report != nil || preview != nil { CompanionScene(step: step, progress: run.fraction, installing: run.isRunning) }
+                        VStack(alignment: .leading, spacing: 18) {
+                            statusNote
+                            if run.report != nil || preview != nil { page(step, plan: plan) }
+                        }
+                        .padding(.horizontal, 32)
+                        .padding(.vertical, 22)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
                     }
                 }
                 .scrollIndicators(.automatic)
@@ -55,17 +65,18 @@ struct CompanionInstallSheet: View {
                 run.preview(preview, failure: previewFailure)
                 return
             }
-            await run.check(engine: model.engine)
+            run.forgetLast()
+            if !model.devices.hasLoaded { model.devices.refresh(engine: model.engine) }   // the teams, for the install's choice
+            if !run.isRunning { await run.check(engine: model.engine) }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(6))
-                // a gentle poll: only while the sheet is seen, the install is not running, and a step still waits
-                guard gate.windowShows, run.phase != .running, !plan.isFinished else { continue }
+                // a gentle poll: only while the sheet is seen, the install is not running, and a step the status reads still waits. The plan as
+                // it is now (self's): the body's own is the one of the moment the sheet opened, which never finishes
+                guard gate.windowShows, CompanionGuide.keepsChecking(self.plan, installing: run.isRunning) else { continue }
                 await run.check(engine: model.engine)
             }
         }
-        .onChange(of: run.phase) { _, phase in
-            if phase == .succeeded { Task { await run.check(engine: model.engine) } }
-        }
+        .onDisappear { if showedCode { model.companion.endPairing() } }
         .onChange(of: plan.current) { _, _ in viewing = nil }
         .onChange(of: run.report != nil, initial: true) { _, known in if known { walk = CompanionGuide.walk(walk, plan: self.plan) } }
         .onChange(of: plan.steps) { _, _ in if run.report != nil { walk = CompanionGuide.walk(walk, plan: self.plan) } }
@@ -106,6 +117,7 @@ struct CompanionInstallSheet: View {
     }
 
     private func progressLine(_ plan: CompanionGuidePlan) -> String {
+        if run.report == nil { return " " }   // not known yet: the line keeps its height
         if plan.isFinished { return String(localized: "All done") }
         let number = (steps.firstIndex(of: shown) ?? 0) + 1
         let total = steps.count
@@ -116,10 +128,10 @@ struct CompanionInstallSheet: View {
 
     private func footer(_ plan: CompanionGuidePlan) -> some View {
         SheetFooter {
-            if let index = steps.firstIndex(of: shown), index > 0, shown != .done, run.phase != .running {
+            if let index = steps.firstIndex(of: shown), index > 0, shown != .done, !run.isRunning {
                 Button("Back") { viewing = steps[index - 1] }
             }
-            if run.phase == .running {
+            if run.isRunning {
                 Button("Stop", role: .destructive) { run.stop() }
                     .help(Text("Stops the install. What was signed stays on this Mac; nothing is left on the device."))
             }
@@ -138,21 +150,25 @@ struct CompanionInstallSheet: View {
             Button("Done") { dismiss() }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
-        } else if shown == .install, plan.current == .install, run.phase != .running {
-            Button(isFailure ? "Try Again" : "Install") { run.install(engine: model.engine, device: run.report?.device?.udid) }
+        } else if run.isRunning {
+            EmptyView()   // Stop, beside: nothing else goes on meanwhile
+        } else if shown == .install, plan.current == .install {
+            Button(isFailure ? "Try Again" : "Install") { run.install(engine: model.engine, device: run.report?.device?.udid, team: model.devices.selectedTeam) }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(!CompanionGuide.canInstall(plan, hasReport: run.report != nil))
+                .disabled(!CompanionGuide.canInstall(plan, hasReport: run.report != nil) || needsTeam)
         } else if shown == .trust, plan.current == .trust {
             Button("I Trusted the Developer") { trustConfirmed = true }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
         } else if shown == plan.current {
-            Button("Check Again") { Task { await run.check(engine: model.engine) } }
-                .buttonStyle(StudioProminentButtonStyle())
-                .keyboardShortcut(.defaultAction)
-                .disabled(run.isChecking)
-        } else if let index = steps.firstIndex(of: shown), index + 1 < steps.count, run.phase != .running {
+            if !shown.checkKeys.isEmpty {   // the pairing is seen as it happens: there is nothing to check
+                Button("Check Again") { Task { await run.check(engine: model.engine) } }
+                    .buttonStyle(StudioProminentButtonStyle())
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(run.isChecking || model.engine == nil)
+            }
+        } else if let index = steps.firstIndex(of: shown), index + 1 < steps.count {
             Button("Continue") { viewing = steps[index + 1] == plan.current ? nil : steps[index + 1] }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
@@ -164,7 +180,24 @@ struct CompanionInstallSheet: View {
         return false
     }
 
+    /// Several teams on this Mac and none chosen: the install cannot tell which signs.
+    private var needsTeam: Bool { model.devices.teams.count > 1 && model.devices.selectedTeam == nil }
+
     // MARK: The pages
+
+    /// What the status itself has to say: that it is being read the first time, or why it could not be.
+    @ViewBuilder
+    private var statusNote: some View {
+        if preview == nil {
+            if model.engine == nil {
+                PreferenceNote(.warning, "The engine folder is not set: choose or download it in Settings › Library.")
+            } else if let problem = run.statusProblem {
+                PreferenceNote(.warning, verbatim: Redaction.redact(problem))
+            } else if run.report == nil {
+                PreferenceNote(.working, "Checking this Mac…")
+            }
+        }
+    }
 
     @ViewBuilder
     private func page(_ step: CompanionStep, plan: CompanionGuidePlan) -> some View {
@@ -213,7 +246,22 @@ struct CompanionInstallSheet: View {
 
     private func installPage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Install it on the device", text: "This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked.", palette: palette) {
-            if run.phase == .running || !run.said.isEmpty {
+            if model.devices.teams.count > 1 {
+                LabeledContent {
+                    Picker("Team", selection: $signingTeam) {
+                        Text("Choose a team").tag("")
+                        ForEach(model.devices.teams) { team in Text(verbatim: "\(team.name) (\(team.id))").tag(team.id) }
+                        if !signingTeam.isEmpty, !model.devices.teams.contains(where: { $0.id == signingTeam }) { Text(verbatim: signingTeam).tag(signingTeam) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                } label: {
+                    Text("Team").font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.ink)
+                }
+                .disabled(run.isRunning)
+                if needsTeam { PreferenceNote(.warning, "Choose the team that signs the apps.") }
+            }
+            if run.isRunning || !run.said.isEmpty {
                 InstallProgressView(run: run, palette: palette)
             }
             if case .failed(let kind) = run.phase {
@@ -241,7 +289,7 @@ struct CompanionInstallSheet: View {
                 if let code = host.pairingCode {
                     CompanionPairingCode(code: code, link: host.pairingLink, framed: false)
                 } else {
-                    Button("Show a Code") { host.beginPairing() }.buttonStyle(StudioControlButtonStyle())
+                    Button("Show a Code") { showedCode = true; host.beginPairing() }.buttonStyle(StudioControlButtonStyle())
                 }
             }
             if !host.phones.isEmpty {
@@ -333,7 +381,7 @@ private struct InstallProgressView: View {
             }
             if let fraction = run.fraction {
                 ProgressView(value: fraction).tint(palette.accent)
-            } else if run.phase == .running {
+            } else if run.isRunning {
                 ProgressView().controlSize(.small)
             }
             ForEach(Array(run.said.suffix(4).enumerated()), id: \.offset) { _, line in

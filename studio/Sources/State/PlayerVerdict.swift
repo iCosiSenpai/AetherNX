@@ -42,6 +42,13 @@ struct PlayerVerdict: Codable, Equatable {
         return PlayerVerdict(word: word, note: String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(noteLimit)), date: now,
                              version: built?.version ?? game.displayVersion, engine: built?.engine, commit: built?.commit, made: CompatibilityText.moment(built?.made))
     }
+
+    /// Whether this word takes the place of `old`: another word or other words; and, when the person pressed the word itself (`said`), the same
+    /// one for another version or build of the game, which is how "it still works" is said after an update.
+    func replaces(_ old: PlayerVerdict?, said: Bool) -> Bool {
+        guard let old else { return said }
+        return word != old.word || note != old.note || (said && (version != old.version || engine != old.engine || commit != old.commit || made != old.made))
+    }
 }
 
 @MainActor

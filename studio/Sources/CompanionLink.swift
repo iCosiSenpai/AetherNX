@@ -370,7 +370,7 @@ final class CompanionHost {
             return
         }
         let before = model.job
-        model.build(game, target: .device, onDevice: asked.device.udid)
+        model.build(game, target: .device, onDevice: asked.device.udid, engine: model.deviceEngine?(game))
         if let job = model.job, job !== before, job.isRunning, job.gameID == game.id {
             answer(line, to: asked.phone, "started")
         } else if model.buildQueue.contains(where: { $0.gameID == game.id && $0.target == .device }) {

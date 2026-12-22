@@ -46,6 +46,7 @@ struct SetupCompanionStep: View {
         .onDisappear { stopPairing() }
         .sheet(isPresented: $guiding) {
             CompanionInstallSheet()
+                .studioCompanionRequests()
                 .environment(model)
                 .environment(gate)
                 .studioSheet(palette)

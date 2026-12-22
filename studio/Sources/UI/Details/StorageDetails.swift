@@ -249,7 +249,8 @@ struct RemovalPlanSheet: View {
     @State private var chosen: Set<RemovalPlan.Kind> = []
     @State private var hides = true
     @State private var exportsFirst = true
-    @State private var hasSave = false
+    /// Whether the save folder holds a save; nil until it is read: nothing with the saves in it is removed before, or it would go with no copy.
+    @State private var hasSave: Bool?
     @State private var confirmsPermanent = false
     @State private var pathSizes: [String: Int64] = [:]
     @State private var working = false
@@ -262,7 +263,8 @@ struct RemovalPlanSheet: View {
     private var selected: [RemovalPlan.Item] { items.filter { chosen.contains($0.kind) } }
     private var selectedSize: Int64 { selected.reduce(0) { $0 + $1.size } }
     private var isHiding: Bool { mode == .library && hideFromLibrary != nil && hides }
-    private var exports: Bool { (mode == .data || mode == .everything) && chosen.contains(.saves) && hasSave && exportsFirst }
+    private var exports: Bool { (mode == .data || mode == .everything) && chosen.contains(.saves) && hasSave == true && exportsFirst }
+    private var waitsForSave: Bool { (mode == .data || mode == .everything) && chosen.contains(.saves) && hasSave == nil }
 
     /// Why nothing can be removed now, or nil.
     private var blocker: String? {
@@ -321,7 +323,7 @@ struct RemovalPlanSheet: View {
             }.value
         }
         .task(id: game.saveDir) {
-            guard mode == .data || mode == .everything, let dir = game.saveDir else { return }
+            guard mode == .data || mode == .everything, let dir = game.saveDir else { hasSave = false; return }
             hasSave = await Task.detached(priority: .utility) { SaveBackups.hasSave(saveDir: dir) }.value
         }
         .alert(String(localized: "Delete \(selectedSize.fileSize) permanently?"), isPresented: $confirmsPermanent) {
@@ -426,7 +428,7 @@ struct RemovalPlanSheet: View {
             }
         }
         if mode == .data || mode == .everything, chosen.contains(.saves) {
-            if hasSave {
+            if hasSave == true {
                 Toggle(isOn: $exportsFirst) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Export a copy of the save first")
@@ -435,7 +437,7 @@ struct RemovalPlanSheet: View {
                     }
                 }
                 .toggleStyle(.checkbox)
-            } else {
+            } else if hasSave == false {
                 Text("The save folder holds no save to export: only data the game makes again.")
                     .font(.callout).foregroundStyle(.secondary)
             }
@@ -462,10 +464,10 @@ struct RemovalPlanSheet: View {
                 .keyboardShortcut(.defaultAction)
             } else {
                 Button("Delete Permanently…", role: .destructive) { confirmsPermanent = true }
-                    .disabled(selected.isEmpty || blocker != nil || working)
+                    .disabled(selected.isEmpty || blocker != nil || working || waitsForSave)
                 Button("Move \(selectedSize.fileSize) to Trash") { run(permanently: false) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(selected.isEmpty || blocker != nil || working)
+                    .disabled(selected.isEmpty || blocker != nil || working || waitsForSave)
             }
         }
     }
@@ -476,7 +478,7 @@ struct RemovalPlanSheet: View {
 
     /// Exports the save first when asked (and stops there if the copy fails), then hands the items to the model.
     private func run(permanently: Bool) {
-        guard blocker == nil, !selected.isEmpty, !working else { return }
+        guard blocker == nil, !selected.isEmpty, !working, !waitsForSave else { return }
         let items = selected
         let game = current
         let exportsSave = self.exports
@@ -490,7 +492,7 @@ struct RemovalPlanSheet: View {
                     detail: String(localized: "AetherNX makes a folder there named after the game and today's date."),
                     prompt: String(localized: "Export Here")) else { return }
                 do {
-                    let copy = try await SaveExport.run(saveDir: dir, gameName: game.name, into: parent)
+                    let copy = try await model.fileWork { try await SaveExport.run(saveDir: dir, gameName: game.name, into: parent) }
                     model.log(String(localized: "The save of \(game.name) is exported to \(Redaction.redact(copy.folder.path))."), kind: .info)
                 } catch {
                     problem = String(localized: "The save was not exported, so nothing was removed: \(error.localizedDescription)")

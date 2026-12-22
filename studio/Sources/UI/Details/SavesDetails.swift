@@ -232,7 +232,7 @@ struct SavesDetails: View {
         Task {
             let problem = await Task.detached(priority: .userInitiated) { CloudChoice.apply(choice, game: game, domain: domain) }.value
             if case .library = choice { model.applyCloudSavesFolder() }
-            model.refreshExtras(game)
+            await model.refreshExtras(of: [game], within: .seconds(10))   // a folder just chosen: its files may still be in the cloud only
             model.publishManifests([game])
             cloudProblem = problem
             changingCloud = false

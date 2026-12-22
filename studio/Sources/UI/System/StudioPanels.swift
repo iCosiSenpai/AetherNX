@@ -59,12 +59,29 @@ enum StudioPanel {
             guard response == .OK else { return [] }
             return (panel as? NSOpenPanel)?.urls ?? panel.url.map { [$0] } ?? []
         }
-        if let window = host {
-            panel.beginSheetModal(for: window) { response in MainActor.assumeIsolated { completion(chosen(response)) } }
-        } else {
-            panel.begin { response in MainActor.assumeIsolated { completion(chosen(response)) } }
+        let begin = {
+            if let window = host {
+                panel.beginSheetModal(for: window) { response in MainActor.assumeIsolated { completion(chosen(response)) } }
+            } else {
+                panel.begin { response in MainActor.assumeIsolated { completion(chosen(response)) } }
+            }
+        }
+        guard let sheet = leaving, sheet.sheetParent != nil else { return begin() }
+        Task { @MainActor in
+            let limit = ContinuousClock.now + .seconds(2)
+            while sheet.sheetParent != nil, ContinuousClock.now < limit { try? await Task.sleep(for: .milliseconds(30)) }
+            leaving = nil
+            begin()
         }
     }
+
+    /// The window's sheet that was just closed, until it is gone. A panel begun while it leaves is taken away with it and never shows, so
+    /// the buttons that close their sheet and then ask for a file (Resolve's prod.keys and engine folder, Details' Export IPA and Add Update
+    /// or DLC, a diagnosis' remedies) did nothing: the panel waits for the sheet to be gone.
+    private static weak var leaving: NSWindow?
+
+    /// StudioPresentation closes the window's sheet now (or opens another in its place: `closing` false).
+    static func sheetLeaves(_ closing: Bool = true) { leaving = closing ? FullScreen.mainWindow?.attachedSheet : nil }
 
     static func run(_ panel: NSSavePanel) async -> [URL] {
         await withCheckedContinuation { continuation in

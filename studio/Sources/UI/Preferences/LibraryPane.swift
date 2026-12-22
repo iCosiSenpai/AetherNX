@@ -257,6 +257,7 @@ struct PreferencesLibraryPane: View {
             if let job = model.job, job.isRunning, job.gameID == nil {
                 PreferenceNote(.working, verbatim: job.title)
             }
+            if model.engine == nil, let failure = model.engineFailure(nil) { PreferenceNote(.problem, verbatim: failure) }
             HStack {
                 Button("Choose…") { model.chooseEngineFolder() }
                 if model.engine == nil {

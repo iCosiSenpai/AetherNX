@@ -65,13 +65,15 @@ struct ArtworkTint: Equatable, Sendable {
         return ArtworkTint(dominant: dominant, vivid: vivid, lightness: 0.2126 * average.red + 0.7152 * average.green + 0.0722 * average.blue)
     }
 
-    /// The colour of a picture from its file, off the main thread, cached by path for the life of the app. A picture that cannot be read
-    /// has no tint: the theme draws its own colour then.
+    /// The colour of a picture from its file, off the main thread, cached for the life of the app by its path and date (a picture downloaded
+    /// again has the same path). A picture that cannot be read has no tint: the theme draws its own colour then.
     @MainActor static func tint(for path: String) async -> ArtworkTint? {
-        if let known = cache[path] { return known }
+        let modified = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let key = "\(path)|\(modified)"
+        if let known = cache[key] { return known }
         guard let image = await ThumbnailCache.shared.image(at: path, maxPixels: 256) else { return nil }
         let tint = await Task.detached(priority: .utility) { ArtworkTint.sample(image) }.value
-        if let tint { cache[path] = tint }
+        if let tint { cache[key] = tint }
         return tint
     }
 

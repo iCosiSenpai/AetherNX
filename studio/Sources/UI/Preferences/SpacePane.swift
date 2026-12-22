@@ -189,6 +189,7 @@ struct PreferencesSpacePane: View {
                     return
                 }
                 do { _ = try await NSWorkspace.shared.recycle(now.paths.map { URL(filePath: $0) }) } catch { model.errorMessage = error.localizedDescription }
+                model.spaceFreed(now.category)
                 refresh(force: true)
             }
         }

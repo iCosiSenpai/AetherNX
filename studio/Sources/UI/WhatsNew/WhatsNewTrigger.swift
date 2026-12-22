@@ -23,6 +23,6 @@ private struct WhatsNewTrigger: ViewModifier {
     private var isFree: Bool {
         model.whatsNewDue != nil && model.setup == nil && presentation.sheet == nil && presentation.popover == nil
             && model.gatherRequest == nil && model.companion.request == nil && model.confirmation == nil && model.errorMessage == nil
-            && !model.isJobBusy && !model.isFileWorkBusy && !model.playLog.isPlaying && !model.updates.isInstalling && !model.isUpdatingEngine
+            && !model.isJobBusy && !model.isFileWorkBusy && !model.playLog.isPlaying && !model.updates.isInstalling && !model.isUpdatingEngine && !model.companionInstall.isRunning
     }
 }

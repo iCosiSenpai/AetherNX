@@ -102,25 +102,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model else { return .terminateNow }
         let job = model.job.flatMap { $0.isRunning ? $0 : nil }
-        guard job != nil || model.isFileWorkBusy else { return .terminateNow }
-        if let job {
+        let companion = model.companionInstall
+        guard job != nil || companion.isRunning || model.isFileWorkBusy else { return .terminateNow }
+        if job != nil || companion.isRunning {
             // The updater quits to open the new version, which is already in place: that quit is not cancelled (D-P5)
             if !model.updates.isInstalling {
                 let alert = NSAlert()
-                alert.messageText = String(localized: "Stop “\(job.title)” and quit?")
-                alert.informativeText = String(localized: "The build stops where it is. The next build picks up the finished steps.")
+                alert.messageText = String(localized: "Stop “\(job?.title ?? String(localized: "Install AetherNX Companion"))” and quit?")
+                alert.informativeText = job != nil ? String(localized: "The build stops where it is. The next build picks up the finished steps.")
+                    : String(localized: "Stops the install. What was signed stays on this Mac; nothing is left on the device.")
                 alert.addButton(withTitle: String(localized: "Stop and Quit"))
                 alert.addButton(withTitle: String(localized: "Cancel"))
                 guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
             }
-            job.cancel()
+            job?.cancel()
+            companion.stop()
         }
         // Quit once the job has stopped (its tools close their stage and end their own children), or after the kill delay at most: quitting at
         // once left the build's tools running without their parent. A removal or a copy under way is finished first, however long it takes:
         // cut off, it left half a game, its settings and its library folder behind
         let deadline = Date().addingTimeInterval(CommandRunner.killDelay + 2)
         Task { @MainActor in
-            while Self.waitsBeforeQuitting(jobRunning: job?.isRunning == true, beforeDeadline: Date() < deadline, fileWork: model.isFileWorkBusy) {
+            while Self.waitsBeforeQuitting(jobRunning: job?.isRunning == true || companion.isRunning, beforeDeadline: Date() < deadline, fileWork: model.isFileWorkBusy) {
                 try? await Task.sleep(for: .milliseconds(200))
             }
             NSApp.reply(toApplicationShouldTerminate: true)
@@ -324,7 +327,7 @@ struct StudioCommands: Commands {
             .disabled(model.setup != nil)
             Button("What's New in AetherNX") {
                 openWindow(id: "main")
-                presentation.open(.whatsNew(WhatsNewPolicy.reopen(current: ReleaseVersion.current ?? WhatsNewCatalog.versions[0], catalogue: WhatsNewCatalog.versions)))
+                presentation.openWhatsNew()
             }
             .disabled(isFirstRun || model.setup != nil)
             Button("Requirements…") { showSettings(.requirements) }

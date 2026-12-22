@@ -67,7 +67,11 @@ private struct UpdateNoticeModifier: ViewModifier {
             .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: text != nil)
             .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: expiring)
             .onAppear { start() }
-            .task { expiry = await CompanionExpiry.look(engine: model.engine) }
+            // Read again once an install ended (a renewal), and when AetherNX comes to the front: it can stay open for days
+            .task(id: model.companionInstall.isRunning) { if !model.companionInstall.isRunning { expiry = await CompanionExpiry.look(engine: model.engine) } }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { expiry = await CompanionExpiry.look(engine: model.engine) }
+            }
             .onChange(of: updates.lastChecked) { _, _ in
                 guard awaitsLaunchCheck else { return }
                 awaitsLaunchCheck = false
@@ -115,7 +119,7 @@ private struct UpdateNoticeModifier: ViewModifier {
 }
 
 /// The Companion this Mac installed with a free Apple Account, when its signature ends within two days or has ended (a free account's lasts
-/// seven). Read at launch from the record of its last install (scripts/companion_install.py, RECORD), without running any tool.
+/// seven). Read from the record of its last install (scripts/companion_install.py, RECORD), without running any tool.
 struct CompanionExpiry: Equatable, Sendable {
     /// The device it is on, and the end of its signature as the record writes it: also what says which install a Later was for.
     let device: String

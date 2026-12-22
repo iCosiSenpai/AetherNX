@@ -5,7 +5,7 @@ import AppKit
 enum FullScreen {
     /// The window of the `Window(…, id: "main")` scene, while it is open. AppKit names it after the scene's ID.
     @MainActor static var mainWindow: NSWindow? {
-        NSApp.windows.first { $0.identifier?.rawValue == "main" }
+        NSApp?.windows.first { $0.identifier?.rawValue == "main" }   // no NSApp in the checks, which have no window
     }
 
     /// Whether the main window fills the screen now, for a menu item's title.

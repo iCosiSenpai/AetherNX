@@ -191,17 +191,40 @@ enum GameExtras {
     }
 }
 
+extension GameExtras {
+    /// Writes what the game's Mac app reads at its next start: its mods on, in order, and its cheats folder. It reads the game's folders, which
+    /// can be in iCloud Drive: a file that is not on this Mac is downloaded when it is read, for as long as that takes.
+    nonisolated static func refresh(_ game: Game) {
+        guard !Library.isReadOnly, let id = game.titleId, let domain = CloudSaves.domain(for: game), let base = folder(for: game) else { return }
+        let folder = modsFolder(in: base)
+        let state = modState(modsFolder: folder, domain: domain)
+        let overlay = overlay(mods(in: folder, order: state.order, titleID: id), off: Set(state.off))
+        set(overlay.isEmpty ? nil : overlay, for: foldersKey, domain: domain)
+        let cheats = cheatsFolder(in: base)
+        set(FileManager.default.fileExists(atPath: cheats) ? cheats : nil, for: cheatsKey, domain: domain)
+    }
+
+    /// Runs `work` off the main thread and returns once it ended, or once `limit` passed: it then goes on by itself.
+    nonisolated static func run(within limit: Duration, _ work: @escaping @Sendable () -> Void) async {
+        let once = CommandRunner.ExitLatch()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            Task.detached(priority: .userInitiated) { work(); if once.close() { continuation.resume() } }
+            Task.detached { try? await Task.sleep(for: limit); if once.close() { continuation.resume() } }
+        }
+    }
+}
+
 extension AppModel {
-    /// Writes what the game's Mac app reads at its next start: its mods on, in order, and its cheats folder.
+    /// After a change on the game's page, whose folders were just read: what its Mac app reads at its next start.
     func refreshExtras(_ game: Game) {
-        guard !Library.isReadOnly, let id = game.titleId, let domain = CloudSaves.domain(for: game), let base = GameExtras.folder(for: game) else { return }
-        let folder = GameExtras.modsFolder(in: base)
-        let state = GameExtras.modState(modsFolder: folder, domain: domain)
-        let mods = GameExtras.mods(in: folder, order: state.order, titleID: id)
-        let overlay = GameExtras.overlay(mods, off: Set(state.off))
-        GameExtras.set(overlay.isEmpty ? nil : overlay, for: GameExtras.foldersKey, domain: domain)
-        let cheats = GameExtras.cheatsFolder(in: base)
-        GameExtras.set(FileManager.default.fileExists(atPath: cheats) ? cheats : nil, for: GameExtras.cheatsKey, domain: domain)
+        GameExtras.refresh(game)
+        extrasRevision += 1
+    }
+
+    /// The same for the library after a scan, and for a game about to start, off the main thread: with a mods.json that iCloud Drive has not
+    /// downloaded yet, every scan and every Play held the whole window until it came. After `limit` a start goes on with what was last written.
+    func refreshExtras(of games: [Game], within limit: Duration) async {
+        await GameExtras.run(within: limit) { for game in games { GameExtras.refresh(game) } }
         extrasRevision += 1
     }
 }

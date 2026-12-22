@@ -34,6 +34,9 @@ struct CompanionStatusReport: Decodable, Sendable {
         var teamKind: String?
         var deviceName: String
         var warn: Bool
+
+        /// The signature has ended: the app no longer opens (`warn` stays true then).
+        var hasEnded: Bool { daysLeft.map { $0 <= 0 } ?? false }
     }
 
     var version: Int
@@ -56,7 +59,7 @@ enum CompanionStep: Int, CaseIterable, Identifiable, Sendable {
         switch self {
         case .xcode: ["xcode", "xcode_selected", "xcode_license", "ios_platform", "xcodegen"]
         case .account: ["account"]
-        case .connect: ["device"]
+        case .connect: ["device", "os"]   // a device too old for the Companion is told so here, not by Xcode at the install
         case .developerMode: ["developer_mode"]
         case .install: ["companion"]
         case .trust, .pair, .done: []
@@ -97,7 +100,8 @@ enum CompanionGuide {
         let shown = finished.filter { isDone[$0] != true }
         let skipped = finished.filter { isDone[$0] == true }
         let current = shown.first ?? .done
-        let blockers = current == .done ? [] : checks.filter { !$0.ok && current.checkKeys.contains($0.key) }
+        // The system's version waits for the device itself: with none connected, only that is missing
+        let blockers = current == .done ? [] : checks.filter { !$0.ok && current.checkKeys.contains($0.key) && !($0.key == "os" && $0.state == "blocked") }
         return CompanionGuidePlan(steps: shown + [.done], skipped: skipped, current: current, blockers: blockers)
     }
 
@@ -109,6 +113,10 @@ enum CompanionGuide {
 
     /// Whether Install can start: everything before it is in place (the Companion itself is what is missing there, so it never blocks its own install).
     static func canInstall(_ plan: CompanionGuidePlan, hasReport: Bool) -> Bool { hasReport && plan.current == .install }
+
+    /// Whether the open guide reads the status again by itself: while the step it is on is one the status sees (never for the trust and the
+    /// pairing, which it does not read, nor once the guide is done), and no install runs.
+    static func keepsChecking(_ plan: CompanionGuidePlan, installing: Bool) -> Bool { !installing && !plan.current.checkKeys.isEmpty }
 
     /// Studio's one gentle notice: from two days before the end (scripts/companion_install.py EXPIRY_WARNING).
     static func shouldWarn(_ report: CompanionStatusReport?) -> Bool { report?.companion?.warn == true }

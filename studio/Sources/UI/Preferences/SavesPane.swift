@@ -13,6 +13,8 @@ struct PreferencesSavesPane: View {
     /// Title-ID folders in the library's AetherNX folder whose game is not in the library: they stay where they are
     @State private var unlisted: Int?
     @State private var accounts: [CloudSaves.GoogleAccount] = []
+    /// Whether the cloud service of the library's folder is there; read with the places, never while drawing (it can be slow to answer).
+    @State private var provider: CloudSaves.ProviderStatus?
     /// What's New shows the cloud saves folder alone, with this same section (WhatsNewControls), not a copy of it.
     var cloudOnly = false
 
@@ -48,11 +50,13 @@ struct PreferencesSavesPane: View {
             if !cloudOnly { extrasSection }
         }
         .task { await readPlaces() }
+        .task(id: libraryFolder) { await readProvider() }
         .task(id: "\(libraryFolder)|\(google)|\(fallback)|\(model.games.map(\.id).joined(separator: ","))") { await count() }
         .task(id: "\(libraryFolder)|\(model.games.map(\.id).joined(separator: ","))") { await countUnlisted() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task {
                 await readPlaces()
+                await readProvider()
                 await count()
             }
         }
@@ -122,8 +126,8 @@ struct PreferencesSavesPane: View {
     private var state: some View {
         let census = census
         if !libraryFolder.isEmpty {
-            switch CloudSaves.providerStatus(root: CloudSaves.providerRoot(of: libraryFolder)) {
-            case .ready: EmptyView()
+            switch provider {
+            case .ready, nil: EmptyView()
             case .iCloudOffOrSignedOut:
                 PreferenceNote(.warning, "iCloud Drive is off or not signed in on this Mac, so the saves do not sync now. Turn it on in System Settings › your Apple Account › iCloud › iCloud Drive; they sync once it is back.")
             case .googleNotRunning:
@@ -201,6 +205,12 @@ struct PreferencesSavesPane: View {
                                iCloud: CloudSaves.preferredICloud(), detectedGoogle: CloudSaves.googleDrive())
         }.value
         accounts = await Task.detached(priority: .userInitiated) { CloudSaves.googleAccounts() }.value
+    }
+
+    private func readProvider() async {
+        let folder = libraryFolder
+        let status = folder.isEmpty ? nil : await Task.detached(priority: .userInitiated) { CloudSaves.providerStatus(root: CloudSaves.providerRoot(of: folder)) }.value
+        if folder == libraryFolder { provider = status }
     }
 
     private func countUnlisted() async {

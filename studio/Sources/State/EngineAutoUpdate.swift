@@ -119,6 +119,8 @@ final class EngineUpdates {
     private static let lastLookKey = "engineLastLook"
 
     private(set) var rows: [EngineUpdateRow] = []
+    /// The engines' updates were read since the app started.
+    @ObservationIgnored private var hasRead = false
     /// When the engines' projects were last asked, and what the automatic path last updated, with its time.
     private(set) var checkedAt: Date?
     /// The automatic path's own last check: Check Now, or the page opened, does not put its next one off.
@@ -153,10 +155,21 @@ final class EngineUpdates {
             return
         }
         rows = list
+        hasRead = true
         error = nil
         // When the projects were asked, not when the command answered from its cache; with nothing to ask about, now
         checkedAt = list.compactMap(\.checkedAt).min().map { Date(timeIntervalSince1970: $0) } ?? Date()
         defaults.set(checkedAt, forKey: Self.checkedKey)
+    }
+
+    /// An engine was installed, updated, rolled back or removed by a button: what was read of it is old, so its row goes and all are read again,
+    /// from the engines command's own answer of the day. Nothing is read when nothing was before (the page reads them when it opens).
+    func engineChanged(_ id: String, engine: URL?) async {
+        guard hasRead else { return }
+        rows.removeAll { $0.id == id }
+        while isChecking { try? await Task.sleep(for: .milliseconds(100)) }   // a check that started before the change says how it was
+        rows.removeAll { $0.id == id }
+        await check(engine: engine, refresh: false)
     }
 
     /// Gives the automatic path its host (AppModel) without starting the loop.
@@ -179,6 +192,7 @@ final class EngineUpdates {
     /// job or a game that started in the meantime waits for the next look.
     func look() async {
         guard let host else { return }
+        guard !isChecking else { return }   // Check Now is reading them: its rows are not in yet, and the ones here are of an earlier look
         let idle = host.isIdleForEngines
         guard EngineAutoUpdate.checkDue(enabled: host.autoUpdateEnabled, lastCheck: lastLook, now: Date(), idle: idle, readOnly: Library.isReadOnly) else { return }
         lastLook = Date()
@@ -207,8 +221,8 @@ final class EngineUpdates {
 extension AppModel: EngineAutoUpdateHost {
     var engineFolder: URL? { engine }
     var autoUpdateEnabled: Bool { UserDefaults.standard.bool(forKey: EngineAutoUpdate.settingKey) }
-    /// No job runs, no build waits for the job, and no game plays.
-    var isIdleForEngines: Bool { canStartJob && buildQueue.isEmpty && !playLog.isPlaying }
+    /// No job runs, no build waits for the job, no game plays, and the first run's setup is over (what goes to the internet is said there, D-6).
+    var isIdleForEngines: Bool { canStartJob && buildQueue.isEmpty && !playLog.isPlaying && setup?.mode != .firstRun }
     func runEngineUpdate(_ id: String) async -> Bool {
         await withCheckedContinuation { continuation in startEngineUpdate(id) { continuation.resume(returning: $0) } }
     }

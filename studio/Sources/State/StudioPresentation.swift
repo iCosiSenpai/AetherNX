@@ -95,6 +95,7 @@ final class StudioPresentation {
         self.model = model
         self.selection = selection
         model.playReady = { [weak self] game in self?.playPrepared(game) }
+        model.deviceEngine = { [weak self] game in self?.engine(for: game, at: .iPhone).buildEngine }
     }
 
     // MARK: The theme on screen
@@ -224,7 +225,14 @@ final class StudioPresentation {
         case .detailsSection(_, let section): detailsSection = section
         default: break
         }
+        StudioPanel.sheetLeaves(false)
         self.sheet = sheet
+    }
+
+    /// What's New from Help or Settings: the releases still due at this launch when there are some (they waited for the window to be free),
+    /// which are then not shown a second time; else this build's.
+    func openWhatsNew() {
+        open(.whatsNew(model.takeWhatsNewDue() ?? WhatsNewPolicy.reopen(current: ReleaseVersion.current ?? WhatsNewCatalog.versions[0], catalogue: WhatsNewCatalog.versions)))
     }
 
     /// Settings, a page of the main window, at `pane` (nil: where it was left). An open sheet closes first: Settings is a place,
@@ -244,6 +252,7 @@ final class StudioPresentation {
     var canOpenSettings: Bool { model.setup?.mode != .firstRun }
 
     func close() {
+        if sheet != nil { StudioPanel.sheetLeaves() }
         sheet = nil
         draft = nil
         focusReturn &+= 1
@@ -361,20 +370,28 @@ final class StudioPresentation {
     }
 
     private func copyIPA(from path: String, to url: URL) {
-        let source = URL(filePath: path)
-        Task.detached(priority: .userInitiated) {
-            let fm = FileManager.default
-            let partial = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).partial")
+        Task {
             do {
-                try? fm.removeItem(at: partial)
-                try fm.copyItem(at: source, to: partial)
-                if fm.fileExists(atPath: url.path) { _ = try fm.replaceItemAt(url, withItemAt: partial) } else { try fm.moveItem(at: partial, to: url) }
-                await MainActor.run { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                // Gigabytes: quitting and the app's own update wait for the copy (AppModel.fileWork), which they cut off
+                try await model.fileWork { try await Task.detached(priority: .userInitiated) { try Self.copyWhole(URL(filePath: path), to: url) }.value }
+                NSWorkspace.shared.activateFileViewerSelecting([url])
             } catch {
-                try? fm.removeItem(at: partial)
-                let message = error.localizedDescription
-                await MainActor.run { self.model.errorMessage = String(localized: "The IPA could not be exported: \(message)") }
+                model.errorMessage = String(localized: "The IPA could not be exported: \(error.localizedDescription)")
             }
+        }
+    }
+
+    /// Copies a file beside its destination under a hidden name, then renames it into place: a copy that fails leaves nothing.
+    nonisolated static func copyWhole(_ source: URL, to url: URL) throws {
+        let fm = FileManager.default
+        let partial = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).partial")
+        do {
+            try? fm.removeItem(at: partial)
+            try fm.copyItem(at: source, to: partial)
+            if fm.fileExists(atPath: url.path) { _ = try fm.replaceItemAt(url, withItemAt: partial) } else { try fm.moveItem(at: partial, to: url) }
+        } catch {
+            try? fm.removeItem(at: partial)
+            throw error
         }
     }
 }

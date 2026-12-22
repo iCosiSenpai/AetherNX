@@ -61,14 +61,14 @@ struct StudioMenuBarContent: View {
                 model.installUpdates()
                 showSettings()
             }
-            .disabled(model.isJobBusy || updates.isChecking)
-            if model.isJobBusy { Text("Available when the running job ends") }
+            .disabled(model.holdsUpdates || updates.isChecking)
+            if model.holdsUpdates { Text("Available when the running job ends") }
         } else {
             Button(updates.isChecking ? "Checking for Updates…" : "Check for Updates…") {
                 model.checkForUpdates(userInitiated: true)
                 showSettings()
             }
-            .disabled(updates.phase != .idle)
+            .disabled(updates.phase != .idle || model.setup?.mode == .firstRun)   // as the app's menu: nothing is asked before the first run's disclosure (D-6)
         }
     }
 

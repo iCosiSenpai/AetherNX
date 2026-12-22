@@ -48,7 +48,7 @@ struct PreferencesUpdatesPane: View {
                         Button("Update Now") { model.installUpdates() }
                             .buttonStyle(StudioProminentButtonStyle())
                             .disabled(!UpdateCenter.canUpdateNow(isInstalling: updates.isInstalling, isChecking: updates.isChecking,
-                                                                 isUpdatingEngine: model.isUpdatingEngine, isJobBusy: model.isJobBusy))
+                                                                 isUpdatingEngine: model.isUpdatingEngine, isJobBusy: model.holdsUpdates))
                     }
                     Spacer()
                     if let date = updates.lastChecked {
@@ -110,8 +110,9 @@ struct PreferencesUpdatesPane: View {
     @ViewBuilder
     private var waitingNote: some View {
         let updates = model.updates
-        if updates.hasUpdates, model.isJobBusy, !updates.isInstalling, !model.isUpdatingEngine {
-            let job = model.job.flatMap { $0.isRunning ? $0.title : nil } ?? String(localized: "A job")
+        if updates.hasUpdates, model.holdsUpdates, !updates.isInstalling, !model.isUpdatingEngine {
+            let job = model.job.flatMap { $0.isRunning ? $0.title : nil }
+                ?? (model.companionInstall.isRunning ? String(localized: "Install AetherNX Companion") : String(localized: "A job"))
             PreferenceNote(.warning, text: Text("The update waits until “\(job)” has ended: installing it quits AetherNX, which would stop the job. Update Now is available again then."))
         }
     }
@@ -151,9 +152,7 @@ struct PreferencesUpdatesPane: View {
             } else if updates.lastChecked != nil {
                 PreferenceNote(.ok, "Up to date")
             }
-            Button("What's New in AetherNX") {
-                presentation.open(.whatsNew(WhatsNewPolicy.reopen(current: ReleaseVersion.current ?? WhatsNewCatalog.versions[0], catalogue: WhatsNewCatalog.versions)))
-            }
+            Button("What's New in AetherNX") { presentation.openWhatsNew() }
         } header: {
             Text("AetherNX App")
         }

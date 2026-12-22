@@ -157,7 +157,7 @@ struct StudioRootView: View {
         case .resolve(let id, let blocker), .unavailable(let id, let blocker):
             if let game = model.games.first(where: { $0.id == id }) { ResolveSheet(game: game, blocker: blocker).modifier(SheetAlerts(model: model)) } else { MissingGameSheet() }
         case .whatsNew(let versions):
-            WhatsNewSheet(releases: WhatsNewCatalog.releases(for: versions))
+            WhatsNewSheet(releases: WhatsNewCatalog.releases(for: versions)).modifier(SheetAlerts(model: model))
         }
     }
 

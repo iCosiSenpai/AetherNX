@@ -12,7 +12,9 @@ struct PreferencesCompanionPane: View {
     @State private var pairing = false
     @State private var forgetting: PairedPhone?
     @State private var guiding = false
-    @State private var installs = CompanionInstallRun()
+
+    /// The app's one install of the Companion: it goes on when this page is left.
+    private var installs: CompanionInstallRun { model.companionInstall }
 
     var body: some View {
         let host = model.companion
@@ -48,18 +50,23 @@ struct PreferencesCompanionPane: View {
                 }
             }
         }
-        .task { await installs.check(engine: model.engine) }
+        .task {
+            if !model.devices.hasLoaded { model.devices.refresh(engine: model.engine) }   // the team that signs a renewal
+            await installs.check(engine: model.engine)
+        }
         .onChange(of: guiding) { _, now in
             if !now { Task { await installs.check(engine: model.engine) } }
         }
         .sheet(isPresented: $guiding) {
             CompanionInstallSheet()
+                .studioCompanionRequests()   // a phone just paired may ask for an install: its question shows here, not behind this sheet
                 .environment(model)
                 .environment(gate)
                 .studioSheet(palette)
         }
         .sheet(isPresented: $pairing) {
             CompanionPairingSheet()
+                .studioCompanionRequests()
                 .environment(model)
                 .environment(gate)
                 .studioSheet(palette)
@@ -79,22 +86,24 @@ struct PreferencesCompanionPane: View {
             companionState
             HStack(spacing: 10) {
                 Button("Install AetherNX Companion…") { guiding = true }
-                    .disabled(installs.phase == .running)
                 if installs.report?.companion != nil {
-                    Button("Renew") { installs.install(engine: model.engine, device: installs.report?.device?.udid) }
-                        .disabled(installs.phase == .running || installs.report?.device == nil)
+                    Button("Renew") { renew() }
+                        .disabled(installs.isRunning || installs.isChecking)
                         .help(Text("Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days."))
                 }
-                if installs.phase == .running {
-                    Button("Stop", role: .destructive) { installs.stop() }
-                    ProgressView().controlSize(.small)
-                }
+                if installs.isRunning { Button("Stop", role: .destructive) { installs.stop() } }
+                if installs.isRunning || installs.isChecking { ProgressView().controlSize(.small) }
             }
-            if installs.phase == .running, !installs.stage.isEmpty {
+            if installs.isRunning, !installs.stage.isEmpty {
                 Text(verbatim: installs.stage).foregroundStyle(.secondary)
+            }
+            // Renew needs the device here: what is missing, and how to put it right, as the status says it
+            if installs.report?.companion != nil, installs.report?.device == nil, !installs.isRunning, let device = installs.report?.check("device") {
+                PreferenceNote(.info, verbatim: [device.reasonLine.text, device.fixLine?.text].compactMap { $0 }.joined(separator: ". "))
             }
             if case .failed(let kind) = installs.phase {
                 PreferenceNote(.warning, text: Text(verbatim: kind.why))
+                if kind == .other, let last = installs.said.last { Text(verbatim: Redaction.redact(last.text)).font(.callout).foregroundStyle(.secondary) }
             }
         } header: {
             Text("AetherNX Companion on your iPhone or iPad")
@@ -103,15 +112,26 @@ struct PreferencesCompanionPane: View {
         }
     }
 
+    /// The device may have been connected since the status was read: it is read again before Renew is refused for want of it.
+    private func renew() {
+        Task {
+            if installs.report?.device == nil { await installs.check(engine: model.engine) }
+            guard let device = installs.report?.device else { return }
+            installs.install(engine: model.engine, device: device.udid, team: model.devices.selectedTeam)
+        }
+    }
+
     @ViewBuilder
     private var companionState: some View {
         if let installed = installs.report?.companion {
             Text(verbatim: String(localized: "Installed on \(installed.deviceName), version \(installed.version)."))
-            if let until = installed.expires, let date = ISO8601DateFormatter().date(from: until) {
+            if installed.hasEnded, installed.teamKind != "paid" {
+                PreferenceNote(.warning, text: Text("AetherNX Companion on \(installed.deviceName) no longer opens: its free signature has ended. Renew it."))
+            } else if let until = installed.expires, let date = ISO8601DateFormatter().date(from: until) {
                 Text(verbatim: String(localized: "Works until \(date.formatted(date: .long, time: .omitted))."))
                     .foregroundStyle(.secondary)
             }
-            if installed.warn {
+            if installed.warn, !installed.hasEnded {
                 PreferenceNote(.warning, text: Text("Its signature ends within two days: renew it, or the app stops opening."))
             }
         } else if installs.report != nil {

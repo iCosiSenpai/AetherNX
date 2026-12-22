@@ -37,22 +37,28 @@ struct CompanionScene: View {
     }
 }
 
-/// The moments of a scene, one after another, over and over while motion runs; at rest, the last one.
+/// The moments of a scene, one after another, over and over while motion runs; at rest, the last one. Between two moments nothing is animated: a
+/// phase animator kept the window updating through its waits too, for as long as the guide was open.
 private struct Acts<Scene: View>: View {
     let count: Int
     let seconds: Double
     @ViewBuilder var scene: (Int) -> Scene
     @Environment(MotionGate.self) private var gate
+    @State private var act = 0
 
     var body: some View {
-        if gate.ambientRuns {
-            PhaseAnimator(Array(0..<count)) { act in scene(act) } animation: { act in
-                // Back to the start is a cut with a breath before it, not the scene played backwards
-                act == 0 ? .easeInOut(duration: 0.25).delay(seconds * 1.4) : .smooth(duration: 0.55).delay(seconds - 0.55)
+        scene(gate.ambientRuns ? act : count - 1)
+            .task(id: gate.ambientRuns) {
+                act = 0
+                guard gate.ambientRuns else { return }
+                while !Task.isCancelled {
+                    // The last moment stays longer; back to the start is a cut, not the scene played backwards
+                    try? await Task.sleep(for: .seconds(act == count - 1 ? seconds * 1.4 : seconds))
+                    guard !Task.isCancelled else { return }
+                    let next = (act + 1) % count
+                    withAnimation(next == 0 ? .easeInOut(duration: 0.25) : .settling(0.55)) { act = next }
+                }
             }
-        } else {
-            scene(count - 1)
-        }
     }
 }
 

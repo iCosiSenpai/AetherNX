@@ -114,6 +114,9 @@ struct SetupEngineStep: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                if !ready, let failure = model.engineFailure(nil) {
+                    SetupRow(state: .attention, title: Text(verbatim: failure)) { EmptyView() }
+                }
                 if !ready {
                     HStack(spacing: 8) {
                         if let job = engineJob {
@@ -199,6 +202,9 @@ struct SetupEngineStep: View {
                 if (record.gamesCount ?? 0) > 1 { EngineGamesButton(record: record) }
                 if let job, let fraction = job.fraction {
                     ProgressView(value: fraction).controlSize(.small)
+                }
+                if let failure = model.engineFailure(record.id) {
+                    Text(verbatim: failure).font(.system(size: 11)).foregroundStyle(skin.text).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

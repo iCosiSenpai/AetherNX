@@ -223,7 +223,7 @@ private struct VerdictEditor: View {
 
     @ViewBuilder private func choices(_ verdict: PlayerVerdict?) -> some View {
         ForEach(PlayerVerdict.Word.allCases) { word in
-            Button { save(word) } label: {
+            Button { save(word, said: true) } label: {
                 Label { Text(verbatim: word.title) } icon: { Image(systemName: word.systemImage).foregroundStyle(tint(word)) }
             }
             .overlay {
@@ -241,12 +241,11 @@ private struct VerdictEditor: View {
         }
     }
 
-    /// The word and the words as they are now, about the game and the build that are here now; nothing when nothing changed.
-    private func save(_ word: PlayerVerdict.Word) {
-        let old = model.verdicts.verdict(for: game)
+    /// The word and the words as they are now, about the game and the build that are here now; nothing when nothing changed. `said`: the
+    /// person pressed the word.
+    private func save(_ word: PlayerVerdict.Word, said: Bool = false) {
         let new = PlayerVerdict.about(game, card: card, app: presentation.engine(for: game, at: .mac).app, word: word, note: note)
-        guard old?.word != new.word || old?.note != new.note else { return }
-        model.verdicts.set(new, for: game)
+        if new.replaces(model.verdicts.verdict(for: game), said: said) { model.verdicts.set(new, for: game) }
     }
 
     private func engineName(_ verdict: PlayerVerdict) -> String? { verdict.engine.map { model.engines.shortName($0) } }

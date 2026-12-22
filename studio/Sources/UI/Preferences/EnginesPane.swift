@@ -133,6 +133,7 @@ private struct EngineCatalogRow: View {
             }
             if (record.gamesCount ?? 0) > 1 { EngineGamesButton(record: record) }
             if let job { progress(job) }
+            if let failure = model.engineFailure(record.id) { PreferenceNote(.warning, verbatim: failure) }
             if let verification = model.engines.verifications[record.id] { verificationNote(verification) }
             if let update = model.engineUpdates.row(record.id) { updateNote(update) }
             // Why it cannot be used, or was left out, in the command's words

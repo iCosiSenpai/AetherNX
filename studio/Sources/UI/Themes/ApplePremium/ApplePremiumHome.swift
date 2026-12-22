@@ -83,6 +83,7 @@ struct ApplePremiumBanner: View {
     @Environment(MotionGate.self) private var gate
     /// The picture's colours, for the banner light (read off the main thread, cached: ArtworkTint).
     @State private var tint: ArtworkTint?
+    private var lightPath: String? { motion.ambient == .bannerLight ? GameArtwork.widePath(game, model: model) : nil }
 
     var body: some View {
         let facts = presentation.facts(for: game)
@@ -118,9 +119,9 @@ struct ApplePremiumBanner: View {
             GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
                     picture
-                        .task(id: GameArtwork.widePath(game, model: model)) {
-                            guard motion.ambient == .bannerLight, let path = GameArtwork.widePath(game, model: model) else { return }
-                            tint = await ArtworkTint.tint(for: path)
+                        .task(id: lightPath) {
+                            guard let lightPath else { return tint = nil }   // no picture: the theme's own light, not the last game's colours
+                            tint = await ArtworkTint.tint(for: lightPath)
                         }
                     // The banner light (Settings › Appearance: AmbientLight): a glow in the picture's colour and a band across it, played by
                     // the window server
