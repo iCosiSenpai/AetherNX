@@ -143,13 +143,30 @@ Text uses Dynamic Type styles up to the accessibility sizes. At those sizes a li
 
 The preferences are in the app's UserDefaults under keys without dots: `companionTheme`, `companionMotion`, `companionFollowMac` and `companionMacTheme` (the last Mac theme received).
 
-**Pictures.** Taken in the Simulator (iOS 27.3, iPhone 17 and iPad Pro 11-inch (M5)) with the demo library, which is invented, not Nintendo art:
+**Pictures.** Taken in the Simulator with the demo library, which is invented, not Nintendo art: iOS 27.3, an iPhone 17 and an iPad Pro 11-inch (M5). The pictures are in English, so one set reads the same, except the one whose name ends in `-italian`, which shows the Italian library. Each is a JPEG under about 200 KB: 1206 px wide for iPhone, 1640 px for iPad.
 
 | | | |
 |---|---|---|
-| ![Next-Gen Console library on an iPhone](images/companion/companion-library-nextgen-iphone.jpg) | ![Luxury Gaming game page on an iPhone](images/companion/companion-game-luxury-iphone.jpg) | ![Neo Japanese library on an iPhone](images/companion/companion-library-neo-iphone.jpg) |
-| ![Neo Japanese game page in Italian](images/companion/companion-game-neo-italian.jpg) | ![Luxury Gaming library at an accessibility text size](images/companion/companion-library-luxury-accessibility.jpg) | ![Luxury Gaming Settings on an iPhone](images/companion/companion-settings-luxury-iphone.jpg) |
-| ![Next-Gen Console library on an iPad with its sidebar](images/companion/companion-library-ipad-nextgen.jpg) | ![Neo Japanese Mac page on an iPhone](images/companion/companion-mac-neo-iphone.jpg) | |
+| ![Apple Premium library on an iPhone](images/companion/companion-library-applepremium-iphone.jpg) | ![Next-Gen Console library on an iPhone](images/companion/companion-library-nextgen-iphone.jpg) | ![Luxury Gaming game page on an iPhone](images/companion/companion-game-luxury-iphone.jpg) |
+| ![Neo Japanese library on an iPhone](images/companion/companion-library-neo-iphone.jpg) | ![Neo Japanese Mac page on an iPhone](images/companion/companion-mac-neo-iphone.jpg) | ![Luxury Gaming Settings on an iPhone](images/companion/companion-settings-luxury-iphone.jpg) |
+| ![Neo Japanese welcome on an iPhone](images/companion/companion-welcome-neo-iphone.jpg) | ![Luxury Gaming library at an accessibility text size](images/companion/companion-library-luxury-accessibility.jpg) | ![Neo Japanese library in Italian](images/companion/companion-library-neo-italian.jpg) |
+| ![Next-Gen Console library on an iPad with its sidebar](images/companion/companion-library-ipad-nextgen.jpg) | ![Neo Japanese game page on an iPad](images/companion/companion-game-ipad-neo.jpg) | |
+
+What each picture shows (device, language, theme):
+
+- `companion-library-applepremium-iphone.jpg`: the library, iPhone, English, Apple Premium.
+- `companion-library-nextgen-iphone.jpg`: the library with the hero of a game that has no picture (its initials at the top), and the status bar at the foot; iPhone, English, Next-Gen Console.
+- `companion-game-luxury-iphone.jpg`: a game's page with Play and "Install from the Mac" under it, with no rule between them; iPhone, English, Luxury Gaming.
+- `companion-library-neo-iphone.jpg`: the library on the paper ground, numbered rules; iPhone, English, Neo Japanese.
+- `companion-mac-neo-iphone.jpg`: the Mac's page, with the demo's note as a footnote (no row); iPhone, English, Neo Japanese.
+- `companion-settings-luxury-iphone.jpg`: Settings, with Motion as a section and no label row of its own; iPhone, English, Luxury Gaming.
+- `companion-welcome-neo-iphone.jpg`: the first screen, before a library is chosen; iPhone, English, Neo Japanese.
+- `companion-library-luxury-accessibility.jpg`: the library at the accessibility-extra-large text size, the art stacked above each game's text; iPhone, English, Luxury Gaming.
+- `companion-library-neo-italian.jpg`: the library in Italian, with the job line translated; iPhone, Italian, Neo Japanese.
+- `companion-library-ipad-nextgen.jpg`: the library in the split view, with the sidebar on the look's ground; iPad Pro 11-inch (M5), English, Next-Gen Console.
+- `companion-game-ipad-neo.jpg`: a game's page in the split view, with the warning in the look's colour; iPad Pro 11-inch (M5), English, Neo Japanese.
+
+**English-only rule:** the pictures in this folder are English, except the one named with `-italian`. A picture in another language is named with its language, so the set's language is visible from its name.
 
 **Not tested on a device or in these runs:** iPhone Duo and foldable sizes, Stage Manager and free resizing of the iPad window, iPhone landscape (the Simulator could not be rotated from the command line; the layouts use size classes, but no landscape picture was taken), the zoom transition's feel on hardware, VoiceOver with a spoken pass, and the Follow the Mac's Theme switch with a real Mac (the link test covers the line, not the screen).
 
