@@ -1702,3 +1702,7 @@
 "Untrusted Developer" = "信頼されていない開発元";
 "Trust" = "信頼";
 "It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "開発チームの署名なので1年間使えます。アップデートのあとは、設定 › Companionからもう一度インストールしてください。";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "%1$@のAetherNX Companionは%2$@に開けなくなります。それまでに更新してください。";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "%@のAetherNX Companionは開けなくなりました。無料の署名の期限が切れています。更新してください。";
+"Opens Settings at Companion" = "設定のCompanionを開きます";
+"Hides this notice until the next install" = "次のインストールまでこのお知らせを隠します";

@@ -1702,3 +1702,7 @@
 "Untrusted Developer" = "不受信任的開發者";
 "Trust" = "信任";
 "It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "它由你的開發者團隊簽署，可使用一年。更新後請在「設定 › Companion」中重新安裝。";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "%1$@ 上的 AetherNX Companion 將在 %2$@ 停止開啟：請在此之前續期。";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "%@ 上的 AetherNX Companion 已無法開啟：免費簽署已到期。請續期。";
+"Opens Settings at Companion" = "打開「設定」的 Companion 頁面";
+"Hides this notice until the next install" = "在下次安裝前隱藏此通知";

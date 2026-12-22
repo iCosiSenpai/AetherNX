@@ -2196,6 +2196,18 @@ do {
            "title folders of games not in the library are counted and stay where they are")
 }
 
+// MARK: The Companion's signature that ends (CompanionExpiry): said two days before, for a free account only, and not for ever after
+func expiryRecord(_ days: Double, kind: String) -> Data {
+    let ends = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: 1_800_000_000).addingTimeInterval(days * 86400))
+    return Data(#"{"device": "0", "device_name": "Test iPhone", "version": "2.2.0", "expires": "\#(ends)", "team_kind": "\#(kind)"}"#.utf8)
+}
+let expiryNow = Date(timeIntervalSince1970: 1_800_000_000)
+expect(CompanionExpiry.read(expiryRecord(1.5, kind: "free"), now: expiryNow)?.device == "Test iPhone", "a free signature with a day and a half left is said")
+expect(CompanionExpiry.read(expiryRecord(-3, kind: "free"), now: expiryNow) != nil, "and one that has ended")
+expect(CompanionExpiry.read(expiryRecord(5, kind: "free"), now: expiryNow) == nil && CompanionExpiry.read(expiryRecord(-30, kind: "free"), now: expiryNow) == nil
+       && CompanionExpiry.read(expiryRecord(1, kind: "paid"), now: expiryNow) == nil && CompanionExpiry.read(Data("{}".utf8), now: expiryNow) == nil,
+       "not with days left, not a month after, not for a paid team, not without a date")
+
 // MARK: The guided install of AetherNX Companion (UI/CompanionInstall/CompanionGuide.swift): the steps a person still has, from a status
 
 func guideReport(_ json: String) throws -> CompanionStatusReport {

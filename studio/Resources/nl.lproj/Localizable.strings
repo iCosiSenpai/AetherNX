@@ -1702,3 +1702,7 @@
 "Untrusted Developer" = "Niet-vertrouwde ontwikkelaar";
 "Trust" = "Vertrouw";
 "It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "Hij is ondertekend met je ontwikkelteam en werkt dus een jaar. Installeer hem na een update opnieuw via Instellingen › Companion.";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "AetherNX Companion op %1$@ opent niet meer vanaf %2$@: vernieuw het voor die tijd.";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "AetherNX Companion op %@ opent niet meer: de gratis ondertekening is verlopen. Vernieuw het.";
+"Opens Settings at Companion" = "Opent Instellingen bij Companion";
+"Hides this notice until the next install" = "Verbergt deze melding tot de volgende installatie";

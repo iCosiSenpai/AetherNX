@@ -1702,3 +1702,7 @@
 "Untrusted Developer" = "신뢰할 수 없는 개발자";
 "Trust" = "신뢰";
 "It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "개발 팀으로 서명되어 1년 동안 작동합니다. 업데이트한 뒤에는 설정 › Companion에서 다시 설치하세요.";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "%1$@의 AetherNX Companion은 %2$@부터 열리지 않습니다. 그 전에 갱신하세요.";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "%@의 AetherNX Companion이 더 이상 열리지 않습니다. 무료 서명이 끝났습니다. 갱신하세요.";
+"Opens Settings at Companion" = "설정의 Companion을 엽니다";
+"Hides this notice until the next install" = "다음 설치 때까지 이 알림을 숨깁니다";

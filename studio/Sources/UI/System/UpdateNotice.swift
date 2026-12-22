@@ -38,13 +38,23 @@ private struct UpdateNoticeModifier: ViewModifier {
     @State private var launchFindings: String?
     /// This launch showed the first-run disclosure: the notice waits for the next launch.
     @State private var isFirstRunSession = false
+    /// The Companion installed from this Mac whose signature ends soon, or has ended (CompanionExpiry).
+    @State private var expiry: CompanionExpiry?
+    @AppStorage(CompanionExpiry.dismissedKey) private var expiryDismissed = ""
 
     func body(content: Content) -> some View {
         let updates = model.updates
-        let text = notice(updates)
+        let text = notice(updates), expiring = windowIsFree && expiry?.ends != expiryDismissed ? expiry : nil
         content
             .overlay(alignment: .bottom) {
                 VStack(spacing: 12) {
+                    if let expiring {
+                        UpdateNoticeBanner(text: expiring.text(now: Date()), symbol: "iphone.gen3.badge.exclamationmark", primary: Text("Renew"),
+                                           primaryHint: Text("Opens Settings at Companion"),
+                                           details: { expiryDismissed = expiring.ends; presentation.openSettings(.companion) },
+                                           laterHint: Text("Hides this notice until the next install"), later: { expiryDismissed = expiring.ends })
+                            .transition(bannerTransition)
+                    }
                     if let text {
                         UpdateNoticeBanner(text: text, details: details, later: later)
                             .transition(bannerTransition)
@@ -54,7 +64,9 @@ private struct UpdateNoticeModifier: ViewModifier {
                 .padding(.bottom, 24)
             }
             .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: text != nil)
+            .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: expiring)
             .onAppear { start() }
+            .task { expiry = await CompanionExpiry.look(engine: model.engine) }
             .onChange(of: updates.lastChecked) { _, _ in
                 guard awaitsLaunchCheck else { return }
                 awaitsLaunchCheck = false
@@ -79,12 +91,15 @@ private struct UpdateNoticeModifier: ViewModifier {
         }
     }
 
+    /// Nothing else speaks to the person now: no setup, no sheet, no question.
+    private var windowIsFree: Bool {
+        setupCompleted && !isFirstRunSession && model.setup == nil && presentation.sheet == nil && model.gatherRequest == nil
+            && model.companion.request == nil && model.confirmation == nil && model.errorMessage == nil
+    }
+
     private func notice(_ updates: UpdateCenter) -> String? {
         guard let found = launchFindings, !found.isEmpty, found == updates.findings, found != seen,
-              setupCompleted, !isFirstRunSession, model.setup == nil,
-              presentation.sheet == nil, model.gatherRequest == nil, model.companion.request == nil,
-              model.confirmation == nil, model.errorMessage == nil,
-              !updates.isInstalling, !model.isUpdatingEngine else { return nil }
+              windowIsFree, !updates.isInstalling, !model.isUpdatingEngine else { return nil }
         return UpdateFinding.summary(updates)
     }
 
@@ -95,6 +110,42 @@ private struct UpdateNoticeModifier: ViewModifier {
 
     private func later() {
         model.dismissUpdateNotice()
+    }
+}
+
+/// The Companion this Mac installed with a free Apple Account, when its signature ends within two days or has ended (a free account's lasts
+/// seven). Read at launch from the record of its last install (scripts/companion_install.py, RECORD), without running any tool.
+struct CompanionExpiry: Equatable, Sendable {
+    /// The device it is on, and the end of its signature as the record writes it: also what says which install a Later was for.
+    let device: String
+    let ends: String
+    let date: Date
+
+    /// The notice put away: the end of the signature it was about (no dot: @AppStorage reads one as a key path).
+    static let dismissedKey = "companionExpirySeen"
+    static let warning: TimeInterval = 2 * 24 * 3600
+    /// An install long gone is not worth a notice: the person has stopped using it.
+    static let forgotten: TimeInterval = 14 * 24 * 3600
+
+    static func look(engine: URL?) async -> CompanionExpiry? {
+        guard let engine, !Library.isReadOnly else { return nil }
+        let file = engine.appending(path: "build/companion-device/install.json")
+        return await Task.detached(priority: .utility) { (try? Data(contentsOf: file)).flatMap { read($0, now: Date()) } }.value
+    }
+
+    /// The record's install when it is time to say so, else nil: a paid team's (a year), one with days left, one long ended, or no date.
+    static func read(_ data: Data, now: Date) -> CompanionExpiry? {
+        struct Record: Decodable { var deviceName: String?; var expires: String?; var teamKind: String? }
+        guard let record = try? JSONDecoder.snakeCase.decode(Record.self, from: data), record.teamKind != "paid", let ends = record.expires,
+              let date = ISO8601DateFormatter().date(from: ends) else { return nil }
+        let left = date.timeIntervalSince(now)
+        guard left <= warning, left > -forgotten else { return nil }
+        return CompanionExpiry(device: record.deviceName ?? "iPhone", ends: ends, date: date)
+    }
+
+    func text(now: Date) -> String {
+        date > now ? String(localized: "AetherNX Companion on \(device) stops opening on \(date.formatted(date: .long, time: .shortened)): renew it before then.")
+            : String(localized: "AetherNX Companion on \(device) no longer opens: its free signature has ended. Renew it.")
     }
 }
 
