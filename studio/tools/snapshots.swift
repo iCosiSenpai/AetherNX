@@ -148,10 +148,10 @@ func companionFixture(_ step: CompanionStep) -> CompanionStatusReport {
         let missing = stepIndex >= reached || (order[stepIndex].0 == step)
         let ok = !missing && (stepIndex < reached || step == .done)
         if ok || (step == .done) {
-            parts.append(#"{"key": "\(item.key)", "state": "ok", "ok": true, "code": "\(item.ok)", "reason": "", "reason_i18n": {"code": "\(item.ok)", "args": \(item.args)}}"#)
+            parts.append(#"{"key": "\#(item.key)", "state": "ok", "ok": true, "code": "\#(item.ok)", "reason": "", "reason_i18n": {"code": "\#(item.ok)", "args": \#(item.args)}}"#)
         } else {
-            let fix = item.fix.map { code in #", "fix": "", "fix_i18n": {"code": "\(code)", "args": {}}"# } ?? ""
-            parts.append(#"{"key": "\(item.key)", "state": "missing", "ok": false, "code": "\(item.missing)", "reason": "", "reason_i18n": {"code": "\(item.missing)", "args": \(item.args)}\#(fix)}"#)
+            let fix = item.fix.map { code in #", "fix": "", "fix_i18n": {"code": "\#(code)", "args": {}}"# } ?? ""
+            parts.append(#"{"key": "\#(item.key)", "state": "missing", "ok": false, "code": "\#(item.missing)", "reason": "", "reason_i18n": {"code": "\#(item.missing)", "args": \#(item.args)}\#(fix)}"#)
         }
     }
     let expires = step == .done ? #""companion": {"version": "0.2.0", "expires": "2027-01-08T00:00:00Z", "days_left": 6.5, "team_kind": "free", "device_name": "iPhone 17 Pro", "warn": false}"# : #""companion": null"#

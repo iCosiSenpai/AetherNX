@@ -24,7 +24,7 @@ struct CompanionInstallSheet: View {
         CompanionGuide.plan(run.report, pairedPhone: !model.companion.phones.isEmpty, trustConfirmed: trustConfirmed)
     }
 
-    private var shown: CompanionStep { viewing ?? plan.current }
+    private var shown: CompanionStep { viewing ?? previewStep ?? plan.current }
 
     var body: some View {
         let plan = plan
@@ -205,7 +205,7 @@ struct CompanionInstallSheet: View {
 
     private func developerModePage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Turn on Developer Mode", text: "On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac.", palette: palette) {
-            PhoneArt(screen: .developerMode).frame(height: 230).frame(maxWidth: .infinity)
+            PhoneArt(screen: .developerMode).frame(height: 200).frame(maxWidth: .infinity)
             BlockerList(blockers: plan.blockers, palette: palette)
         }
     }
@@ -227,7 +227,7 @@ struct CompanionInstallSheet: View {
 
     private func trustPage() -> some View {
         StepPage(title: "Trust the developer on the iPhone or iPad", text: "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew.", palette: palette) {
-            PhoneArt(screen: .untrusted).frame(height: 230).frame(maxWidth: .infinity)
+            PhoneArt(screen: .untrusted).frame(height: 200).frame(maxWidth: .infinity)
         }
     }
 
