@@ -426,10 +426,10 @@ MainActor.assumeIsolated {
         sheet(CapturesSheet(), "captures", NSSize(width: 760, height: 560))
         // The guided install of AetherNX Companion, one picture per step: a status that is in place up to the step, and the step's own missing piece
         for step in CompanionStep.allCases where step != .done {
-            sheet(CompanionInstallSheet(preview: companionFixture(step), previewStep: step), "companion-\(step.id)", NSSize(width: 640, height: 620))
+            sheet(CompanionInstallSheet(preview: companionFixture(step), previewStep: step), "companion-\(step.id)", NSSize(width: 680, height: 680))
         }
-        sheet(CompanionInstallSheet(preview: companionFixture(.install), previewStep: .install, previewFailure: .appIds), "companion-failure", NSSize(width: 640, height: 620))
-        sheet(CompanionInstallSheet(preview: companionFixture(.done), previewStep: .done), "companion-done", NSSize(width: 640, height: 620))
+        sheet(CompanionInstallSheet(preview: companionFixture(.install), previewStep: .install, previewFailure: .appIds), "companion-failure", NSSize(width: 680, height: 680))
+        sheet(CompanionInstallSheet(preview: companionFixture(.done), previewStep: .done), "companion-done", NSSize(width: 680, height: 680))
         // What's New as an update shows it: the 2.2.0 page, and the 2.1.0 one (SNAPSHOT_WHATSNEW=2.1.0 picks the older)
         sheet(WhatsNewSheet(releases: WhatsNewCatalog.releases(for: [ReleaseVersion(env["SNAPSHOT_WHATSNEW"] ?? "2.2.0") ?? ReleaseVersion("2.2.0")!])),
               "whatsnew", NSSize(width: 680, height: 960))   // tall: all the highlights
