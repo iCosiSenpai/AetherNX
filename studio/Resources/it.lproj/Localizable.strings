@@ -1632,7 +1632,7 @@
 "Works until %@." = "Funziona fino al %@.";
 "Installed on %@, version %@." = "Installato su %@, versione %@.";
 "The install could not start: %@" = "L'installazione non è potuta partire: %@";
-"The status could not be read (exit code %lld)." = "Non è stato possibile leggere lo stato (codice di uscita %lld).";
+"The status could not be read (exit code %d)." = "Non è stato possibile leggere lo stato (codice di uscita %d).";
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "Questo team non può dare ai widget il loro App Group condiviso, quindi il Companion è stato firmato senza.";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "Non serve nulla: i widget mostrano lo stato neutro finché il Companion non viene firmato da un team che ha l'App Group.";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "L'identificatore del Companion appartiene a un altro team Apple, e anche il tentativo con l'identificatore del tuo team è stato rifiutato.";

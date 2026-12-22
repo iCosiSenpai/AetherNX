@@ -1614,7 +1614,7 @@
 "Works until %@." = "%@까지 작동합니다.";
 "Installed on %@, version %@." = "%@에 설치됨, 버전 %@";
 "The install could not start: %@" = "설치를 시작하지 못했습니다: %@";
-"The status could not be read (exit code %lld)." = "상태를 읽을 수 없습니다(종료 코드 %lld).";
+"The status could not be read (exit code %d)." = "상태를 읽을 수 없습니다(종료 코드 %d).";
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "이 팀은 위젯이 공유하는 App Group을 줄 수 없어서 App Group 없이 서명했습니다.";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "할 일은 없습니다. App Group이 있는 팀이 서명할 때까지 위젯은 중립 상태를 표시합니다.";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "Companion의 식별자는 다른 Apple 팀의 것이었고, 팀 자신의 식별자로 한 재시도도 거부되었습니다.";

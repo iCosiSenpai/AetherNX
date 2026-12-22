@@ -1614,7 +1614,7 @@
 "Works until %@." = "Werkt tot %@.";
 "Installed on %@, version %@." = "Geïnstalleerd op %@, versie %@.";
 "The install could not start: %@" = "De installatie kon niet starten: %@";
-"The status could not be read (exit code %lld)." = "De status kon niet worden gelezen (afsluitcode %lld).";
+"The status could not be read (exit code %d)." = "De status kon niet worden gelezen (afsluitcode %d).";
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "Dit team kan de widgets hun gedeelde App Group niet geven; de Companion is daarom zonder ondertekend.";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "Niets te doen: de widgets tonen hun neutrale staat tot de Companion door een team met de App Group is ondertekend.";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "De identifier van de Companion hoort bij een ander Apple-team, en ook de poging met de eigen identifier van je team is geweigerd.";

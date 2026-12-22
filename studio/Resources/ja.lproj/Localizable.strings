@@ -1614,7 +1614,7 @@
 "Works until %@." = "%@まで有効。";
 "Installed on %@, version %@." = "%@にインストール済み、バージョン %@";
 "The install could not start: %@" = "インストールを開始できませんでした：%@";
-"The status could not be read (exit code %lld)." = "状態を読み取れませんでした（終了コード %lld）。";
+"The status could not be read (exit code %d)." = "状態を読み取れませんでした（終了コード %d）。";
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "このチームはウィジェットが共有する App Group を付与できないため、App Group なしで署名しました。";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "対処は不要です。App Group を持つチームで署名されるまで、ウィジェットは中立の状態を表示します。";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "Companionの識別子は別のApple開発チームのものでした。チーム自身の識別子での再試行も拒否されました。";

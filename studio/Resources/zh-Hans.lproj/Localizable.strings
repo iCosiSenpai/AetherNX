@@ -1614,7 +1614,7 @@
 "Works until %@." = "有效至 %@。";
 "Installed on %@, version %@." = "已安装在 %@，版本 %@";
 "The install could not start: %@" = "无法开始安装：%@";
-"The status could not be read (exit code %lld)." = "无法读取状态（退出代码 %lld）。";
+"The status could not be read (exit code %d)." = "无法读取状态（退出代码 %d）。";
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "该团队无法为小组件提供共享的 App Group，因此 Companion 是在没有它的情况下签名的。";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "无需操作：在由具有 App Group 的团队签名之前，小组件会显示中性状态。";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "Companion 的标识符属于另一个 Apple 团队，用你团队自己的标识符重试也被拒绝了。";
