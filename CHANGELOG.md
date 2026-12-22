@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
+
+Prepare asks first, cloud saves get one folder per game on iCloud Drive and Google Drive, the engines update, and the Companion pairs with a QR code and looks like Studio.
 
 - **Prepare asks first.** The button opens a sheet with what will be made (Mac app, IPA, or an install on a device), the engine and why it is recommended, the packages used and the build's options; **Ask every time** turns it off. Settings › Building brings it back.
 - **The menu for where to play and the profile are panels of the theme**, readable in all four themes. The profile panel shows your picture and name, the time played, the last three games, how cloud saves, Nextendo and the Companion stand, and the way to every page.
-- **One cloud layout, on iCloud Drive and Google Drive:** `AetherNX/<game>/<title ID>/`, with the game's `Mods` and `Cheats` beside it and AetherNX's icon on the folder. Saves in the older layouts are copied, checked and only then set aside in `Backups`; when two saves differ, Studio shows both and you choose.
+- **One cloud layout, on iCloud Drive and Google Drive:** `AetherNX/<game>/<title ID>/`, with the game's `Mods` and `Cheats` beside it and AetherNX's icon on the folder. Saves in the older layouts are copied, checked and only then set aside in `Backups`; when two saves differ, Studio shows both and you choose. **Rebuild the games you play with cloud saves on every device:** an app built before this version keeps writing to the old folder ([docs/frontends.md](docs/frontends.md#the-cloud-saves-layout)).
 - **Engines update:** `./aethernx engines updates`, `update` and `rollback`, and the same in Settings › Engines. Once a day, while nothing runs, Studio installs by itself only the engines whose publisher's signature AetherNX pins and whose game version matches the verified one; every other update waits for a click. An update that fails leaves the working version ([docs/engines.md](docs/engines.md)).
 - **AetherNX Companion pairs with a QR code**, has Studio's four themes with their motion, and shows a build's progress on the Lock Screen and in the Dynamic Island, with widgets for the last games and the running job. The widgets need a build signed with a team that has the App Group ([docs/companion.md](docs/companion.md)). Not yet tried on a device.
 - **Play statistics:** each day's play time, streaks and the last four weeks, for one game or the whole library. Days are recorded from this version on.
