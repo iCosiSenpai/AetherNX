@@ -1439,12 +1439,74 @@ def runs_here(rec):   # None when this Mac meets the record's macos_min (and is 
     return None
 
 
+@functools.lru_cache(maxsize=4)
+def _table_names(path, mtime):   # {title ID: name} of the profile index's games table (the name is the first cell's text)
+    out = {}
+    with contextlib.suppress(OSError):
+        for line in Path(path).read_text(encoding='utf-8').splitlines():
+            if not line.startswith('| ['): continue
+            m = re.search(r'`([0-9A-Fa-f]{16})`', line)
+            n = re.match(r'\| \[([^\]]+)\]', line)
+            if m and n: out[m[1].upper()] = n[1]
+    return out
+
+
+def title_name(title_id, fallback=''):
+    """The game's name: the profile index's, else its Switch 1 title's (a Switch 2 edition, 04…, shares the name of 01…), else the source's own name,
+    else the title ID. A source that writes "?" for a name gives its title ID."""
+    try: names = _table_names(str(GAMES_TABLE), GAMES_TABLE.stat().st_mtime_ns)
+    except OSError: names = {}
+    tid = title_id.upper()
+    for key in (tid, '01' + tid[2:]):
+        if names.get(key): return names[key]
+    return fallback if fallback not in ('', '?') else tid
+
+
+def _verified_rows():   # every record of scripts/verified_games.tsv as the recommendation reads it, the built-in engine's inherited ones included
+    import verified_games
+    return verified_games.with_inherited(verified_games.read())
+
+
+def engine_games(rec, rows):
+    """The games an engine's verifications cover, from scripts/verified_games.tsv (rows: _verified_rows()), each with its checks (one per record: version, platforms,
+    level, date, by, inherited_from; the full record is `verified_games.py list --json`) and what they add up to: level and date of its best check, and by whom.
+    A gated variant or port (`allowlist`, `allowlist_from`) also lists its own titles that have no record yet, with offered true: the adapter offers the engine for
+    them and nothing is verified. offered is true for every title of an engine with no allowlist too. Sorted: the offered titles first, then by name."""
+    mine = [r for r in rows if r['engine'] == rec['id']]
+    offered_ids = {a['title_id'].upper() for a in rec.get('allowlist') or []}
+    restricted = bool(rec.get('allowlist') or rec.get('allowlist_from'))
+    by_title = {}
+    for r in mine: by_title.setdefault(r['title_id'].upper(), []).append(r)
+    if rec.get('allowlist'):
+        for tid in offered_ids: by_title.setdefault(tid, [])
+    out = []
+    for tid, rs in by_title.items():
+        offered = (not restricted) or (tid in offered_ids) or bool(rec.get('allowlist_from'))
+        verifications = sorted(({'version': r['version'], 'platforms': PLATFORM_LIST.get(r['platform'], []), 'level': r['level'], 'date': r['date'],
+                                 'by': r['by'], 'inherited_from': r['inherited_from']} for r in rs),
+                               key=lambda v: (v['date'], LEVEL_ORDER.get(v['level'], -1)), reverse=True)
+        best = max(verifications, key=lambda v: (LEVEL_ORDER.get(v['level'], -1), v['date']), default=None)
+        out.append({'title_id': tid, 'name': title_name(tid, rs[0]['name'] if rs else ''), 'offered': offered,
+                    'versions': sorted({v['version'] for v in verifications if v['version']}),
+                    'platforms': sorted({p for v in verifications for p in v['platforms']}, key=PLATFORM_ORDER.get),
+                    'level': best['level'] if best else None, 'date': max((v['date'] for v in verifications), default='') or None,
+                    'by': best['by'] if best else None, 'checks': verifications})
+    out.sort(key=lambda g: (not g['offered'], g['name'].casefold(), g['title_id']))
+    return out
+
+
+PLATFORM_LIST = {'mac': ['mac'], 'ios': ['ios'], 'mac+ios': ['mac', 'ios'], '': []}   # a record's platform column, as a list
+PLATFORM_ORDER = {'mac': 0, 'ios': 1}
+LEVEL_ORDER = {'declared': 0, 'compiled': 1, 'launched': 2, 'first frame': 3, 'gameplay': 4}   # lowest to highest, as verified_games.LEVELS
+
+
 def engine_records():
     """Every record with status and reason on this Mac: built-in; installed, not installed or unsupported here (an engine aethernx downloads, nxkit included);
     wrong revision (a linked variant); deferred; detected or not detected (b); excluded (c). Engines aethernx downloads also carry download (where from and how
     it is checked) and installed (active, previous, versions, folder)"""
     import engine_sources as es
     out = []
+    rows = _verified_rows()
     for rec in records():
         r = json.loads(json.dumps(rec))   # a copy: the records stay as written
         if isinstance(rec.get('reason'), messages.Message): r['reason'] = rec['reason']   # with its code (JSON keeps only the English)
@@ -1483,6 +1545,9 @@ def engine_records():
         elif r['verdict'] == 'b':
             found = detected_paths(r)
             r.update(status='detected' if found else 'not detected', found=found)
+        r['games'] = engine_games(rec, rows)
+        r['games_count'] = len(r['games'])
+        r['games_offered'] = sum(1 for g in r['games'] if g['offered'])
         out.append(r)
     return out
 
