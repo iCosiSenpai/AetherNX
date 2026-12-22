@@ -330,6 +330,7 @@ def install(*, device=None, team=None, as_json=False, api_key=None, api_key_id=N
         if kind == 'account' and di.screen_locked(): message = T('install.screen_locked')
         reason = message or T('install.xcodebuild_exit', status=str(code))
         report.end(False, reason)
+        if as_json: report.emit('failure', kind=kind or 'other')   # the kind (device_install.FAILURES, or app_group): Studio explains it in the person's language
         report.say(messages.wrap('[RED] ', T('companion.sign_failed', device=dev['name'], reason=reason, log=work / 'device_build.log')))
         return 1
     report.end(True)
