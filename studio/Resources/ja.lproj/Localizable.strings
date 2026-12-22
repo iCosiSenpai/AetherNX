@@ -1478,3 +1478,4 @@
 "The engine updates could not be read." = "エンジンの更新情報を読み取れませんでした。";
 "Updating %@" = "%@ を更新中";
 "Roll Back %@" = "%@ を元に戻す";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "ペアリング用の QR コード。機器のカメラで読み取れます。隣のコードでもペアリングできます。";

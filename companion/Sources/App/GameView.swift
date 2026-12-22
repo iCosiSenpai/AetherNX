@@ -6,6 +6,9 @@ struct GameView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(MacLink.self) private var link
     @Environment(\.openURL) private var openURL
+    @Environment(\.palette) private var palette
+    @Environment(\.motion) private var motion
+    @ScaledMetric(relativeTo: .body) private var cover: CGFloat = 112
     @State private var notAnswering = false
     @State private var editMode: EditMode = .inactive
     /// The backup a row's Restore asked for. The page asks to confirm, not the row: a List makes its rows as they come on screen, and one off screen shows no alert.
@@ -23,6 +26,9 @@ struct GameView: View {
                     CheatsSections(game: game).id("cheats")
                     folderSection(game).id("folder")
                 }
+                .scrollContentBackground(.hidden)
+                .background(palette.window)
+                .listRowBackground(palette.surface)
                 .onAppear {
                     // `-section saves|mods|cheats|folder` scrolls there (screenshots, and checking a page in the Simulator)
                     let args = ProcessInfo.processInfo.arguments
@@ -58,46 +64,185 @@ struct GameView: View {
 
     private func header(_ game: GameFolder) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .center, spacing: 16) {
-                    GameIcon(game: game)
-                        .frame(width: 96, height: 96)
-                        .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(game.name)
-                            .font(.title2.bold())
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let version = game.manifest?.version {
-                            Text("Version \(version)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        Label(game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet",
-                              systemImage: game.manifest?.bundleId != nil ? "iphone" : "macbook")
-                            .labelStyle(CompactLabel())
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Button {
-                    play(game)
-                } label: {
-                    Label("Play", systemImage: "play.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(game.titleId == nil)
-                // Offered once this device paired with a Mac: before that the Mac's page, from the library, is where the link starts
-                if let title = game.titleId, link.isConnected || !link.pairings.isEmpty {
-                    InstallFromMac(titleId: title)
-                }
+            switch palette.theme {
+            case .applePremium: appleHeader(game)
+            case .nextGenConsole: consoleHeader(game)
+            case .luxuryGaming: luxuryHeader(game)
+            case .neoJapanese: neoHeader(game)
             }
-            .padding(.vertical, 4)
+            // Offered once this device paired with a Mac: before that the Mac's page, from the library, is where the link starts
+            if let title = game.titleId, link.isConnected || !link.pairings.isEmpty {
+                InstallFromMac(titleId: title)
+            }
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+    }
+
+    /// The state of the game on this device, as a line with its symbol.
+    private func installLabel(_ game: GameFolder) -> some View {
+        Label(game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet",
+              systemImage: game.manifest?.bundleId != nil ? "iphone" : "macbook")
+            .labelStyle(CompactLabel())
+            .font(.footnote)
+            .foregroundStyle(palette.secondary)
+    }
+
+    private func playButton(_ game: GameFolder) -> some View {
+        Button {
+            play(game)
+        } label: {
+            Label("Play", systemImage: "play.fill")
+        }
+        .buttonStyle(ThemedButtonStyle(role: .primary))
+        .disabled(game.titleId == nil)
+        .animation(motion.animation(.press), value: game.titleId)
+    }
+
+    /// Apple Premium: the cover beside the name on a white card, Play below.
+    private func appleHeader(_ game: GameFolder) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 16) {
+                GameIcon(game: game)
+                    .frame(width: 96, height: 96)
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(game.name)
+                        .font(palette.titleFont)
+                        .foregroundStyle(palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let version = game.manifest?.version {
+                        Text("Version \(version)")
+                            .font(.subheadline)
+                            .foregroundStyle(palette.secondary)
+                    }
+                    installLabel(game)
+                }
+            }
+            playButton(game)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// Next-Gen Console: the picture as a band under the ground, the name over its foot, Play across.
+    private func consoleHeader(_ game: GameFolder) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ZStack(alignment: .bottomLeading) {
+                GameIcon(game: game, cornerScale: 0)
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(1.35, contentMode: .fit)
+                    .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))
+                VStack(alignment: .leading, spacing: 8) {
+                    installLabel(game)
+                        .textCase(.uppercase)
+                        .tracking(1.6)
+                        .font(.caption.weight(.bold))
+                    Text(game.name)
+                        .font(palette.titleFont)
+                        .foregroundStyle(palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let version = game.manifest?.version {
+                        Text("Version \(version)")
+                            .font(.subheadline)
+                            .foregroundStyle(palette.secondary)
+                    }
+                }
+                .padding(16)
+            }
+            .clipShape(.rect(cornerRadius: palette.radius, style: .continuous))
+            playButton(game)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// Luxury Gaming: the cover and the serif name, a row of figures with rules between them, and the gold Play.
+    private func luxuryHeader(_ game: GameFolder) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .bottom, spacing: 16) {
+                GameIcon(game: game)
+                    .frame(width: cover, height: cover)
+                    .shadow(color: .black.opacity(0.4), radius: 14, y: 8)
+                VStack(alignment: .leading, spacing: 6) {
+                    installLabel(game)
+                        .textCase(.uppercase)
+                        .tracking(2)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.headingInk)
+                    Text(game.name)
+                        .font(palette.titleFont)
+                        .foregroundStyle(palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            figures(game)
+            playButton(game)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// The figures of a game in two rows of two, each with a rule above it: the version, the save, the mods and the cheats on.
+    private func figures(_ game: GameFolder) -> some View {
+        let cells: [(LocalizedStringKey, String)] = [
+            ("Version", game.manifest?.version ?? "–"),
+            ("Saves", game.save == nil ? String(localized: "None") : String(localized: "In iCloud")),
+            ("Mods", "\(game.modsOn)"),
+            ("Cheats", "\(game.cheatsOnCount)"),
+        ]
+        return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            ForEach(0..<2, id: \.self) { row in
+                GridRow {
+                    ForEach(0..<2, id: \.self) { column in
+                        let cell = cells[row * 2 + column]
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(cell.0)
+                                .font(.caption)
+                                .foregroundStyle(palette.secondary)
+                            Text(verbatim: cell.1)
+                                .font(.headline)
+                                .foregroundStyle(palette.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 12)
+                        .accessibilityElement(children: .combine)
+                        .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Neo Japanese: the game's number in the library, its name (set vertically when it is a short Japanese title), the state and Play.
+    private func neoHeader(_ game: GameFolder) -> some View {
+        let number = store.games.firstIndex { $0.id == game.id } ?? 0
+        return VStack(alignment: .leading, spacing: 14) {
+            NumberLabel(number: number + 1, of: store.games.count)
+            HStack(alignment: .top, spacing: 16) {
+                GameIcon(game: game)
+                    .frame(width: 96, height: 96)
+                if isJapaneseTitle(game.name) {
+                    VerticalTitle(text: game.name)
+                        .font(palette.titleFont)
+                        .foregroundStyle(palette.ink)
+                } else {
+                    Text(game.name)
+                        .font(palette.titleFont)
+                        .foregroundStyle(palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                if let version = game.manifest?.version {
+                    Text("Version \(version)")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.secondary)
+                }
+                installLabel(game)
+            }
+            playButton(game)
+        }
+        .padding(.vertical, 4)
     }
 
     private func play(_ game: GameFolder) {
@@ -120,7 +265,7 @@ struct GameView: View {
                 LabeledContent("Coming from iCloud") { Text(verbatim: game.pending.joined(separator: ", ")).multilineTextAlignment(.trailing) }
             }
         } header: {
-            Text("This game's folder")
+            ThemedHeading("This game's folder")
         } footer: {
             if !game.isDescribed {
                 Text("No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture.")
@@ -133,6 +278,7 @@ struct GameView: View {
 
 private struct SavesSection: View {
     let game: GameFolder
+    @Environment(\.palette) private var palette
     /// Set by a row's Restore; the page asks to confirm and starts it (GameView).
     @Binding var restoring: SaveBackup?
     @Binding var working: Bool
@@ -185,7 +331,7 @@ private struct SavesSection: View {
                 }
             }
         } header: {
-            Text("Saves")
+            ThemedHeading("Saves")
         } footer: {
             Text("Backups are copies of the cloud's save in this game's Backups folder. Each device also keeps the save a sync replaced. Restore puts a backup back as the cloud's save and keeps a copy of the one it replaces: each device takes it at the game's next start.")
         }
@@ -249,7 +395,7 @@ private struct ModsSection: View {
             .onMove { from, to in Task { await store.moveMods(from: from, to: to, in: game) } }
         } header: {
             HStack {
-                Text("Mods")
+                ThemedHeading("Mods")
                 Spacer()
                 if mods.count > 1 {
                     Button(editMode.isEditing ? "Done" : "Reorder") {
@@ -271,6 +417,7 @@ private struct ModsSection: View {
 
 private struct CheatsSections: View {
     let game: GameFolder
+    @Environment(\.palette) private var palette
     @Environment(LibraryStore.self) private var store
 
     var body: some View {
@@ -290,7 +437,7 @@ private struct CheatsSections: View {
                 }
             }
         } header: {
-            Text("Cheats")
+            ThemedHeading("Cheats")
         } footer: {
             if !game.cheats.isEmpty {
                 Text("Turned off here, no cheat of the game runs, and each one keeps its switch for later.")
@@ -304,6 +451,7 @@ private struct CheatsSections: View {
             } header: {
                 Text("Build \(file.buildId)")
                     .font(.footnote.monospaced())
+                    .foregroundStyle(palette.headingInk)
             } footer: {
                 if file.id == game.cheats.last?.id {
                     Text("Cheats fit one version of the game: the file's name is its build ID. The game reads them when it starts; while it runs on the Mac, its Cheats menu reloads them. The iPhone and iPad app reads this folder at Play, when it is its Cloud saves folder.")

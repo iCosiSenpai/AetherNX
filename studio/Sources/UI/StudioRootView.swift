@@ -118,12 +118,12 @@ struct StudioRootView: View {
             .onKeyPress(.return) { presentation.navigate(.primary) ? .handled : .ignored }
             .onKeyPress(.escape) { back() ? .handled : .ignored }
             .onKeyPress(.space) {   // Details, as Quick Look; never starts a game
-                guard presentation.sheet == nil, let id = selectedOnScreen else { return .ignored }
+                guard presentation.sheet == nil, presentation.popover == nil, let id = selectedOnScreen else { return .ignored }
                 presentation.open(.details(id))
                 return .handled
             }
             .onKeyPress(characters: ["."]) { _ in   // favorite, as in Photos
-                guard presentation.sheet == nil, let id = selectedOnScreen else { return .ignored }
+                guard presentation.sheet == nil, presentation.popover == nil, let id = selectedOnScreen else { return .ignored }
                 selection.toggleFavorite(id)
                 return .handled
             }

@@ -1478,3 +1478,4 @@
 "The engine updates could not be read." = "无法读取引擎更新信息。";
 "Updating %@" = "正在更新 %@";
 "Roll Back %@" = "回滚 %@";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "配对用的二维码。设备的相机可以读取；旁边的代码同样有效。";

@@ -342,7 +342,7 @@ MainActor.assumeIsolated {
                 sheet(PrepareSheet(draft: PrepareDraft(game: game, target: target, presentation: presentation), game: game), "prepare-\(target.rawValue)", NSSize(width: 600, height: 600))
             }
         }
-        sheet(DestinationPanel(), "destination", NSSize(width: 360, height: 330))
+        sheet(DestinationPanel(), "destination", NSSize(width: 390, height: 330))
         sheet(ProfilePanel(), "profile", NSSize(width: 380, height: 760))
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))

@@ -1478,3 +1478,4 @@
 "The engine updates could not be read." = "Les mises à jour des moteurs n'ont pas pu être lues.";
 "Updating %@" = "Mise à jour de %@";
 "Roll Back %@" = "Revenir en arrière pour %@";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "Code QR d'association. La caméra d'un appareil le lit ; le code à côté fonctionne aussi.";

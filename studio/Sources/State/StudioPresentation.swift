@@ -98,6 +98,17 @@ final class StudioPresentation {
 
     /// The theme's answer to a move or a button, or false when it leaves it to the window.
     func navigate(_ input: ThemeNavigator.Input) -> Bool {
+        // An open panel of the bar takes the window's keys, whichever window they arrive in: Return under it never starts a game
+        if popover != nil {
+            switch input {
+            case .move(.up): movePopover(-1)
+            case .move(.down): movePopover(1)
+            case .move: break
+            case .primary: choosePopover()
+            case .back: popover = nil
+            }
+            return true
+        }
         guard sheet == nil, let navigator else { return false }
         return navigator.handler.handle(input)
     }

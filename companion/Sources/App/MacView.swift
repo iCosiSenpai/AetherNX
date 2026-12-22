@@ -1,39 +1,58 @@
 import SwiftUI
 import UIKit
 
-/// The Mac's page: the Macs whose AetherNX is on this network, pairing with one, and the build or install it runs.
-struct MacView: View {
+/// The Mac's page: the Macs whose AetherNX is on this network, pairing with one, and the build or install it runs. An iPhone shows it as a sheet
+/// (MacSheet in CompanionApp.swift), an iPad as a place of its sidebar.
+struct MacPage: View {
     @Environment(MacLink.self) private var link
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @State private var pairingWith: FoundMac?
+    @State private var scanning = false
+    /// What a scanned code says when it cannot pair (expired, another version, not AetherNX's): shown as an alert.
+    @State private var notice: String?
 
     var body: some View {
-        NavigationStack {
-            List {
-                statusSection
-                if let job = link.job {
-                    Section {
-                        JobProgressView(job: job)
-                            .padding(.vertical, 2)
-                    } header: {
-                        Text(job.isRunning ? "Running on the Mac" : "Last on the Mac")
-                    }
-                }
-                foundSection
-                if !away.isEmpty { awaySection }
-            }
-            .navigationTitle("Mac")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+        List {
+            statusSection
+            if let job = link.job {
+                Section {
+                    JobProgressView(job: job)
+                        .padding(.vertical, 2)
+                } header: {
+                    ThemedHeading(job.isRunning ? "Running on the Mac" : "Last on the Mac")
                 }
             }
-            .sheet(item: $pairingWith) { mac in PairView(mac: mac) }
+            foundSection
+            if !away.isEmpty { awaySection }
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.window)
+        .listRowBackground(palette.surface)
+        .navigationTitle("Mac")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $pairingWith) { mac in PairView(mac: mac) }
+        .sheet(isPresented: $scanning) { ScanSheet(onCode: scanned) }
+        .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(notice ?? "")
         }
         .onAppear { link.pageOpened() }
-        .onDisappear { link.pageClosed() }
+        .onDisappear {
+            link.pageClosed()
+            link.clearPairing()   // a result shown here is not shown again on the next visit
+        }
+    }
+
+    /// A code the camera read: a code that can pair starts pairing with the Mac it names; the rest says why it cannot.
+    private func scanned(_ text: String) {
+        switch LinkPairingLink.read(text) {
+        case .offer(let offer):
+            link.pairScanned(offer)
+        case let reading:
+            notice = LinkText.reading(reading)
+        }
     }
 
     /// The Macs this device paired with that are not on this network now.
@@ -60,6 +79,17 @@ struct MacView: View {
                 }
             }
             .padding(.vertical, 2)
+            if let offer = link.scanning {
+                HStack {
+                    ProgressView()
+                    Text("Looking for \(offer.mac) on this network…")
+                        .font(.callout)
+                }
+                Button("Stop Looking", role: .cancel) {
+                    link.cancelScan()
+                    link.clearPairing()
+                }
+            }
             if let problem = link.problem {
                 Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
@@ -72,11 +102,25 @@ struct MacView: View {
                     Button("Try Again") { link.reconnect() }
                 }
             }
+            if let name = link.unpairedMac, !link.isConnected {
+                // the one step an old pairing needs: the Mac is in sight, so its code is typed; else the code is scanned
+                Button("Pair Again") {
+                    if let mac = link.macs.first(where: { $0.name == name }) { pairingWith = mac } else { scanning = true }
+                }
+            }
+            if case .failed(let problem) = link.pairing, pairingWith == nil, !scanning {
+                Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
         }
     }
 
     private var foundSection: some View {
         Section {
+            Button { scanning = true } label: {
+                Label("Scan the Code on the Mac", systemImage: "qrcode.viewfinder")
+            }
             if link.macs.isEmpty {
                 Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
                     .foregroundStyle(.secondary)
@@ -99,7 +143,8 @@ struct MacView: View {
                     Spacer()
                     if !known {
                         Button("Pair") { pairingWith = mac }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(ThemedButtonStyle(role: .primary))
+                            .frame(width: 120)
                     }
                 }
                 .padding(.vertical, 2)
@@ -110,7 +155,7 @@ struct MacView: View {
                 }
             }
         } header: {
-            Text("On this network")
+            ThemedHeading("On this network")
         } footer: {
             Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
         }
@@ -145,7 +190,7 @@ struct MacView: View {
                 }
             }
         } header: {
-            Text("Paired, not on this network now")
+            ThemedHeading("Paired, not on this network now")
         }
     }
 }
@@ -156,6 +201,8 @@ private struct PairView: View {
     @Environment(MacLink.self) private var link
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
+    @State private var scanning = false
+    @State private var notice: String?
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -173,6 +220,20 @@ private struct PairView: View {
                     Text("The code on the Mac")
                 } footer: {
                     Text("On \(mac.name), open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
+                }
+                Section {
+                    Button { scanning = true } label: {
+                        Label("Scan the Code on the Mac", systemImage: "qrcode.viewfinder")
+                    }
+                } footer: {
+                    Text("The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does.")
+                }
+                if let notice {
+                    Section {
+                        Label(notice, systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.orange)
+                    }
                 }
                 if case .failed(let problem) = link.pairing {
                     Section {
@@ -208,8 +269,20 @@ private struct PairView: View {
                     dismiss()
                 }
             }
+            .sheet(isPresented: $scanning) { ScanSheet(onCode: scanned) }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// A code the camera read: a code that can pair is paired with the Mac it names (the scanned Mac, not necessarily the one chosen here).
+    private func scanned(_ text: String) {
+        notice = nil
+        switch LinkPairingLink.read(text) {
+        case .offer(let offer):
+            link.pairScanned(offer)
+        case let reading:
+            notice = LinkText.reading(reading)
+        }
     }
 }
 
@@ -276,6 +349,7 @@ struct JobBanner: View {
     let job: BuildProgress
     let open: () -> Void
     @Environment(MacLink.self) private var link
+    @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -290,13 +364,14 @@ struct JobBanner: View {
                 } label: {
                     Label("Put Away", systemImage: "xmark.circle.fill")
                         .labelStyle(.iconOnly)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .themedSurface()
     }
 }
 
@@ -317,8 +392,7 @@ struct InstallFromMac: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(ThemedButtonStyle())
             .disabled(!link.isConnected || job != nil || answer?.state == "sent" || answer?.state == "asked")
             Text(caption(answer: answer, job: job))
                 .font(.footnote)

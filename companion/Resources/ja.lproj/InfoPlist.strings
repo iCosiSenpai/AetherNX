@@ -1,3 +1,5 @@
 /* AetherNX Companion, Japanese: what iOS shows when it asks for the local network. */
 
 "NSLocalNetworkUsageDescription" = "ローカルネットワーク上でMacのAetherNXを見つけ、ビルドやインストールの状況を確認したり、インストールを依頼したりします。";
+
+"NSCameraUsageDescription" = "Mac の AetherNX が表示する QR コードを読み取り、この機器とペアリングします。コードを入力することもできます。";

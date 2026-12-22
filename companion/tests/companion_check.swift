@@ -636,5 +636,40 @@ do {
            "the phone keeps the codes of the stage and the failure, to show them in its own language")
 }
 
+// MARK: The look (Appearance.swift): the choice, the motion, and the Mac's look the phone follows
+
+let lookDefaults = UserDefaults(suiteName: "companion-check-look-\(UUID().uuidString)")!
+expect(Appearance.chosen(in: lookDefaults) == .applePremium && Appearance.motion(in: lookDefaults) == .full && !Appearance.followsMac(in: lookDefaults),
+       "a phone that made no choice shows Apple Premium, full motion, and does not follow the Mac")
+lookDefaults.set("neoJapanese", forKey: Appearance.themeKey)
+lookDefaults.set("reduced", forKey: Appearance.motionKey)
+lookDefaults.set(true, forKey: Appearance.followKey)
+expect(Appearance.chosen(in: lookDefaults) == .neoJapanese && Appearance.motion(in: lookDefaults) == .reduced && Appearance.followsMac(in: lookDefaults),
+       "the stored choice, motion and follow flag are read back")
+lookDefaults.set("studioSomething", forKey: Appearance.themeKey)
+lookDefaults.set("loud", forKey: Appearance.motionKey)
+expect(Appearance.chosen(in: lookDefaults) == .applePremium && Appearance.motion(in: lookDefaults) == .full,
+       "a value that is not one of the four looks, or of the three motion levels, is the default")
+expect(Appearance.resolved(.full, reduceMotion: true) == .reduced && Appearance.resolved(.full, reduceMotion: false) == .full,
+       "Reduce Motion in iOS makes full motion reduced, and full stays full without it")
+expect(Appearance.resolved(.off, reduceMotion: true) == .off && Appearance.resolved(.reduced, reduceMotion: false) == .reduced,
+       "off stays off with Reduce Motion, and reduced stays reduced")
+expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: .neoJapanese) == .neoJapanese,
+       "following a paired Mac, the phone takes the Mac's look")
+expect(Appearance.effective(chosen: .luxuryGaming, follows: false, paired: true, macTheme: .neoJapanese) == .luxuryGaming,
+       "not following, the phone keeps its own choice, whatever the Mac shows")
+expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: false, macTheme: .neoJapanese) == .luxuryGaming,
+       "not paired, the Mac's last look is not followed")
+expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: nil) == .luxuryGaming,
+       "a Mac that says no look (an older Studio) leaves the phone's choice in place")
+Appearance.storeMacTheme(.nextGenConsole, in: lookDefaults)
+expect(Appearance.macTheme(in: lookDefaults) == .nextGenConsole, "the Mac's look is kept for the phone")
+Appearance.storeMacTheme(nil, in: lookDefaults)
+expect(Appearance.macTheme(in: lookDefaults) == nil && lookDefaults.object(forKey: Appearance.macThemeKey) == nil,
+       "a hello with no look of the Mac's forgets the stored one")
+expect(CompanionTheme.allCases.map(\.rawValue) == ["applePremium", "nextGenConsole", "luxuryGaming", "neoJapanese"],
+       "the four looks keep Studio's raw values, so the link's theme names them")
+expect([Appearance.themeKey, Appearance.motionKey, Appearance.followKey, Appearance.macThemeKey].allSatisfy { !$0.contains(".") }, "no preference key has a dot in it")
+
 print("companion check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

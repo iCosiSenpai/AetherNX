@@ -6,6 +6,7 @@ AetherNX Companion is an iPhone and iPad app that shows the games you installed 
 - [What the companion does](#what-the-companion-does)
 - [The game folder](#the-game-folder)
 - [How it talks to the Mac](#how-it-talks-to-the-mac)
+- [The look](#the-look)
 - [Signing, entitlements and containers](#signing-entitlements-and-containers)
 - [What the game apps read](#what-the-game-apps-read)
 - [The prototype](#the-prototype)
@@ -32,6 +33,7 @@ Phase 2 adds the live link with the Mac ([below](#how-it-talks-to-the-mac)). Its
 6. **The Mac.** The Mac page, from the library's toolbar, lists the Macs whose AetherNX is on this network and pairs with one by the code of 16 symbols that Mac shows. Once paired, the companion connects by itself whenever it is at the front.
 7. **Builds and installs as they run.** A build or an install the Mac runs shows above the library and on the Mac page: the game, "Step 3 of 7: Signing for your device", how far it is, and how it ended. A job that ends while the app is away from the front gives a notification, for as long as iOS lets the app run there.
 8. **Install from the Mac.** A game's page asks the connected Mac to install that game on this device. The Mac shows the request, and the page says what became of it.
+9. **The theme.** The Mac's `hello` reply may carry an optional `theme` key: the raw value of Studio's theme (`studioTheme`, read from the Mac's own preference, never written by the companion). A Mac of format 2 that does not send the key, or a value this phone does not know, changes nothing: the phone keeps its own theme. The phone stores the last Mac theme and uses it only while *Follow the Mac's Theme* is on.
 
 ## The game folder
 
@@ -119,6 +121,37 @@ The first version is in the tree: [`LinkWire.swift`](../companion/Sources/Core/L
 
 **Limits.** No daemon: the companion follows a job only while it runs. When it leaves the front with a job running, it keeps the link for the short time iOS gives (about half a minute), so a job that ends then gives its notification. A longer one is learned of when the app comes back, for ten minutes after its end. A notification at the end of a long build with the app away needs a push from a server (APNs), or CloudKit, and is left for later. The link carries no game file, key or save.
 
+## The look
+
+The companion takes the four themes of AetherNX Studio: Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese. Each has its own structure, adapted to touch, and not only its palette ([`companion/Sources/App/Theme/`](../companion/Sources/App/Theme)). The values are Studio's (`StudioPalette`), copied, not shared code: the companion compiles without Studio's files.
+
+- **Apple Premium** (light): white cards on the system grey, a blue accent. iPhone shows a large-title list of rounded tiles; iPad a split view with a sidebar of Library, Mac and Settings.
+- **Next-Gen Console** (dark): a hero with the selected game's large art, a row of covers with a focus ring, uppercase tracked headings, pill buttons, and a status bar at the foot.
+- **Luxury Gaming** (dark): a near-black ground and gold accent, a serif title (Georgia), a list with a gold bar on the last game opened, and a game page with the cover, a row of figures between rules and a gold Play.
+- **Neo Japanese** (light paper): vermilion and ink, numbered labels ("01 / 04") between rules, and vertical text for a Japanese title.
+
+Each theme has one appearance, as in Studio: Next-Gen Console and Luxury Gaming are dark, Apple Premium and Neo Japanese light. The companion does not force a dark appearance on a light theme or the reverse.
+
+**Settings** (the gear in the library's toolbar, and the sidebar on iPad) holds:
+
+- *Theme*: four rows, each with a drawn sample of the look (original art), and a note on the appearance of each.
+- *Follow the Mac's Theme*: shown only while a Mac is paired. On, the phone takes the Mac's theme from the link each time it connects ([the `theme` key](#the-links-first-version)); the choice above is kept for when it is off, and for a Mac that sends none.
+- *Motion*: Full, Reduced or Off. Full plays the theme's own motion (its settling or overshooting curve, the zoom from a cover to the game page). Reduced only fades, with no movement or spring. Off plays none of the companion's own animations. iOS still moves its own pages, and Reduce Motion in iOS's Accessibility settings makes Full reduced. Nothing animates at rest: no animation repeats and no timer ticks while a screen is idle.
+
+Text uses Dynamic Type styles up to the accessibility sizes. At those sizes a library row stacks its art above its text, so a title keeps the width of the row. Every control has a label and a 44-point target, and text keeps at least 4.5:1 contrast against its ground in each theme.
+
+The preferences are in the app's UserDefaults under keys without dots: `companionTheme`, `companionMotion`, `companionFollowMac` and `companionMacTheme` (the last Mac theme received).
+
+**Pictures.** Taken in the Simulator (iOS 27.3, iPhone 17 and iPad Pro 11-inch (M5)) with the demo library, which is invented, not Nintendo art:
+
+| | | |
+|---|---|---|
+| ![Next-Gen Console library on an iPhone](images/companion/companion-library-nextgen-iphone.jpg) | ![Luxury Gaming game page on an iPhone](images/companion/companion-game-luxury-iphone.jpg) | ![Neo Japanese library on an iPhone](images/companion/companion-library-neo-iphone.jpg) |
+| ![Neo Japanese game page in Italian](images/companion/companion-game-neo-italian.jpg) | ![Luxury Gaming library at an accessibility text size](images/companion/companion-library-luxury-accessibility.jpg) | ![Luxury Gaming Settings on an iPhone](images/companion/companion-settings-luxury-iphone.jpg) |
+| ![Next-Gen Console library on an iPad with its sidebar](images/companion/companion-library-ipad-nextgen.jpg) | ![Neo Japanese Mac page on an iPhone](images/companion/companion-mac-neo-iphone.jpg) | |
+
+**Not tested on a device or in these runs:** iPhone Duo and foldable sizes, Stage Manager and free resizing of the iPad window, iPhone landscape (the Simulator could not be rotated from the command line; the layouts use size classes, but no landscape picture was taken), the zoom transition's feel on hardware, VoiceOver with a spoken pass, and the Follow the Mac's Theme switch with a real Mac (the link test covers the line, not the screen).
+
 ## Signing, entitlements and containers
 
 | Need | What it takes | Phase |
@@ -174,8 +207,3 @@ That run found a fault of Studio's outside the link. `snapshots.sh` read this Ma
 The tool itself now writes nothing of the library. It sets `Library.isReadOnly` before it makes the model, and each function a start or a scan writes with then returns at once: the cloud folders (a game's folder, its Mods and Cheats, its note, its `game.json` and picture, a folder named by a title ID renamed after its game), the settings of the games' apps (cloud saves, mods, cheats), and the artwork store, which also asks nothing of the internet. So the tool draws the artwork Studio has stored already, and else each game's own icon. It still writes its pictures and its own preferences domain, and the Updates page's check still runs `git fetch` in the checkout the tool is run from. On that Mac a run left iCloud Drive › AetherNX, `~/Library/Application Support/HorizonNative`, Studio's preferences and the game app's as they were, by name, size and date. A run inside a sandbox that ends the program at the first file or folder made, removed or renamed in those places, in the library folders or in the artwork store went to its end with its eight pictures. `studio_check.swift` holds the functions it can call without a model (`GameExtras.prepare` and `set`, `CloudSaves.prepareRoot`, `routes`, `choose` and `followLibrary`, `GameManifest.write`), not `AppModel`'s own or the artwork store's.
 
 Not run yet: Studio's own window with the link on, that is the card's switch, the pairing sheet, the request's alert with Install, Always Allow and Don't Install, the paired phone's row and Forget, driven by clicks. The Mac's screen was locked during the first run and again on 2026-11-26, and a locked Mac gives the accessibility API and a screen capture no window. Also not run: Bonjour between a Mac and a device, the local network prompts on both sides (the Simulator shows none), the notification at a job's end, and an install started by a phone's request.
-
-| | | |
-|---|---|---|
-| ![The first screen](images/companion/welcome-iphone.jpg) | ![The library on an iPhone](images/companion/library-iphone.jpg) | ![A game's page](images/companion/game-iphone.jpg) |
-| ![A game's cheats](images/companion/cheats-iphone.jpg) | ![The library on an iPad](images/companion/library-ipad.jpg) | |

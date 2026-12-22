@@ -1478,3 +1478,4 @@
 "The engine updates could not be read." = "엔진 업데이트 정보를 읽을 수 없습니다.";
 "Updating %@" = "%@ 업데이트 중";
 "Roll Back %@" = "%@ 되돌리기";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "페어링용 QR 코드입니다. 기기의 카메라로 읽을 수 있고, 옆의 코드도 그대로 쓸 수 있습니다.";

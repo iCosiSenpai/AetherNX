@@ -1,3 +1,5 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import SwiftUI
 
 /// Companion: the live link with AetherNX Companion on the local network (CompanionLink.swift), its state, the devices paired
@@ -109,6 +111,73 @@ private struct PreferencesPhoneRow: View {
     }
 }
 
+/// The code a device types, beside the QR code that carries it (LinkPairingLink): the code in two lines, the QR on white, which a scanner
+/// reads whatever the theme. The QR is drawn only for a code that is good, so a code that ended shows none.
+struct CompanionPairingCode: View {
+    let code: String
+    let link: String?
+    /// The box behind the code: the sheet has none of its own, a setup card has.
+    var framed = true
+    @Environment(\.studioPalette) private var palette
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 18) {
+            if let link {
+                CompanionQRCode(link: link)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(lines, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(.system(size: 26, weight: .semibold, design: .monospaced))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .textSelection(.enabled)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Pairing code \(code.map(String.init).joined(separator: " "))"))
+        }
+        .padding(framed ? 16 : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(framed ? palette.surface : Color.clear, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
+    }
+
+    /// The code in two lines of two groups: 7KQ2-M9XA and B3CD-EF0H.
+    private var lines: [String] {
+        let groups = LinkKeys.grouped(code).split(separator: "-").map(String.init)
+        return [groups.prefix(2).joined(separator: "-"), groups.dropFirst(2).joined(separator: "-")]
+    }
+}
+
+/// The QR code of the pairing link, drawn in black on white with a quiet zone: a scanner reads it in any theme and in dark mode.
+struct CompanionQRCode: View {
+    let link: String
+
+    var body: some View {
+        if let image = CompanionQRCode.render(link) {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .interpolation(.none)
+                .frame(width: 132, height: 132)
+                .padding(10)
+                .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityLabel(Text("QR code for pairing. A device's camera reads it; the code beside it works too."))
+        }
+    }
+
+    private static let context = CIContext()
+
+    /// The QR code as an image, 10 pixels a module, with medium error correction. nil only when the system cannot make one.
+    static func render(_ text: String) -> CGImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage else { return nil }
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: 10, y: 10))
+        return context.createCGImage(scaled, from: scaled.extent)
+    }
+}
+
 /// The code a device types to pair: shown while the sheet is open, good for one device and for a limited time, with the time left
 /// and a new code on request. The code ends when the sheet closes.
 struct CompanionPairingSheet: View {
@@ -133,15 +202,7 @@ struct CompanionPairingSheet: View {
                 PreferenceNote(.warning, text: Text("Not on the network now: \(why)"))
             }
             if let code = host.pairingCode {
-                Text(verbatim: LinkKeys.grouped(code))
-                    .font(.system(size: 30, weight: .semibold, design: .monospaced))
-                    .textSelection(.enabled)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
-                    .accessibilityLabel(Text("Pairing code \(code.map(String.init).joined(separator: " "))"))
+                CompanionPairingCode(code: code, link: host.pairingLink)
                 if let codeEnds {
                     // A clock a person reads: it ticks once a second, only while the window is seen (as the setup's copy)
                     TimelineView(.animation(minimumInterval: 1, paused: !gate.windowShows)) { context in
