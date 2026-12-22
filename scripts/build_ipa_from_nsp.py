@@ -5522,6 +5522,23 @@ class Stopped(BaseException):   # a SIGTERM or SIGHUP, raised by cli's handler: 
 def _sigterm(sig, frame): raise Stopped(sig)
 
 
+def record_outcome(code, msg=''):
+    """How this build ended, in logs/outcome.json of the build folder it used: {schema, ended, exit, msg, msg_i18n}, msg as the last say has it, without [RED]. For whoever
+    asks later why the last build failed (`aethernx diagnose`, docs/frontends.md); a build that stopped before it had a folder leaves none, and one of a folder in use by another
+    build is not its record. Never the reason a build fails"""
+    if isinstance(msg, messages.Message) and msg.code == 'build.in_use': return
+    for work in BUILD_FOLDERS:
+        path = work / 'logs' / 'outcome.json'
+        tmp = path.with_name(f'{path.name}.{os.getpid()}.tmp')
+        try:
+            if not work.is_dir(): continue
+            path.parent.mkdir(exist_ok=True)
+            tmp.write_text(json.dumps(messages.annotate({'schema': 1, 'ended': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'exit': code, 'msg': msg}), ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, path)
+        except OSError:
+            with contextlib.suppress(OSError): tmp.unlink()
+
+
 STOPS = (signal.SIGTERM, signal.SIGHUP)   # the signals cli turns into Stopped
 
 
@@ -5544,20 +5561,23 @@ def cli(argv):   # returns the exit code: 0 done, 1 error, 130 interrupted, 143 
             for w in NSP_FOLDER.glob('*-work'):
                 if re.fullmatch(r'[0-9A-Fa-f]{16}-work', w.name): tree_tar.pack_quiet(w, say)
     except (BuildError, nso.Error, pack_nup.Error) as e:   # a damaged module, read in this process (the survey, the heap and region checks), or a NUP's version it cannot pack (no RomFS, read for the disk check before extraction) stops the build the same way
-        PROG.close(ok=False); PROG.say(messages.wrap('[RED] ', e.args[0] if len(e.args) == 1 and isinstance(e.args[0], messages.Message) else str(e))); return 1
+        why = e.args[0] if len(e.args) == 1 and isinstance(e.args[0], messages.Message) else str(e)
+        PROG.close(ok=False); PROG.say(messages.wrap('[RED] ', why)); record_outcome(1, why); return 1
     except KeyboardInterrupt:
-        PROG.close(ok=False); PROG.say(messages.wrap('[RED] ', E('run.interrupted'))); return 130
+        PROG.close(ok=False); PROG.say(messages.wrap('[RED] ', E('run.interrupted'))); record_outcome(130, E('run.interrupted')); return 130
     except Stopped as e:
-        PROG.close(ok=False); PROG.say(messages.wrap('[RED] ', E('run.stopped', signal=signal.Signals(e.sig).name))); return 128 + int(e.sig)
+        PROG.close(ok=False); PROG.say(messages.wrap('[RED] ', E('run.stopped', signal=signal.Signals(e.sig).name))); record_outcome(128 + int(e.sig), E('run.stopped', signal=signal.Signals(e.sig).name)); return 128 + int(e.sig)
     except Exception as e:   # an unexpected error: end the stage line before the traceback (which goes to stderr; json mode also sends the error as a message)
         PROG.close(ok=False)
         if PROG.mode == 'json': PROG.say(f'[RED] {type(e).__name__}: {e}')
+        record_outcome(1, f'{type(e).__name__}: {e}')
         raise
     finally:
         for s, h in saved.items(): signal.signal(s, signal.SIG_DFL if h is None else h)   # first: a SIGTERM or SIGHUP in this cleanup is the caller's again (None: one not set from Python)
         PROG.close(ok=False)   # stop the ticker
         for k in os.environ.keys() - environ.keys(): del os.environ[k]
         os.environ.update(environ)
+    record_outcome(0)
     return 0
 
 
