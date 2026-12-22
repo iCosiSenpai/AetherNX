@@ -20,6 +20,8 @@ import SwiftUI
 // The sheets (Details, Prepare, Activity, Search) and the bar's panels (destination, profile) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none); Details once per
 // section of SNAPSHOT_DETAILS (overview,engine by default), named <theme>-details[-<section>]. SNAPSHOT_ENGINES names an `aethernx engines --json`
 // file the engines list is read from in place of the command's own answer (a catalog with engines installed, say).
+// The statistics and captures sheets are drawn too (captures: the synthetic home folder, so none unless a picture is put there). The
+// Details sections of SNAPSHOT_DETAILS can name statistics and captures; the played titles of SNAPSHOT_PLAYED get a 28-day log.
 //
 // Nothing is written but the pictures and this program's own preferences domain (it has no bundle ID): Library.isReadOnly is set before the
 // model exists, no tool runs (the scan comes from the file; the requirements' checks and `aethernx doctor` are skipped in snapshot mode),
@@ -160,9 +162,19 @@ MainActor.assumeIsolated {
     // Play history: SNAPSHOT_PLAYED lists title IDs, the most recent first, one day apart
     let played = (env["SNAPSHOT_PLAYED"] ?? "").split(separator: ",").map(String.init)
     var records: [String: PlayRecord] = [:]
-    for (i, id) in played.enumerated() { records[id] = PlayRecord(seconds: Double(3600 * (i + 1)), sessions: i + 1, lastPlayed: Date().addingTimeInterval(-86400 * Double(i + 1))) }
+    for (i, id) in played.enumerated() {
+        // A day log for the statistics pictures: sessions on most of the last 28 days, a longer streak for the first game
+        var days: [String: Double] = [:]
+        for back in 0..<28 where (back + i) % 5 != 3 || back < 6 {
+            let day = Calendar.current.date(byAdding: .day, value: -back, to: .now) ?? .now
+            days[PlayDays.key(day, calendar: .current)] = Double(1200 + 900 * ((back * 7 + i) % 6))
+        }
+        records[id] = PlayRecord(seconds: Double(3600 * (i + 1)), sessions: i + 1, lastPlayed: Date().addingTimeInterval(-86400 * Double(i + 1)), days: days)
+    }
     for title in fixture?.titles ?? [] where title.seconds != nil || title.lastPlayed != nil {
-        records[title.titleId] = PlayRecord(seconds: title.seconds ?? 0, sessions: 1, lastPlayed: date(title.lastPlayed))
+        let old = records[title.titleId]   // keeps the day log of a played title; its total is never below the days' sum
+        records[title.titleId] = PlayRecord(seconds: max(title.seconds ?? 0, old?.seconds ?? 0), sessions: old?.sessions ?? 1,
+                                            lastPlayed: date(title.lastPlayed) ?? old?.lastPlayed, days: old?.days ?? [:])
     }
     if let fixture { linkArtwork(fixture) }
     defaults.set(try? JSONEncoder().encode(records), forKey: "playLog")
@@ -346,5 +358,7 @@ MainActor.assumeIsolated {
         sheet(ProfilePanel(), "profile", NSSize(width: 380, height: 760))
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
+        sheet(StatisticsSheet(), "statistics", NSSize(width: 640, height: 600))
+        sheet(CapturesSheet(), "captures", NSSize(width: 760, height: 560))
     }
 }

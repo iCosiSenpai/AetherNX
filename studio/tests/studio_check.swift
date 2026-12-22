@@ -1692,7 +1692,7 @@ MainActor.assumeIsolated {
     selection.destination = .mac
     presentation.popover = .profile
     presentation.movePopover(1)
-    expect(presentation.profileHighlight == .saves, "with nothing played, the profile's rows start at the saves")
+    expect(presentation.profileHighlight == .statistics, "with nothing played, the profile's rows start at the play statistics")
     for _ in 0..<20 { presentation.movePopover(1) }
     expect(presentation.profileHighlight == .addGames, "and end at Add Games")
     presentation.open(.search)

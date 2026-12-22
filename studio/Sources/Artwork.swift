@@ -62,10 +62,15 @@ final class ArtworkStore {
     nonisolated static let maxPictureBytes = 16 << 20
     nonisolated static let maxAnswerBytes = 1 << 20
 
+    /// The app's own Caches folder for the pictures (Caches/<bundle ID>/Artwork); Settings › Disk Space measures it.
+    nonisolated static var defaultDirectory: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: Bundle.main.bundleIdentifier ?? "io.github.icosisenpai.aethernx").appending(path: "Artwork")
+    }
+
     /// `folder` and `monitorsNetwork` are a check's: the app keeps its pictures in its own Caches folder and follows the network.
     init(folder: URL? = nil, monitorsNetwork: Bool = true) {
-        directory = folder ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: Bundle.main.bundleIdentifier ?? "io.github.icosisenpai.aethernx").appending(path: "Artwork")
+        directory = folder ?? Self.defaultDirectory
         let decoder = JSONDecoder()
         for folder in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
             if let data = try? Data(contentsOf: folder.appending(path: "art.json")), let entry = try? decoder.decode(OnlineArt.self, from: data) {

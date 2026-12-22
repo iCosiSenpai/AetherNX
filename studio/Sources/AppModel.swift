@@ -14,6 +14,8 @@ enum Pref {
     static let keepExtracted = "keepExtracted"
     static let pipelineArchive = "pipelineArchive"
     static let showFPS = "showFPS"
+    /// Games ready to play are offered in Spotlight (on unless switched off in Settings › Library). A key with no dot.
+    static let spotlightGames = "spotlightGames"
     static let macSigningIdentity = "macSigningIdentity"
     static let extraArguments = "extraArguments"
     static let setupCompleted = "setupCompleted"
@@ -243,6 +245,8 @@ final class AppModel {
     let artwork = ArtworkStore()
     let updates = UpdateCenter()
     let playLog = PlayLog()
+    /// What takes space for the library (Settings › Disk Space), computed on a background task and kept for a few minutes.
+    let space = SpaceStore()
     let devices = DeviceCenter()
     /// The live link with AetherNX Companion on the local network (CompanionLink.swift); off until the person turns it on.
     let companion = CompanionHost()
@@ -618,25 +622,27 @@ final class AppModel {
         Task {
             let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["scan", "--json"] + folders, directory: engine,
                                                      environment: toolEnvironment, timeout: Self.scanTimeout)
+            // Decoded off the main thread: a large library's scan is megabytes of JSON. The scan is over only once its games are here: what waits for
+            // the library (a link that started the app, the empty page) must not see it read and empty
+            let data = result.stdout
+            let decoded = result.status == 0
+                ? await Task.detached(priority: .userInitiated) { Result { try JSONDecoder.snakeCase.decode(ScanResult.self, from: data) } }.value : nil
             isScanning = false
             if rescanPending {
                 rescanPending = false
+                playAfterScan = playAfterScan ?? toPlay
                 rescan()
                 return
             }
-            hasScanned = true
-            guard result.status == 0 else {
+            switch decoded {
+            case nil:
                 scanFailure = ToolText.error(stderr: result.stderr)
                     ?? String(localized: "The library scan stopped with exit code \(result.status).")
-                finishLibraryImport()
-                return
-            }
-            do {
-                // Decoded off the main thread: a large library's scan is megabytes of JSON
-                let data = result.stdout
-                let decoded = try await Task.detached(priority: .userInitiated) { try JSONDecoder.snakeCase.decode(ScanResult.self, from: data) }.value
-                games = decoded.games
-                scanErrors = decoded.errors
+            case .failure(let error):
+                scanFailure = String(localized: "Could not read the scan result: \(error.localizedDescription)")
+            case .success(let scan):
+                games = scan.games
+                scanErrors = scan.errors
                 scanFailure = nil
                 removalPlans = [:]   // measured again when shown (Details → Storage and Removal)
                 planGeneration += 1
@@ -645,10 +651,9 @@ final class AppModel {
                 playLog.setKnownApps(apps)
                 applyCloudSavesFolder()   // a game built since the last scan takes the library's cloud folder
                 if let id = selectedGameID, !games.contains(where: { $0.id == id }) { selectedGameID = nil }   // the game went away
-                if let toPlay, let game = games.first(where: { $0.id == toPlay }) { playReady?(game) }
-            } catch {
-                scanFailure = String(localized: "Could not read the scan result: \(error.localizedDescription)")
             }
+            hasScanned = true
+            if case .success = decoded, let toPlay, let game = games.first(where: { $0.id == toPlay }) { playReady?(game) }
             finishLibraryImport()
         }
     }

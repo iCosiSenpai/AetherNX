@@ -501,3 +501,10 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | Performance HUD | `DM_METAL_HUD` | `1`, `0` |
 
 `DM_LAUNCHER=0` skips the settings screen; the choices you saved there still apply. `DM_SAVED_CHOICES=0` starts with the tested defaults and keeps your saved choices for later. How the settings are listed for each game: [dm/games/settings.tsv](../dm/games/settings.tsv).
+
+## Studio's own preferences (Mac app)
+
+These are Studio's preferences, not game settings; they are not read by the engine. Studio keeps them in its own preferences domain.
+
+- **Show games ready to play in Spotlight** (Settings › Library, `spotlightGames`, on by default): a game that can be played now is indexed in Spotlight with its name and icon, in the domain `io.github.icosisenpai.aethernx.games`. The index follows the library: a game that stops being ready or leaves the library is removed. Turn it off to remove every entry at once.
+- **Disk Space** (Settings › Disk Space): measures the whole library in the background, once per visit or when you choose Measure Again (cached for five minutes). It offers only what can be made again: interrupted builds, extracted game files, engine versions that are neither active nor the previous one, logs, interrupted downloads and artwork that is fetched again. Each move goes to the Trash, and the row says what it frees and what it costs to get back. Game packages, saves, keys and anything outside the folders AetherNX made are never offered.

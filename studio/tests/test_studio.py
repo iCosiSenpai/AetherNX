@@ -212,6 +212,20 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('studio check: 0 failed', result.stdout)
 
+    def test_features_logic(self):
+        """The features of 2026-12-22 (features_check.swift): play statistics across midnight, time zones and daylight saving, the captures
+        listing, the space report's offers, and the studio:// links read from hostile input. Synthetic folders in a temporary folder."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            check = tmp / 'features_check'
+            result = subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-target', TARGET, *self.cache, '-I', str(self.library), '-L', str(self.library), '-lAetherNXStudio',
+                                     '-Xlinker', '-rpath', '-Xlinker', str(self.library), str(Path(__file__).with_name('features_check.swift')), '-o', str(check)],
+                                    capture_output=True, text=True, timeout=300)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            result = subprocess.run([str(check), str(tmp)], capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('features check: 0 failed', result.stdout)
+
     def test_snapshot_tool_compiles(self):
         """studio/tools/snapshots.swift, compiled against the same library and not run: it draws with this Mac's own settings and library, and
         snapshots.sh is its only other builder."""

@@ -9,6 +9,10 @@ enum StudioSheet: Identifiable, Equatable {
     case detailsSection(Game.ID, DetailsSection)
     case activity
     case search
+    /// The play statistics of the whole library (a game's are in its Details).
+    case statistics
+    /// The captures of every game (one game's are in its Details).
+    case captures
     /// What a build will make and how, before it starts (`StudioPresentation.draft`).
     case prepare(Game.ID, BuildTarget)
     case resolve(Game.ID, ActionBlocker)
@@ -20,6 +24,8 @@ enum StudioSheet: Identifiable, Equatable {
         case .detailsSection(let id, let section): "details:\(id):\(section.rawValue)"
         case .activity: "activity"
         case .search: "search"
+        case .statistics: "statistics"
+        case .captures: "captures"
         case .prepare(let id, _): "prepare:\(id)"
         case .resolve(let id, _): "resolve:\(id)"
         case .unavailable(let id, _): "unavailable:\(id)"
