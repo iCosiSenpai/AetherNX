@@ -54,28 +54,28 @@ enum CompanionWhatsNewCatalog {
     static let releases: [CompanionWhatsNewRelease] = [
         CompanionWhatsNewRelease(version: "2.2.0", highlights: [
             CompanionHighlight(symbol: "sparkles", title: "A first run in a few pages",
-                               text: "Choose the folder, pair with the Mac by its QR code and pick a look. Every page after the first can be skipped."),
+                               text: "Choose the folder, pair with the Mac by its QR code and pick a theme. Every page after the first can be skipped."),
             CompanionHighlight(symbol: "arrow.clockwise", title: "What's New after each update",
                                text: "Shown once after an update, with the settings it touched, so you can review them where you read about them."),
             CompanionHighlight(symbol: "book", title: "The introduction again",
                                text: "Settings › Introduction shows the pages again. It changes neither the library nor the pairing."),
         ], settings: []),
         CompanionWhatsNewRelease(version: "2.1.0", highlights: [
-            CompanionHighlight(symbol: "paintbrush", title: "Four looks, as in AetherNX",
+            CompanionHighlight(symbol: "paintbrush", title: "Four themes, as in AetherNX",
                                text: "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion."),
             CompanionHighlight(symbol: "qrcode.viewfinder", title: "Pairs with a QR code",
                                text: "Scan the code the Mac shows, instead of typing it."),
-            CompanionHighlight(symbol: "macbook.and.iphone", title: "Follows the Mac's look",
-                               text: "Once paired, it can take the look the Mac shows, and takes it again at each connection."),
+            CompanionHighlight(symbol: "macbook.and.iphone", title: "Follows the Mac's theme",
+                               text: "Once paired, it can take the theme the Mac shows, and takes it again at each connection."),
             CompanionHighlight(symbol: "rectangle.badge.checkmark", title: "A build's progress",
                                text: "Shown on the Lock Screen and in the Dynamic Island, where the device has them."),
         ], settings: [
             CompanionSettingReview(.theme, title: "Theme",
-                                   changed: "The look of the Companion, chosen here. It is the look used when the phone does not follow the Mac."),
+                                   changed: "The Companion's theme, chosen here. It is used when the phone does not follow the Mac."),
             CompanionSettingReview(.followMac, title: "Follow the Mac's Theme",
-                                   changed: "Off until you turn it on. When on, the phone takes the look the Mac shows."),
+                                   changed: "Off until you turn it on. When on, the phone takes the theme the Mac shows."),
             CompanionSettingReview(.motion, title: "Motion",
-                                   changed: "Full plays the look's motion, Reduced only fades, Off plays none of the app's own animations."),
+                                   changed: "Full plays the theme's motion, Reduced only fades, Off plays none of the app's own animations."),
         ]),
     ]
 
@@ -297,7 +297,7 @@ private struct SettingReviewCard: View {
             VStack(spacing: 0) { LookChoices() }
         case .followMac:
             if link.pairings.isEmpty {
-                Text("Pair with the Mac to follow its look.")
+                Text("Pair with the Mac to follow its theme.")
                     .font(.callout)
                     .foregroundStyle(palette.secondary)
             } else {

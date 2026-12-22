@@ -102,7 +102,7 @@ struct DiagnosisCard: View {
             }
             .padding(.top, 6)
         } label: {
-            Text("What was written").font(.system(size: 12, weight: .medium)).foregroundStyle(palette.secondary)
+            Text("Lines from the log").font(.system(size: 12, weight: .medium)).foregroundStyle(palette.secondary)
         }
     }
 }

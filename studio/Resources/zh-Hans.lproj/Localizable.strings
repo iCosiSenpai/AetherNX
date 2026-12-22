@@ -264,7 +264,7 @@
 "Connect %@ to install it again." = "连接 %@ 以重新安装。";
 "Connect the build disk to remove the selected items." = "连接构建所在的磁盘以移除所选项目。";
 "Connect the disk to build the games whose build is there, and to play their Mac apps." = "连接该磁盘后，构建文件夹位于其上的游戏才能构建，其 Mac App 也才能运行。";
-"Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "用线缆连接 iPhone 或 iPad，解锁并选择“信任”；之后它也可以通过同一网络连接。在设备的“设置”›“隐私与安全性”中打开开发者模式。";
+"Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "用线缆连接 iPhone 或 iPad，解锁并选择“信任”；之后它也可以通过同一网络连接。在设备的“设置”›“隐私与安全”中打开开发者模式。";
 "Connected now" = "当前已连接";
 "Continue" = "继续";
 "Controller" = "控制器";
@@ -952,7 +952,7 @@
 "Try Again" = "重试";
 "Turn it on to let AetherNX Companion on your iPhone or iPad find this Mac on the local network, follow its builds and installs as they run, and ask for an install. A device pairs once, with a code shown here." = "开启后，iPhone 或 iPad 上的 AetherNX Companion 可以在本地网络上找到这台 Mac，实时跟进其构建和安装，并请求安装。设备只需使用此处显示的代码配对一次。";
 "Turn Off for This Game" = "为此游戏关闭";
-"Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "在设备上打开开发者模式：“设置”›“隐私与安全性”›“开发者模式”（设备会重新启动）。";
+"Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "在设备上打开开发者模式：“设置”›“隐私与安全”›“开发者模式”（设备会重新启动）。";
 "Unpack" = "解压";
 "Unpack Archive…" = "解压压缩包…";
 "Unpack the archive and build the game first." = "请先解压压缩包并构建游戏。";
@@ -1583,16 +1583,16 @@
 "Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days." = "按照指南在设备上重新安装 AetherNX Companion。免费账户的签名有效期为 7 天。";
 "Stops the install. What was signed stays on this Mac; nothing is left on the device." = "停止安装。已签名的内容留在这台 Mac 上，设备上不会留下任何东西。";
 "The install was stopped. Press Install to start it again." = "安装已停止。点按“安装”重新开始。";
-"The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps." = "指南会用免费 Apple 账户带你一步一步完成首次安装。续期会用同一个应用，无需再走步骤。";
+"The guide walks you through the first install with a free Apple Account, one step at a time. Renew installs the same app again, with no steps." = "指南会用免费 Apple 账户带你一步一步完成首次安装。续期会用同一个应用，无需再走步骤。";
 "AetherNX Companion is not on an iPhone or iPad yet." = "AetherNX Companion 还没有安装到 iPhone 或 iPad 上。";
 "Its signature ends within two days: renew it, or the app stops opening." = "签名不到两天就会到期：请续期，否则应用将无法打开。";
 "Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "请先在设备上安装 AetherNX Companion，指南会告诉你怎么做。然后在这里显示代码，并在设备上输入。";
 "Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "用数据线连接这台 Mac，解锁设备；当它询问是否信任这台电脑时，点按“信任”并输入密码。";
 "Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "Xcode 可在 Mac App Store 免费下载。请打开一次，完成首次设置并同意许可协议。如果缺少 iOS 平台，请选择 Xcode › 设置 › 组件，然后点按 iOS 旁边的“获取”。";
 "In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "在 Xcode 中选择 Xcode › 设置，然后选择“账户”。点按 +，用你的 Apple 账户登录。Apple 可能要求输入你其他设备上显示的验证码（双重认证）。之后 Xcode 会把你的名字显示为 Personal Team：这就是本指南使用的免费账户。";
-"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac." = "在 iPhone 或 iPad 上打开“设置 › 隐私与安全性”，一直滚动到底部的“安全性”，点按“开发者模式”并打开它。设备会重新启动。解锁后，用密码确认“打开”。只有当设备连接过这台 Mac 之后，这一项才会出现。";
+"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. The device restarts. After the restart, unlock it, confirm that you want Developer Mode on and enter its passcode. The row appears only after the device has been connected to this Mac." = "在 iPhone 或 iPad 上打开“设置 › 隐私与安全”，一直滚动到底部的“安全性”，点按“开发者模式”并打开它。设备会重新启动。解锁后，用密码确认“打开”。只有当设备连接过这台 Mac 之后，这一项才会出现。";
 "This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "这台 Mac 会为你的 iPhone 或 iPad 构建 AetherNX Companion，用你的 Apple 账户签名并安装。第一次需要几分钟。请让设备保持解锁。";
-"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew." = "第一次安装时，iPhone 会停在“不受信任的开发者”。这是正常的。打开“设置 › 通用 › VPN 与设备管理”，在“开发者 App”下点按你的名字，点按“信任”并确认。iPhone 需要联网验证开发者，所以必须在线。免费账户每 7 天需要在续期时再做一次。";
+"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. It keeps trusting you as long as an app you signed is on it." = "第一次安装时，iPhone 会停在“不受信任的开发者”。这是正常的。打开“设置 › 通用 › VPN 与设备管理”，在“开发者 App”下点按你的名字，点按“信任”并确认。iPhone 需要联网验证开发者，所以必须在线。免费账户每 7 天需要在续期时再做一次。";
 "Open AetherNX Companion on the iPhone or iPad. Allow Local Network when it asks, then pair with this Mac: the code shown here is read by its camera, or you can type it." = "在 iPhone 或 iPad 上打开 AetherNX Companion。出现请求时允许本地网络访问，然后与这台 Mac 配对：这里显示的代码可以用相机读取，也可以手动输入。";
 "It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps." = "它用你的免费 Apple 账户签名，因此有效期为 7 天。在“设置 › Companion”中续期，同样的安装再来一次，无需步骤。";
 "A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "免费 Apple 账户为应用签名的有效期为 7 天。每台设备最多安装 3 个应用，7 天内最多可注册 10 个 App ID。7 天后，应用在重新签名之前无法打开：请在“设置 › Companion”中续期。";
@@ -1606,7 +1606,7 @@
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "该团队无法为小组件提供共享的 App Group，因此 Companion 是在没有它的情况下签名的。";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "无需操作：在由具有 App Group 的团队签名之前，小组件会显示中性状态。";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "Companion 的标识符属于另一个 Apple 团队，用你团队自己的标识符重试也被拒绝了。";
-"Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA." = "请重新安装。若仍然失败，请使用 IPA 方式：这台 Mac 上无法签名？请使用 IPA。";
+"Install again. If it keeps failing, use the IPA instead: open “No signing on this Mac? Use the IPA”." = "请重新安装。若仍然失败，请使用 IPA 方式：这台 Mac 上无法签名？请使用 IPA。";
 "Your free Apple Account has used its ten App IDs for this week." = "你的免费 Apple 账户本周已用完 10 个 App ID。";
 "Wait until the oldest one expires (seven days after it was made), then install again." = "请等最早的那个到期（创建后 7 天），然后重新安装。";
 "Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "你的免费 Apple 账户在此设备上已有 3 个应用，或已达到设备数量上限。";
@@ -1625,7 +1625,7 @@
 "Install again: the guide leaves it out." = "请重新安装：指南会将其去掉。";
 "The team cannot use the iCloud container." = "该团队无法使用 iCloud 容器。";
 "Xcode stopped with an error this guide does not recognise." = "Xcode 因本指南无法识别的错误而停止。";
-"Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "请打开完整输出（消息所指的日志文件），或改用 IPA 方式：这台 Mac 上无法签名？请使用 IPA。";
+"Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "请打开完整输出（消息所指的日志文件），或改用 IPA 方式：这台 Mac 上无法签名？请使用 IPA。";
 "%lld paired" = "已配对 %lld 台";
 
 /* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
@@ -1639,9 +1639,9 @@
 "Next" = "下一步";
 "What's New in AetherNX" = "AetherNX 新功能";
 "Prepare asks first" = "准备前先询问";
-"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "准备会在开始前显示将制作的内容、所用引擎和选项。“每次询问”可关闭此功能。";
+"Prepare shows what it will make, with which engine and options, before it starts. Turn off “Ask every time” to skip this." = "准备会在开始前显示将制作的内容、所用引擎和选项。“每次询问”可关闭此功能。";
 "Engines update themselves" = "引擎会自动更新";
-"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "每天一次，在没有任何任务运行时，发行者已由 AetherNX 固定的引擎会自行更新。其他更新需要你点击确认。";
+"Once a day, while nothing runs, engines from publishers AetherNX trusts update by themselves. Any other update waits for your click." = "每天一次，在没有任何任务运行时，发行者已由 AetherNX 固定的引擎会自行更新。其他更新需要你点击确认。";
 "One cloud folder per game" = "每个游戏一个云端文件夹";
 "Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "存档、模组和作弊码位于 iCloud 云盘或 Google 云端硬盘的 AetherNX/<游戏> 中。旧的布局会被复制、检查，然后移到备份中。";
 "The Companion pairs with a QR code" = "Companion 通过二维码配对";
@@ -1651,7 +1651,7 @@
 "New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0 新增。在没有任何任务运行时每天一次，AetherNX 会自行安装已验证的引擎更新。若要每次更新都自己确认，请关闭。";
 "New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0 新增，默认开启：准备会在开始前显示将制作的内容和所用选项。";
 "New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0 新增，默认开启：构建或安装进行时 Mac 不会休眠。显示器仍可关闭。";
-"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0 新增，默认开启：可以直接游玩的游戏会出现在 Spotlight 中。关闭后会将其移除。";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Turn it off to remove them." = "2.1.0 新增，默认开启：可以直接游玩的游戏会出现在 Spotlight 中。关闭后会将其移除。";
 "Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "每个游戏在所选云端中都有一个 AetherNX/<游戏> 文件夹。可在此选择文件夹或 Google 云端硬盘。";
 "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 之前，每种存档布局都有自己的文件夹。这些存档已被复制并检查，然后移到备份中。";
 "Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 起通过二维码配对。开启前处于关闭状态。";
@@ -1678,7 +1678,7 @@
 "Not offered by AetherNX" = "AetherNX 未提供";
 "Show the games this engine covers" = "显示此引擎涵盖的游戏";
 "No game matches your search" = "没有符合搜索的游戏";
-"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "每一行都说明由谁验证：AetherNX 自己，或引擎的项目方（AetherNX 未复现）。";
+"Each row says who checked it: AetherNX itself, or the engine's own project, whose result AetherNX has not reproduced." = "每一行都说明由谁验证：AetherNX 自己，或引擎的项目方（AetherNX 未复现）。";
 
 /* Studio: What's New 2.2.0 (WhatsNewCatalog). */
 "A compatibility card for each game" = "每款游戏的兼容性卡片";
@@ -1690,8 +1690,8 @@
 /* What's New in 2.2.0 */
 "Light on the banner, in every theme" = "每个主题的横幅都有光";
 "The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "精选游戏以自己的色彩被照亮，光会移动：光束、金粉、叶间阳光。它也会跟随指针。";
-"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "引导你用免费的 Apple 账户把 AetherNX Companion 装到 iPhone 或 iPad：逐步检查，并提醒你何时续期。";
-"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "每个引擎都会写明适用的游戏，或打开它的游戏列表。你退回的版本会保持不变。";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew." = "引导你用免费的 Apple 账户把 AetherNX Companion 装到 iPhone 或 iPad：逐步检查，并提醒你何时续期。";
+"Each engine says which game it is for, or opens the list of its games. An engine you rolled back stays where you put it." = "每个引擎都会写明适用的游戏，或打开它的游戏列表。你退回的版本会保持不变。";
 "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "谁试过这个版本的游戏、在哪台设备上、进行到哪里。没人试过的会如实写明，你也可以加上自己的备注。";
 "When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "构建或游戏停止时，AetherNX 会说明发生了什么、可能的原因和该怎么做，全部在这台 Mac 上完成。";
 "Your picture in the bar shows the running job's progress and whether a paired device is connected." = "栏上的头像会显示当前任务的进度，以及已配对的设备是否连接。";
@@ -1716,7 +1716,7 @@
 "What to Do" = "怎么办";
 "Copies this explanation and these lines. Your name, your folders and your keys are never in them." = "复制这段说明和这些行。其中绝不会有你的名字、文件夹和密钥。";
 "Open the Guide" = "打开指南";
-"What was written" = "输出的内容";
+"Lines from the log" = "输出的内容";
 "Sort the Files…" = "整理文件…";
 "Choose Builds Folder…" = "选择构建文件夹…";
 "Prepare…" = "准备…";
@@ -1730,7 +1730,7 @@
 "Compatibility…" = "兼容性…";
 "This engine folder does not say yet: update AetherNX's engine in Settings › Updates." = "这个引擎文件夹还没有这项信息：请在“设置”›“更新”中更新 AetherNX 的引擎。";
 "Unpack the archive first: then its version is known." = "先解压压缩包，才能知道它的版本。";
-"Most records are the engines' own projects': AetherNX shows them with their source and has reproduced only those it says it recorded. Nothing of yours is sent." = "大多数记录来自引擎各自的项目：AetherNX 连同来源一起显示，只复现过标明由它记录的那些。你的任何内容都不会被发送。";
+"Most of these records come from the engines' own projects. AetherNX shows each one with its source, and has reproduced only those it recorded itself. Nothing of yours is sent." = "大多数记录来自引擎各自的项目：AetherNX 连同来源一起显示，只复现过标明由它记录的那些。你的任何内容都不会被发送。";
 "Known problems and what was not tried" = "已知问题和没有试过的部分";
 "From HorizonNative's note on this game, in English." = "摘自 HorizonNative 关于这个游戏的说明（英文）。";
 "Open the Note" = "打开说明";
@@ -1748,7 +1748,7 @@
 "You said this of %@; you have %@ now." = "这是你对 %1$@ 的评价；你现在的是 %2$@。";
 "Hide the Text" = "隐藏文本";
 "Share…" = "分享…";
-"Your word stays on this Mac." = "你说的话只保存在这台 Mac 上。";
+"What you say stays on this Mac." = "你说的话只保存在这台 Mac 上。";
 "This is all that is copied. Paste it where you like: AetherNX sends nothing." = "复制的就是这些。想粘贴到哪里都行：AetherNX 不会发送任何内容。";
 "version not stated" = "未注明版本";
 "device not stated" = "未注明设备";

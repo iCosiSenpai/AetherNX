@@ -154,7 +154,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
     var fix: String {
         switch self {
         case .appGroup: String(localized: "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group.")
-        case .bundle: String(localized: "Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA.")
+        case .bundle: String(localized: "Install again. If it keeps failing, use the IPA instead: open “No signing on this Mac? Use the IPA”.")
         case .appIds: String(localized: "Wait until the oldest one expires (seven days after it was made), then install again.")
         case .freeLimit: String(localized: "Remove an app you installed with the free account from the device, then install again.")
         case .account: String(localized: "Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again.")
@@ -164,7 +164,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
         case .apiKey: String(localized: "Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead.")
         case .memory: String(localized: "Install again: the guide leaves it out.")
         case .icloud: String(localized: "Install again: the guide leaves it out.")
-        case .other: String(localized: "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA.")
+        case .other: String(localized: "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”.")
         }
     }
 }

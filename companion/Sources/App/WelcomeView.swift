@@ -184,8 +184,8 @@ private struct LookPage: View {
 
     var body: some View {
         PageScaffold {
-            PageTitle(text: "Choose a look")
-            Text("Four looks, as in AetherNX on the Mac. You can change them any time in Settings.")
+            PageTitle(text: "Choose a theme")
+            Text("Four themes, as in AetherNX on the Mac. You can change the theme at any time in Settings.")
                 .font(.body)
                 .foregroundStyle(palette.secondary)
                 .multilineTextAlignment(.center)
@@ -224,7 +224,7 @@ private struct PairPage: View {
                 .foregroundStyle(palette.accent)
                 .accessibilityHidden(true)
             PageTitle(text: "Pair with the Mac")
-            Text("On the Mac, in AetherNX, open the Mac page of the app and show its QR code. Scan it here: only a code the Mac shows now pairs.")
+            Text("On the Mac, in AetherNX, open Settings › Companion, turn on the live link and choose Pair an iPhone or iPad. Scan the QR code it shows: a code works only while the Mac shows it.")
                 .font(.body)
                 .foregroundStyle(palette.secondary)
                 .multilineTextAlignment(.center)

@@ -259,7 +259,7 @@
 "Connect %@ to install it again." = "Liga %@ para o instalar novamente.";
 "Connect the build disk to remove the selected items." = "Liga o disco da compilação para remover os itens selecionados.";
 "Connect the disk to build the games whose build is there, and to play their Mac apps." = "Liga o disco para compilar os jogos cuja compilação lá está e para jogar as aplicações para Mac deles.";
-"Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "Liga o iPhone ou iPad com um cabo, desbloqueia-o e escolhe Confiar; mais tarde, também pode estar na mesma rede. Ativa o Modo de programador no dispositivo em Definições › Privacidade e segurança.";
+"Connect the iPhone or iPad with a cable, unlock it and choose Trust; later it can also be on the same network. Turn on Developer Mode on the device in Settings › Privacy & Security." = "Liga o iPhone ou iPad com um cabo, desbloqueia-o e escolhe Confiar; mais tarde, também pode estar na mesma rede. Ativa o Modo de programação no dispositivo em Definições › Privacidade e segurança.";
 "Connected now" = "Ligado agora";
 "Continue" = "Continuar";
 "Controller" = "Comando";
@@ -296,7 +296,7 @@
 "Deleting %@ of %@…" = "A apagar %@ de %@…";
 "Destination" = "Destino";
 "Details" = "Detalhes";
-"Developer Mode off" = "Modo de programador desativado";
+"Developer Mode off" = "Modo de programação desativado";
 "Developer tools" = "Ferramentas de programador";
 "Developer tools: only for the decompilation work, not for playing" = "Ferramentas de programador: só para o trabalho de descompilação, não para jogar";
 "Devices" = "Dispositivos";
@@ -947,7 +947,7 @@
 "Try Again" = "Voltar a tentar";
 "Turn it on to let AetherNX Companion on your iPhone or iPad find this Mac on the local network, follow its builds and installs as they run, and ask for an install. A device pairs once, with a code shown here." = "Ativa-o para que o AetherNX Companion no teu iPhone ou iPad encontre este Mac na rede local, acompanhe as compilações e instalações enquanto decorrem e peça uma instalação. Um dispositivo emparelha-se uma única vez, com um código mostrado aqui.";
 "Turn Off for This Game" = "Desativar para este jogo";
-"Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "Ativa o Modo de programador no dispositivo: Definições › Privacidade e segurança › Modo de programador (o dispositivo reinicia).";
+"Turn on Developer Mode on the device: Settings › Privacy & Security › Developer Mode (it restarts)." = "Ativa o Modo de programação no dispositivo: Definições › Privacidade e segurança › Modo de programação (o dispositivo reinicia).";
 "Unpack" = "Descomprimir";
 "Unpack Archive…" = "Descomprimir arquivo…";
 "Unpack the archive and build the game first." = "Descomprime o arquivo e compila o jogo primeiro.";
@@ -1547,7 +1547,7 @@
 "Open Xcode" = "Abrir o Xcode";
 "Open it and pair it with this Mac" = "Abra-a e associe-a a este Mac";
 "Renew" = "Renovar";
-"Turn on Developer Mode" = "Ativar o Modo de Programador";
+"Turn on Developer Mode" = "Ativar o Modo de programação";
 "Trust the developer on the iPhone or iPad" = "Confiar no programador no iPhone ou iPad";
 "What a free account means" = "O que significa uma conta gratuita";
 "No signing on this Mac? Use the IPA" = "Sem assinatura neste Mac? Use o IPA";
@@ -1560,16 +1560,16 @@
 "Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days." = "Volta a instalar o AetherNX Companion no dispositivo, como o guia faz. A assinatura de uma conta gratuita dura 7 dias.";
 "Stops the install. What was signed stays on this Mac; nothing is left on the device." = "Interrompe a instalação. O que já foi assinado fica neste Mac; no dispositivo não fica nada.";
 "The install was stopped. Press Install to start it again." = "A instalação foi interrompida. Toque em Instalar para recomeçar.";
-"The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps." = "O guia acompanha-o, passo a passo, com uma conta Apple gratuita na primeira instalação. Renovar volta a instalar a mesma app, sem passos.";
+"The guide walks you through the first install with a free Apple Account, one step at a time. Renew installs the same app again, with no steps." = "O guia acompanha-o, passo a passo, com uma conta Apple gratuita na primeira instalação. Renovar volta a instalar a mesma app, sem passos.";
 "AetherNX Companion is not on an iPhone or iPad yet." = "O AetherNX Companion ainda não está no iPhone ou iPad.";
 "Its signature ends within two days: renew it, or the app stops opening." = "A assinatura termina em menos de dois dias: renove-a, ou a app deixa de abrir.";
 "Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "Instale primeiro o AetherNX Companion no dispositivo: o guia mostra como. Depois mostre aqui um código e introduza-o lá.";
 "Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "Ligue este Mac, desbloqueie o dispositivo e, quando perguntar se confia neste computador, toque em Confiar e introduza o código.";
 "Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "O Xcode é gratuito na Mac App Store. Abra-o uma vez: termina a configuração inicial e pede que aceite a licença. Se faltar a plataforma iOS, escolha Xcode › Definições › Componentes e toque em Obter ao lado de iOS.";
 "In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "No Xcode, escolha Xcode › Definições e depois Contas. Toque em + e inicie sessão com a sua conta Apple. A Apple pode pedir o código que aparece nos outros dispositivos (verificação em dois passos). O Xcode mostra então o seu nome como Personal Team: é a conta gratuita que este guia usa.";
-"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac." = "No iPhone ou iPad, abra Definições › Privacidade e Segurança, desça até ao fim, até Segurança, toque em Modo de Programador e ative-o. O dispositivo reinicia. Depois, desbloqueie-o e confirme Ativar com o código. A linha só aparece depois de um dispositivo ter sido ligado a este Mac.";
+"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. The device restarts. After the restart, unlock it, confirm that you want Developer Mode on and enter its passcode. The row appears only after the device has been connected to this Mac." = "No iPhone ou iPad, abra Definições › Privacidade e Segurança, desça até ao fim, até Segurança, toque em Modo de programação e ative-o. O dispositivo reinicia. Depois, desbloqueie-o e confirme Ativar com o código. A linha só aparece depois de um dispositivo ter sido ligado a este Mac.";
 "This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "Este Mac compila o AetherNX Companion para o seu iPhone ou iPad, assina-o com a sua conta Apple e instala-o. Na primeira vez demora alguns minutos. Mantenha o dispositivo desbloqueado.";
-"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew." = "Na primeira vez, o iPhone fica em Programador não fidedigno. É normal. Abra Definições › Geral › VPN e Gestão de Dispositivos, toque no seu nome em App de Programador, toque em Confiar e confirme. O iPhone verifica o programador pela internet, por isso tem de estar online. Com uma conta gratuita, é preciso repetir isto após 7 dias, na renovação.";
+"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. It keeps trusting you as long as an app you signed is on it." = "Na primeira vez, o iPhone fica em Programador não fidedigno. É normal. Abra Definições › Geral › VPN e Gestão de Dispositivos, toque no seu nome em App de Programador, toque em Confiar e confirme. O iPhone verifica o programador pela internet, por isso tem de estar online. Com uma conta gratuita, é preciso repetir isto após 7 dias, na renovação.";
 "Open AetherNX Companion on the iPhone or iPad. Allow Local Network when it asks, then pair with this Mac: the code shown here is read by its camera, or you can type it." = "Abra o AetherNX Companion no iPhone ou iPad. Permita a rede local quando pedir e associe-o a este Mac: o código mostrado aqui é lido pela câmara, ou pode introduzi-lo.";
 "It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps." = "Está assinado com a sua conta Apple gratuita, por isso funciona 7 dias. Renove-o em Definições › Companion: a mesma instalação outra vez, sem passos.";
 "A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "Uma conta Apple gratuita assina uma app por 7 dias. Podem instalar-se até 3 apps em cada dispositivo, e 10 identificadores de app podem ser registados em 7 dias. Após 7 dias, a app deixa de abrir até ser assinada de novo: renove-a em Definições › Companion.";
@@ -1583,7 +1583,7 @@
 "This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "Esta equipa não pode dar aos widgets o App Group partilhado, por isso o Companion foi assinado sem ele.";
 "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "Nada a fazer: os widgets mostram o estado neutro até o Companion ser assinado por uma equipa que tenha o App Group.";
 "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "O identificador do Companion pertence a outra equipa Apple, e a tentativa com o identificador da sua equipa também foi recusada.";
-"Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA." = "Instale de novo. Se continuar a falhar, use a via do IPA: Sem assinatura neste Mac? Use o IPA.";
+"Install again. If it keeps failing, use the IPA instead: open “No signing on this Mac? Use the IPA”." = "Instale de novo. Se continuar a falhar, use a via do IPA: Sem assinatura neste Mac? Use o IPA.";
 "Your free Apple Account has used its ten App IDs for this week." = "A sua conta Apple gratuita já usou os seus dez IDs de app esta semana.";
 "Wait until the oldest one expires (seven days after it was made), then install again." = "Espere que o mais antigo expire (sete dias após a criação) e instale de novo.";
 "Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "A sua conta Apple gratuita já tem três apps neste dispositivo, ou o limite de dispositivos foi atingido.";
@@ -1593,7 +1593,7 @@
 "Apple asks you to accept a new agreement before the team can sign." = "A Apple pede que se aceite um novo acordo antes de a equipa poder assinar.";
 "Sign in at developer.apple.com/account and accept it, then install again." = "Inicie sessão em developer.apple.com/account, aceite-o e instale de novo.";
 "Xcode cannot reach the iPhone or iPad." = "O Xcode não consegue chegar ao iPhone ou iPad.";
-"Unlock it, keep it connected and trusted, with Developer Mode on, then install again." = "Desbloqueie-o, mantenha-o ligado e fidedigno, com o Modo de Programador ativo, e instale de novo.";
+"Unlock it, keep it connected and trusted, with Developer Mode on, then install again." = "Desbloqueie-o, mantenha-o ligado e fidedigno, com o Modo de programação ativo, e instale de novo.";
 "The disk the build uses is full." = "O disco usado pela compilação está cheio.";
 "Free some space on that disk, then install again." = "Liberte espaço nesse disco e instale de novo.";
 "The App Store Connect key was refused." = "A chave do App Store Connect foi recusada.";
@@ -1602,7 +1602,7 @@
 "Install again: the guide leaves it out." = "Instale de novo: o guia deixa isso de fora.";
 "The team cannot use the iCloud container." = "A equipa não pode usar o contentor do iCloud.";
 "Xcode stopped with an error this guide does not recognise." = "O Xcode parou com um erro que este guia não reconhece.";
-"Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Abra a saída completa (o ficheiro de registo que a mensagem indica), ou use a via do IPA: Sem assinatura neste Mac? Use o IPA.";
+"Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "Abra a saída completa (o ficheiro de registo que a mensagem indica), ou use a via do IPA: Sem assinatura neste Mac? Use o IPA.";
 "%lld paired" = "%lld emparelhado(s)";
 
 /* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
@@ -1616,9 +1616,9 @@
 "Next" = "Seguinte";
 "What's New in AetherNX" = "Novidades no AetherNX";
 "Prepare asks first" = "Preparar pergunta primeiro";
-"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Preparar mostra o que vai criar, com que motor e opções, antes de começar. «Perguntar sempre» desliga isto.";
+"Prepare shows what it will make, with which engine and options, before it starts. Turn off “Ask every time” to skip this." = "Preparar mostra o que vai criar, com que motor e opções, antes de começar. «Perguntar sempre» desliga isto.";
 "Engines update themselves" = "Os motores atualizam-se sozinhos";
-"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Uma vez por dia, quando nada está a correr, um motor cujo editor o AetherNX fixa atualiza-se sozinho. Qualquer outra atualização espera pelo seu clique.";
+"Once a day, while nothing runs, engines from publishers AetherNX trusts update by themselves. Any other update waits for your click." = "Uma vez por dia, quando nada está a correr, um motor cujo editor o AetherNX fixa atualiza-se sozinho. Qualquer outra atualização espera pelo seu clique.";
 "One cloud folder per game" = "Uma pasta na nuvem por jogo";
 "Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Os saves, mods e cheats ficam em AetherNX/<jogo> no iCloud Drive ou no Google Drive. Os formatos antigos são copiados, verificados e postos de lado em Backups.";
 "The Companion pairs with a QR code" = "O Companion emparelha com um código QR";
@@ -1628,7 +1628,7 @@
 "New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Novo na 2.1.0. Uma vez por dia, quando nada está a correr, o AetherNX instala sozinho uma atualização verificada de um motor. Desligue para aprovar cada atualização.";
 "New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Novo na 2.1.0 e ativo por predefinição: Preparar mostra o que vai criar, e com que opções, antes de começar.";
 "New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Novo na 2.1.0 e ativo por predefinição: o Mac não entra em repouso enquanto uma compilação ou instalação está a correr. O ecrã ainda pode desligar.";
-"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Novo na 2.1.0 e ativo por predefinição: os jogos prontos para jogar aparecem no Spotlight. Desligado, remove-os.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Turn it off to remove them." = "Novo na 2.1.0 e ativo por predefinição: os jogos prontos para jogar aparecem no Spotlight. Desligado, remove-os.";
 "Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Cada jogo tem uma pasta na nuvem escolhida, em AetherNX/<jogo>. Escolha aqui a pasta, ou o Google Drive.";
 "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Antes da 2.1.0, cada formato de saves tinha a sua própria pasta. Esses saves foram copiados e verificados, e depois postos de lado em Backups.";
 "Pairs by QR code in 2.1.0. Off until you turn it on." = "Emparelha com código QR desde a 2.1.0. Desligado até que o ligue.";
@@ -1655,7 +1655,7 @@
 "Not offered by AetherNX" = "Não oferecido pela AetherNX";
 "Show the games this engine covers" = "Mostrar os jogos deste motor";
 "No game matches your search" = "Nenhum jogo corresponde à pesquisa";
-"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Cada linha indica quem verificou: a própria AetherNX ou o projeto do motor, que a AetherNX não reproduziu.";
+"Each row says who checked it: AetherNX itself, or the engine's own project, whose result AetherNX has not reproduced." = "Cada linha indica quem verificou: a própria AetherNX ou o projeto do motor, que a AetherNX não reproduziu.";
 
 /* Studio: What's New 2.2.0 (WhatsNewCatalog). */
 "A compatibility card for each game" = "Um cartão de compatibilidade para cada jogo";
@@ -1667,14 +1667,14 @@
 /* What's New in 2.2.0 */
 "Light on the banner, in every theme" = "Luz no banner, em todos os temas";
 "The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "O jogo em destaque é iluminado com as suas próprias cores, e a luz move-se: feixes, pó de ouro, sol entre as folhas. Também segue o ponteiro.";
-"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "Um guia instala o AetherNX Companion no teu iPhone ou iPad com uma Conta Apple gratuita: verifica cada passo e avisa-te quando renovar.";
-"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "Cada motor diz para que jogo é, ou abre a lista dos seus jogos. Uma versão a que voltaste fica onde a deixaste.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew." = "Um guia instala o AetherNX Companion no teu iPhone ou iPad com uma Conta Apple gratuita: verifica cada passo e avisa-te quando renovar.";
+"Each engine says which game it is for, or opens the list of its games. An engine you rolled back stays where you put it." = "Cada motor diz para que jogo é, ou abre a lista dos seus jogos. Uma versão a que voltaste fica onde a deixaste.";
 "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Quem experimentou esta versão do jogo, em que dispositivo e até onde chegou. Se ninguém experimentou, diz-o, e podes adicionar a tua própria nota.";
 "When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "Quando uma compilação ou um jogo para, o AetherNX diz o que aconteceu, a causa provável e o que fazer, tudo neste Mac.";
 "Your picture in the bar shows the running job's progress and whether a paired device is connected." = "A tua imagem na barra mostra o progresso da tarefa em curso e se um dispositivo emparelhado está ligado.";
 "Light off" = "Apagada";
 "The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "A luz funciona agora em todos os temas e está ligada. Escolhe a intensidade ou desliga-a.";
-"Developer Mode" = "Modo de Programador";
+"Developer Mode" = "Modo de programação";
 "VPN & Device Management" = "VPN e Gestão de Dispositivos";
 "Untrusted Developer" = "Programador não fidedigno";
 "Trust" = "Confiar";
@@ -1693,7 +1693,7 @@
 "What to Do" = "O que fazer";
 "Copies this explanation and these lines. Your name, your folders and your keys are never in them." = "Copia esta explicação e estas linhas. O teu nome, as tuas pastas e as tuas chaves nunca aparecem nelas.";
 "Open the Guide" = "Abrir o guia";
-"What was written" = "O que foi escrito";
+"Lines from the log" = "O que foi escrito";
 "Sort the Files…" = "Organizar os ficheiros…";
 "Choose Builds Folder…" = "Escolher pasta das compilações…";
 "Prepare…" = "Preparar…";
@@ -1707,7 +1707,7 @@
 "Compatibility…" = "Compatibilidade…";
 "This engine folder does not say yet: update AetherNX's engine in Settings › Updates." = "Esta pasta do motor ainda não o diz: atualiza o motor do AetherNX em Definições › Atualizações.";
 "Unpack the archive first: then its version is known." = "Descomprime primeiro o arquivo: depois já se sabe a versão.";
-"Most records are the engines' own projects': AetherNX shows them with their source and has reproduced only those it says it recorded. Nothing of yours is sent." = "A maioria dos registos é dos próprios projetos dos motores: o AetherNX mostra-os com a fonte e só reproduziu os que diz ter registado. Nada teu é enviado.";
+"Most of these records come from the engines' own projects. AetherNX shows each one with its source, and has reproduced only those it recorded itself. Nothing of yours is sent." = "A maioria dos registos é dos próprios projetos dos motores: o AetherNX mostra-os com a fonte e só reproduziu os que diz ter registado. Nada teu é enviado.";
 "Known problems and what was not tried" = "Problemas conhecidos e o que não foi experimentado";
 "From HorizonNative's note on this game, in English." = "Da nota do HorizonNative sobre este jogo, em inglês.";
 "Open the Note" = "Abrir a nota";
@@ -1725,7 +1725,7 @@
 "You said this of %@; you have %@ now." = "Disseste isto da %1$@; agora tens a %2$@.";
 "Hide the Text" = "Ocultar o texto";
 "Share…" = "Partilhar…";
-"Your word stays on this Mac." = "O que disseres fica neste Mac.";
+"What you say stays on this Mac." = "O que disseres fica neste Mac.";
 "This is all that is copied. Paste it where you like: AetherNX sends nothing." = "Isto é tudo o que é copiado. Cola-o onde quiseres: o AetherNX não envia nada.";
 "version not stated" = "versão não indicada";
 "device not stated" = "dispositivo não indicado";
