@@ -409,7 +409,6 @@
 "How these options apply" = "Hoe deze opties gelden";
 "iCloud" = "iCloud";
 "iCloud container" = "iCloud-container";
-"iCloud Drive cannot be reached on this Mac now: turn it on in System Settings › your Apple Account › iCloud › iCloud Drive. The saves sync once it is back." = "iCloud Drive is nu niet bereikbaar op deze Mac: zet het aan in Systeeminstellingen › je Apple Account › iCloud › iCloud Drive. De savegames worden gesynchroniseerd zodra het terug is.";
 "iCloud Drive › AetherNX" = "iCloud Drive › AetherNX";
 "iCloud Drive › AetherNX › %@ (with Mods and Cheats)" = "iCloud Drive › AetherNX › %@ (met Mods en Cheats)";
 "iCloud saves" = "iCloud-savegames";
@@ -1396,3 +1395,17 @@
 "verified by %@" = "geverifieerd door %@";
 "version %@" = "versie %@";
 "wrong revision" = "verkeerde revisie";
+"A save of this game could not be moved to the new layout: it stays where it was." = "Een save van dit spel kon niet naar de nieuwe indeling worden verplaatst: hij blijft waar hij was.";
+"A save of this game is in both its old place and %@, so both are kept: compare them in the Finder." = "Een save van dit spel staat zowel op de oude plek als in %@, dus beide blijven bewaard: vergelijk ze in de Finder.";
+"A save of this game is still downloading from the cloud: it moves to the new layout once it is here." = "Een save van dit spel wordt nog uit de cloud gedownload: hij wordt naar de nieuwe indeling verplaatst zodra hij er is.";
+"Moved to the new layout: %@." = "Verplaatst naar de nieuwe indeling: %@.";
+"iCloud Drive is off or not signed in on this Mac, so the save does not sync now." = "iCloud Drive staat uit of je bent niet aangemeld op deze Mac, dus de save synchroniseert nu niet.";
+"Google Drive for desktop is not running, or not signed in, so the save does not sync now." = "Google Drive voor desktop draait niet of je bent niet aangemeld, dus de save synchroniseert nu niet.";
+"This folder is not there now: check that its cloud service is running and syncing." = "Deze map is er nu niet: controleer of de clouddienst draait en synchroniseert.";
+"The save is still downloading from the cloud: the game waits for it at its next start." = "De save wordt nog uit de cloud gedownload: het spel wacht erop bij de volgende start.";
+"Synced through the cloud folder." = "Gesynchroniseerd via de cloudmap.";
+"Last sync: %@" = "Laatste synchronisatie: %@";
+"iCloud Drive is off or not signed in on this Mac, so the saves do not sync now. Turn it on in System Settings › your Apple Account › iCloud › iCloud Drive; they sync once it is back." = "iCloud Drive staat uit of je bent niet aangemeld op deze Mac, dus de saves synchroniseren nu niet. Zet het aan in Systeeminstellingen › je Apple-account › iCloud › iCloud Drive; ze synchroniseren zodra het weer werkt.";
+"Google Drive for desktop is not running, or not signed in, so the saves do not sync now. They sync once it is back." = "Google Drive voor desktop draait niet of je bent niet aangemeld, dus de saves synchroniseren nu niet. Ze synchroniseren zodra het weer werkt.";
+"The folder is not there now: check that its cloud service is running and syncing. Nothing is made in its place." = "De map is er nu niet: controleer of de clouddienst draait en synchroniseert. Er wordt niets in de plaats ervan aangemaakt.";
+"Google Drive account" = "Google Drive-account";

@@ -409,7 +409,6 @@
 "How these options apply" = "这些选项的应用方式";
 "iCloud" = "iCloud";
 "iCloud container" = "iCloud 容器";
-"iCloud Drive cannot be reached on this Mac now: turn it on in System Settings › your Apple Account › iCloud › iCloud Drive. The saves sync once it is back." = "目前无法在这台 Mac 上访问 iCloud Drive：在“系统设置”›你的 Apple 账户›“iCloud”›“iCloud Drive”中将其打开。恢复后存档会同步。";
 "iCloud Drive › AetherNX" = "iCloud Drive › AetherNX";
 "iCloud Drive › AetherNX › %@ (with Mods and Cheats)" = "iCloud Drive › AetherNX › %@（包含 Mods 和 Cheats）";
 "iCloud saves" = "iCloud 存档";
@@ -1396,3 +1395,17 @@
 "verified by %@" = "由 %@ 验证";
 "version %@" = "版本 %@";
 "wrong revision" = "修订版本错误";
+"A save of this game could not be moved to the new layout: it stays where it was." = "这款游戏的一份存档无法移到新的布局中，它保留在原处。";
+"A save of this game is in both its old place and %@, so both are kept: compare them in the Finder." = "这款游戏的存档同时存在于旧位置和%@中，因此两份都保留。请在访达中比较它们。";
+"A save of this game is still downloading from the cloud: it moves to the new layout once it is here." = "这款游戏的一份存档还在从云端下载：下载完成后会移到新的布局中。";
+"Moved to the new layout: %@." = "已移到新的布局：%@。";
+"iCloud Drive is off or not signed in on this Mac, so the save does not sync now." = "此 Mac 上的 iCloud 云盘已关闭或未登录，因此存档目前不会同步。";
+"Google Drive for desktop is not running, or not signed in, so the save does not sync now." = "桌面版 Google 云端硬盘未运行或未登录，因此存档目前不会同步。";
+"This folder is not there now: check that its cloud service is running and syncing." = "此文件夹现在不存在：请检查其云服务是否正在运行并同步。";
+"The save is still downloading from the cloud: the game waits for it at its next start." = "存档仍在从云端下载：游戏会在下次启动时等待它。";
+"Synced through the cloud folder." = "已通过云端文件夹同步。";
+"Last sync: %@" = "上次同步：%@";
+"iCloud Drive is off or not signed in on this Mac, so the saves do not sync now. Turn it on in System Settings › your Apple Account › iCloud › iCloud Drive; they sync once it is back." = "此 Mac 上的 iCloud 云盘已关闭或未登录，因此存档目前不会同步。请在“系统设置”›“你的 Apple 账户”›“iCloud”›“iCloud 云盘”中开启；恢复后即会同步。";
+"Google Drive for desktop is not running, or not signed in, so the saves do not sync now. They sync once it is back." = "桌面版 Google 云端硬盘未运行或未登录，因此存档目前不会同步。恢复后即会同步。";
+"The folder is not there now: check that its cloud service is running and syncing. Nothing is made in its place." = "此文件夹现在不存在：请检查其云服务是否正在运行并同步。不会在其位置上新建文件夹。";
+"Google Drive account" = "Google 云端硬盘账户";

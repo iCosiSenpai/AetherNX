@@ -404,7 +404,6 @@
 "How these options apply" = "Cómo se aplican estas opciones";
 "iCloud" = "iCloud";
 "iCloud container" = "Contenedor de iCloud";
-"iCloud Drive cannot be reached on this Mac now: turn it on in System Settings › your Apple Account › iCloud › iCloud Drive. The saves sync once it is back." = "Ahora no se puede acceder a iCloud Drive en este Mac: actívalo en Ajustes del Sistema › tu cuenta de Apple › iCloud › iCloud Drive. Las partidas guardadas se sincronizan cuando vuelva a estar disponible.";
 "iCloud Drive › AetherNX" = "iCloud Drive › AetherNX";
 "iCloud Drive › AetherNX › %@ (with Mods and Cheats)" = "iCloud Drive › AetherNX › %@ (con Mods y Cheats)";
 "iCloud saves" = "Partidas guardadas en iCloud";
@@ -1373,3 +1372,17 @@
 "verified by %@" = "verificado por %@";
 "version %@" = "versión %@";
 "wrong revision" = "revisión incorrecta";
+"A save of this game could not be moved to the new layout: it stays where it was." = "No se pudo mover una partida guardada de este juego al nuevo diseño: sigue donde estaba.";
+"A save of this game is in both its old place and %@, so both are kept: compare them in the Finder." = "Una partida guardada de este juego está tanto en su antigua ubicación como en %@, así que se conservan ambas: compáralas en el Finder.";
+"A save of this game is still downloading from the cloud: it moves to the new layout once it is here." = "Una partida guardada de este juego todavía se está descargando de la nube: se moverá al nuevo diseño en cuanto llegue.";
+"Moved to the new layout: %@." = "Movido al nuevo diseño: %@.";
+"iCloud Drive is off or not signed in on this Mac, so the save does not sync now." = "iCloud Drive está desactivado o no has iniciado sesión en este Mac, así que la partida no se sincroniza ahora.";
+"Google Drive for desktop is not running, or not signed in, so the save does not sync now." = "Google Drive para escritorio no está en ejecución o no has iniciado sesión, así que la partida no se sincroniza ahora.";
+"This folder is not there now: check that its cloud service is running and syncing." = "Esta carpeta no está ahora: comprueba que su servicio en la nube esté activo y sincronizándose.";
+"The save is still downloading from the cloud: the game waits for it at its next start." = "La partida todavía se está descargando de la nube: el juego la esperará en su próximo inicio.";
+"Synced through the cloud folder." = "Sincronizado a través de la carpeta en la nube.";
+"Last sync: %@" = "Última sincronización: %@";
+"iCloud Drive is off or not signed in on this Mac, so the saves do not sync now. Turn it on in System Settings › your Apple Account › iCloud › iCloud Drive; they sync once it is back." = "iCloud Drive está desactivado o no has iniciado sesión en este Mac, así que las partidas no se sincronizan ahora. Actívalo en Ajustes del Sistema › tu cuenta de Apple › iCloud › iCloud Drive; se sincronizarán en cuanto vuelva.";
+"Google Drive for desktop is not running, or not signed in, so the saves do not sync now. They sync once it is back." = "Google Drive para escritorio no está en ejecución o no has iniciado sesión, así que las partidas no se sincronizan ahora. Se sincronizarán en cuanto vuelva.";
+"The folder is not there now: check that its cloud service is running and syncing. Nothing is made in its place." = "La carpeta no está ahora: comprueba que su servicio en la nube esté activo y sincronizándose. No se crea nada en su lugar.";
+"Google Drive account" = "Cuenta de Google Drive";

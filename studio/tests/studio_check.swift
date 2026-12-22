@@ -189,10 +189,11 @@ do {
     guard let first = paths.primary, let second = paths.fallback else { throw CocoaError(.fileWriteUnknown) }
     expect(first.lastPathComponent == "Starfall- Tactics" && first.lastPathComponent == second.lastPathComponent,
            "both providers use the same readable name")
-    expect(CloudFolders.owns(first, titleID: title) && CloudSaves.cloudFile(folder: first.path, titleID: title) == first.appendingPathComponent("save.dmsync").path,
-           "the title marker lets the game sync directly into its named folder")
-    expect((try? Data(contentsOf: first.appendingPathComponent("save.dmsync"))) == packedSave && !FileManager.default.fileExists(atPath: legacy.path),
-           "moving an ID folder preserves the packed save")
+    expect(CloudFolders.owns(first, titleID: title) && CloudSaves.cloudFile(folder: first.path, titleID: title) == first.appendingPathComponent(title + "/save.dmsync").path,
+           "the title marker lets the game sync into its title's folder inside its named folder")
+    expect((try? Data(contentsOf: first.appendingPathComponent(title + "/save.dmsync"))) == packedSave && !FileManager.default.fileExists(atPath: legacy.path)
+           && !FileManager.default.fileExists(atPath: first.appendingPathComponent("save.dmsync").path),
+           "moving an ID folder preserves the packed save, in the layout's title folder")
     let pathsWhenOffline = CloudFolders.destinations(primary: cloudTesting.appendingPathComponent("unavailable").path,
                                                       fallback: standby.path, name: "Renamed Title", titleID: title)
     expect(pathsWhenOffline.primary == nil && pathsWhenOffline.fallback?.path == second.path,
@@ -203,6 +204,182 @@ do {
     try FileManager.default.removeItem(at: cloudTesting)
 } catch {
     expect(false, "managed cloud folder checks: \(error)")
+}
+
+// MARK: The layout and the saves of the layouts before (CloudFolders.settle)
+
+// <root>/AetherNX/<game name>/<title ID>/save.dmsync, and the places the layouts before kept a save: <root>/<title ID>/, a managed <game name>/
+// holding save.dmsync directly, and a folder of Studio's that another device's older app still writes. Synthetic saves only.
+func layoutFolder(_ name: String) -> URL {
+    let url = URL(fileURLWithPath: "\(root)/cloud-layout/\(name)/AetherNX", isDirectory: true)
+    try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    try! FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}
+func putFile(_ path: URL, _ text: String) throws {
+    try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(text.utf8).write(to: path)
+}
+func fileText(_ path: URL) -> String? { try? String(contentsOf: path, encoding: .utf8) }
+func exists(_ path: URL) -> Bool { FileManager.default.fileExists(atPath: path.path) }
+let layoutID = "0100000000AB0000"
+do {
+    // 1. A save in <root>/<ID>/ alone: moved into the game folder's title folder, and the old folder removed
+    let root1 = layoutFolder("id-only")
+    try putFile(root1.appendingPathComponent(layoutID + "/save.dmsync"), "A")
+    let g1 = try CloudFolders.game(in: root1, name: "Quest", titleID: layoutID)
+    expect(g1.lastPathComponent == "Quest" && fileText(g1.appendingPathComponent(layoutID + "/save.dmsync")) == "A"
+           && !exists(root1.appendingPathComponent(layoutID)) && CloudFolders.owns(g1, titleID: layoutID),
+           "an ID folder's save moves to <game>/<ID>/save.dmsync, the ID folder goes, and the game folder is marked")
+
+    // 2. A managed folder's save held directly in the game folder, with its Mods: the save moves, the Mods stay
+    let root2 = layoutFolder("managed")
+    try putFile(root2.appendingPathComponent("Quest/.aethernx-title"), layoutID + "\n")
+    try putFile(root2.appendingPathComponent("Quest/save.dmsync"), "B")
+    try putFile(root2.appendingPathComponent("Quest/Mods/one/romfs/file"), "mod")
+    let g2 = try CloudFolders.game(in: root2, name: "Quest", titleID: layoutID)
+    expect(fileText(g2.appendingPathComponent(layoutID + "/save.dmsync")) == "B" && !exists(g2.appendingPathComponent("save.dmsync"))
+           && fileText(g2.appendingPathComponent("Mods/one/romfs/file")) == "mod", "a managed folder's save moves into its title folder, its Mods stay")
+
+    // 3. Both places hold a save: both stay, and the game uses its own folder
+    let root3 = layoutFolder("both")
+    try putFile(root3.appendingPathComponent(layoutID + "/save.dmsync"), "C")
+    try putFile(root3.appendingPathComponent("Quest/" + layoutID + "/save.dmsync"), "D")
+    try putFile(root3.appendingPathComponent("Quest/game.json"), "{\"titleId\": \"\(layoutID)\"}")
+    let g3 = try CloudFolders.game(in: root3, name: "Quest", titleID: layoutID)
+    let kept3 = CloudFolders.settleGameFolder(g3, titleID: layoutID)
+    expect(fileText(root3.appendingPathComponent(layoutID + "/save.dmsync")) == "C" && fileText(g3.appendingPathComponent(layoutID + "/save.dmsync")) == "D"
+           && kept3.kept.count == 1 && !kept3.changed, "two saves: neither is replaced or moved, both are kept, and the report names it")
+
+    // 4. The save beside the ID folder, the game folder with its game.json and Mods: the save joins the title folder
+    let root4 = layoutFolder("split")
+    try putFile(root4.appendingPathComponent(layoutID + "/save.dmsync"), "E")
+    try putFile(root4.appendingPathComponent("Quest/game.json"), "{\"titleId\": \"\(layoutID)\", \"name\": \"Quest\"}")
+    try putFile(root4.appendingPathComponent("Quest/Mods/mods.json"), "{}")
+    let g4 = try CloudFolders.game(in: root4, name: "Quest", titleID: layoutID)
+    expect(fileText(g4.appendingPathComponent(layoutID + "/save.dmsync")) == "E" && !exists(root4.appendingPathComponent(layoutID))
+           && exists(g4.appendingPathComponent("Mods/mods.json")), "a save and a game folder of one game: the save moves, the game folder keeps its Mods")
+
+    // 5. An ID folder with a save and Mods, no game folder yet: the game folder is made and takes the Mods
+    let root5 = layoutFolder("id-with-mods")
+    try putFile(root5.appendingPathComponent(layoutID + "/save.dmsync"), "F")
+    try putFile(root5.appendingPathComponent(layoutID + "/Mods/a/romfs/x"), "m")
+    let g5 = try CloudFolders.game(in: root5, name: "Quest", titleID: layoutID)
+    expect(fileText(g5.appendingPathComponent(layoutID + "/save.dmsync")) == "F" && fileText(g5.appendingPathComponent("Mods/a/romfs/x")) == "m"
+           && !exists(root5.appendingPathComponent(layoutID)), "an ID folder's Mods move to the game folder with its save")
+
+    // 6. Interrupted after the title folder was made, and run again: the same result, and nothing moves the second time
+    let root6 = layoutFolder("interrupted")
+    try putFile(root6.appendingPathComponent(layoutID + "/save.dmsync"), "G")
+    try putFile(root6.appendingPathComponent("Quest/.aethernx-title"), layoutID + "\n")
+    try FileManager.default.createDirectory(at: root6.appendingPathComponent("Quest/" + layoutID), withIntermediateDirectories: true)
+    _ = try CloudFolders.game(in: root6, name: "Quest", titleID: layoutID)
+    let again6 = CloudFolders.settleGameFolder(root6.appendingPathComponent("Quest"), titleID: layoutID)
+    expect(fileText(root6.appendingPathComponent("Quest/" + layoutID + "/save.dmsync")) == "G" && !exists(root6.appendingPathComponent(layoutID))
+           && !again6.changed && !again6.needsAttention, "an interrupted move finishes on the next run, and a run again moves nothing")
+
+    // 7. The old app writes its managed save again after the move: it is kept where it is, and the newer copy is not picked by date
+    let root7 = layoutFolder("late-write")
+    let g7 = try CloudFolders.game(in: root7, name: "Quest", titleID: layoutID)
+    try putFile(g7.appendingPathComponent(layoutID + "/save.dmsync"), "current")
+    try putFile(g7.appendingPathComponent("save.dmsync"), "late")
+    let late7 = CloudFolders.settleGameFolder(g7, titleID: layoutID)
+    expect(fileText(g7.appendingPathComponent("save.dmsync")) == "late" && fileText(g7.appendingPathComponent(layoutID + "/save.dmsync")) == "current"
+           && late7.kept.count == 1 && !late7.changed,
+           "a save an older app writes to the old place later is found and kept, not moved over the new one")
+
+    // 8. Not downloaded yet: an iCloud placeholder for the save is waiting, not absent. Nothing is moved, and nothing is made in its place
+    let root8 = layoutFolder("placeholder")
+    try putFile(root8.appendingPathComponent(layoutID + "/.save.dmsync.icloud"), "")
+    let g8 = try CloudFolders.game(in: root8, name: "Quest", titleID: layoutID)
+    let waiting8 = CloudFolders.settleGameFolder(g8, titleID: layoutID)
+    expect(CloudFolders.isWaiting(root8.appendingPathComponent(layoutID + "/save.dmsync")) && !exists(g8.appendingPathComponent(layoutID + "/save.dmsync"))
+           && waiting8.waiting.count == 1 && exists(root8.appendingPathComponent(layoutID + "/.save.dmsync.icloud")),
+           "a save iCloud has not downloaded is waiting: the game folder is not given an empty save in its place")
+    let root8b = layoutFolder("placeholder-target")
+    try putFile(root8b.appendingPathComponent(layoutID + "/save.dmsync"), "real")
+    try putFile(root8b.appendingPathComponent("Quest/" + layoutID + "/.save.dmsync.icloud"), "")
+    let g8b = try CloudFolders.game(in: root8b, name: "Quest", titleID: layoutID)
+    let kept8b = CloudFolders.settleGameFolder(g8b, titleID: layoutID)
+    expect(fileText(root8b.appendingPathComponent(layoutID + "/save.dmsync")) == "real" && kept8b.kept.count == 1 && !kept8b.changed,
+           "a save in the old place stays when the new place's save is only a placeholder")
+
+    // 9. Two games of one name: the second takes "<name> [<title ID>]", and the first's folder is not touched
+    let root9 = layoutFolder("same-name")
+    let other9 = "0100000000CD0000"
+    try putFile(root9.appendingPathComponent("Quest/.aethernx-title"), other9 + "\n")
+    try putFile(root9.appendingPathComponent("Quest/" + other9 + "/save.dmsync"), "other")
+    try putFile(root9.appendingPathComponent(layoutID + "/save.dmsync"), "mine")
+    let mine9 = try CloudFolders.game(in: root9, name: "Quest", titleID: layoutID)
+    expect(mine9.lastPathComponent == "Quest [\(layoutID)]" && fileText(mine9.appendingPathComponent(layoutID + "/save.dmsync")) == "mine"
+           && fileText(root9.appendingPathComponent("Quest/" + other9 + "/save.dmsync")) == "other", "a second game of one name gets its own folder, and the first keeps its save")
+
+    // 10. Provider off: the root is not there, so nothing is made
+    let root10 = layoutFolder("off")
+    let missing10 = root10.deletingLastPathComponent().appendingPathComponent("not-mounted/AetherNX", isDirectory: true)
+    expect((try? CloudFolders.game(in: missing10, name: "Quest", titleID: layoutID)) == nil && !exists(missing10),
+           "a provider that is off is not replaced by a folder made in its place")
+
+    // 11. A folder picked by hand, not named AetherNX: its layout is its own, never moved from or into
+    let picked = layoutFolder("picked").deletingLastPathComponent().appendingPathComponent("Picked", isDirectory: true)
+    try putFile(picked.appendingPathComponent(layoutID + "/save.dmsync"), "hand")
+    let handGame = picked.appendingPathComponent("Quest", isDirectory: true)
+    try FileManager.default.createDirectory(at: handGame, withIntermediateDirectories: true)
+    let hand11 = CloudFolders.settleGameFolder(handGame, titleID: layoutID)
+    expect(!hand11.changed && fileText(picked.appendingPathComponent(layoutID + "/save.dmsync")) == "hand", "a folder picked by hand keeps its save where it is")
+
+    // 12. A title-ID folder is never taken for a game folder
+    let root12 = layoutFolder("id-as-game")
+    try putFile(root12.appendingPathComponent(layoutID + "/save.dmsync"), "own")
+    let own12 = CloudFolders.settleGameFolder(root12.appendingPathComponent(layoutID), titleID: layoutID)
+    expect(!own12.changed && fileText(root12.appendingPathComponent(layoutID + "/save.dmsync")) == "own", "a title's own folder is taken as it is")
+
+    // 13. HorizonNative Saves, the folder before the layout: its save joins the game's title folder, given as an extra source
+    let root13 = layoutFolder("horizon")
+    let horizon13 = root13.deletingLastPathComponent().appendingPathComponent("HorizonNative Saves", isDirectory: true)
+    try putFile(horizon13.appendingPathComponent(layoutID + "/save.dmsync"), "H")
+    let g13 = try CloudFolders.game(in: root13, name: "Quest", titleID: layoutID)
+    let h13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: [horizon13.appendingPathComponent(layoutID, isDirectory: true)])
+    expect(fileText(g13.appendingPathComponent(layoutID + "/save.dmsync")) == "H" && !exists(horizon13.appendingPathComponent(layoutID))
+           && h13.changed, "the save of iCloud Drive › HorizonNative Saves moves into the game's layout")
+
+    // 14. The icon: set once, and detected from the Finder's flag (none is set here, so a test folder has none)
+    let icon14 = layoutFolder("icon")
+    expect(!CloudFolders.hasCustomIcon(icon14), "a folder with no icon of its own is given one")
+    var flags14: [UInt8] = [UInt8](repeating: 0, count: 32); flags14[8] = 0x04
+    expect(setxattr(icon14.path, "com.apple.FinderInfo", flags14, 32, 0, XATTR_NOFOLLOW) == 0 && CloudFolders.hasCustomIcon(icon14),
+           "a folder whose Finder info has the custom-icon flag keeps its icon: not set again at each start")
+    expect(removexattr(icon14.path, "com.apple.FinderInfo", XATTR_NOFOLLOW) == 0 && !CloudFolders.hasCustomIcon(icon14), "without the flag the icon is set once more")
+
+    // 15. Google Drive: every account's My Drive, in its own language, and a mirror; a shared-drive folder alone is not a My Drive
+    // Resolved as the file system lists it (a temporary folder's /var is /private/var there), so the paths of the accounts and of the home folder agree
+    let gh = layoutFolder("google").deletingLastPathComponent().appendingPathComponent("home", isDirectory: true).resolvingSymlinksInPath()
+    let storage = gh.appendingPathComponent("Library/CloudStorage", isDirectory: true)
+    try FileManager.default.createDirectory(at: storage.appendingPathComponent("GoogleDrive-one@example.com/Il mio Drive"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: storage.appendingPathComponent("GoogleDrive-one@example.com/Drive condivisi"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: storage.appendingPathComponent("GoogleDrive-two@example.com/My Drive"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: storage.appendingPathComponent("GoogleDrive-three@example.com/Shared drives"), withIntermediateDirectories: true)
+    let volumes15 = gh.appendingPathComponent("Volumes", isDirectory: true)
+    try FileManager.default.createDirectory(at: volumes15.appendingPathComponent("GoogleDrive/Mon Drive"), withIntermediateDirectories: true)
+    let accounts = CloudSaves.googleAccounts(home: gh.path, volumes: volumes15.path)
+    expect(accounts.count == 3 && accounts.contains { $0.account == "one@example.com" && $0.myDrive.hasSuffix("/Il mio Drive") }
+           && accounts.contains { $0.account == "two@example.com" && $0.myDrive.hasSuffix("/My Drive") } && accounts.contains { $0.account == "GoogleDrive" && $0.myDrive.hasSuffix("/Mon Drive") },
+           "each Google account's My Drive, localized, and a mirror, found; a shared-drive folder alone is not one")
+    expect(CloudSaves.googleDrive(home: gh.path, volumes: volumes15.path) == nil, "several accounts: none is chosen for the person")
+    let shownGoogle = CloudSaves.displayName(accounts.first { $0.account == "one@example.com" }!.myDrive + "/AetherNX/Quest", home: gh.path)
+    expect(shownGoogle == "Google Drive › Il mio Drive › AetherNX › Quest", "a Google folder as its app names it, with the localized My Drive (\(shownGoogle))")
+
+    // 16. The container's game folder, and the cloud file of a game folder (its title folder, or its own)
+    let home16 = "/Users/jane"
+    let container16 = CloudSaves.automaticFolder(home: home16)
+    expect(CloudSaves.libraryTarget(container16, gameName: "Quest", titleID: layoutID, home: home16) == container16 + "/Quest",
+           "the iCloud container is a root too: a game takes its own folder in it")
+    expect(CloudSaves.libraryTarget("/c/Saves", gameName: "Quest", titleID: layoutID, home: home16) == "/c/Saves", "a folder picked by hand takes the game's files as they are")
+    expect(CloudSaves.cloudFile(folder: "/c/AetherNX/Quest", titleID: layoutID) == "/c/AetherNX/Quest/\(layoutID)/save.dmsync", "a game folder's save is in its title folder")
+    expect(CloudSaves.cloudFile(folder: "/c/AetherNX/Quest/\(layoutID)", titleID: layoutID) == "/c/AetherNX/Quest/\(layoutID)/save.dmsync", "the title folder itself is taken as it is")
+    expect(CloudFolders.isWaiting(URL(fileURLWithPath: "/nonexistent/save.dmsync")) == false, "a missing file is not waiting")
+} catch {
+    expect(false, "the cloud layout checks: \(error)")
 }
 
 let cloudHome = "/Users/jane"

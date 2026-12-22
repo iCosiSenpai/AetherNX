@@ -987,7 +987,11 @@ struct MacCloudRoute {
         let configured = defaults.string(forKey: "cloudSaves.folder") ?? ""
         guard !configured.isEmpty else { return Self(active: "") }
         let primary = defaults.string(forKey: "cloudSaves.primaryRoot")
-        guard let primary, !primary.isEmpty, let id = info("DMTitleID") else { return Self(active: configured) }
+        guard let primary, !primary.isEmpty, let id = info("DMTitleID") else {
+            // A game folder of a cloud root, from the library's setting: the saves of the layout before are moved into it, before the game reads it
+            if let id = info("DMTitleID") { CloudFolders.settleGameFolder(URL(fileURLWithPath: configured, isDirectory: true), titleID: id) }
+            return Self(active: configured)
+        }
 
         let fallback = defaults.string(forKey: "cloudSaves.fallbackRoot")
         let paths = CloudFolders.destinations(primary: primary, fallback: fallback, name: info("CFBundleName") ?? "Game", titleID: id)

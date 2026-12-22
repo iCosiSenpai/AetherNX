@@ -95,9 +95,20 @@ struct SavesDetails: View {
     @ViewBuilder
     private func cloudRow(_ snapshot: SavesSnapshot, domain: String) -> some View {
         DetailsItemRow(systemImage: snapshot.setting.folder == nil ? "icloud.slash" : "icloud", title: Text(verbatim: settingTitle(snapshot.setting)),
-                       detail: Text("The game reads this at its next start.")) {
+                       detail: snapshot.cloudSaveFolder.map { Text(verbatim: CloudSaves.displayName($0)) }) {
             if changingCloud { ProgressView().controlSize(.small) }
+            if let folder = snapshot.cloudSaveFolder {
+                Button("Show in Finder") { Finder.reveal(folder) }
+            }
             cloudMenu(snapshot, domain: domain)
+        }
+        if snapshot.setting.folder != nil {
+            let quiet = snapshot.providerStatus == .ready && !snapshot.saveWaiting
+            Text(verbatim: cloudState(snapshot)).font(.caption).foregroundStyle(quiet ? AnyShapeStyle(.secondary) : AnyShapeStyle(.paletteWarning))
+                .fixedSize(horizontal: false, vertical: true)
+            if let note = CloudSaves.settlementNote(titleID: snapshot.titleID) {
+                Text(verbatim: note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
         }
         if let override = snapshot.envOverride {
             Label("This game's env.txt sets DM_SAVE_SYNC=\(override), which wins over this choice.", systemImage: "exclamationmark.triangle")
@@ -108,6 +119,10 @@ struct SavesDetails: View {
                     Text("In the cloud since \(date.formatted(date: .abbreviated, time: .shortened))")
                 } else {
                     Text("Nothing in the cloud folder yet: the game sends its save after it next saves.")
+                }
+                if let last = snapshot.lastSync {
+                    Text(verbatim: String(localized: "Last sync: \(snapshot.cloudSaveFolder.map { CloudSaves.shortened(last.text, folder: $0) } ?? last.text)"))
+                        .foregroundStyle(last.isError ? AnyShapeStyle(.paletteProblem) : AnyShapeStyle(.secondary))
                 }
             }
             .font(.caption).foregroundStyle(.secondary)
@@ -133,8 +148,10 @@ struct SavesDetails: View {
             } label: {
                 Text("iCloud Drive › AetherNX › \(CloudSaves.folderName(for: game.name)) (with Mods and Cheats)")
             }
-            if snapshot.supportsManaged, let google = snapshot.googleRoot {
-                Button("Google Drive › AetherNX") { change(.managed(root: google), domain: domain) }
+            ForEach(snapshot.googleRoots, id: \.self) { root in
+                Button { change(snapshot.supportsManaged ? .managed(root: root) : .folder(CloudSaves.libraryTarget(root, gameName: game.name)), domain: domain) } label: {
+                    Text(verbatim: "\(CloudSaves.displayName(root)) (\(CloudSaves.googleAccountName(root)))")
+                }
             }
             Divider()
             if snapshot.containerExists {
@@ -142,7 +159,6 @@ struct SavesDetails: View {
                     change(snapshot.supportsManaged ? .managed(root: CloudSaves.automaticFolder()) : .folder(CloudSaves.automaticFolder()), domain: domain)
                 }
             }
-            Button { change(.folder(CloudSaves.driveFolder()), domain: domain) } label: { Text(verbatim: "iCloud Drive › HorizonNative Saves") }
             Button("Choose a Folder…") { pickFolder(from: snapshot.setting.folder, domain: domain) }
             Divider()
             Button("Turn Off for This Game") { change(.off, domain: domain) }
@@ -153,6 +169,18 @@ struct SavesDetails: View {
         .fixedSize()
         .disabled(isRunning || changingCloud || Library.isReadOnly)
         .help(isRunning ? Text("Quit the game first: it reads the folder when it starts.") : Text("The game reads this at its next start."))
+    }
+
+    /// The state of the game's folder in words: the provider off or signed out, the folder not there, a save still downloading, or the last sync.
+    private func cloudState(_ snapshot: SavesSnapshot) -> String {
+        switch snapshot.providerStatus {
+        case .iCloudOffOrSignedOut: return String(localized: "iCloud Drive is off or not signed in on this Mac, so the save does not sync now.")
+        case .googleNotRunning: return String(localized: "Google Drive for desktop is not running, or not signed in, so the save does not sync now.")
+        case .unreachable: return String(localized: "This folder is not there now: check that its cloud service is running and syncing.")
+        case .ready:
+            if snapshot.saveWaiting { return String(localized: "The save is still downloading from the cloud: the game waits for it at its next start.") }
+            return String(localized: "Synced through the cloud folder.")
+        }
     }
 
     private func settingTitle(_ setting: CloudSaves.Setting) -> String {
@@ -347,7 +375,13 @@ private struct SavesSnapshot {
     var cloudDate: Date?
     var supportsManaged = false
     var containerExists = false
-    var googleRoot: String?
+    var googleRoots: [String] = []
+    var titleID = ""
+    /// The game's save folder in its cloud folder (`<game folder>/<title ID>`), and what the cloud service says of it.
+    var cloudSaveFolder: String?
+    var providerStatus = CloudSaves.ProviderStatus.ready
+    var saveWaiting = false
+    var lastSync: CloudSaves.LogNote?
 
     static func read(game: Game, googleBase: String) async -> SavesSnapshot {
         await Task.detached(priority: .utility) {
@@ -371,14 +405,22 @@ private struct SavesSnapshot {
                 snapshot.supportsManaged = CloudSaves.supportsManagedFolders(game)
                 snapshot.containerExists = fm.fileExists(atPath: CloudSaves.automaticFolder())
                 if let id = game.titleId {
+                    snapshot.titleID = id.uppercased()
                     snapshot.envOverride = CloudSaves.envOverride(titleID: id)
                     // The cloud file's date only: a stat, which does not make iCloud download it
                     if let folder = snapshot.setting.folder {
-                        snapshot.cloudDate = (try? fm.attributesOfItem(atPath: CloudSaves.cloudFile(folder: folder, titleID: id)))?[.modificationDate] as? Date
+                        let file = CloudSaves.cloudFile(folder: folder, titleID: id)
+                        snapshot.cloudDate = (try? fm.attributesOfItem(atPath: file))?[.modificationDate] as? Date
+                        snapshot.cloudSaveFolder = (file as NSString).deletingLastPathComponent
+                        snapshot.providerStatus = CloudSaves.providerStatus(root: CloudSaves.providerRoot(of: folder))
+                        snapshot.saveWaiting = CloudFolders.isWaiting(URL(fileURLWithPath: file))
+                    }
+                    if let log = game.logFile, let text = CloudSaves.tail(ofFile: log) {
+                        snapshot.lastSync = CloudSaves.lastNote(inLog: text)
                     }
                 }
-                let google = CloudSaves.googleFolder(base: googleBase)
-                snapshot.googleRoot = google.isEmpty || !CloudFolders.accessible(URL(fileURLWithPath: googleBase)) ? nil : google
+                snapshot.googleRoots = CloudSaves.googleAccounts().map { CloudSaves.googleFolder(base: $0.myDrive) }
+                    .filter { CloudFolders.accessible(URL(fileURLWithPath: ($0 as NSString).deletingLastPathComponent)) }
             }
             return snapshot
         }.value

@@ -35,7 +35,7 @@ Phase 2 adds the live link with the Mac ([below](#how-it-talks-to-the-mac)). Its
 
 ## The game folder
 
-Studio's library folder iCloud Drive › AetherNX (Settings → General → Cloud saves) holds one folder per game, named after the game; a second game of the same name gets `<game name> [<title ID>]`, so two games never share a folder (its `game.json` or marker says whose a folder is: `CloudSaves.libraryTarget`, as `CloudFolders.game` names one on the managed path) ([CloudSaves.swift](../studio/Sources/CloudSaves.swift), [Mods.swift](../studio/Sources/Mods.swift)):
+Studio's library folder iCloud Drive › AetherNX (Settings → General → Cloud saves) holds one folder per game, named after the game; a second game of the same name gets `<game name> [<title ID>]`, so two games never share a folder (its `game.json` or marker says whose a folder is: `CloudSaves.libraryTarget`, as `CloudFolders.game` names one on the managed path) ([CloudSaves.swift](../studio/Sources/CloudSaves.swift), [Mods.swift](../studio/Sources/Mods.swift)). Google Drive's My Drive › AetherNX holds the same folders, and the saves of the layout before are moved into them ([the cloud saves layout](frontends.md#the-cloud-saves-layout)):
 
 ```
 iCloud Drive › AetherNX › <game name>/
