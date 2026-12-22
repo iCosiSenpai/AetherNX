@@ -1,6 +1,5 @@
 /* AetherNX Companion, German. Keys are the English text in the Swift sources. */
 
-"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Ein Spiel erscheint, sobald AetherNX auf dem Mac seinen Ordner hier angelegt hat: Wähle iCloud Drive › AetherNX in seinen Einstellungen → Allgemein → Cloud-Spielstände, dann erstelle oder installiere das Spiel.";
 "A scripted Mac, for the demo: nothing here is on the network." = "Ein simulierter Mac für die Demo: Nichts hiervon ist im Netzwerk.";
 "Adapting the game code" = "Anpassen des Spielcodes";
 "Add-on content" = "Zusatzinhalte";
@@ -82,8 +81,6 @@
 "Not on iPhone or iPad yet" = "Noch nicht auf iPhone oder iPad";
 "OK" = "OK";
 "On its way from iCloud: read again in a moment." = "Wird aus iCloud geladen: Lies es gleich erneut.";
-"On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "Auf dem Mac, in AetherNX: Einstellungen → Allgemein → Cloud-Spielstände → iCloud Drive › AetherNX.";
-"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "Öffne auf dem Mac AetherNX → Geräte und aktiviere AetherNX Companion. Der Mac und dieses Gerät müssen im selben Netzwerk sein. Streiche über einen gekoppelten Mac, um ihn zu vergessen.";
 "On this network" = "In diesem Netzwerk";
 "Open Settings" = "Einstellungen öffnen";
 "Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "Öffne sie über den Home-Bildschirm. Spiel-Apps, die mit einer neueren Version von AetherNX erstellt wurden, lassen sich von hier öffnen: Diese Apps kennen den Link aethernx-%@://.";
@@ -138,7 +135,6 @@
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "Der Spielstand in iCloud konnte nicht zuerst nach „Backups“ kopiert werden (vielleicht ist er noch nicht auf diesem Gerät): Nichts wurde geändert.";
 "The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "Der Spielstand in iCloud wird durch diesen ersetzt, gespeichert am %@. Eine Kopie des ersetzten Spielstands bleibt in „Backups“. Jedes Gerät übernimmt den wiederhergestellten Spielstand beim nächsten Start des Spiels und behält seinen eigenen in seinen Backups; ein Gerät mit Fortschritt, den es noch nicht gesendet hat, fragt, welcher gespielt werden soll.";
 "This Game Is Gone" = "Spiel nicht mehr da";
-"This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "Dieser Mac zeigt gerade keinen Code. Öffne auf dem Mac AetherNX → Geräte und wähle „iPhone oder iPad koppeln“.";
 "This device is no longer paired with the Mac. Pair it again." = "Dieses Gerät ist nicht mehr mit dem Mac gekoppelt. Kopple es erneut.";
 "This game's app does not answer yet" = "Die App dieses Spiels antwortet noch nicht";
 "This backup is not a whole save of this game: nothing was changed." = "Dieses Backup ist kein vollständiger Spielstand dieses Spiels: Nichts wurde geändert.";
@@ -155,7 +151,6 @@
 "iOS did not let the app remember this folder. Choose it again, or another one." = "iOS hat der App nicht erlaubt, sich diesen Ordner zu merken. Wähle ihn erneut aus oder einen anderen.";
 "iOS does not let AetherNX use the local network. Turn it on in Settings › Privacy & Security › Local Network." = "iOS erlaubt AetherNX nicht, das lokale Netzwerk zu verwenden. Aktiviere es unter Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk.";
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync ist vorhanden, aber es ist kein Spielstand, den die Engine geschrieben hat.";
-"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Öffne auf %@ AetherNX → Geräte und wähle „iPhone oder iPad koppeln“. Gib den angezeigten Code ein: Er gilt zwei Minuten.";
 "That code did not work. Check the code on the Mac and type it again." = "Dieser Code hat nicht funktioniert. Prüfe den Code auf dem Mac und gib ihn erneut ein.";
 
 "Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "Der Kamerazugriff für AetherNX ist ausgeschaltet, daher kann der Code nicht gelesen werden. Schalte ihn in den Einstellungen ein oder tippe den Code ein, den der Mac zeigt.";
@@ -241,7 +236,6 @@
 "Choose a look" = "Ein Erscheinungsbild wählen";
 "Four looks, as in AetherNX on the Mac. You can change them any time in Settings." = "Vier Erscheinungsbilder wie in AetherNX auf dem Mac. Du kannst sie jederzeit in den Einstellungen ändern.";
 "Reduce Motion in iOS's Accessibility settings makes Full reduced." = "Bewegung reduzieren in den Bedienungshilfen von iOS macht „Voll“ zu „Reduziert“.";
-"On the Mac, in AetherNX, open the Mac page of the app and show its QR code. Scan it here: only a code the Mac shows now pairs." = "Öffne auf dem Mac in AetherNX die Mac-Seite und zeige ihren QR-Code. Scanne ihn hier: nur ein Code, den der Mac jetzt zeigt, koppelt.";
 "Optional. You can pair later from the Mac page." = "Optional. Du kannst später über die Mac-Seite koppeln.";
 "Your library" = "Deine Bibliothek";
 "Your library is unchanged" = "Deine Bibliothek bleibt unverändert";
@@ -270,3 +264,13 @@
 "Pair with the Mac to follow its look." = "Koppele zuerst den Mac, um sein Erscheinungsbild zu übernehmen.";
 "Help" = "Hilfe";
 "The introduction is shown again without changing the library or the pairing." = "Die Einführung wird erneut gezeigt, ohne Bibliothek oder Kopplung zu ändern.";
+
+/* The introduction and the pairing, after the audit of 2.2.0: where the Mac's settings are now */
+"On the Mac, open AetherNX → Settings → Companion and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "Öffne auf dem Mac AetherNX → Einstellungen → Companion und aktiviere AetherNX Companion. Der Mac und dieses Gerät müssen im selben Netzwerk sein. Streiche über einen gekoppelten Mac, um ihn zu vergessen.";
+"This Mac shows no code now. On the Mac, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad." = "Dieser Mac zeigt gerade keinen Code. Öffne auf dem Mac AetherNX → Einstellungen → Companion und wähle „iPhone oder iPad koppeln“.";
+"On %@, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Öffne auf %@ AetherNX → Einstellungen → Companion und wähle „iPhone oder iPad koppeln“. Gib den angezeigten Code ein: Er gilt zwei Minuten.";
+"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → Saves, Mods & Cheats → Cloud Saves, then build or install the game." = "Ein Spiel erscheint, sobald AetherNX auf dem Mac seinen Ordner hier angelegt hat: Wähle iCloud Drive › AetherNX in seinen Einstellungen → Spielstände, Mods und Cheats → Cloud-Spielstände, dann erstelle oder installiere das Spiel.";
+"On the Mac, in AetherNX: Settings → Saves, Mods & Cheats → Cloud Saves → iCloud Drive › AetherNX." = "Auf dem Mac, in AetherNX: Einstellungen → Spielstände, Mods und Cheats → Cloud-Spielstände → iCloud Drive › AetherNX.";
+"On the Mac, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad. Scan the QR code it shows: it is good for two minutes." = "Öffne auf dem Mac AetherNX → Einstellungen → Companion und wähle „iPhone oder iPad koppeln“. Scanne den angezeigten QR-Code: Er gilt zwei Minuten.";
+"Pairing…" = "Koppeln …";
+"Paired with %@" = "Gekoppelt mit %@";

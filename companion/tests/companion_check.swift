@@ -797,6 +797,39 @@ MainActor.assumeIsolated {
     expect(scripted.answers.isEmpty, "a new connection starts with no answers of the old one")
 }
 
+// MARK: The introduction's wheel (Core/IntroLayout.swift), on the devices' sizes inside their safe areas
+
+do {
+    let phones = [("iPhone SE", CGSize(width: 375, height: 647)), ("iPhone", CGSize(width: 402, height: 778)), ("iPhone Pro Max", CGSize(width: 440, height: 860))]
+    let sideways = [("iPhone SE on its side", CGSize(width: 667, height: 375)), ("iPhone on its side", CGSize(width: 750, height: 382)), ("iPad on its side", CGSize(width: 1194, height: 790))]
+    let pads = [("iPad mini", CGSize(width: 744, height: 1089)), ("iPad", CGSize(width: 834, height: 1166)), ("iPad in a third of the screen", CGSize(width: 375, height: 1000))]
+    for (name, size) in phones + sideways + pads {
+        for page in [0, 1, 2, 3, nil] as [Int?] {
+            let place = IntroLayout.place(in: size, page: page, largeText: false)
+            let height = size.height - IntroLayout.footer - (place.beside ? 0 : place.side + 8), width = size.width - (place.beside ? place.side + 32 : 0)
+            if place.side == 0 || place.side < IntroLayout.smallest || height < (place.beside ? 280 : 370) || width < 320 || place.side + 16 > (place.beside ? size.height - IntroLayout.footer : size.width) {
+                expect(false, "\(name), page \(page.map(String.init) ?? "any"): the wheel and the page both have room (\(place), \(width) x \(height) for the page)")
+            }
+        }
+    }
+    expect(phones.allSatisfy { !IntroLayout.place(in: $0.1, page: 0, largeText: false).beside } && sideways.allSatisfy { IntroLayout.place(in: $0.1, page: 0, largeText: false).beside }
+           && pads.allSatisfy { !IntroLayout.place(in: $0.1, page: 0, largeText: false).beside }, "the wheel is above the pages upright, beside them on the side")
+    expect((phones + sideways.dropLast()).allSatisfy { IntroLayout.place(in: $0.1, page: 0, largeText: true).side == 0 } && IntroLayout.place(in: pads[1].1, page: 0, largeText: true).side > 0,
+           "at the largest text sizes a phone's screen is all the words', an iPad has room for both")
+    expect(IntroLayout.place(in: CGSize(width: 320, height: 300), page: 0, largeText: false).side == 0 && IntroLayout.place(in: .zero, page: 2, largeText: false).side == 0, "a window too small has no wheel, and none has a negative one")
+    // Two chips of a page never share a seat: 45 degrees apart at least, which is more than a chip's width on the inner ring
+    let apart = (0..<IntroLayout.pages).allSatisfy { page in
+        (0..<4).allSatisfy { chosen in
+            let out = (0..<4).map { IntroLayout.seat($0, page: page, chosen: chosen) }.filter(\.isOut).map(\.angle)
+            return out.indices.allSatisfy { i in out.indices.allSatisfy { j in i == j || abs(remainder(out[i] - out[j], 360)) >= 45 } }
+        }
+    }
+    expect(apart, "the chips of a page never overlap")
+    expect((0..<4).allSatisfy { remainder(IntroLayout.seat($0, page: 1, chosen: $0).angle + 90, 360) == 0 }, "the chosen look is at the top of the wheel")
+    expect(IntroLayout.reached(0, progress: 0.3) == 0 && IntroLayout.reached(0, progress: 0.4) == 1 && IntroLayout.reached(2, progress: 0) == 2 && IntroLayout.reached(3, progress: 3.2) == 3 && IntroLayout.reached(0, progress: -0.4) == 0,
+           "a page comes in once a third of it is seen, and stays in when one goes back")
+}
+
 // MARK: What's New: which releases a launch shows (Core/WhatsNewPolicy.swift, shared with Studio)
 do {
     let v = { (text: String) in ReleaseVersion(text)! }

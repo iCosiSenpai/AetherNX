@@ -1598,7 +1598,6 @@
 "A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "Ein kostenloser Apple-Account signiert eine App für 7 Tage. Auf jedem Gerät können bis zu 3 Apps installiert werden, und in 7 Tagen lassen sich 10 App-IDs registrieren. Nach 7 Tagen öffnet sich die App nicht mehr, bis sie erneut signiert wird: Erneuere sie unter Einstellungen › Companion.";
 "Without Xcode, an unsigned IPA of the Companion can be installed with a sideloading tool that signs it with your own Apple Account: SideStore or AltStore. Their own guides explain each step." = "Ohne Xcode lässt sich eine unsignierte IPA des Companion mit einem Sideloading-Werkzeug installieren, das sie mit deinem eigenen Apple-Account signiert: SideStore oder AltStore. Deren Anleitungen erklären jeden Schritt.";
 "All done" = "Alles erledigt";
-"Works until %@" = "Funktioniert bis %@";
 "Works until %@." = "Funktioniert bis %@.";
 "Installed on %@, version %@." = "Installiert auf %@, Version %@.";
 "The install could not start: %@" = "Die Installation konnte nicht starten: %@";

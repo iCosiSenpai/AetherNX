@@ -1598,7 +1598,6 @@
 "A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "免費 Apple 帳號為 App 簽署的有效期為 7 天。每台裝置最多安裝 3 個 App，7 天內最多可註冊 10 個 App ID。7 天後，App 在重新簽署之前無法開啟：請在「設定 › Companion」中續期。";
 "Without Xcode, an unsigned IPA of the Companion can be installed with a sideloading tool that signs it with your own Apple Account: SideStore or AltStore. Their own guides explain each step." = "沒有 Xcode 時，可以用側載工具安裝未簽署的 Companion IPA，由工具用你自己的 Apple 帳號簽署：SideStore 或 AltStore。它們的官方指南會說明每一步。";
 "All done" = "準備就緒";
-"Works until %@" = "有效至 %@";
 "Works until %@." = "有效至 %@。";
 "Installed on %@, version %@." = "已安裝在 %@，版本 %@";
 "The install could not start: %@" = "無法開始安裝：%@";

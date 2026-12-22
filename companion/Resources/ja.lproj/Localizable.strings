@@ -1,6 +1,5 @@
 /* AetherNX Companion, Japanese. Keys are the English text in the Swift sources. */
 
-"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "MacのAetherNXがここにゲームのフォルダを作成すると、ゲームが表示されます。AetherNXの「設定」→「一般」→「クラウドセーブ」でiCloud Drive › AetherNXを選択してから、ゲームをビルドまたはインストールしてください。";
 "A scripted Mac, for the demo: nothing here is on the network." = "デモ用のシミュレートされたMacです。ここではネットワークを一切使用しません。";
 "Adapting the game code" = "ゲームコードを調整中";
 "Add-on content" = "追加コンテンツ";
@@ -82,8 +81,6 @@
 "Not on iPhone or iPad yet" = "まだiPhoneまたはiPadにありません";
 "OK" = "OK";
 "On its way from iCloud: read again in a moment." = "iCloudからダウンロード中です。しばらくしてからもう一度読み込んでください。";
-"On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "MacのAetherNXの「設定」→「一般」→「クラウドセーブ」で、iCloud Drive › AetherNXを選択してください。";
-"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "MacでAetherNX →「デバイス」を開き、AetherNX Companionをオンにしてください。Macとこのデバイスは同じネットワーク上にある必要があります。ペアリング済みのMacをスワイプすると登録解除できます。";
 "On this network" = "このネットワーク上";
 "Open Settings" = "「設定」を開く";
 "Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "ホーム画面から開いてください。新しいバージョンのAetherNXでビルドされたゲームAppは、aethernx-%@://リンクに対応しているため、ここから開けます。";
@@ -138,7 +135,6 @@
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "iCloud内のセーブデータを先にBackupsにコピーできませんでした（まだこのデバイスにない可能性があります）。何も変更されていません。";
 "The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "iCloud内のセーブデータは、%@に保存されたこのセーブデータに置き換えられます。置き換えられるセーブデータのコピーはBackupsに保持されます。各デバイスは、次回ゲームを起動したときに復元されたセーブデータを受け取り、自身のセーブデータをバックアップに保持します。送信していない進行状況があるデバイスでは、どちらでプレイするかを確認されます。";
 "This Game Is Gone" = "このゲームは見つかりません";
-"This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "このMacには現在コードが表示されていません。MacでAetherNX →「デバイス」を開き、「iPhoneまたはiPadをペアリング」を選択してください。";
 "This device is no longer paired with the Mac. Pair it again." = "このデバイスはMacとのペアリングが解除されています。もう一度ペアリングしてください。";
 "This game's app does not answer yet" = "このゲームのAppはまだ応答しません";
 "This backup is not a whole save of this game: nothing was changed." = "このバックアップはこのゲームの完全なセーブデータではありません。何も変更されていません。";
@@ -155,7 +151,6 @@
 "iOS did not let the app remember this folder. Choose it again, or another one." = "iOSでこのフォルダを記憶できませんでした。もう一度選択するか、別のフォルダを選択してください。";
 "iOS does not let AetherNX use the local network. Turn it on in Settings › Privacy & Security › Local Network." = "iOSでAetherNXのローカルネットワークの使用が許可されていません。「設定」›「プライバシーとセキュリティ」›「ローカルネットワーク」でオンにしてください。";
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsyncはありますが、エンジンが書き込んだセーブデータではありません。";
-"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "%@でAetherNX →「デバイス」を開き、「iPhoneまたはiPadをペアリング」を選択してください。表示されたコードを入力してください。コードの有効期限は2分です。";
 "That code did not work. Check the code on the Mac and type it again." = "そのコードは使用できませんでした。Macのコードを確認して、もう一度入力してください。";
 
 "Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "AetherNXのカメラへのアクセスがオフのため、コードを読み取れません。設定でオンにするか、Macに表示されたコードを入力してください。";
@@ -241,7 +236,6 @@
 "Choose a look" = "外観を選択";
 "Four looks, as in AetherNX on the Mac. You can change them any time in Settings." = "Mac の AetherNX と同じ 4 つの外観。いつでも設定で変えられます。";
 "Reduce Motion in iOS's Accessibility settings makes Full reduced." = "iOS のアクセシビリティの「視差効果を減らす」を使うと、「フル」は「減らす」になります。";
-"On the Mac, in AetherNX, open the Mac page of the app and show its QR code. Scan it here: only a code the Mac shows now pairs." = "Mac の AetherNX で Mac のページを開き、QR コードを表示します。ここで読み取ってください。Mac がいま表示しているコードだけがペアリングされます。";
 "Optional. You can pair later from the Mac page." = "任意です。あとで Mac のページからペアリングできます。";
 "Your library" = "ライブラリ";
 "Your library is unchanged" = "ライブラリは変わりません";
@@ -270,3 +264,13 @@
 "Pair with the Mac to follow its look." = "Mac とペアリングすると、その外観に合わせられます。";
 "Help" = "ヘルプ";
 "The introduction is shown again without changing the library or the pairing." = "はじめには、ライブラリやペアリングを変えずに再表示されます。";
+
+/* The introduction and the pairing, after the audit of 2.2.0: where the Mac's settings are now */
+"On the Mac, open AetherNX → Settings → Companion and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "MacでAetherNX →「設定」→「Companion」を開き、AetherNX Companionをオンにしてください。Macとこのデバイスは同じネットワーク上にある必要があります。ペアリング済みのMacをスワイプすると登録解除できます。";
+"This Mac shows no code now. On the Mac, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad." = "このMacには現在コードが表示されていません。MacでAetherNX →「設定」→「Companion」を開き、「iPhoneまたはiPadをペアリング」を選択してください。";
+"On %@, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "%@でAetherNX →「設定」→「Companion」を開き、「iPhoneまたはiPadをペアリング」を選択してください。表示されたコードを入力してください。コードの有効期限は2分です。";
+"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → Saves, Mods & Cheats → Cloud Saves, then build or install the game." = "MacのAetherNXがここにゲームのフォルダを作成すると、ゲームが表示されます。AetherNXの「設定」→「セーブデータ、Mod、チート」→「クラウドセーブ」でiCloud Drive › AetherNXを選択してから、ゲームをビルドまたはインストールしてください。";
+"On the Mac, in AetherNX: Settings → Saves, Mods & Cheats → Cloud Saves → iCloud Drive › AetherNX." = "MacのAetherNXの「設定」→「セーブデータ、Mod、チート」→「クラウドセーブ」で、iCloud Drive › AetherNXを選択してください。";
+"On the Mac, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad. Scan the QR code it shows: it is good for two minutes." = "MacでAetherNX →「設定」→「Companion」を開き、「iPhoneまたはiPadをペアリング」を選択してください。表示されたQRコードを読み取ってください。コードの有効期限は2分です。";
+"Pairing…" = "ペアリング中…";
+"Paired with %@" = "%@とペアリング済み";

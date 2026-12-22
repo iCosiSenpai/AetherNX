@@ -87,11 +87,21 @@ struct FollowMacToggle: View {
     }
 }
 
-/// The motion the look plays: full, reduced (fades only) or off. Its header and footer belong to the caller.
+/// The motion the look plays: full, reduced (fades only) or off. Its header and footer belong to the caller. In a list (Settings) it is three rows; on
+/// a page or a card (the introduction, What's New), where the same style would be a wheel, it is one row of three.
 struct MotionPicker: View {
+    var inList = false
     @Environment(LookStore.self) private var look
 
     var body: some View {
+        if inList {
+            picker.pickerStyle(.inline)
+        } else {
+            picker.pickerStyle(.segmented)
+        }
+    }
+
+    private var picker: some View {
         Picker(selection: Binding(get: { look.motion }, set: { look.setMotion($0) })) {
             Text("Full").tag(MotionLevel.full)
             Text("Reduced").tag(MotionLevel.reduced)
@@ -100,6 +110,5 @@ struct MotionPicker: View {
             Text("Motion")   // the section's header says it: the label keeps its VoiceOver name, but shows no row of its own
         }
         .labelsHidden()
-        .pickerStyle(.inline)
     }
 }

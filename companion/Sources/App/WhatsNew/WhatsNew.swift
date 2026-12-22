@@ -104,6 +104,9 @@ final class WhatsNewStore {
         self.defaults = defaults
     }
 
+    /// This device has been through the first run: a version was recorded as seen.
+    var isKnown: Bool { defaults.string(forKey: Self.seenKey) != nil }
+
     /// The first run is over (a library is chosen): this version is now the one seen, so the next launch shows nothing.
     func recordFirstRun() {
         guard let current = ReleaseVersion.current else { return }
@@ -148,13 +151,16 @@ struct WhatsNewSheet: View {
                 VStack(alignment: .leading, spacing: 28) {
                     opening
                     ForEach(releases, id: \.version) { release in
-                        ReleaseSection(release: release)
+                        ReleaseSection(release: release, isNamed: releases.count > 1)
                     }
                     notes
+                        .arrives(6)
                     Button("Done") { dismiss() }
-                    .buttonStyle(ThemedButtonStyle(role: .primary))
-                    .padding(.top, 4)
+                        .buttonStyle(ThemedButtonStyle(role: .primary))
+                        .padding(.top, 4)
+                        .arrives(7)
                 }
+                .environment(\.pageArrived, shown)
                 .padding(24)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
@@ -175,6 +181,8 @@ struct WhatsNewSheet: View {
     private var opening: some View {
         VStack(spacing: 12) {
             AppMark()
+                .frame(width: AppMark.drawn, height: AppMark.drawn)
+                .scaleEffect(88 / AppMark.drawn)   // drawn at its own side, or its symbols would be too large for it
                 .frame(width: 88, height: 88)
                 .scaleEffect(shown ? 1 : 0.85)
             Text("AetherNX Companion")
@@ -211,14 +219,24 @@ struct WhatsNewSheet: View {
 /// One release: its highlights, then the settings it touched, each with its control.
 private struct ReleaseSection: View {
     let release: CompanionWhatsNewRelease
+    /// Several releases are shown (an update that skipped some): each says which it is.
+    let isNamed: Bool
     @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if isNamed {
+                Text("Version \(release.version.description)")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ThemedHeading("Highlights")
+                .arrives(1)
             VStack(spacing: 12) {
-                ForEach(Array(release.highlights.enumerated()), id: \.offset) { _, highlight in
+                ForEach(Array(release.highlights.enumerated()), id: \.offset) { index, highlight in
                     HighlightCard(highlight: highlight)
+                        .arrives(index + 2)
                 }
             }
             if !release.settings.isEmpty {
@@ -294,7 +312,7 @@ private struct SettingReviewCard: View {
     private var control: some View {
         switch review.setting {
         case .theme:
-            VStack(spacing: 0) { LookChoices() }
+            VStack(spacing: 10) { LookChoices() }
         case .followMac:
             if link.pairings.isEmpty {
                 Text("Pair with the Mac to follow its look.")
