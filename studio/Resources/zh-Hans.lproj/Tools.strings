@@ -134,7 +134,7 @@
 "doctor.fix_python" = "{command}，然后运行 {setup}";
 "doctor.fix_python_arm64" = "使用 Apple 芯片版 Python（{path}），而非 Intel 版";
 "doctor.fix_setup_or" = "{setup}（或 {command}）";
-"doctor.fix_signing" = "在 Xcode › Settings › Accounts 中用你的 Apple 账户登录，然后选择 Manage Certificates › + › Apple Development";
+"doctor.fix_signing" = "在 Xcode › Settings › Apple Accounts 中用你的 Apple 账户登录，然后选择 Manage Certificates › + › Apple Development";
 "doctor.fix_keys" = "将 prod.keys 放到 ~/.switch/prod.keys，设置 AETHERNX_KEYS，或传入 -k（Studio：“设置”→“密钥”）";
 "engines.switch2_mac_only" = "AetherNX 只能将 Switch 2 游戏构建为 Mac App";
 "engines.archived" = "游戏仍在压缩包中：请先解压";
@@ -324,7 +324,7 @@
 "install.not_reachable" = "{device} 已与这台 Mac 配对，但现在无法访问：请用线缆连接，或在同一网络中将其解锁";
 "install.developer_mode_off" = "{device} 上的开发者模式已关闭：请在“设置”›“隐私与安全”›“开发者模式”中将其打开（设备会重新启动），然后再次运行此命令";
 "install.bad_team_id" = "团队 ID 由十个字母和数字组成，例如 A1B2C3D4E5：{team}";
-"install.no_certificate" = "这台 Mac 上没有 Apple 开发证书：请在 Xcode › Settings › Accounts 中用你的 Apple 账户登录，然后点按 Manage Certificates › + › Apple Development，或用 --team <团队 ID> 指定你的团队";
+"install.no_certificate" = "这台 Mac 上没有 Apple 开发证书：请在 Xcode › Settings › Apple Accounts 中用你的 Apple 账户登录，然后点按 Manage Certificates › + › Apple Development，或用 --team <团队 ID> 指定你的团队";
 "install.several_teams" = "这台 Mac 上有多个签名团队：请用 --team 选择一个（{teams}）";
 "install.api_key_alone" = "--api-key-id 和 --api-issuer 需与 --api-key <AuthKey_….p8> 一起使用";
 "install.no_api_key_file" = "API 密钥文件不存在：{path}";
@@ -412,7 +412,7 @@
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "这台 Mac 上有 {name} 的签名证书";
 "companion.account_missing" = "Xcode 中还没有登录任何 Apple 账户";
-"companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account，然后 Manage Certificates › + › Apple Development";
+"companion.fix_account" = "Xcode › Settings › Apple Accounts › Sign In…，然后 Manage Certificates › + › Apple Development";
 "companion.team_free" = "这个 Apple 账户是免费的 Personal Team：签名有效期为七天";
 "companion.team_paid" = "这个 Apple 账户是付费开发者团队：签名有效期为一年";
 "companion.team_unknown" = "Apple 账户是免费还是付费，要在第一次安装后才知道";
@@ -512,6 +512,8 @@
 "diagnose.cause_engine_updated" = "上次准备这个游戏之后引擎更新过，而新版本处理这个游戏时失败了。";
 "diagnose.cause_engine_missing" = "为这个游戏选择的引擎不在这台 Mac 上，或者副本不完整。";
 "diagnose.cause_app_limit" = "使用免费的 Apple 账户时，一台设备只能安装几个 App，账户每周也只能新建几个：已达到上限。";
+
+"diagnose.cause_agreement" = "Apple 正在等你接受账户的新协议。";
 "diagnose.cause_device_full" = "设备上的可用空间不足。";
 "diagnose.cause_device_locked" = "安装期间设备处于锁定状态。";
 "diagnose.cause_device_lost" = "安装期间与设备的连接中断了。";
@@ -564,7 +566,8 @@
 "diagnose.do_rollback" = "回到引擎的上一个版本，它还在这台 Mac 上。";
 "diagnose.do_device" = "用线缆连接 iPhone 或 iPad，解锁并轻点“信任”。";
 "diagnose.do_choose_device" = "选择设备，以及为 App 签名的团队。";
-"diagnose.do_apple_account" = "在 Xcode › Settings › Accounts 中登录你的 Apple 账户。";
+"diagnose.do_apple_account" = "在 Xcode › Settings › Apple Accounts 中登录你的 Apple 账户。";
+"diagnose.do_agreement" = "在 developer.apple.com/account 登录并接受协议，然后重试。";
 "diagnose.do_app_limit" = "从设备上删除一个以这种方式安装且不再玩的游戏，或等一周。";
 "diagnose.do_device_space" = "在设备上腾出一些空间。";
 "diagnose.do_unlock_device" = "在安装结束前保持设备解锁，然后重试。";

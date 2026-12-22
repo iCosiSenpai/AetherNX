@@ -137,7 +137,7 @@ What the player says of a game is not in this object. AetherNX Studio keeps it i
 | `lines` | the last lines that mean something, at most eight |
 | `guide` | the URL of a page that says more, or `null` |
 
-`action` is one of `keys` (choose prod.keys), `add_files`, `library`, `unpack`, `show_files` (the game's folder in the Finder), `disk_space`, `builds_folder`, `privacy` (System Settings), `software_update` (System Settings), `requirements`, `xcode`, `retry`, `prepare`, `build_options`, `choose_engine`, `engines`, `rollback_engine`, `devices`, `play`, `play_options`, `mods`, `saves`, `report`. A front end that does not know one shows the text without a button.
+`action` is one of `keys` (choose prod.keys), `add_files`, `library`, `unpack`, `show_files` (the game's folder in the Finder), `disk_space`, `builds_folder`, `privacy` (System Settings), `software_update` (System Settings), `requirements`, `xcode`, `apple_agreement` (developer.apple.com/account), `retry`, `prepare`, `build_options`, `choose_engine`, `engines`, `rollback_engine`, `devices`, `play`, `play_options`, `mods`, `saves`, `report`. A front end that does not know one shows the text without a button.
 
 Nothing in the answer names the person: the home folder is `~`, an external disk `<disk>`, a device "iPhone or iPad", a team `…`, and lines that look like keys are left out, so it can be copied as it is.
 

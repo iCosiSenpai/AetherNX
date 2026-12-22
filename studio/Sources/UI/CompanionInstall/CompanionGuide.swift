@@ -157,7 +157,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
         case .bundle: String(localized: "Install again. If it keeps failing, use the IPA instead: open “No signing on this Mac? Use the IPA”.")
         case .appIds: String(localized: "Wait until the oldest one expires (seven days after it was made), then install again.")
         case .freeLimit: String(localized: "Remove an app you installed with the free account from the device, then install again.")
-        case .account: String(localized: "Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again.")
+        case .account: String(localized: "Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Apple Accounts), then install again.")
         case .agreement: String(localized: "Sign in at developer.apple.com/account and accept it, then install again.")
         case .destination: String(localized: "Unlock it, keep it connected and trusted, with Developer Mode on, then install again.")
         case .space: String(localized: "Free some space on that disk, then install again.")

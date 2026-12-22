@@ -134,7 +134,7 @@
 "doctor.fix_python" = "{command}, then {setup}";
 "doctor.fix_python_arm64" = "use an Apple-silicon Python ({path}), not an Intel one";
 "doctor.fix_setup_or" = "{setup} (or {command})";
-"doctor.fix_signing" = "sign in with your Apple ID in Xcode › Settings › Accounts, then Manage Certificates › + › Apple Development";
+"doctor.fix_signing" = "sign in with your Apple ID in Xcode › Settings › Apple Accounts, then Manage Certificates › + › Apple Development";
 "doctor.fix_keys" = "put your prod.keys in ~/.switch/prod.keys, set AETHERNX_KEYS, or pass -k (Studio: Settings → Keys)";
 "engines.switch2_mac_only" = "AetherNX builds a Switch 2 game as a Mac app only";
 "engines.archived" = "the game is still in an archive: unpack it first";
@@ -327,7 +327,7 @@
 "install.not_reachable" = "{device} is paired with this Mac but not reachable now: connect it with a cable, or unlock it on the same network";
 "install.developer_mode_off" = "Developer Mode is off on {device}: turn it on in Settings › Privacy & Security › Developer Mode (the phone restarts), then run this again";
 "install.bad_team_id" = "a team ID is ten letters and digits, such as A1B2C3D4E5: {team}";
-"install.no_certificate" = "no Apple development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts and press Manage Certificates › + › Apple Development, or give your team with --team <team ID>";
+"install.no_certificate" = "no Apple development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts and press Manage Certificates › + › Apple Development, or give your team with --team <team ID>";
 "install.several_teams" = "several signing teams on this Mac: choose one with --team ({teams})";
 "install.api_key_alone" = "--api-key-id and --api-issuer go with --api-key <AuthKey_….p8>";
 "install.no_api_key_file" = "no such API key file: {path}";
@@ -413,7 +413,7 @@
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "A signing certificate is on this Mac for {name}";
 "companion.account_missing" = "No Apple Account is signed in to Xcode yet";
-"companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account, then Manage Certificates › + › Apple Development";
+"companion.fix_account" = "Xcode › Settings › Apple Accounts › Sign In…, then Manage Certificates › + › Apple Development";
 "companion.team_free" = "The Apple Account is a free Personal Team: its signature lasts seven days";
 "companion.team_paid" = "The Apple Account is a paid developer team: its signature lasts a year";
 "companion.team_unknown" = "Whether the Apple Account is free or paid is known after the first install";
@@ -514,6 +514,7 @@
 "diagnose.cause_engine_updated" = "The engine was updated after this game was last prepared, and the new version fails with it.";
 "diagnose.cause_engine_missing" = "The engine chosen for this game is not on this Mac, or its copy is incomplete.";
 "diagnose.cause_app_limit" = "With a free Apple Account a device takes only a few apps, and the account can make only a few new ones each week: the limit is reached.";
+"diagnose.cause_agreement" = "Apple is waiting for you to accept a new agreement for your account.";
 "diagnose.cause_device_full" = "The device does not have enough free space.";
 "diagnose.cause_device_locked" = "The device was locked during the install.";
 "diagnose.cause_device_lost" = "The connection with the device dropped during the install.";
@@ -567,7 +568,8 @@
 "diagnose.do_rollback" = "Go back to the engine's previous version, which is still on this Mac.";
 "diagnose.do_device" = "Connect the iPhone or iPad with a cable, unlock it and tap Trust.";
 "diagnose.do_choose_device" = "Choose the device, and the team that signs the app.";
-"diagnose.do_apple_account" = "Sign in with your Apple Account in Xcode › Settings › Accounts.";
+"diagnose.do_apple_account" = "Sign in with your Apple Account in Xcode › Settings › Apple Accounts.";
+"diagnose.do_agreement" = "Sign in at developer.apple.com/account, accept it, then try again.";
 "diagnose.do_app_limit" = "Delete from the device a game you installed this way and no longer play, or wait a week.";
 "diagnose.do_device_space" = "Free some space on the device.";
 "diagnose.do_unlock_device" = "Keep the device unlocked until the install ends, and try again.";

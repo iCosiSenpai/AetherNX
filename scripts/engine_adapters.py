@@ -1488,7 +1488,7 @@ def engine_games(rec, rows):
         best = max(verifications, key=lambda v: (LEVEL_ORDER.get(v['level'], -1), v['date']), default=None)
         out.append({'title_id': tid, 'name': title_name(tid, rs[0]['name'] if rs else ''), 'offered': offered,
                     'versions': sorted({v['version'] for v in verifications if v['version']}),
-                    'platforms': sorted({p for v in verifications for p in v['platforms']}, key=PLATFORM_ORDER.get),
+                    'platforms': sorted({p for v in verifications for p in v['platforms']}, key=lambda p: PLATFORM_ORDER[p]),
                     'level': best['level'] if best else None, 'date': max((v['date'] for v in verifications), default='') or None,
                     'by': best['by'] if best else None, 'checks': verifications})
     out.sort(key=lambda g: (not g['offered'], g['name'].casefold(), g['title_id']))

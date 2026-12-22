@@ -134,7 +134,7 @@
 "doctor.fix_python" = "{command}、続いて{setup}";
 "doctor.fix_python_arm64" = "Intel版ではなく、Appleシリコン版のPythonを使用してください（{path}）";
 "doctor.fix_setup_or" = "{setup}（または{command}）";
-"doctor.fix_signing" = "Xcode › Settings › AccountsでAppleアカウントでサインインしてから、Manage Certificates › + › Apple Developmentを選択してください";
+"doctor.fix_signing" = "Xcode › Settings › Apple AccountsでAppleアカウントでサインインしてから、Manage Certificates › + › Apple Developmentを選択してください";
 "doctor.fix_keys" = "prod.keysを~/.switch/prod.keysに置くか、AETHERNX_KEYSを設定するか、-kを指定してください（Studio：「設定」›「キー」）";
 "engines.switch2_mac_only" = "AetherNXはSwitch 2のゲームをMac Appとしてのみビルドします";
 "engines.archived" = "ゲームはまだアーカイブ内にあります：先に展開してください";
@@ -324,7 +324,7 @@
 "install.not_reachable" = "{device}はこのMacとペアリングされていますが、現在接続できません：ケーブルで接続するか、同じネットワーク上でロックを解除してください";
 "install.developer_mode_off" = "{device}でデベロッパモードがオフになっています：「設定」›「プライバシーとセキュリティ」›「デベロッパモード」でオンにしてから（デバイスが再起動します）、もう一度実行してください";
 "install.bad_team_id" = "チームIDはA1B2C3D4E5のような10文字の英数字です：{team}";
-"install.no_certificate" = "このMacにApple開発証明書がありません：Xcode › Settings › AccountsでAppleアカウントでサインインしてManage Certificates › + › Apple Developmentをクリックするか、--team <チームID>でチームを指定してください";
+"install.no_certificate" = "このMacにApple開発証明書がありません：Xcode › Settings › Apple AccountsでAppleアカウントでサインインしてManage Certificates › + › Apple Developmentをクリックするか、--team <チームID>でチームを指定してください";
 "install.several_teams" = "このMacには複数の署名チームがあります：--teamで1つ選択してください（{teams}）";
 "install.api_key_alone" = "--api-key-idと--api-issuerは--api-key <AuthKey_….p8>と一緒に使用します";
 "install.no_api_key_file" = "APIキーファイルがありません：{path}";
@@ -412,7 +412,7 @@
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "このMacに{name}の署名用証明書があります";
 "companion.account_missing" = "XcodeでまだApple Accountにサインインしていません";
-"companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Accountを選択し、Manage Certificates › + › Apple Developmentを選択してください";
+"companion.fix_account" = "Xcode › Settings › Apple Accounts › Sign In…を選択し、Manage Certificates › + › Apple Developmentを選択してください";
 "companion.team_free" = "このApple Accountは無料のPersonal Teamです。署名の有効期間は7日間です";
 "companion.team_paid" = "このApple Accountは有料の開発チームです。署名の有効期間は1年です";
 "companion.team_unknown" = "Apple Accountが無料か有料かは、最初のインストール後にわかります";
@@ -512,6 +512,8 @@
 "diagnose.cause_engine_updated" = "このゲームを最後に準備した後にエンジンがアップデートされ、新しいバージョンではこのゲームが失敗します。";
 "diagnose.cause_engine_missing" = "このゲームに選んだエンジンがこのMacにないか、コピーが不完全です。";
 "diagnose.cause_app_limit" = "無料のApple Accountでは、1台のデバイスに入れられるAppの数と、1週間に新しく作れるAppの数が限られています。その上限に達しました。";
+
+"diagnose.cause_agreement" = "Appleが、アカウントの新しい契約への同意を待っています。";
 "diagnose.cause_device_full" = "デバイスの空き容量が足りません。";
 "diagnose.cause_device_locked" = "インストール中、デバイスがロックされていました。";
 "diagnose.cause_device_lost" = "インストール中にデバイスとの接続が切れました。";
@@ -564,7 +566,9 @@
 "diagnose.do_rollback" = "このMacに残っている、前のバージョンのエンジンに戻してください。";
 "diagnose.do_device" = "iPhoneかiPadをケーブルで接続し、ロックを解除して「信頼」をタップしてください。";
 "diagnose.do_choose_device" = "デバイスと、Appに署名するチームを選んでください。";
-"diagnose.do_apple_account" = "Xcode › Settings › AccountsでApple Accountにサインインしてください。";
+"diagnose.do_apple_account" = "Xcode › Settings › Apple AccountsでApple Accountにサインインしてください。";
+
+"diagnose.do_agreement" = "developer.apple.com/accountにサインインして同意してから、もう一度試してください。";
 "diagnose.do_app_limit" = "この方法で入れたゲームのうち遊ばないものをデバイスから削除するか、1週間待ってください。";
 "diagnose.do_device_space" = "デバイスの空き容量を増やしてください。";
 "diagnose.do_unlock_device" = "インストールが終わるまでデバイスのロックを解除したままにして、もう一度試してください。";

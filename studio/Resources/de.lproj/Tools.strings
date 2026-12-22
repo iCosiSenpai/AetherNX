@@ -134,7 +134,7 @@
 "doctor.fix_python" = "{command}, dann {setup}";
 "doctor.fix_python_arm64" = "verwende ein Python für Apple Silicon ({path}), keins für Intel";
 "doctor.fix_setup_or" = "{setup} (oder {command})";
-"doctor.fix_signing" = "melde dich in Xcode › Settings › Accounts mit deiner Apple-ID an, dann Manage Certificates › + › Apple Development";
+"doctor.fix_signing" = "melde dich in Xcode › Settings › Apple Accounts mit deiner Apple-ID an, dann Manage Certificates › + › Apple Development";
 "doctor.fix_keys" = "lege deine prod.keys in ~/.switch/prod.keys ab, setze AETHERNX_KEYS oder gib -k an (Studio: Einstellungen → Schlüssel)";
 "engines.switch2_mac_only" = "AetherNX erstellt ein Switch-2-Spiel nur als Mac-App";
 "engines.archived" = "das Spiel ist noch in einem Archiv: entpacke es zuerst";
@@ -324,7 +324,7 @@
 "install.not_reachable" = "{device} ist mit diesem Mac gekoppelt, aber gerade nicht erreichbar: verbinde es mit einem Kabel oder entsperre es im selben Netzwerk";
 "install.developer_mode_off" = "der Entwicklermodus ist auf {device} deaktiviert: aktiviere ihn unter Einstellungen › Datenschutz & Sicherheit › Entwicklermodus (das Telefon startet neu), dann führe dies erneut aus";
 "install.bad_team_id" = "eine Team-ID besteht aus zehn Buchstaben und Ziffern, etwa A1B2C3D4E5: {team}";
-"install.no_certificate" = "kein Apple-Entwicklungszertifikat auf diesem Mac: melde dich in Xcode › Settings › Accounts mit deiner Apple-ID an und klicke auf Manage Certificates › + › Apple Development, oder gib dein Team mit --team <Team-ID> an";
+"install.no_certificate" = "kein Apple-Entwicklungszertifikat auf diesem Mac: melde dich in Xcode › Settings › Apple Accounts mit deiner Apple-ID an und klicke auf Manage Certificates › + › Apple Development, oder gib dein Team mit --team <Team-ID> an";
 "install.several_teams" = "mehrere Signierteams auf diesem Mac: wähle eines mit --team ({teams})";
 "install.api_key_alone" = "--api-key-id und --api-issuer gehören zu --api-key <AuthKey_….p8>";
 "install.no_api_key_file" = "API-Schlüsseldatei nicht vorhanden: {path}";
@@ -412,7 +412,7 @@
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "Auf diesem Mac liegt ein Signaturzertifikat für {name}";
 "companion.account_missing" = "In Xcode ist noch kein Apple Account angemeldet";
-"companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account, dann Manage Certificates › + › Apple Development";
+"companion.fix_account" = "Xcode › Settings › Apple Accounts › Sign In…, dann Manage Certificates › + › Apple Development";
 "companion.team_free" = "Der Apple Account ist ein kostenloses Personal Team: Seine Signatur gilt sieben Tage";
 "companion.team_paid" = "Der Apple Account ist ein bezahltes Entwicklerteam: Seine Signatur gilt ein Jahr";
 "companion.team_unknown" = "Ob der Apple Account kostenlos oder bezahlt ist, zeigt sich nach der ersten Installation";
@@ -512,6 +512,8 @@
 "diagnose.cause_engine_updated" = "Die Engine wurde nach der letzten Vorbereitung dieses Spiels aktualisiert, und die neue Version scheitert an diesem Spiel.";
 "diagnose.cause_engine_missing" = "Die für dieses Spiel gewählte Engine ist nicht auf diesem Mac, oder ihre Kopie ist unvollständig.";
 "diagnose.cause_app_limit" = "Mit einem kostenlosen Apple Account nimmt ein Gerät nur wenige Apps an, und der Account kann pro Woche nur wenige neue anlegen: Das Limit ist erreicht.";
+
+"diagnose.cause_agreement" = "Apple wartet darauf, dass du eine neue Vereinbarung für deinen Account akzeptierst.";
 "diagnose.cause_device_full" = "Auf dem Gerät ist nicht genug Speicherplatz frei.";
 "diagnose.cause_device_locked" = "Das Gerät war während der Installation gesperrt.";
 "diagnose.cause_device_lost" = "Die Verbindung zum Gerät ist während der Installation abgebrochen.";
@@ -564,8 +566,10 @@
 "diagnose.do_rollback" = "Kehre zur vorherigen Version der Engine zurück, die noch auf diesem Mac liegt.";
 "diagnose.do_device" = "Schließe das iPhone oder iPad mit einem Kabel an, entsperre es und tippe auf „Vertrauen“.";
 "diagnose.do_choose_device" = "Wähle das Gerät und das Team, das die App signiert.";
-"diagnose.do_apple_account" = "Melde dich in Xcode › Settings › Accounts mit deinem Apple Account an.";
+"diagnose.do_apple_account" = "Melde dich in Xcode › Settings › Apple Accounts mit deinem Apple Account an.";
 "diagnose.do_app_limit" = "Lösche auf dem Gerät ein auf diese Weise installiertes Spiel, das du nicht mehr spielst, oder warte eine Woche.";
+
+"diagnose.do_agreement" = "Melde dich auf developer.apple.com/account an, akzeptiere sie und versuche es dann erneut.";
 "diagnose.do_device_space" = "Schaffe etwas Platz auf dem Gerät.";
 "diagnose.do_unlock_device" = "Halte das Gerät bis zum Ende der Installation entsperrt und versuche es erneut.";
 "diagnose.do_update_device" = "Aktualisiere das Gerät: Einstellungen › Allgemein › Softwareupdate.";

@@ -83,7 +83,7 @@
 "A short start measures how much memory the game asks for, so the app reserves enough on the device." = "게임을 잠깐 실행해 게임이 요청하는 메모리 양을 측정하므로, 앱이 기기에서 충분한 메모리를 확보할 수 있어요.";
 "A small IPA without the game files: copy them to the app afterwards. For games too big to install." = "게임 파일이 없는 작은 IPA로, 나중에 게임 파일을 앱에 복사해요. 설치하기에 너무 큰 게임용이에요.";
 "A Switch 2 NUP holds a whole game: keep it in its own folder." = "Switch 2 NUP에는 게임 전체가 들어 있어요. 별도의 폴더에 보관하세요.";
-"A team ID is 10 letters and digits, as Xcode › Settings › Accounts shows it." = "팀 ID는 Xcode › Settings › Accounts에 표시되는 10자리 영문자와 숫자예요.";
+"A team ID is 10 letters and digits, as Xcode › Settings › Apple Accounts shows it." = "팀 ID는 Xcode › Settings › Apple Accounts에 표시되는 10자리 영문자와 숫자예요.";
 "A zip of the game's logs, versions and settings, never any game data. It is saved on the Desktop and shown in the Finder." = "게임의 로그, 버전, 설정을 담은 zip 파일로, 게임 데이터는 절대 포함하지 않아요. 데스크탑에 저장되고 Finder에 표시돼요.";
 "About %@ left" = "약 %@ 남음";
 "Account" = "계정";
@@ -555,7 +555,7 @@
 "Nextendo's servers speak version %@ of this game; AetherNX reads this Mac's version at the next build. Until it matches, the game starts offline." = "Nextendo 서버는 이 게임의 버전 %@을(를) 사용해요. AetherNX는 다음 빌드 때 이 Mac의 버전을 읽어요. 버전이 일치할 때까지 게임이 오프라인으로 시작해요.";
 "Nextendo's servers speak version %@ of this game; this Mac has %@. Add that update and build again, or the game starts offline." = "Nextendo 서버는 이 게임의 버전 %1$@을(를) 사용하지만 이 Mac에는 %2$@이(가) 있어요. 해당 업데이트를 추가하고 다시 빌드하지 않으면 게임이 오프라인으로 시작해요.";
 "Nextendo's servers take each game at one version only, the one they speak. AetherNX reads the list of games Nextendo signs, checks its signature, and compares it with the version of each of your games, which its page shows too. The version of a game shows after its first build." = "Nextendo 서버는 각 게임을 서버가 사용하는 한 가지 버전으로만 받아요. AetherNX는 Nextendo가 서명한 게임 목록을 읽고 서명을 확인한 다음, 각 게임의 버전과 비교해요. 게임 버전은 게임 페이지에도 표시되며, 첫 빌드 후에 나타나요.";
-"No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID." = "이 Mac에 Apple 팀이 없어요. Xcode › Settings › Accounts에서 Apple 계정으로 로그인하거나 팀 ID를 입력하세요.";
+"No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts, or type your team ID." = "이 Mac에 Apple 팀이 없어요. Xcode › Settings › Apple Accounts에서 Apple 계정으로 로그인하거나 팀 ID를 입력하세요.";
 "No build of this game on this Mac." = "이 Mac에 이 게임의 빌드가 없어요.";
 "No cheat files yet" = "아직 치트 파일 없음";
 "No engine for this destination" = "이 대상에 맞는 엔진 없음";
@@ -808,7 +808,7 @@
 "The AetherNX folder, with the aethernx command, the build scripts and the HorizonNative engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "aethernx 명령, 빌드 스크립트, HorizonNative 엔진이 들어 있는 AetherNX 폴더예요. 빌드는 이 폴더에서 실행되며, ‘업데이트’에서 최신 상태로 유지해요. ‘다운로드’를 누르면 ~/AetherNX에 저장돼요.";
 "The answer from Nextendo was for another sign-in. Sign in again." = "Nextendo의 응답이 다른 로그인에 대한 것이었어요. 다시 로그인하세요.";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "앱을 기기에 복사해요. 큰 게임은 몇 분이 걸리니 기기의 잠금을 해제한 상태로 Mac 가까이에 두세요(케이블이 가장 빨라요).";
-"The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "앱은 무료 또는 유료인 사용자의 Apple 팀으로 서명돼요. 목록에 있는 팀은 이 Mac에 개발 인증서가 있어요. 인증서를 받으려면 Xcode › Settings › Accounts에서 Apple 계정으로 로그인하세요. 무료 계정의 앱은 7일 후에 열리지 않으니, 다시 설치해서 갱신하세요.";
+"The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "앱은 무료 또는 유료인 사용자의 Apple 팀으로 서명돼요. 목록에 있는 팀은 이 Mac에 개발 인증서가 있어요. 인증서를 받으려면 Xcode › Settings › Apple Accounts에서 Apple 계정으로 로그인하세요. 무료 계정의 앱은 7일 후에 열리지 않으니, 다시 설치해서 갱신하세요.";
 "The app's list of options could not be read: %@" = "앱의 옵션 목록을 읽을 수 없었어요: %@";
 "The base game, updates and DLC, or the archive or dump they came in." = "본편, 업데이트, DLC 또는 이를 담고 있던 압축 파일이나 덤프.";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "빌드 폴더와 빌드된 앱이 제거돼요. 세이브 데이터, 로그, 게임 파일은 남으며, 다음 빌드는 처음부터 시작해요.";
@@ -1125,7 +1125,7 @@
 "The engine is not set up yet: see Settings › Requirements." = "엔진이 아직 설정되지 않았어요. 설정 › 요구 사항을 확인하세요.";
 "Choose your prod.keys in Settings › Library before building." = "빌드하기 전에 설정 › 보관함에서 prod.keys를 선택하세요.";
 "Choose the iPhone or iPad to install on in Settings › iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed." = "설정 › iPhone 및 iPad에서 설치할 iPhone 또는 iPad를 선택하세요. 목록에 없으면 케이블로 연결하고 잠금을 해제한 다음 ‘신뢰’를 선택하세요.";
-"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad." = "서명할 Apple 팀이 없어요. Xcode › Settings › Accounts에서 Apple 계정으로 로그인하거나 설정 › iPhone 및 iPad에서 팀 ID를 입력하세요.";
+"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Apple Accounts, or type your team ID in Settings › iPhone & iPad." = "서명할 Apple 팀이 없어요. Xcode › Settings › Apple Accounts에서 Apple 계정으로 로그인하거나 설정 › iPhone 및 iPad에서 팀 ID를 입력하세요.";
 "Choose the team that signs the app in Settings › iPhone & iPad." = "설정 › iPhone 및 iPad에서 앱에 서명할 팀을 선택하세요.";
 "The extra build options in Settings › Building have a quote that is not closed." = "설정 › 빌드의 추가 빌드 옵션에 닫히지 않은 따옴표가 있어요.";
 "AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library." = "게임을 준비하려면 AetherNX 엔진 폴더가 필요해요. 설정 › 보관함에서 선택하거나 다운로드하세요.";
@@ -1589,7 +1589,7 @@
 "Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "먼저 기기에 AetherNX Companion을 설치하세요. 방법은 가이드에서 볼 수 있어요. 그런 다음 여기에 코드를 표시하고 기기에 입력하세요.";
 "Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "이 Mac에 연결하고 잠금을 해제한 다음, 이 컴퓨터를 신뢰할지 물으면 ‘신뢰’를 탭하고 기기의 암호를 입력하세요.";
 "Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "Xcode는 Mac App Store에서 무료로 받을 수 있어요. 한 번 열면 초기 설정을 마치고 라이선스에 동의하도록 요청해요. iOS 플랫폼이 없으면 Xcode › Settings › Components를 선택하고 iOS 옆의 Get을 클릭하세요.";
-"In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "Xcode에서 Xcode › Settings를 선택한 다음 Accounts를 선택하세요. +를 클릭하고 Apple 계정으로 로그인하세요. 다른 기기에 표시되는 코드를 요청할 수 있어요(이중 인증). 그러면 Xcode에 내 이름이 Personal Team으로 표시돼요. 이 가이드에서 사용하는 무료 계정이에요.";
+"In Xcode, choose Xcode › Settings › Apple Accounts. Press Sign In… (or +) and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "Xcode에서 Xcode › Settings › Apple Accounts를 선택하세요. Sign In…(또는 +)을 클릭하고 Apple 계정으로 로그인하세요. 다른 기기에 표시되는 코드를 요청할 수 있어요(이중 인증). 그러면 Xcode에 내 이름이 Personal Team으로 표시돼요. 이 가이드에서 사용하는 무료 계정이에요.";
 "On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. The device restarts. After the restart, unlock it, confirm that you want Developer Mode on and enter its passcode. The row appears only after the device has been connected to this Mac." = "iPhone 또는 iPad에서 설정 › 개인정보 보호 및 보안을 열고, 맨 아래의 ‘보안’까지 스크롤한 다음 ‘개발자 모드’를 탭하고 켜세요. 기기가 재시동돼요. 재시동한 뒤 잠금을 해제하고, 개발자 모드를 켤 것인지 확인한 다음 암호를 입력하세요. 이 항목은 기기를 이 Mac에 한 번 연결한 뒤에만 나타나요.";
 "This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "이 Mac이 iPhone 또는 iPad용 AetherNX Companion을 빌드하고, 사용자의 Apple 계정으로 서명한 다음 설치해요. 처음에는 몇 분 걸려요. 기기를 잠금 해제 상태로 두세요.";
 "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. It keeps trusting you as long as an app you signed is on it." = "처음에는 iPhone에 ‘신뢰하지 않는 개발자’가 표시되고 멈춰요. 정상이에요. 설정 › 일반 › VPN 및 기기 관리를 열고, ‘개발자 앱’ 아래의 내 이름을 탭한 다음 ‘신뢰’를 탭하고 확인하세요. iPhone이 인터넷으로 개발자를 확인하므로 온라인 상태여야 해요. 내가 서명한 앱이 있는 동안에는 계속 신뢰해요.";
@@ -1611,7 +1611,7 @@
 "Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "무료 Apple 계정으로 설치한 앱이 이 기기에 이미 3개 있거나, 기기 수 한도에 도달했어요.";
 "Remove an app you installed with the free account from the device, then install again." = "무료 계정으로 설치한 앱 하나를 기기에서 제거한 다음 다시 설치하세요.";
 "Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it." = "Xcode에 이 팀의 Apple 계정이 없거나, 이 Mac의 화면이 잠겨 있어서 Xcode가 계정을 읽을 수 없어요.";
-"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again." = "이 Mac의 잠금을 해제하고 Apple 계정으로 Xcode에 로그인한 다음(Xcode › Settings › Accounts) 다시 설치하세요.";
+"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Apple Accounts), then install again." = "이 Mac의 잠금을 해제하고 Apple 계정으로 Xcode에 로그인한 다음(Xcode › Settings › Apple Accounts) 다시 설치하세요.";
 "Apple asks you to accept a new agreement before the team can sign." = "팀이 서명하려면 먼저 새 계약에 동의하라고 Apple이 요청해요.";
 "Sign in at developer.apple.com/account and accept it, then install again." = "developer.apple.com/account에 로그인해서 계약에 동의한 다음 다시 설치하세요.";
 "Xcode cannot reach the iPhone or iPad." = "Xcode가 iPhone 또는 iPad에 연결하지 못했어요.";
@@ -1626,6 +1626,7 @@
 "Xcode stopped with an error this guide does not recognise." = "이 가이드가 알지 못하는 오류로 Xcode가 멈췄어요.";
 "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "전체 출력(메시지에 나온 로그 파일)을 열거나, 대신 IPA를 사용하세요. ‘이 Mac에서 서명할 수 없나요? IPA 사용’을 여세요.";
 "%lld paired" = "페어링된 기기: %lld대";
+
 
 /* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
 "What's New" = "새로운 기능";
@@ -1756,3 +1757,4 @@
 "Works with problems" = "문제가 있지만 돼요";
 "Does not work" = "안 돼요";
 "made with %@" = "%@(으)로 만듦";
+"Open Apple's Site" = "Apple 사이트 열기";

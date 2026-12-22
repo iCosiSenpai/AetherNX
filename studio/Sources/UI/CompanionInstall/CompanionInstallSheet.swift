@@ -188,7 +188,7 @@ struct CompanionInstallSheet: View {
     }
 
     private func accountPage(_ plan: CompanionGuidePlan) -> some View {
-        StepPage(title: "Sign in to Xcode with your Apple Account", text: "In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses.", palette: palette) {
+        StepPage(title: "Sign in to Xcode with your Apple Account", text: "In Xcode, choose Xcode › Settings › Apple Accounts. Press Sign In… (or +) and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses.", palette: palette) {
             BlockerList(blockers: plan.blockers, palette: palette)
             Button("Open Xcode") { openXcode() }.buttonStyle(StudioControlButtonStyle())
             FreeAccountNote(palette: palette)

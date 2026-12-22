@@ -83,7 +83,7 @@
 "A short start measures how much memory the game asks for, so the app reserves enough on the device." = "短暂启动一次以测量游戏所需的内存，以便 App 在设备上预留足够的内存。";
 "A small IPA without the game files: copy them to the app afterwards. For games too big to install." = "不含游戏文件的小型 IPA：之后再将游戏文件拷贝到 App 中。适用于太大而无法安装的游戏。";
 "A Switch 2 NUP holds a whole game: keep it in its own folder." = "Switch 2 NUP 包含完整游戏：请将其放在单独的文件夹中。";
-"A team ID is 10 letters and digits, as Xcode › Settings › Accounts shows it." = "团队 ID 由 10 个字母和数字组成，如 Xcode › Settings › Accounts 中所示。";
+"A team ID is 10 letters and digits, as Xcode › Settings › Apple Accounts shows it." = "团队 ID 由 10 个字母和数字组成，如 Xcode › Settings › Apple Accounts 中所示。";
 "A zip of the game's logs, versions and settings, never any game data. It is saved on the Desktop and shown in the Finder." = "包含游戏日志、版本和设置的 zip 文件，绝不含游戏数据。它会存储到桌面并在访达中显示。";
 "About %@ left" = "剩余约 %@";
 "Account" = "账户";
@@ -555,7 +555,7 @@
 "Nextendo's servers speak version %@ of this game; AetherNX reads this Mac's version at the next build. Until it matches, the game starts offline." = "Nextendo 的服务器使用此游戏的 %@ 版本；AetherNX 会在下次构建时读取这台 Mac 上的版本。在版本一致之前，游戏将以离线模式启动。";
 "Nextendo's servers speak version %@ of this game; this Mac has %@. Add that update and build again, or the game starts offline." = "Nextendo 的服务器使用此游戏的 %@ 版本；这台 Mac 上的是 %@。添加该更新并重新构建，否则游戏将以离线模式启动。";
 "Nextendo's servers take each game at one version only, the one they speak. AetherNX reads the list of games Nextendo signs, checks its signature, and compares it with the version of each of your games, which its page shows too. The version of a game shows after its first build." = "Nextendo 的服务器对每款游戏只接受一个版本，即它们使用的版本。AetherNX 会读取 Nextendo 签名的游戏列表，检查其签名，并与你每款游戏的版本进行比较，游戏页面上也会显示该版本。游戏的版本会在首次构建后显示。";
-"No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID." = "这台 Mac 上没有 Apple 团队：在 Xcode › Settings › Accounts 中使用你的 Apple 账户登录，或输入你的团队 ID。";
+"No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts, or type your team ID." = "这台 Mac 上没有 Apple 团队：在 Xcode › Settings › Apple Accounts 中使用你的 Apple 账户登录，或输入你的团队 ID。";
 "No build of this game on this Mac." = "这台 Mac 上没有此游戏的构建。";
 "No cheat files yet" = "尚无金手指文件";
 "No engine for this destination" = "没有适用于此目标的引擎";
@@ -808,7 +808,7 @@
 "The AetherNX folder, with the aethernx command, the build scripts and the HorizonNative engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "AetherNX 文件夹，包含 aethernx 命令、构建脚本和 HorizonNative 引擎：构建从这里运行，“更新”会使其保持最新。“下载”会将其放在 ~/AetherNX 中。";
 "The answer from Nextendo was for another sign-in. Sign in again." = "Nextendo 的回应属于另一次登录。请重新登录。";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "App 正在拷贝到设备。大型游戏需要几分钟：请保持设备解锁并靠近 Mac（使用线缆最快）。";
-"The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "App 使用你自己的 Apple 团队（免费或付费）签名。列出的团队在这台 Mac 上有开发证书：要获取证书，请在 Xcode › Settings › Accounts 中使用你的 Apple 账户登录。免费账户的 App 会在 7 天后无法打开：重新安装即可续期。";
+"The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "App 使用你自己的 Apple 团队（免费或付费）签名。列出的团队在这台 Mac 上有开发证书：要获取证书，请在 Xcode › Settings › Apple Accounts 中使用你的 Apple 账户登录。免费账户的 App 会在 7 天后无法打开：重新安装即可续期。";
 "The app's list of options could not be read: %@" = "无法读取 App 的选项列表：%@";
 "The base game, updates and DLC, or the archive or dump they came in." = "游戏本体、更新和 DLC，或它们所在的压缩包或转储。";
 "The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch." = "构建文件夹和已构建的 App 会被移除。存档、日志和游戏文件会保留；下次构建将从头开始。";
@@ -1125,7 +1125,7 @@
 "The engine is not set up yet: see Settings › Requirements." = "引擎尚未设置：请参阅“设置”›“要求”。";
 "Choose your prod.keys in Settings › Library before building." = "构建前，请在“设置”›“资料库”中选择你的 prod.keys。";
 "Choose the iPhone or iPad to install on in Settings › iPhone & iPad. Connect it with a cable, unlock it and choose Trust if it is not listed." = "在“设置”›“iPhone 与 iPad”中选择要安装到的 iPhone 或 iPad。如果未列出，请用线缆连接设备，解锁并选择“信任”。";
-"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad." = "没有可用于签名的 Apple 团队：在 Xcode › Settings › Accounts 中使用你的 Apple 账户登录，或在“设置”›“iPhone 与 iPad”中输入你的团队 ID。";
+"No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Apple Accounts, or type your team ID in Settings › iPhone & iPad." = "没有可用于签名的 Apple 团队：在 Xcode › Settings › Apple Accounts 中使用你的 Apple 账户登录，或在“设置”›“iPhone 与 iPad”中输入你的团队 ID。";
 "Choose the team that signs the app in Settings › iPhone & iPad." = "在“设置”›“iPhone 与 iPad”中选择为 App 签名的团队。";
 "The extra build options in Settings › Building have a quote that is not closed." = "“设置”›“构建”中的额外构建选项有引号未闭合。";
 "AetherNX needs its engine folder to prepare games. Choose it or download it in Settings › Library." = "AetherNX 需要其引擎文件夹才能准备游戏。在“设置”›“资料库”中选择或下载。";
@@ -1589,7 +1589,7 @@
 "Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "请先在设备上安装 AetherNX Companion，指南会告诉你怎么做。然后在这里显示代码，并在设备上输入。";
 "Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "把它连接到这台 Mac 并解锁；当它询问是否信任此电脑时，轻点“信任”并输入设备密码。";
 "Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "Xcode 可在 Mac App Store 免费获取。打开一次，它会完成首次设置并请你接受许可协议。如果缺少 iOS 平台，请选择 Xcode › Settings › Components，然后点按 iOS 旁边的 Get。";
-"In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "在 Xcode 中选择 Xcode › Settings，然后选择 Accounts。点按 +，用你的 Apple 账户登录。Apple 可能会要求输入你其他设备上显示的验证码（双重认证）。之后 Xcode 会把你的名字显示为 Personal Team：这就是本指南使用的免费账户。";
+"In Xcode, choose Xcode › Settings › Apple Accounts. Press Sign In… (or +) and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "在 Xcode 中选择 Xcode › Settings › Apple Accounts。点按 Sign In…（或 +），用你的 Apple 账户登录。Apple 可能会要求输入你其他设备上显示的验证码（双重认证）。之后 Xcode 会把你的名字显示为 Personal Team：这就是本指南使用的免费账户。";
 "On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. The device restarts. After the restart, unlock it, confirm that you want Developer Mode on and enter its passcode. The row appears only after the device has been connected to this Mac." = "在 iPhone 或 iPad 上打开“设置”›“隐私与安全”，滚动到底部的“安全性”，轻点“开发者模式”并将其打开。设备会重新启动。重新启动后解锁，确认要打开开发者模式，并输入设备密码。只有在设备连接过这台 Mac 之后，这一项才会出现。";
 "This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "这台 Mac 会为你的 iPhone 或 iPad 构建 AetherNX Companion，用你的 Apple 账户签名，然后安装。第一次需要几分钟。请让设备保持解锁。";
 "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. It keeps trusting you as long as an app you signed is on it." = "第一次打开时，iPhone 会停在“不受信任的开发者”。这是正常的。打开“设置”›“通用”›“VPN与设备管理”，在“开发者App”下轻点你的名字，轻点“信任”并确认。iPhone 会通过互联网验证开发者，因此必须联网。只要 iPhone 上还有由你签名的 App，它就会一直信任你。";
@@ -1611,7 +1611,7 @@
 "Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "你的免费 Apple 账户在此设备上已有 3 个 App，或已达到设备数量上限。";
 "Remove an app you installed with the free account from the device, then install again." = "请从设备上移除一个用免费账户安装的 App，然后重新安装。";
 "Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it." = "Xcode 中没有该团队的 Apple 账户，或这台 Mac 的屏幕已锁定，Xcode 无法读取。";
-"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again." = "请解锁这台 Mac，用你的 Apple 账户登录 Xcode（Xcode › Settings › Accounts），然后重新安装。";
+"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Apple Accounts), then install again." = "请解锁这台 Mac，用你的 Apple 账户登录 Xcode（Xcode › Settings › Apple Accounts），然后重新安装。";
 "Apple asks you to accept a new agreement before the team can sign." = "Apple 要求你先接受新的协议，团队才能签名。";
 "Sign in at developer.apple.com/account and accept it, then install again." = "请登录 developer.apple.com/account，接受协议后重新安装。";
 "Xcode cannot reach the iPhone or iPad." = "Xcode 无法连接到 iPhone 或 iPad。";
@@ -1756,3 +1756,4 @@
 "Works with problems" = "能运行但有问题";
 "Does not work" = "无法运行";
 "made with %@" = "用 %@ 制作";
+"Open Apple's Site" = "打开 Apple 网站";
