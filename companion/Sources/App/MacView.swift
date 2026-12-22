@@ -122,10 +122,6 @@ struct MacPage: View {
             Button { scanning = true } label: {
                 Label("Scan the Code on the Mac", systemImage: "qrcode.viewfinder")
             }
-            if link.macs.isEmpty {
-                Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
-                    .foregroundStyle(.secondary)
-            }
             ForEach(link.macs) { mac in
                 let known = link.known(mac) != nil
                 HStack(spacing: 12) {
@@ -158,7 +154,13 @@ struct MacPage: View {
         } header: {
             ThemedHeading("On this network")
         } footer: {
-            Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
+            // the empty note is a footnote, not a row: it says why the list is empty, and what to do about it
+            VStack(alignment: .leading, spacing: 6) {
+                if link.macs.isEmpty {
+                    Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
+                }
+                Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
+            }
         }
     }
 
