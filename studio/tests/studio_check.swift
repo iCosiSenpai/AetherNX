@@ -352,8 +352,7 @@ do {
     expect(removexattr(icon14.path, "com.apple.FinderInfo", XATTR_NOFOLLOW) == 0 && !CloudFolders.hasCustomIcon(icon14), "without the flag the icon is set once more")
 
     // 15. Google Drive: every account's My Drive, in its own language, and a mirror; a shared-drive folder alone is not a My Drive
-    // Resolved as the file system lists it (a temporary folder's /var is /private/var there), so the paths of the accounts and of the home folder agree
-    let gh = layoutFolder("google").deletingLastPathComponent().appendingPathComponent("home", isDirectory: true).resolvingSymlinksInPath()
+    let gh = layoutFolder("google").deletingLastPathComponent().appendingPathComponent("home", isDirectory: true)
     let storage = gh.appendingPathComponent("Library/CloudStorage", isDirectory: true)
     try FileManager.default.createDirectory(at: storage.appendingPathComponent("GoogleDrive-one@example.com/Il mio Drive"), withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: storage.appendingPathComponent("GoogleDrive-one@example.com/Drive condivisi"), withIntermediateDirectories: true)
@@ -366,7 +365,10 @@ do {
            && accounts.contains { $0.account == "two@example.com" && $0.myDrive.hasSuffix("/My Drive") } && accounts.contains { $0.account == "GoogleDrive" && $0.myDrive.hasSuffix("/Mon Drive") },
            "each Google account's My Drive, localized, and a mirror, found; a shared-drive folder alone is not one")
     expect(CloudSaves.googleDrive(home: gh.path, volumes: volumes15.path) == nil, "several accounts: none is chosen for the person")
-    let shownGoogle = CloudSaves.displayName(accounts.first { $0.account == "one@example.com" }!.myDrive + "/AetherNX/Quest", home: gh.path)
+    // The home as the account folders spell it: a temporary folder is /var in one place and /private/var in the file system's listing
+    let myDrive = accounts.first { $0.account == "one@example.com" }!.myDrive
+    let accountHome = String(myDrive[..<myDrive.range(of: "/Library/CloudStorage/")!.lowerBound])
+    let shownGoogle = CloudSaves.displayName(myDrive + "/AetherNX/Quest", home: accountHome)
     expect(shownGoogle == "Google Drive › Il mio Drive › AetherNX › Quest", "a Google folder as its app names it, with the localized My Drive (\(shownGoogle))")
 
     // 16. The container's game folder, and the cloud file of a game folder (its title folder, or its own)
