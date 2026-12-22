@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0
+
+A guided install of the Companion for a free Apple Account, honest answers about what works and why something failed, and light on the Home of every theme.
+
+- **Install AetherNX Companion on your iPhone or iPad, step by step.** Settings › Companion has a guide made for a free Apple Account and no developer program: Xcode and its iOS platform, the account, the cable, Developer Mode, the install itself, trusting the developer, pairing. Each step checks itself, acts out what to do in a small scene and says exactly what is missing; steps already done are skipped. A free account's install works for 7 days: Settings › Companion says until when, warns two days before and renews it with one button. The same from the command line: `./aethernx companion status`, `install` and `ipa` (an unsigned IPA for SideStore or AltStore). Not yet tried on a device with a free account ([docs/companion.md](docs/companion.md)).
+- **What's New.** After an update, AetherNX and the Companion open a window with what changed and the real controls of the settings the update touched, never the first-run setup. It is also in Help and in Settings › Updates.
+- **A first run that moves with you.** The setup has a wheel of its nine steps that turns, fills and changes symbol as you go; the Companion has a short introduction of its own.
+- **A compatibility card for each game**, in its Details: who tried this version, with which engine, on which device, how far it got and when, "device not stated" where nobody said, and "Not tried yet" for a game without a record. You can add your own word after playing; it stays on this Mac.
+- **Failures in plain words.** When a build, an install or a game stops, AetherNX says what happened, the likely cause and what to do, with a button that does it when it can. `./aethernx diagnose` gives the same answer. Nothing leaves the Mac.
+- **Light on the Home banner, in every theme, on by default:** the game's own colours, beams and motes in Next-Gen Console; a clean band of light in Apple Premium; a spotlight with gold dust in Luxury Gaming; sun through leaves and falling petals in Neo Japanese. One setting (Settings › Appearance: Off, Subtle, Bright) replaces the two switches of 2.1.0, each of which worked in one theme only. The window server plays it: AetherNX uses 0.1 % of the processor for it, and it rests while a game runs.
+- **The profile button looks like one:** a ring and a chevron, the running job's progress around your picture, and a dot when a paired device is connected. The bars' controls answer the pointer in every theme.
+- **Settings › Engines names the games:** the game of a variant or a port, or a button that opens the scrollable list of an engine's games, with how far each was checked and by whom. `./aethernx engines --json` has the same data.
+- **Engine updates respect a rollback:** an engine you rolled back stays where it is until you update it, `update --all` leaves a version that needs another version of the game, and a failed daily check installs nothing. The automatic update was run for real in the app, against GitHub.
+- **Moving, gathering and building are safer:** a move to an exFAT or Mac OS Extended drive works, and never deletes what it has not copied; two builds of one game no longer break each other (the second says the folder is in use); a base and an update that are NSZ files of the same name both build; a stopped or failed extraction gives its disk space back; gather no longer overwrites unfinished downloads or breaks links; setup recovers after being stopped, or after Homebrew updates Python; libraries on exFAT drives no longer show games named `._…`.
+- **Bug reports leave out who you are:** your name, e-mail, Apple team and device are removed from the logs in the zip.
+- **Fixed:** a controller's Stick dead zone saved in the launcher applies from each start, on the Mac and on iPhone and iPad (it was ignored until changed again); the submodules in `vendor/` come from their authors' repositories (the copies they pointed to are gone); the website said the apps are open source: their source is available under PolyForm Strict, the engine is MIT.
+
 ## 2.1.0
 
 Prepare asks first, cloud saves get one folder per game on iCloud Drive and Google Drive, the engines update, and the Companion pairs with a QR code and looks like Studio.

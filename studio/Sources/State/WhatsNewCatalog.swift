@@ -1,0 +1,89 @@
+import SwiftUI
+
+/// One highlight of a release: a card on the What's New page. `opens` is the Settings page where the feature is, when there is one.
+struct WhatsNewHighlight {
+    let symbol: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
+    var opens: PreferencesPane? = nil
+}
+
+/// What a release says for What's New: its highlights, and the settings it touched, each with its own control (WhatsNewControl).
+/// One entry per version, written with the release (AGENTS.md, What's New). The ledger test (studio/tests/test_settings_ledger.py)
+/// reads this file: keep each entry as the literal forms below, `WhatsNewRelease(version: "x.y.z"` and `SettingReview(.id,`.
+struct WhatsNewRelease {
+    let version: ReleaseVersion
+    let highlights: [WhatsNewHighlight]
+    let settings: [SettingReview]
+
+    init(version: String, highlights: [WhatsNewHighlight], settings: [SettingReview]) {
+        self.version = ReleaseVersion(version)!
+        self.highlights = highlights
+        self.settings = settings
+    }
+}
+
+enum WhatsNewCatalog {
+    static let releases: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "2.1.0", highlights: [
+            WhatsNewHighlight(symbol: "checklist", title: "Prepare asks first",
+                              text: "Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off.",
+                              opens: .building),
+            WhatsNewHighlight(symbol: "arrow.triangle.2.circlepath", title: "Engines update themselves",
+                              text: "Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click.",
+                              opens: .engines),
+            WhatsNewHighlight(symbol: "icloud", title: "One cloud folder per game",
+                              text: "Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups.",
+                              opens: .saves),
+            WhatsNewHighlight(symbol: "qrcode", title: "The Companion pairs with a QR code",
+                              text: "AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio.",
+                              opens: .companion),
+            WhatsNewHighlight(symbol: "chart.bar.xaxis", title: "Play statistics",
+                              text: "Each day's play time, the streaks and the last four weeks, for one game or the whole library.")
+        ], settings: [
+            SettingReview(.engineAutoUpdate, title: "Update engines automatically",
+                          changed: "New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update."),
+            SettingReview(.asksBeforeBuild, title: "Ask before preparing a game",
+                          changed: "New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts."),
+            SettingReview(.keepsAwake, title: "Keep the Mac awake while a job runs",
+                          changed: "New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off."),
+            SettingReview(.spotlightGames, title: "Show games ready to play in Spotlight",
+                          changed: "New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them."),
+            SettingReview(.cloudSavesFolder, title: "Sync saves through",
+                          changed: "Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive.",
+                          before: "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups."),
+            SettingReview(.companionLink, title: "Live link with AetherNX Companion",
+                          changed: "Pairs by QR code in 2.1.0. Off until you turn it on.")
+        ]),
+        WhatsNewRelease(version: "2.2.0", highlights: [
+            WhatsNewHighlight(symbol: "sparkles", title: "Light on the banner, in every theme",
+                              text: "The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too.",
+                              opens: .appearance),
+            WhatsNewHighlight(symbol: "iphone.and.arrow.forward", title: "Install the Companion step by step",
+                              text: "A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew.",
+                              opens: .companion),
+            WhatsNewHighlight(symbol: "list.bullet.rectangle", title: "Engines name their games",
+                              text: "Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it.",
+                              opens: .engines),
+            WhatsNewHighlight(symbol: "checkmark.seal", title: "A compatibility card for each game",
+                              text: "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note."),
+            WhatsNewHighlight(symbol: "text.bubble", title: "Failures explained in plain words",
+                              text: "When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac."),
+            WhatsNewHighlight(symbol: "person.crop.circle", title: "A profile button with progress",
+                              text: "Your picture in the bar shows the running job's progress and whether a paired device is connected."),
+        ], settings: [
+            SettingReview(.ambientLight, title: "Ambient light and motion",
+                          changed: "The light now works in every theme, and it is on. Choose how strong it is, or turn it off.",
+                          before: "Before 2.2.0: two switches, Banner light and Gold dust."),
+            SettingReview(.engineAutoUpdate, title: "Engine automatic updates",
+                          changed: "A rolled-back engine stays where it is until you update it.")
+        ])
+    ]
+
+    static var versions: [ReleaseVersion] { releases.map(\.version) }
+
+    /// The releases that a list of versions names, newest first, each once.
+    static func releases(for versions: [ReleaseVersion]) -> [WhatsNewRelease] {
+        versions.sorted(by: >).compactMap { version in releases.first { $0.version == version } }
+    }
+}

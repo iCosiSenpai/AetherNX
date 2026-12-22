@@ -6,10 +6,34 @@ enum EngineWords {
         switch role {
         case "built-in": String(localized: "built in")
         case "generalist engine": String(localized: "engine for many games")
-        case "variant": String(localized: "variant for one game")
+        case "variant": String(localized: "Variant")
         case "front end": String(localized: "front end")
-        case "port": String(localized: "port of one game")
+        case "port": String(localized: "Port")
         default: role
+        }
+    }
+
+    /// The role in the player's words, naming the game when the engine covers one: "Variant for The Legend of Zelda: Ocarina of Time". An engine
+    /// that covers several (NX 18 with 12 games) says "Variant" and lists them under its games button.
+    static func role(_ record: EngineRecord) -> String {
+        if record.gamesCount == 1, let name = record.games?.first?.name {
+            switch record.role {
+            case "variant": return String(localized: "Variant for \(name)")
+            case "port": return String(localized: "Port of \(name)")
+            default: break
+            }
+        }
+        return role(record.role)
+    }
+
+    /// A game's platforms in the words the other lists use: "Mac", "iPhone and iPad", "Mac, iPhone and iPad"; nil when no record names one.
+    static func gamePlatforms(_ platforms: [String]?) -> String? {
+        let set = Set(platforms ?? [])
+        switch (set.contains("mac"), set.contains("ios")) {
+        case (true, true): return String(localized: "Mac, iPhone and iPad")
+        case (true, false): return String(localized: "Mac only")
+        case (false, true): return String(localized: "iPhone and iPad only")
+        case (false, false): return nil
         }
     }
 

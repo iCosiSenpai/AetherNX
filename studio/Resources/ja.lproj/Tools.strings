@@ -376,6 +376,68 @@
 "updates.cannot_compare" = "{other}が{installed}より新しいかを判定できません：エンジンの保存領域にコミットがありません";
 "updates.game_hold" = "バージョン {version} にはゲームの {need} が必要ですが、検証済みの記録は {verified} を対象としているため、AetherNXは自動でインストールしません";
 "updates.game_hold_unknown" = "バージョン {version} に記録されたゲームのバージョンがないため、AetherNXは自動でインストールしません";
+
+/* Companion: guided install (scripts/companion_install.py) */
+"companion.no_xcodegen" = "Companion のプロジェクトを作る XcodeGen がインストールされていません。brew install xcodegen でインストールしてから（./aethernx doctor で確認できます）、もう一度実行してください";
+"companion.xcodegen_failed" = "XcodeGen で Companion のプロジェクトを作成できませんでした: {reason}";
+"companion.installing" = "Apple アカウントで署名して、{device}（{model}、iOS {os}）に AetherNX Companion をインストールしています";
+"companion.stage_sign" = "デバイス用に署名する";
+"companion.stage_install" = "デバイスにインストールする";
+"companion.stage_build_ipa" = "署名のない IPA をビルドする";
+"companion.other_team_bundle" = "{bundle_id} は別のチームに登録されています。{other} として署名します";
+"companion.no_app_group" = "このチームではウィジェットが共有する App Group を使えません。App Group なしで署名します";
+"companion.note_no_app_group" = "App Group なしで署名しました。これを持つチームで Companion が署名されるまで、ウィジェットは中立の状態で表示されます";
+"companion.sign_failed" = "{device} 向けの AetherNX Companion の署名に失敗しました: {reason}（出力全体: {log}）";
+"companion.install_failed" = "{device} への AetherNX Companion のインストールに失敗しました: {reason}（デバイスのロックを解除したままにしてください。出力全体: {log}）";
+"companion.done" = "完了しました。AetherNX Companion が {device} に入りました。初回は開いて、設定 › 一般 › VPN & Device Management で開発元を信頼してください";
+"companion.ipa_failed" = "署名のない AetherNX Companion のビルドに失敗しました（出力全体: {log}）";
+"companion.no_widget" = "ビルドの結果、アプリにウィジェット拡張機能がありません。このままでは IPA にウィジェットが入りません";
+"companion.personal_path" = "アプリの {file} に、この Mac のフォルダー名が含まれています。このファイルは配布されません";
+"companion.ipa_zip_failed" = "IPA を zip にまとめられませんでした: {reason}";
+"companion.ipa_written" = "署名のない IPA を書き出しました: {path}";
+"companion.xcode_ok" = "Xcode {version}";
+"companion.xcode_missing" = "Xcode がインストールされていません（Mac App Store から無料で入手できます）";
+"companion.fix_xcode" = "Mac App Store から Xcode をインストールし、一度起動してください";
+"companion.xcode_selected" = "コマンドラインツールは {path} の Xcode を使っています";
+"companion.xcode_not_selected" = "コマンドラインツールは Xcode を使っていません。参照先は {path} です";
+"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
+"companion.license_ok" = "Xcode はビルドできる状態です（ライセンスに同意済みです）";
+"companion.license_missing" = "Xcode のライセンスへの同意、または初回起動の完了が必要です";
+"companion.fix_license" = "sudo xcodebuild -license accept を実行するか、Xcode を開いて Install を押してください";
+"companion.platform_ok" = "iOS プラットフォームは Xcode にインストールされています";
+"companion.platform_missing" = "iOS プラットフォームは Xcode にインストールされていません";
+"companion.fix_platform" = "Xcode › Settings › Components で iOS の横の Get を押してください";
+"companion.xcodegen_ok" = "XcodeGen はインストールされています";
+"companion.xcodegen_missing" = "XcodeGen はインストールされていません";
+"companion.fix_xcodegen" = "brew install xcodegen";
+"companion.account_ok" = "この Mac に {name} 用の署名証明書があります";
+"companion.account_missing" = "まだ Xcode に Apple アカウントがサインインされていません";
+"companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account を選び、Manage Certificates › + › Apple Development を選んでください";
+"companion.team_free" = "この Apple アカウントは無料の Personal Team です。署名の有効期間は 7 日間です";
+"companion.team_paid" = "この Apple アカウントは有料の開発者チームです。署名の有効期間は 1 年です";
+"companion.team_unknown" = "Apple アカウントが無料か有料かは、最初のインストール後にわかります";
+"companion.device_unknown" = "デバイスの一覧を取得できません: {reason}";
+"companion.fix_device" = "iPhone または iPad をケーブルで接続し、ロックを解除して「信頼」を選んでください";
+"companion.device_none" = "この Mac にペアリングされた iPhone または iPad はありません";
+"companion.device_unreachable" = "{device} はペアリングされていますが、今は接続されていません";
+"companion.fix_device_cable" = "ケーブルで接続し、ロックを解除して、この Mac の近くに置いてください";
+"companion.device_ok" = "{device} が接続されています";
+"companion.os_ok" = "{device} は iOS {os} で動作しています。Companion に必要な iOS {min} 以降の条件を満たしています";
+"companion.os_too_old" = "{device} は iOS {os} で動作しています。Companion には iOS {min} 以降が必要です";
+"companion.fix_os" = "設定 › 一般 › ソフトウェアアップデートでデバイスを更新してください";
+"companion.developer_mode_on" = "{device} では Developer Mode がオンです";
+"companion.developer_mode_off" = "{device} では Developer Mode がオフです";
+"companion.developer_mode_unknown" = "{device} の Developer Mode の状態はまだわかりません";
+"companion.fix_developer_mode" = "設定 › プライバシーとセキュリティ › Developer Mode をオンにして、再起動後に確認してください";
+"companion.installed" = "AetherNX Companion {version} が {device} に入っています";
+"companion.not_installed" = "AetherNX Companion はまだ {device} に入っていません";
+"companion.fix_install" = "インストールを実行してください: ./aethernx companion install";
+"companion.waits_for_device" = "デバイスを待っています";
+"companion.expiry_unknown" = "署名の終了日は、インストール後にわかります";
+"companion.expired" = "署名は {date} に終了しました。インストールし直してください";
+"companion.fix_renew" = "インストールをもう一度実行して、更新してください";
+"companion.expires" = "署名は {date} まで有効です（残り {days} 日）";
+
 "updates.rolled_back_hold" = "{version} からロールバックしました: 手動で更新するまで、AetherNXは自動では更新しません";
 
 /* The compatibility card, and why a build, an install or a run failed */
@@ -450,6 +512,7 @@
 "diagnose.cause_engine_updated" = "このゲームを最後に準備した後にエンジンがアップデートされ、新しいバージョンでは失敗します。";
 "diagnose.cause_engine_missing" = "このゲームに選んだエンジンがこのMacにないか、不完全です。";
 "diagnose.cause_app_limit" = "無料のAppleアカウントでは、1台に入れられるアプリと、1週間に新しく作れるアプリの数が限られています。その上限に達しました。";
+"diagnose.cause_agreement" = "Appleが、アカウントの新しい契約への同意を待っています。";
 "diagnose.cause_device_full" = "デバイスの空き容量が足りません。";
 "diagnose.cause_device_locked" = "インストール中、デバイスがロックされていました。";
 "diagnose.cause_device_lost" = "インストール中にデバイスとの接続が切れました。";
@@ -503,6 +566,7 @@
 "diagnose.do_device" = "iPhoneかiPadをケーブルで接続し、ロックを解除して「信頼」をタップしてください。";
 "diagnose.do_choose_device" = "デバイスと、アプリに署名するチームを選んでください。";
 "diagnose.do_apple_account" = "Xcode › Settings › AccountsでAppleアカウントにサインインしてください。";
+"diagnose.do_agreement" = "developer.apple.com/accountにサインインして同意してから、もう一度試してください。";
 "diagnose.do_app_limit" = "この方法で入れたゲームのうち遊ばないものをデバイスから削除するか、1週間待ってください。";
 "diagnose.do_device_space" = "デバイスの空き容量を増やしてください。";
 "diagnose.do_unlock_device" = "インストールが終わるまでデバイスのロックを解除したままにして、もう一度試してください。";

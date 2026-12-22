@@ -34,6 +34,8 @@ struct RootView: View {
     @State private var offer: LinkPairingLink.Offer?
     /// Keeps the widgets' snapshot in step with the library, the link and the look (SharedSnapshot.swift).
     @State private var shared = SharedSnapshot()
+    /// What an update brings (WhatsNew/WhatsNew.swift): shown once, after the first run.
+    @State private var whatsNew = WhatsNewStore()
 
     var body: some View {
         @Bindable var store = store
@@ -50,6 +52,7 @@ struct RootView: View {
             }
         }
         .environment(navigator)
+        .environment(whatsNew)
         .environment(\.palette, palette)
         .environment(\.motion, motion)
         .environment(\.zoomSpace, zoom)
@@ -84,6 +87,9 @@ struct RootView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.phaseChanged(to: phase) }
         .onChange(of: sizeClass, initial: true) { _, size in navigator.split = size == .regular }
+        .onChange(of: store.source, initial: true) { _, source in
+            if source != .none { whatsNew.consider(setupCompleted: true) }
+        }
         .onChange(of: store.games, initial: true) { _, _ in publishSnapshot() }
         .onChange(of: link.isConnected) { _, _ in publishSnapshot() }
         .onChange(of: link.connectedMac) { _, _ in publishSnapshot() }
@@ -103,10 +109,18 @@ struct RootView: View {
         }
         .sheet(isPresented: $navigator.showsMac) { MacSheet().themed(palette, motion) }
         .sheet(isPresented: $navigator.showsSettings) { SettingsSheet().themed(palette, motion) }
+        .sheet(isPresented: Binding(get: { !whatsNewWaits && whatsNew.due != nil }, set: { if !$0 { whatsNew.closed() } })) {
+            WhatsNewSheet(releases: CompanionWhatsNewCatalog.releases(for: whatsNew.due ?? [])).themed(palette, motion)
+        }
     }
 }
 
 extension RootView {
+    /// A sheet, alert or pairing question is on screen: What's New waits until none is.
+    fileprivate var whatsNewWaits: Bool {
+        navigator.showsMac || navigator.showsSettings || offer != nil || store.message != nil
+    }
+
     /// The widgets' snapshot, from what the app has now.
     fileprivate func publishSnapshot(leaving: Bool = false) {
         shared.publish(games: store.games, link: link, theme: look.effective(paired: !link.pairings.isEmpty), leaving: leaving)

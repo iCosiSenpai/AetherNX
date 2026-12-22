@@ -51,13 +51,14 @@ no_device	install	install.no_device install.not_reachable install.no_device_name
 choose_device	install	install.several_devices install.devices_named install.several_teams install.bad_team_id	-	-	-	certain	said	-	choose_device
 developer_mode	install	install.developer_mode_off	-	-	-	certain	said	-	retry
 signing	install	install.no_certificate	-	-	-	certain	own	-	apple_account choose_device
-signing	install	-	-	No Account for Team|No Accounts|No signing certificate|[Cc]ertificate .*(has expired|has been revoked)|Your session has expired	-	certain	own	-	apple_account choose_device
+signing	install	-	-	No Account for Team|No Accounts?:|Add a new account in Accounts settings|Unable to log in with account|Xcode has no Apple account for this team|No signing certificate|[Cc]ertificate .*(has expired|has been revoked)|Your session has expired	-	certain	own	-	apple_account choose_device
 mac_locked	install	install.screen_locked	-	-	-	certain	said	-	retry
-app_limit	install	-	-	maximum number of (installed )?apps|maximum App ID limit|maximum number of App IDs	-	certain	own	-	app_limit
+app_limit	install	-	-	(?i)maximum number of (app ids|provisioning profiles|installed apps|apps for free development profiles)|maximum App ID limit|code -36607|the limit of a free Apple ID is reached|has no free App ID left	-	certain	own	-	app_limit
+agreement	install	-	-	(?i)PLA Update available|agreement.*(must be|has not been|needs to be) accepted|Apple wants a new agreement accepted	-	certain	own	-	agreement
 device_locked	install	-	-	device (is|was) (passcode )?locked|DeviceLocked|passcode protected	-	certain	own	-	unlock_device
 device_old	install	-	-	requires a newer version of iOS|lower than the minimum (OS|iOS) version|DeviceOSVersionTooLow	-	certain	own	-	update_device
 device_full	install	-	-	[Nn]ot enough (free )?(storage|space|disk space)|[Ii]nsufficient (storage|space)|InsufficientStorage	-	certain	own	-	device_space
-device_not_ready	install	-	-	developer disk image|Unable to prepare|is not available because|preparing the device	-	likely	own	-	device xcode
+device_not_ready	install	-	-	developer disk image|Unable to prepare|preparing the device|Unable to find a destination matching|Xcode cannot reach the device	-	likely	own	-	device xcode
 device_lost	install	-	-	connection (to the device )?was (interrupted|lost|invalidated)|[Ll]ost connection|device (was )?disconnected	-	likely	own	-	device
 files_not_copied	install	install.files_failed	-	-	-	certain	said	-	device retry
 # ---- what the output of a tool says: the operating system's own words ----

@@ -123,6 +123,44 @@ final class FrontWindow: NSWindow {
 
 func pump(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
+
+// The guide's status for one step, as `./aethernx companion status --json` gives it for a Mac with the steps before it done (fictional values).
+// Each item carries its code and arguments, so the picture shows the words of the person's language.
+func companionFixture(_ step: CompanionStep) -> CompanionStatusReport {
+    struct Item { let key, ok, missing, args: String, fix: String? }
+    let device = #"{"device": "iPhone 17 Pro"}"#
+    let items: [Item] = [
+        Item(key: "xcode", ok: "companion.xcode_ok", missing: "companion.xcode_missing", args: #"{"version": "Xcode 27.3"}"#, fix: "companion.fix_xcode"),
+        Item(key: "xcode_selected", ok: "companion.xcode_selected", missing: "companion.xcode_not_selected", args: #"{"path": "/Applications/Xcode.app/Contents/Developer"}"#, fix: "companion.fix_xcode_selected"),
+        Item(key: "xcode_license", ok: "companion.license_ok", missing: "companion.license_missing", args: "{}", fix: "companion.fix_license"),
+        Item(key: "ios_platform", ok: "companion.platform_ok", missing: "companion.platform_missing", args: "{}", fix: "companion.fix_platform"),
+        Item(key: "xcodegen", ok: "companion.xcodegen_ok", missing: "companion.xcodegen_missing", args: "{}", fix: "companion.fix_xcodegen"),
+        Item(key: "account", ok: "companion.account_ok", missing: "companion.account_missing", args: #"{"name": "Fictional Person"}"#, fix: "companion.fix_account"),
+        Item(key: "device", ok: "companion.device_ok", missing: "companion.device_none", args: device, fix: "companion.fix_device"),
+        Item(key: "developer_mode", ok: "companion.developer_mode_on", missing: "companion.developer_mode_off", args: device, fix: "companion.fix_developer_mode"),
+        Item(key: "companion", ok: "companion.installed", missing: "companion.not_installed", args: #"{"device": "iPhone 17 Pro", "version": "0.2.0"}"#, fix: "companion.fix_install"),
+    ]
+    // the steps, in order, with the keys each one checks: a step before the one shown is done, the one shown and the later ones are not
+    let order: [(CompanionStep, [String])] = [(.xcode, ["xcode", "xcode_selected", "xcode_license", "ios_platform", "xcodegen"]), (.account, ["account"]),
+        (.connect, ["device"]), (.developerMode, ["developer_mode"]), (.install, ["companion"])]
+    let reached = order.firstIndex { $0.0.rawValue >= step.rawValue } ?? order.count
+    var parts: [String] = []
+    for item in items {
+        let stepIndex = order.firstIndex { $0.1.contains(item.key) } ?? 0
+        let missing = stepIndex >= reached || (order[stepIndex].0 == step)
+        let ok = !missing && (stepIndex < reached || step == .done)
+        if ok || (step == .done) {
+            parts.append(#"{"key": "\#(item.key)", "state": "ok", "ok": true, "code": "\#(item.ok)", "reason": "", "reason_i18n": {"code": "\#(item.ok)", "args": \#(item.args)}}"#)
+        } else {
+            let fix = item.fix.map { code in #", "fix": "", "fix_i18n": {"code": "\#(code)", "args": {}}"# } ?? ""
+            parts.append(#"{"key": "\#(item.key)", "state": "missing", "ok": false, "code": "\#(item.missing)", "reason": "", "reason_i18n": {"code": "\#(item.missing)", "args": \#(item.args)}\#(fix)}"#)
+        }
+    }
+    let expires = step == .done ? #""companion": {"version": "0.2.0", "expires": "2027-01-08T00:00:00Z", "days_left": 6.5, "team_kind": "free", "device_name": "iPhone 17 Pro", "warn": false}"# : #""companion": null"#
+    let json = #"{"version": 1, "ok": \#(step == .done ? "true" : "false"), "items": [\#(parts.joined(separator: ", "))], "device": {"udid": "00000000-0000000000000000", "name": "iPhone 17 Pro", "os": "27.2"}, \#(expires)}"#
+    return try! JSONDecoder.snakeCase.decode(CompanionStatusReport.self, from: Data(json.utf8))
+}
+
 @MainActor
 func render(_ view: some View, name: String, size: NSSize, dark: Bool = true, file explicit: String? = nil) {
     let window = FrontWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -155,9 +193,6 @@ MainActor.assumeIsolated {
     for key in [Pref.setupCompleted, Pref.downloadArtwork, Pref.checkUpdatesAtLaunch, Pref.companionLink, Pref.onlinePlay] {
         runDefaults.set(defaults.bool(forKey: key), forKey: key)
     }
-    // The setup as gone through at this version: the pages draw without the offer of new setup steps over them
-    defaults.set(SetupFlow.version, forKey: Pref.setupVersion)
-    runDefaults.set(SetupFlow.version, forKey: Pref.setupVersion)
     // The engine folder the script runs from, so the engines list and the states are real; synthetic keys, so packages show as buildable
     if let root = env["AETHERNX_ROOT"] { defaults.set(root, forKey: Pref.enginePath) }
     if let keys = env["SNAPSHOT_KEYS"] { defaults.set(keys, forKey: Pref.keysPath) }
@@ -381,10 +416,26 @@ MainActor.assumeIsolated {
         }
         sheet(DestinationPanel(), "destination", NSSize(width: 390, height: 330))
         sheet(ProfilePanel(), "profile", NSSize(width: 380, height: 760))
+        // An engine's games: a gated variant with 12 games, and the generalist nxnative with its 685 (the search field, the lazy rows)
+        for id in ["nx18", "nxnative"] {
+            if let record = model.engines.record(id) { sheet(EngineGamesList(record: record), "engine-games-\(id)", NSSize(width: 440, height: 560)) }
+        }
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
         sheet(StatisticsSheet(), "statistics", NSSize(width: 640, height: 600))
         sheet(CapturesSheet(), "captures", NSSize(width: 760, height: 560))
+        // The guided install of AetherNX Companion, one picture per step: a status that is in place up to the step, and the step's own missing piece
+        for step in CompanionStep.allCases where step != .done {
+            sheet(CompanionInstallSheet(preview: companionFixture(step), previewStep: step), "companion-\(step.id)", NSSize(width: 640, height: 620))
+        }
+        sheet(CompanionInstallSheet(preview: companionFixture(.install), previewStep: .install, previewFailure: .appIds), "companion-failure", NSSize(width: 640, height: 620))
+        sheet(CompanionInstallSheet(preview: companionFixture(.done), previewStep: .done), "companion-done", NSSize(width: 640, height: 620))
+        // What's New as an update shows it: the 2.2.0 page, and the 2.1.0 one (SNAPSHOT_WHATSNEW=2.1.0 picks the older)
+        sheet(WhatsNewSheet(releases: WhatsNewCatalog.releases(for: [ReleaseVersion(env["SNAPSHOT_WHATSNEW"] ?? "2.2.0") ?? ReleaseVersion("2.2.0")!])),
+              "whatsnew", NSSize(width: 680, height: 960))   // tall: all the highlights
+        for (name, page) in [("ambient", WhatsNewSheet.Page.setting(.ambientLight)), ("engines", .setting(.engineAutoUpdate)), ("notes", .notes)] {
+            sheet(WhatsNewSheet(releases: WhatsNewCatalog.releases(for: [ReleaseVersion("2.2.0")!]), page: page), "whatsnew-\(name)", NSSize(width: 680, height: 660))
+        }
         // The chooser of two saves that differ, on a synthetic AetherNX folder in the temporary folder (two fictional saves, one in each place)
         if let game = model.games.first(where: { $0.id == selection.selectedID }) ?? model.games.first {
             let titleID = "0100000000990000"

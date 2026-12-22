@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "%@の環境設定も消去します。";
 "Also on the network" = "ネットワークを使うその他の機能";
 "Always Allow %@" = "%@を常に許可";
-"Ambient Motion" = "アンビエントモーション";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect APIキー（AuthKey_….p8とIssuer ID）を使うと、XcodeにAppleアカウントを登録しなくても署名できます。インストール処理は、キーファイルの場所とIssuer IDを環境変数としてのみ受け取るため、どちらもアクティビティログには書き込まれません。AetherNXがキー自体を表示することはありません。";
 "An empty save folder." = "空のセーブデータフォルダ。";
 "An engine update is available" = "エンジンのアップデートが利用可能です";
@@ -158,7 +157,6 @@
 "Any State" = "すべての状態";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect APIキー";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：ときどき、ゆっくりとした光がホームのバナーを横切ります。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Appleのデベロッパ向けAppです。エンジンとMetalシェーダをコンパイルし、iPhoneとiPadのAppに署名してインストールします。App Storeから無料で入手できます。";
 "Apps are signed by %@ (%@)." = "Appは%@（%@）によって署名されます。";
 "Apps are signed by team %@." = "Appはチーム%@によって署名されます。";
@@ -173,7 +171,6 @@
 "Back" = "戻る";
 "Back Up Now" = "今すぐバックアップ";
 "Backups" = "バックアップ";
-"Banner light" = "バナーの光";
 "Base game" = "本編";
 "Before the first build" = "最初のビルドの前";
 "Beside each game" = "各ゲームの隣";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect APIキー（AuthKey_….p8）を選択してください。";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keysファイル、またはそれが入っているフォルダを選択してください。";
 "Game packages need the engine first: add them again once it is in place." = "ゲームパッケージにはまずエンジンが必要です。エンジンの準備ができたら、もう一度追加してください。";
-"Gold dust" = "金の粒子";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：ゲームのカードの後ろに、金色の粒がいくつか漂います。";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "オンにするまではオフです。「モーション」が「フル」で、ウインドウが表示されているときだけ動き、1分間操作がないと止まります。";
 "There is no prod.keys in “%@”." = "「%@」にprod.keysがありません。";
 "Choose…" = "選択…";
 "Chosen for this game." = "このゲーム用に選択されています。";
@@ -1110,7 +1104,6 @@
 "not detected" = "未検出";
 "not installed" = "未インストール";
 "pairs" = "ペア";
-"port of one game" = "特定のゲームの移植版";
 "reading the code modules" = "コードモジュールを読み込み中";
 "reading the files' headers" = "ファイルのヘッダを読み込み中";
 "removing old libraries and cache entries" = "古いライブラリとキャッシュエントリを削除中";
@@ -1119,7 +1112,6 @@
 "splitting" = "分割中";
 "starting the game" = "ゲームを起動中";
 "translating" = "変換中";
-"variant for one game" = "特定のゲーム向けの派生版";
 "writing" = "書き込み中";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "設定";
@@ -1250,17 +1242,12 @@
 "Each game's build and Mac app are written next to its files." = "各ゲームのビルドとMac Appは、ゲームのファイルの隣に書き出されます。";
 "Your iPhone and iPad" = "iPhoneとiPad";
 "AetherNX Companion follows your builds from an iPhone or iPad, and asks this Mac for an install. It stays off until you turn it on; then this Mac can be found on your local network by the devices you pair." = "AetherNX Companionを使うと、iPhoneまたはiPadからビルドの状況を確認したり、このMacにインストールを要求したりできます。オンにするまではオフのままです。オンにすると、ペアリングしたデバイスがローカルネットワーク上でこのMacを見つけられるようになります。";
-"Install AetherNX Companion on the device, then show a code here and type it there." = "デバイスにAetherNX Companionをインストールしてから、ここでコードを表示し、デバイスで入力してください。";
 "Show a Code" = "コードを表示";
 "Devices connected to this Mac" = "このMacに接続されているデバイス";
 "No iPhone or iPad is connected now. Connect one with a cable when you want to install a game on it." = "現在、iPhoneもiPadも接続されていません。ゲームをインストールするときに、ケーブルで接続してください。";
 "All set" = "設定完了";
 "Set Up" = "設定";
 "Left for later" = "あとで設定";
-"New in setup: engines, a keys file, a builds folder and themes." = "セットアップの新機能：エンジン、キーファイル、ビルド保存先フォルダ、テーマ。";
-"Set Up Now" = "今すぐ設定";
-"Opens the setup at its first new step" = "最初の新しいステップからセットアップを開きます";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "この案内を非表示にします。「ヘルプ」›「セットアップアシスタント…」からはいつでもセットアップを開けます";
 "Previous Step" = "前のステップ";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "ダウンロードが不完全か破損しています。git fsckで、欠落しているオブジェクトまたはハッシュが一致しないオブジェクトが見つかりました。";
@@ -1572,6 +1559,154 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "このゲームのセーブデータはまだこの Macにはなく、ダウンロード中でもありません: クラウドサービスが要求を受け付けませんでした。サインインして同期しているか確認してください。";
 "Saves of games that are not in your library: %lld" = "ライブラリにないゲームのセーブデータ: %lld";
 "Quit %@, then choose the save to keep." = "%@を終了してから、残すセーブデータを選んでください。";
+
+/* Companion: the guided install (studio/Sources/UI/CompanionInstall, docs/companion.md, Install it on your iPhone or iPad) */
+"Connect the iPhone or iPad with a cable" = "iPhoneまたはiPadをケーブルでこのMacに接続";
+"I Trusted the Developer" = "開発元を信頼しました";
+"Install AetherNX Companion" = "AetherNX Companionをインストール";
+"Install AetherNX Companion…" = "AetherNX Companionをインストール…";
+"Install Xcode and its iOS platform" = "XcodeとiOSプラットフォームをインストール";
+"Install it on the device" = "デバイスにインストール";
+"Open Xcode" = "Xcodeを開く";
+"Open it and pair it with this Mac" = "開いてこのMacとペアリング";
+"Renew" = "更新";
+"Turn on Developer Mode" = "デベロッパモードをオンにする";
+"Trust the developer on the iPhone or iPad" = "iPhoneまたはiPadで開発元を信頼";
+"What a free account means" = "無料アカウントの意味";
+"No signing on this Mac? Use the IPA" = "このMacで署名できない場合はIPAを使う";
+"SideStore" = "SideStore";
+"AltStore" = "AltStore";
+"Apple: compare membership options" = "Apple：メンバーシップを比較";
+"Sign in to Xcode with your Apple Account" = "Apple AccountでXcodeにサインイン";
+"AetherNX Companion on your iPhone or iPad" = "iPhoneまたはiPadのAetherNX Companion";
+"AetherNX Companion is on your iPhone or iPad" = "AetherNX CompanionはiPhoneまたはiPadにあります";
+"Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days." = "ガイドと同じ手順でデバイスにAetherNX Companionを入れ直します。無料アカウントの署名は7日間有効です。";
+"Stops the install. What was signed stays on this Mac; nothing is left on the device." = "インストールを停止します。署名済みの内容はこのMacに残り、デバイスには何も残りません。";
+"The install was stopped. Press Install to start it again." = "インストールが停止しました。インストールを押して再開してください。";
+"The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps." = "無料のApple Accountで最初のインストールを一歩ずつご案内します。更新では手順なしで同じアプリを入れ直します。";
+"AetherNX Companion is not on an iPhone or iPad yet." = "AetherNX CompanionはまだiPhoneまたはiPadにありません。";
+"Its signature ends within two days: renew it, or the app stops opening." = "署名は2日以内に切れます。更新しないとアプリが開かなくなります。";
+"Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "先にデバイスにAetherNX Companionを入れてください。手順はガイドで確認できます。その後ここにコードを表示し、デバイスで入力してください。";
+"Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "このMacに接続し、デバイスのロックを解除してから、このコンピュータを信頼するか尋ねられたら「信頼」をタップし、パスコードを入力してください。";
+"Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "XcodeはMac App Storeから無料で入手できます。一度開いて初期設定を完了し、ライセンスに同意してください。iOSプラットフォームがない場合は、Xcode › 設定 › コンポーネントで iOS の「入手」を押してください。";
+"In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "Xcodeで Xcode › 設定 を開き、アカウント を選びます。+ を押して Apple Account でサインインします。他の端末に表示されるコード（二要素認証）を求められることがあります。Xcodeは名前を Personal Team として表示します。このガイドで使う無料アカウントです。";
+"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac." = "iPhoneまたはiPadで、設定 › プライバシーとセキュリティを開き、一番下のセキュリティまでスクロールして、デベロッパモードをタップしてオンにします。デバイスが再起動します。ロックを解除してパスコードで「オンにする」を確認してください。この項目は、デバイスをこのMacに一度接続した後にだけ表示されます。";
+"This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "このMacがAetherNX CompanionをiPhoneまたはiPad用にビルドし、Apple Accountで署名してインストールします。初回は数分かかります。デバイスのロックを解除したままにしてください。";
+"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew." = "初回はiPhoneが「信頼されていない開発元」で止まります。これは想定どおりです。設定 › 一般 › VPNとデバイス管理 を開き、「デベロッパApp」の下の自分の名前をタップして「信頼」を確定してください。iPhoneはインターネットで開発元を確認するため、オンラインである必要があります。無料アカウントでは7日ごとに、更新のときに再度必要です。";
+"Open AetherNX Companion on the iPhone or iPad. Allow Local Network when it asks, then pair with this Mac: the code shown here is read by its camera, or you can type it." = "iPhoneまたはiPadでAetherNX Companionを開きます。ローカルネットワークの許可を求められたら許可し、このMacとペアリングしてください。ここに表示されるコードはカメラで読み取るか、入力できます。";
+"It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps." = "無料のApple Accountで署名されているため、7日間使えます。設定 › Companion から、手順なしで同じインストールを行えます。";
+"A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "無料のApple Accountでは、アプリは7日間有効です。各デバイスには最大3つのアプリをインストールでき、7日間に登録できるApp IDは10個です。7日後は再署名するまでアプリが開かなくなるため、設定 › Companion から更新してください。";
+"Without Xcode, an unsigned IPA of the Companion can be installed with a sideloading tool that signs it with your own Apple Account: SideStore or AltStore. Their own guides explain each step." = "Xcodeがない場合は、署名されていないCompanionのIPAを、自分のApple Accountで署名する配布ツールで入れられます。SideStoreまたはAltStoreです。各手順は公式ガイドで説明されています。";
+"All done" = "準備完了";
+"Works until %@" = "%@まで有効";
+"Works until %@." = "%@まで有効。";
+"Installed on %@, version %@." = "%@にインストール済み、バージョン %@";
+"The install could not start: %@" = "インストールを開始できませんでした：%@";
+"The status could not be read (exit code %d)." = "状態を読み取れませんでした（終了コード %d）。";
+"This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "このチームはウィジェットが共有する App Group を付与できないため、App Group なしで署名しました。";
+"Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "対処は不要です。App Group を持つチームで署名されるまで、ウィジェットは中立の状態を表示します。";
+"The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "Companionの識別子は別のApple開発チームのものでした。チーム自身の識別子での再試行も拒否されました。";
+"Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA." = "もう一度インストールしてください。失敗が続く場合はIPAの方法を使ってください：このMacで署名できない場合はIPAを使う。";
+"Your free Apple Account has used its ten App IDs for this week." = "無料のApple Accountは今週のApp IDを10個すべて使い切っています。";
+"Wait until the oldest one expires (seven days after it was made), then install again." = "最も古いApp IDが期限切れ（作成から7日後）になるまで待ってから、もう一度インストールしてください。";
+"Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "無料のApple Accountではこのデバイスに既に3つのアプリがあるか、デバイスの上限に達しています。";
+"Remove an app you installed with the free account from the device, then install again." = "無料アカウントでインストールしたアプリをデバイスから削除してから、もう一度インストールしてください。";
+"Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it." = "このチームのApple Accountがないか、このMacの画面がロックされていてXcodeが読み取れません。";
+"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again." = "このMacのロックを解除し、Xcode › 設定 › アカウント で Apple Account にサインインしてから、もう一度インストールしてください。";
+"Apple asks you to accept a new agreement before the team can sign." = "チームが署名する前に、Appleが新しい契約への同意を求めています。";
+"Sign in at developer.apple.com/account and accept it, then install again." = "developer.apple.com/account にサインインして契約に同意してから、もう一度インストールしてください。";
+"Xcode cannot reach the iPhone or iPad." = "XcodeがiPhoneまたはiPadに接続できません。";
+"Unlock it, keep it connected and trusted, with Developer Mode on, then install again." = "デバイスのロックを解除し、接続して信頼された状態にし、デベロッパモードをオンにしてから、もう一度インストールしてください。";
+"The disk the build uses is full." = "ビルドに使うディスクが満杯です。";
+"Free some space on that disk, then install again." = "そのディスクの空き容量を増やしてから、もう一度インストールしてください。";
+"The App Store Connect key was refused." = "App Store Connect の鍵が拒否されました。";
+"Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead." = "Admin または App Manager の役割を持つチームの鍵を使うか、代わりに Apple Account でサインインしてください。";
+"The team's profile cannot carry the Increased Memory Limit." = "チームのプロファイルは「増加されたメモリ制限」を含められません。";
+"Install again: the guide leaves it out." = "もう一度インストールしてください。ガイドがこの機能を外します。";
+"The team cannot use the iCloud container." = "このチームは iCloud コンテナを使えません。";
+"Xcode stopped with an error this guide does not recognise." = "このガイドが認識しないエラーでXcodeが停止しました。";
+"Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "メッセージが示すログファイルを含む出力全体を開くか、IPAの方法を使ってください：このMacで署名できない場合はIPAを使う。";
+"%lld paired" = "%lld台ペアリング済み";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "新機能";
+"Steps" = "ステップ";
+"All Release Notes" = "リリースノートをすべて";
+"Open in Settings" = "設定で開く";
+"Here is what changed, and what you may want to review." = "変わったことと、確認しておきたい設定です。";
+"The notes of this version are on its release page." = "このバージョンのノートはリリースページにあります。";
+"Back to What's New" = "新機能に戻る";
+"Next" = "次へ";
+"What's New in AetherNX" = "AetherNX の新機能";
+"Prepare asks first" = "準備の前に確認";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "準備を始める前に、作るもの、使うエンジン、オプションを表示します。「毎回確認」でこれを切り替えます。";
+"Engines update themselves" = "エンジンが自動で更新される";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "何も動いていないときに一日一回、AetherNX が発行元を固定しているエンジンは自動で更新されます。ほかの更新はクリックを待ちます。";
+"One cloud folder per game" = "ゲームごとに 1 つのクラウドフォルダ";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "セーブデータ、MOD、チートは iCloud Drive か Google Drive の AetherNX/<ゲーム> にあります。古い配置はコピーして確認し、バックアップに移します。";
+"The Companion pairs with a QR code" = "Companion は QR コードでペアリングする";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion はコードを読み取ってこの Mac とペアリングし、Studio の 4 つのテーマを備えています。";
+"Play statistics" = "プレイ統計";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "毎日のプレイ時間、連続記録、直近 4 週間。1 本のゲームでも、ライブラリ全体でも表示できます。";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0 で追加。何も動いていないときに一日一回、検証済みのエンジン更新を AetherNX が自動で入れます。すべての更新を承認するならオフにしてください。";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0 で追加され、既定でオン。準備を始める前に、作るもの、使うオプションを表示します。";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0 で追加され、既定でオン。ビルドやインストールの実行中は Mac がスリープしません。ディスプレイは消えることがあります。";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0 で追加され、既定でオン。すぐに遊べるゲームが Spotlight に表示されます。オフにすると削除されます。";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "選んだクラウド上で、ゲームごとに AetherNX/<ゲーム> のフォルダが 1 つあります。ここでフォルダか Google Drive を選びます。";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 より前は、セーブデータの配置ごとに専用のフォルダがありました。それらはコピーして確認し、バックアップに移しました。";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 から QR コードでペアリング。オンにするまで無効です。";
+"Install the Companion step by step" = "Companion を手順どおりインストール";
+"Engines name their games" = "エンジンが対応ゲームを表示";
+"Ambient light and motion" = "環境光とモーション";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 より前は、「バナーの光」と「ゴールドダスト」の 2 つのスイッチでした。";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "明るめ";
+"Subtle" = "控えめ";
+"Ambient Light" = "アンビエントライト";
+"Light and motion" = "光と動き";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "注目のゲームを、テーマごとに違う光が照らします。Next-Gen Consoleはゲームの色と光の筋、Apple Premiumは澄んだ光の帯、Luxury Gamingは金の粉が舞うスポットライト、Neo Japaneseは木漏れ日です。ゲームのプレイ中、低電力モード中、「モーション」が「フル」でないときは止まります。";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "バリアント";
+"Port" = "移植";
+"Variant for %@" = "%@ 向けのバリアント";
+"Port of %@" = "%@ の移植";
+"%lld games" = "%lld 本のゲーム";
+"Search games" = "ゲームを検索";
+"In your library" = "ライブラリにあり";
+"Offered, not verified yet" = "提供中、まだ検証されていません";
+"Not offered by AetherNX" = "AetherNX では提供していません";
+"Show the games this engine covers" = "このエンジンが対応するゲームを表示";
+"No game matches your search" = "検索に一致するゲームはありません";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "各行に検証した主体を表示します。AetherNX 自身の検証か、エンジンの開発元の主張で、AetherNX は再現していません。";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "ゲームごとの互換性カード";
+"Failures explained in plain words" = "失敗を平易な言葉で説明";
+"A profile button with progress" = "進捗を示すプロフィールボタン";
+"Engine automatic updates" = "エンジンの自動アップデート";
+"A rolled-back engine stays where it is until you update it." = "ロールバックされたエンジンは、更新するまでそのままです。";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "どのテーマでもバナーに光を";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "注目のゲームをそのゲームの色で照らし、光が動きます。光の筋、金の粉、木漏れ日。ポインタも追いかけます。";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "無料のApple AccountでAetherNX CompanionをiPhoneやiPadに入れるガイドです。各ステップを確認し、更新の時期も知らせます。";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "エンジンごとに対象のゲームを表示し、複数あるときは一覧を開けます。前のバージョンに戻したエンジンは、そのまま保たれます。";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "このバージョンのゲームを誰が、どのデバイスで、どこまで試したかがわかります。誰も試していなければそう書き、自分のメモも残せます。";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "ビルドやゲームが止まったとき、何が起きたか、考えられる原因、どうすればよいかを、すべてこのMacの中で説明します。";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "バーの自分の画像に、実行中のジョブの進み具合と、ペアリングしたデバイスの接続が表示されます。";
+"Light off" = "オフ";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "光がすべてのテーマで動くようになり、オンになっています。強さを選ぶか、オフにできます。";
+"Developer Mode" = "デベロッパモード";
+"VPN & Device Management" = "VPNとデバイス管理";
+"Untrusted Developer" = "信頼されていない開発元";
+"Trust" = "信頼";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "開発チームの署名なので1年間使えます。アップデートのあとは、設定 › Companionからもう一度インストールしてください。";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "%1$@のAetherNX Companionは%2$@に開けなくなります。それまでに更新してください。";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "%@のAetherNX Companionは開けなくなりました。無料の署名の期限が切れています。更新してください。";
+"Opens Settings at Companion" = "設定のCompanionを開きます";
+"Hides this notice until the next install" = "次のインストールまでこのお知らせを隠します";
+
 /* Trust: the compatibility card, the diagnosis, the player's word (UI/Trust) */
 "Also worth a look" = "ほかに確認したいこと";
 "The cause" = "原因";
@@ -1584,7 +1719,6 @@
 "What was written" = "出力された内容";
 "Sort the Files…" = "ファイルを整理…";
 "Choose Builds Folder…" = "ビルドフォルダを選択…";
-"Open Xcode" = "Xcodeを開く";
 "Prepare…" = "準備…";
 "Building Settings…" = "ビルドの設定…";
 "iPhone & iPad…" = "iPhoneとiPad…";
@@ -1624,3 +1758,4 @@
 "Works with problems" = "問題はあるが動く";
 "Does not work" = "動かない";
 "made with %@" = "%@で作成";
+"Open Apple's Site" = "Appleのサイトを開く";

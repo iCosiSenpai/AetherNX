@@ -178,7 +178,7 @@ There are two ways to get a game onto the device.
 - **No JIT.** The game's code is rewritten and compiled into the app on the Mac, so iOS runs it like any other app: no JIT, no debugger, no second device.
 - **Free Apple ID.** Apps signed with a free account expire after 7 days; install again from the Mac (the game files stay), or let SideStore or AltStore sign a sideloaded IPA again from the phone.
 - **Saves on both.** The Mac app and the iPhone app of a game share a save through iCloud Drive ([Cloud saves](docs/settings.md#cloud-saves)).
-- **A companion app** that lists the games you installed from your Macs, with their saves, mods and cheats, is in the works ([AetherNX Companion](docs/companion.md)).
+- **A companion app** that lists the games you installed from your Macs, with their saves, mods and cheats, is in the works ([AetherNX Companion](docs/companion.md); its install on your iPhone or iPad, with a free Apple Account, is [step by step](docs/companion.md#install-it-on-your-iphone-or-ipad)).
 - It needs iOS or iPadOS 26 on an iPhone 15 Pro or later, or an iPad with an M1 chip or later.
 
 Controls, saves and in-game settings: [Playing](docs/playing.md) and [Settings](docs/settings.md).

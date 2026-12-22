@@ -1637,11 +1637,11 @@ for (what, visible, miniaturized, active, game, level) in [("occluded or ordered
     expect(!MotionGate.ambientRuns(level: level, windowVisible: visible, miniaturized: miniaturized, appActive: active, gameRunning: game), "and stops \(what)")
 }
 expect(MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true) && !MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: false)
-       && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and input in the last minute")
+       && !MotionGate.themeAmbientRuns(ambientRuns: false, inputRecent: true), "a theme's ambient motion needs the gate open and some input lately")
 expect(!MotionGate.themeAmbientRuns(ambientRuns: true, inputRecent: true, covered: true), "and holds while the setup's stage covers the theme")
 let lastInput = ContinuousClock.now
-expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(59))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(60))),
-       "a theme's ambient motion settles to a still frame a minute after the last input")
+expect(!MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(599))) && MotionGate.settled(since: lastInput, now: lastInput.advanced(by: .seconds(600))),
+       "a theme's ambient motion settles to a still frame ten minutes after the last input")
 for theme in StudioTheme.allCases {
     let tokens = ThemeMotion.tokens(for: theme)
     let off = tokens.resolved(for: .off), reduced = tokens.resolved(for: .reduced), full = tokens.resolved(for: .full)
@@ -1650,7 +1650,8 @@ for theme in StudioTheme.allCases {
     expect(reduced.quick != nil && reduced.page != nil && reduced.pageMove == .crossFade && reduced.entrance == nil && reduced.ambient == nil,
            "\(theme.rawValue): reduced motion cross-fades, nothing travels, nothing runs on its own")
     expect(full.page != nil && full.pageMove != nil && full.entrance != nil, "\(theme.rawValue): full motion has its page move and its entrance")
-    expect((full.ambient != nil) == (theme == .nextGenConsole), "\(theme.rawValue): ambient motion only where the spec allows it (Next-Gen Console's Ken Burns)")
+    expect(full.ambient == theme.ambientKind && ThemeMotion.tokens(for: theme, light: .off).ambient == nil,
+           "\(theme.rawValue): its own ambient light at full strength, none when the setting is off")
     if case .spring = full.pageMove?.curve {
         expect(theme == .nextGenConsole, "\(theme.rawValue): only Next-Gen Console's pages overshoot")
     }
@@ -1698,8 +1699,6 @@ expect(again.step == .welcome && again.canClose && again.canJump(to: .done) && a
 again.downloadsArtwork = false
 expect(!setupDefaults.bool(forKey: Pref.downloadArtwork) && setupDefaults.object(forKey: Pref.setupStep) == nil,
        "and writes the artwork choice at once, as Settings does, without keeping a place")
-expect(SetupFlow(mode: .newSteps, defaults: setupDefaults).step == SetupFlow.firstNewStep && SetupFlow.firstNewStep == .engine,
-       "after an update, the offer opens at the first new step")
 for key in [Pref.setupStep, Pref.setupArtwork, Pref.downloadArtwork] { setupDefaults.removeObject(forKey: key) }
 CFPreferencesAppSynchronize(setupDomain as CFString)
 
@@ -1760,10 +1759,33 @@ expect(SetupStage.entrance(.aether, direction: 1).duration > SetupStage.entrance
 // L7: VoiceOver hears the new step
 expect(SetupStage.announcement(.engine) == "Step 3 of 9: Engine" && SetupStage.announcement(.done) == "Step 9 of 9: Done", "a step change is announced: \(SetupStage.announcement(.engine))")
 
-// L5: a walk through the new steps counts as seen, so the offer does not come straight back
-expect(SetupFlow.seesNewSteps(mode: .newSteps, visited: [.engine]) && SetupFlow.seesNewSteps(mode: .again, visited: [.welcome, .network, .engine])
-       && !SetupFlow.seesNewSteps(mode: .again, visited: [.welcome]) && !SetupFlow.seesNewSteps(mode: .firstRun, visited: Set(SetupStep.allCases)),
-       "the offer's walk, or a walk again that reached the new steps, marks them seen")
+// What's New (State/WhatsNew.swift): which releases a launch shows, and which version it records as seen
+func version(_ text: String) -> ReleaseVersion { ReleaseVersion(text)! }
+let catalogue = [version("2.1.0"), version("2.2.0")]
+expect(version("2.10.0") > version("2.9.0") && version("2.2") == version("2.2.0") && ReleaseVersion("2.x") == nil, "versions compare by their numbers")
+let firstRunPlan = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: nil, setupCompleted: false, catalogue: catalogue)
+expect(firstRunPlan == WhatsNewPlan(show: [], record: version("2.2.0")), "a first run shows nothing and records its version as seen")
+let fromLastPlan = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: nil, setupCompleted: true, catalogue: catalogue)
+expect(fromLastPlan == WhatsNewPlan(show: [version("2.2.0")], record: version("2.2.0")),
+       "an update from 2.1.0 (completed setup, no record) shows 2.2.0 and records it")
+let skippedPlan = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: version("2.0.0"), setupCompleted: true, catalogue: catalogue)
+expect(skippedPlan.show == [version("2.2.0"), version("2.1.0")] && skippedPlan.record == version("2.2.0"),
+       "an install that skipped versions sees each version's highlights, newest first")
+let sameVersion = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: version("2.2.0"), setupCompleted: true, catalogue: catalogue)
+expect(sameVersion == WhatsNewPlan(show: [], record: nil), "the same version shows nothing and leaves the record")
+let downgrade = WhatsNewPolicy.plan(current: version("2.1.0"), lastSeen: version("2.2.0"), setupCompleted: true, catalogue: catalogue)
+expect(downgrade == WhatsNewPlan(show: [], record: nil), "a downgrade shows nothing and keeps the newer record")
+let reopened = WhatsNewPolicy.reopen(current: version("2.1.5"), catalogue: catalogue)
+expect(reopened == [version("2.1.0")], "Help reopens the newest release the build has, when it has no entry of its own")
+expect(ReleaseNotesText.section(of: version("2.1.0"), in: "# Changelog\n\n## 2.1.0\n\nOne.\n- two\n\n## 2.0.0\n\nOld.\n") == "One.\n- two",
+       "the notes of a version are its section of the changelog")
+expect(ReleaseNotesText.section(of: version("2.2.0"), in: "## 2.1.0\n\nOne.\n") == nil, "a version the changelog lacks has no notes")
+expect(WhatsNewCatalog.releases(for: [version("2.1.0"), version("2.2.0")]).map(\.version) == [version("2.2.0"), version("2.1.0")],
+       "the catalogue lists the releases shown, newest first")
+expect(WhatsNewCatalog.releases.allSatisfy { !$0.highlights.isEmpty && (3...6).contains($0.highlights.count) },
+       "each release has three to six highlights")
+expect(WhatsNewCatalog.releases.flatMap(\.settings).allSatisfy { WhatsNewControl.hasControl($0.setting) },
+       "every setting a release reviews has its real control, ambient light's the one AmbientLightControl draws")
 
 // B7: the cached settings of a removed game app are cleared only for the domains whose file went
 expect(RemovalPlan.preferencesFile("io.example.game", home: URL(filePath: "/Users/someone")) == "/Users/someone/Library/Preferences/io.example.game.plist",
@@ -1806,25 +1828,55 @@ if let release = try? Data(contentsOf: URL(filePath: "\(root)/archives/good-ditt
            "an archive that unpacks to more than its ceiling is refused before ditto runs")
 }
 
-// The two ambients a theme has only when asked for (spec §4): Apple Premium's banner light, Luxury Gaming's gold dust
-let bothAmbients: Set<ThemeMotion.Ambient> = [.bannerLight, .goldDust]
-expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).ambient == .bannerLight
-       && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).ambient == .goldDust
-       && ThemeMotion.tokens(for: .neoJapanese, optional: bothAmbients).ambient == nil
-       && ThemeMotion.tokens(for: .nextGenConsole, optional: bothAmbients).ambient == .kenBurns, "each theme takes only its own ambient: Neo Japanese's paper stays still")
-expect(ThemeMotion.tokens(for: .applePremium).ambient == nil && ThemeMotion.tokens(for: .luxuryGaming).ambient == nil, "both are off unless turned on")
-for level in [MotionGate.Level.reduced, .off] {
-    expect(ThemeMotion.tokens(for: .applePremium, optional: bothAmbients).resolved(for: level).ambient == nil
-           && ThemeMotion.tokens(for: .luxuryGaming, optional: bothAmbients).resolved(for: level).ambient == nil, "and nothing runs with motion \(level.stored)")
+// Ambient light (AmbientLight): one setting, on by default, each theme its own light, strength by setting
+expect(AmbientLight(stored: nil) == .full && AmbientLight(stored: "nonsense") == .full && AmbientLight(stored: "subtle") == .subtle,
+       "ambient light is on by default, and an unknown value is the default")
+expect(AmbientLight.off.gain == 0 && AmbientLight.subtle.gain == 0.5 && AmbientLight.full.gain == 1, "subtle is half the strength of full")
+expect(AmbientLight.preferenceKey == "studioAmbientLight" && !AmbientLight.preferenceKey.contains("."), "the setting has a key with no dot")
+let themeAmbients = StudioTheme.allCases.map { ThemeMotion.tokens(for: $0, light: .full).ambient }
+expect(themeAmbients == [.bannerLight, .kenBurns, .goldDust, .dappledLight], "each theme draws its own light, in the theme order")
+for theme in StudioTheme.allCases {
+    expect(ThemeMotion.tokens(for: theme, light: .subtle).ambientGain == 0.5 && ThemeMotion.tokens(for: theme, light: .full).ambientGain == 1,
+           "\(theme.rawValue): the strength follows the setting")
+    for level in [MotionGate.Level.reduced, .off] {
+        expect(ThemeMotion.tokens(for: theme, light: .full).resolved(for: level).ambient == nil, "\(theme.rawValue): nothing runs with motion \(level.stored)")
+    }
 }
-let ambientDomain = "\(checkPreferences)/studio-check.ambient"
-let ambientDefaults = UserDefaults(suiteName: ambientDomain)!
-ambientDefaults.set(true, forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
-expect(ThemeMotion.Ambient.chosen(in: ambientDefaults) == [.goldDust], "the switches of Settings › Appearance")
-expect(ThemeMotion.Ambient.allCases.compactMap(\.preferenceKey).allSatisfy { !$0.contains(".") } && ThemeMotion.Ambient.kenBurns.preferenceKey == nil,
-       "their keys have no dot; Console's Ken Burns has no switch of its own")
-ambientDefaults.removeObject(forKey: ThemeMotion.Ambient.goldDust.preferenceKey!)
-CFPreferencesAppSynchronize(ambientDomain as CFString)
+// Migration of the two switches of 2.1.0
+expect(AmbientLight.migrated(stored: nil, bannerLight: true, goldDust: nil) == .full, "a person who had the banner light on keeps the light on")
+expect(AmbientLight.migrated(stored: nil, bannerLight: nil, goldDust: true) == .full, "and one who had the gold dust on")
+expect(AmbientLight.migrated(stored: nil, bannerLight: false, goldDust: nil) == .off, "a person who turned the switches off keeps the light off")
+expect(AmbientLight.migrated(stored: nil, bannerLight: nil, goldDust: nil) == nil, "a person who never touched them gets the default: nothing stored")
+expect(AmbientLight.migrated(stored: "subtle", bannerLight: true, goldDust: nil) == nil, "a setting already stored is never overwritten")
+// The light's colours: a coloured picture keeps its hue at full brightness, a grey one gives white light, none gives the theme's own
+let redTint = ArtworkTint(dominant: .init(red: 0.3, green: 0.04, blue: 0.05), vivid: .init(red: 0.8, green: 0.1, blue: 0.1))
+let redLight = AmbientBackdropView.light(redTint, fallback: .white)
+expect(redLight.vivid.brightnessComponent > 0.99 && redLight.vivid.redComponent > redLight.vivid.greenComponent && redLight.vivid.saturationComponent <= 0.73
+       && redLight.dominant.brightnessComponent > 0.99, "a red picture lights the banner in a bright red, never so saturated that it looks painted")
+let greyTint = ArtworkTint(dominant: .init(red: 0.4, green: 0.4, blue: 0.4), vivid: .init(red: 0.4, green: 0.4, blue: 0.4))
+expect(AmbientBackdropView.light(greyTint, fallback: .red).vivid.saturationComponent < 0.05, "a grey picture gives white light")
+expect(AmbientBackdropView.light(nil, fallback: .systemBlue).vivid == .systemBlue, "a game without a picture has the theme's own light")
+expect(AmbientBackdropView.leaves != nil && AmbientBackdropView.beam(.white) != nil, "the leaves' shadow and the beams can be drawn")
+func plain(_ value: CGFloat) -> CGImage {
+    AmbientLayerView.image(width: 40, height: 40, scale: 1) { context, rect in
+        context.setFillColor(CGColor(srgbRed: value, green: value, blue: value, alpha: 1))
+        context.fill(rect)
+    }!
+}
+expect((ArtworkTint.sample(plain(0.9))?.lightness ?? 0) > 0.85 && (ArtworkTint.sample(plain(0.1))?.lightness ?? 1) < 0.15,
+       "a light picture is known as light: Next-Gen Console darkens the ground under its white title")
+let lightDomain = "\(checkPreferences)/studio-check.ambient"
+let lightDefaults = UserDefaults(suiteName: lightDomain)!
+lightDefaults.removeObject(forKey: AmbientLight.preferenceKey)
+lightDefaults.set(true, forKey: "studioGoldDust")
+lightDefaults.set(false, forKey: "studioBannerLight")
+expect(AmbientLight.migrate(in: lightDefaults) == .full && lightDefaults.string(forKey: AmbientLight.preferenceKey) == "full",
+       "the migration writes the setting once")
+expect(lightDefaults.object(forKey: "studioGoldDust") == nil && lightDefaults.object(forKey: "studioBannerLight") == nil,
+       "and removes both retired switches")
+expect(AmbientLight.migrate(in: lightDefaults) == nil, "a second start migrates nothing")
+lightDefaults.removeObject(forKey: AmbientLight.preferenceKey)
+CFPreferencesAppSynchronize(lightDomain as CFString)
 
 // Nit: the window's selection is kept under keys with no dot, the dotted ones of earlier versions moved once
 let selectionDomain = "\(checkPreferences)/studio-check.selection"
@@ -2142,6 +2194,89 @@ do {
     let unlisted = CloudSaves.unlistedTitleFolders(root: g.path, libraryIDs: ["0100BBBB00000000"])
     expect(unlisted.count == 2 && exists(g.appendingPathComponent("Gone/0100AAAA00000000/save.dmsync")),
            "title folders of games not in the library are counted and stay where they are")
+}
+
+// MARK: The Companion's signature that ends (CompanionExpiry): said two days before, for a free account only, and not for ever after
+func expiryRecord(_ days: Double, kind: String) -> Data {
+    let ends = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: 1_800_000_000).addingTimeInterval(days * 86400))
+    return Data(#"{"device": "0", "device_name": "Test iPhone", "version": "2.2.0", "expires": "\#(ends)", "team_kind": "\#(kind)"}"#.utf8)
+}
+let expiryNow = Date(timeIntervalSince1970: 1_800_000_000)
+expect(CompanionExpiry.read(expiryRecord(1.5, kind: "free"), now: expiryNow)?.device == "Test iPhone", "a free signature with a day and a half left is said")
+expect(CompanionExpiry.read(expiryRecord(-3, kind: "free"), now: expiryNow) != nil, "and one that has ended")
+expect(CompanionExpiry.read(expiryRecord(5, kind: "free"), now: expiryNow) == nil && CompanionExpiry.read(expiryRecord(-30, kind: "free"), now: expiryNow) == nil
+       && CompanionExpiry.read(expiryRecord(1, kind: "paid"), now: expiryNow) == nil && CompanionExpiry.read(Data("{}".utf8), now: expiryNow) == nil,
+       "not with days left, not a month after, not for a paid team, not without a date")
+
+// MARK: The guided install of AetherNX Companion (UI/CompanionInstall/CompanionGuide.swift): the steps a person still has, from a status
+
+func guideReport(_ json: String) throws -> CompanionStatusReport {
+    try JSONDecoder.snakeCase.decode(CompanionStatusReport.self, from: Data(json.utf8))
+}
+
+// A status of a Mac with everything in place but the Companion, as `./aethernx companion status --json` writes it (synthetic values)
+let guideMissing = """
+{"version": 1, "ok": false, "items": [
+ {"key": "xcode", "state": "ok", "ok": true, "code": "companion.xcode_ok", "reason": "Xcode 27.3", "reason_i18n": {"code": "companion.xcode_ok", "args": {"version": "Xcode 27.3"}}},
+ {"key": "xcode_selected", "state": "ok", "ok": true, "code": "companion.xcode_selected", "reason": "the command-line tools use Xcode"},
+ {"key": "xcode_license", "state": "ok", "ok": true, "code": "companion.license_ok", "reason": "Xcode is ready"},
+ {"key": "ios_platform", "state": "ok", "ok": true, "code": "companion.platform_ok", "reason": "the iOS platform is installed"},
+ {"key": "xcodegen", "state": "ok", "ok": true, "code": "companion.xcodegen_ok", "reason": "XcodeGen is installed"},
+ {"key": "account", "state": "ok", "ok": true, "code": "companion.account_ok", "reason": "a signing certificate is on this Mac"},
+ {"key": "team_kind", "state": "unknown", "ok": false, "code": "companion.team_unknown", "reason": "known after the first install"},
+ {"key": "device", "state": "ok", "ok": true, "code": "companion.device_ok", "reason": "iPhone is connected"},
+ {"key": "os", "state": "ok", "ok": true, "code": "companion.os_ok", "reason": "iPhone runs iOS 27.2"},
+ {"key": "developer_mode", "state": "ok", "ok": true, "code": "companion.developer_mode_on", "reason": "Developer Mode is on"},
+ {"key": "companion", "state": "missing", "ok": false, "code": "companion.not_installed", "reason": "AetherNX Companion is not on iPhone yet", "fix": "run the install", "fix_i18n": {"code": "companion.fix_install", "args": {}}},
+ {"key": "expiry", "state": "unknown", "ok": false, "code": "companion.expiry_unknown", "reason": "known after an install"}
+], "device": {"udid": "00000000-0000000000000000", "name": "iPhone", "os": "27.2"}, "companion": null}
+"""
+
+do {
+    let report = try guideReport(guideMissing)
+    expect(report.version == 1 && report.items.count == 12, "the status of the CLI decodes: its version and its items")
+    expect(report.check("companion")?.reasonI18N?.code == nil && report.check("xcode")?.reasonI18N?.code == "companion.xcode_ok",
+           "a reason's code and arguments decode with it (reason_i18n)")
+    let plan = CompanionGuide.plan(report, pairedPhone: false, trustConfirmed: false)
+    expect(plan.current == .install, "with the Companion missing, the guide is on the install step")
+    expect(plan.skipped == [.xcode, .account, .connect, .developerMode], "the steps already done are skipped: a developer sees fewer")
+    expect(plan.steps == [.install, .trust, .pair, .done], "the steps shown are the ones still to do, and done comes last")
+    expect(plan.blockers.map(\.key) == ["companion"], "what is missing on the step is its own status item, with its fix")
+    expect(plan.blockers.first?.fixLine?.text == "run the install", "the fix is the one the CLI gives")
+
+    let trusted = CompanionGuide.plan(report, pairedPhone: false, trustConfirmed: true)
+    expect(trusted.current == .install, "trust confirmed does not skip the install while the Companion is missing")
+
+    let installed = try guideReport(guideMissing.replacingOccurrences(of: "\"key\": \"companion\", \"state\": \"missing\", \"ok\": false",
+                                                                  with: "\"key\": \"companion\", \"state\": \"ok\", \"ok\": true"))
+    let afterInstall = CompanionGuide.plan(installed, pairedPhone: false, trustConfirmed: false)
+    expect(afterInstall.current == .trust, "with the Companion on the device, the guide waits for the person's trust")
+    expect(afterInstall.blockers.isEmpty, "the trust step names no status item: no command can read it")
+    let trustedAndPaired = CompanionGuide.plan(installed, pairedPhone: true, trustConfirmed: true)
+    expect(trustedAndPaired.isFinished && trustedAndPaired.steps == [.done], "trusted and paired, the guide is finished")
+
+    // The Companion missing is what the install is for: it never keeps Install from being pressed; a step before it does
+    expect(CompanionGuide.canInstall(plan, hasReport: true) && !CompanionGuide.canInstall(plan, hasReport: false),
+           "with everything before it in place, Install can be pressed though the Companion is not on the device yet")
+    expect(!CompanionGuide.canInstall(CompanionGuide.plan(nil, pairedPhone: false, trustConfirmed: false), hasReport: true), "and not while a step before it waits")
+    // The steps done stay in the walk, so the count never starts again
+    let started = CompanionGuide.walk([], plan: plan), later = CompanionGuide.plan(report, pairedPhone: false, trustConfirmed: true)
+    expect(started == [.install, .trust, .pair, .done] && CompanionGuide.walk(started, plan: later) == started, "a step that is done stays in the walk")
+    expect(CompanionGuide.plan(report, pairedPhone: true, trustConfirmed: false).skipped.contains(.trust), "a phone that paired has opened the app: its developer is trusted")
+    let none = CompanionGuide.plan(nil, pairedPhone: false, trustConfirmed: false)
+    expect(none.current == .xcode && none.blockers.isEmpty, "before any status, the guide starts at Xcode with nothing to list")
+
+    expect(CompanionFailure(kind: "app_ids") == .appIds && CompanionFailure(kind: "nonsense") == .other,
+           "each failure kind of the install is explained, and an unknown one falls back to other")
+    expect(CompanionFailure.allCases.allSatisfy { !$0.why.isEmpty && !$0.fix.isEmpty } && CompanionFailure.allCases.count == 12,
+           "every failure kind has its reason and its fix, written out for the person's language")
+
+    let soonJSON = guideMissing.replacingOccurrences(of: ", \"companion\": null", with: "")
+        .replacingOccurrences(of: "\"device\": {", with: "\"companion\": {\"version\": \"0.2.0\", \"expires\": \"2027-01-08T00:00:00Z\", \"days_left\": 1.5, \"team_kind\": \"free\", \"device_name\": \"iPhone\", \"warn\": true}, \"device\": {")
+    let soon = try guideReport(soonJSON)
+    expect(CompanionGuide.shouldWarn(soon) && soon.companion?.daysLeft == 1.5, "the notice shows from two days before the end, from the record")
+} catch {
+    expect(false, "the guide's status decodes (\(error))")
 }
 
 print("studio check: \(failures) failed")

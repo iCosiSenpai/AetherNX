@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// claims were checked and by whom, and what it would send and how that is switched off.
 struct PreferencesEnginesPane: View {
     @Environment(AppModel.self) private var model
-    @AppStorage(EngineAutoUpdate.settingKey) private var autoUpdate = true
+    @AppStorage(EngineAutoUpdate.settingKey) private var autoUpdate = true   // read here for the footer; the switch is AutoEngineUpdateSwitch
 
     var body: some View {
         let records = model.engines.records
@@ -21,7 +21,7 @@ struct PreferencesEnginesPane: View {
                 }
             }
             Section {
-                Toggle("Update engines automatically", isOn: $autoUpdate)
+                AutoEngineUpdateSwitch()
                 HStack {
                     Button("Check Now") { Task { await model.engineUpdates.check(engine: model.engine, refresh: true) } }
                         .disabled(model.engineUpdates.isChecking || model.engine == nil)
@@ -117,20 +117,21 @@ private struct EngineCatalogRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 12) {
                 // The words as one element; the buttons and Details stay controls of their own (G29: a combined row swallowed them)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
+                        Text(verbatim: record.name).font(.system(size: 14, weight: .semibold))
                         EngineStateBadge(text: EngineWords.statusTitle(record), ok: record.isUsable)
                     }
-                    Text(verbatim: summary).font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: summary).font(.callout).foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
                     if let evidence = record.evidence {
-                        Text(verbatim: EngineWords.evidence(evidence)).font(.caption2).foregroundStyle(palette.secondary)
+                        Text(verbatim: EngineWords.evidence(evidence)).font(.caption).foregroundStyle(palette.secondary)
                     }
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 8)
                 if job == nil { actions }
             }
+            if (record.gamesCount ?? 0) > 1 { EngineGamesButton(record: record) }
             if let job { progress(job) }
             if let verification = model.engines.verifications[record.id] { verificationNote(verification) }
             if let update = model.engineUpdates.row(record.id) { updateNote(update) }
@@ -147,7 +148,7 @@ private struct EngineCatalogRow: View {
 
     /// "engine for many games · Mac, iPhone and iPad · license MIT"
     private var summary: String {
-        [EngineWords.role(record.role), EngineWords.platforms(record), record.license.map { String(localized: "license \($0)") }].compactMap { $0 }.joined(separator: " · ")
+        [EngineWords.role(record), EngineWords.platforms(record), record.license.map { String(localized: "license \($0)") }].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder

@@ -19,8 +19,8 @@ enum Pref {
     static let macSigningIdentity = "macSigningIdentity"
     static let extraArguments = "extraArguments"
     static let setupCompleted = "setupCompleted"
-    /// The version of the setup's steps the person went through (SetupFlow.version); absent before 2.0.0.
-    static let setupVersion = "setupVersion"
+    /// The last version of AetherNX this Mac has seen What's New for (WhatsNewPolicy): absent before 2.2.0, and at a first run.
+    static let whatsNewSeen = "whatsNewSeen"
     /// Where a first run that was quit goes on (a SetupStep raw value), and the artwork choice it holds until Done.
     static let setupStep = "setupStep"
     static let setupArtwork = "setupArtwork"
@@ -239,6 +239,8 @@ final class AppModel {
     }
     /// The setup on screen (SetupStage): a first run until it ends, or a walk through it again. Nil: the window shows its theme.
     var setup: SetupFlow?
+    /// What's New due at this launch (WhatsNewPolicy): shown by the window once it is free (WhatsNewTrigger), then recorded as seen.
+    var whatsNewDue: WhatsNewPlan?
     /// Game controller input, which the main window turns into moves and actions (StudioRootView.installGamepad).
     let gamepad = Gamepad()
     @ObservationIgnored var consoleHandler: (@MainActor (Gamepad.Event) -> Void)?
@@ -274,6 +276,16 @@ final class AppModel {
         readEngineVersion()
         engines.load(engine: engine)
         rescan()
+        // What's New: decided here, shown when the window is free (WhatsNewTrigger). A first run records the version as seen now.
+        let current = ReleaseVersion.current ?? WhatsNewCatalog.versions[0]
+        let lastSeen = UserDefaults.standard.string(forKey: Pref.whatsNewSeen).flatMap(ReleaseVersion.init)
+        let whatsNew = WhatsNewPolicy.plan(current: current, lastSeen: lastSeen, setupCompleted: UserDefaults.standard.bool(forKey: Pref.setupCompleted),
+                                           catalogue: WhatsNewCatalog.versions)
+        if whatsNew.show.isEmpty {
+            if let record = whatsNew.record { UserDefaults.standard.set(record.description, forKey: Pref.whatsNewSeen) }
+        } else {
+            whatsNewDue = whatsNew
+        }
         // Not before the setup's end: its Start runs the check (D-6)
         if UserDefaults.standard.bool(forKey: Pref.setupCompleted) {
             if UserDefaults.standard.bool(forKey: Pref.checkUpdatesAtLaunch) { checkForUpdates(userInitiated: false) }
@@ -1385,22 +1397,20 @@ final class AppModel {
 
     // MARK: Setup
 
+    /// The window shows What's New now: the releases due, and the version recorded as seen, which the plan says (nil: nothing is due).
+    func takeWhatsNewDue() -> [ReleaseVersion]? {
+        guard let plan = whatsNewDue else { return nil }
+        whatsNewDue = nil
+        if let record = plan.record { UserDefaults.standard.set(record.description, forKey: Pref.whatsNewSeen) }
+        return plan.show
+    }
+
     /// Help › Setup Assistant… and Settings: the setup again, each step from what is set now. Nothing is erased, and `setupCompleted`
     /// stays set, so the controller, artwork lookups and the update check keep working during the walk. A first run on screen stays as it is.
+    /// An update never opens the setup: what it changed is reviewed in What's New.
     func runSetupAgain() {
         guard setup == nil else { return }
         setup = SetupFlow(mode: .again)
-    }
-
-    /// The notice after an update: the steps this version added, from the first one (never forced).
-    func runNewSetupSteps() {
-        guard setup == nil else { return }
-        setup = SetupFlow(mode: .newSteps)
-    }
-
-    /// Later, on that notice: it does not come back for this version of the steps.
-    func declineNewSetupSteps() {
-        UserDefaults.standard.set(SetupFlow.version, forKey: Pref.setupVersion)
     }
 
     /// Start, on the Done step. At a first run, what the disclosure gated begins now (D-6): artwork lookups if the person turned them on,
@@ -1410,7 +1420,6 @@ final class AppModel {
         let firstRun = !defaults.bool(forKey: Pref.setupCompleted)
         if flow.mode == .firstRun { defaults.set(flow.downloadsArtwork, forKey: Pref.downloadArtwork) }
         defaults.set(true, forKey: Pref.setupCompleted)
-        defaults.set(SetupFlow.version, forKey: Pref.setupVersion)
         SetupFlow.forgetWalk(in: defaults)
         guard firstRun else { return }
         if flow.downloadsArtwork {
@@ -1422,13 +1431,9 @@ final class AppModel {
         }
     }
 
-    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed). A walk that went through
-    /// this version's new steps, or the one the update's offer opened, counts as seen: the offer does not come straight back.
+    /// The stage leaves: after the hand-off, or closed during a walk again (what was changed stays changed).
     func closeSetup() {
         guard let flow = setup, flow.mode != .firstRun || UserDefaults.standard.bool(forKey: Pref.setupCompleted) else { return }
-        if SetupFlow.seesNewSteps(mode: flow.mode, visited: flow.visited) {
-            UserDefaults.standard.set(SetupFlow.version, forKey: Pref.setupVersion)
-        }
         setup = nil
     }
 

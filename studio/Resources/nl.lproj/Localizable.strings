@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "Vergeet ook de voorkeuren van %@.";
 "Also on the network" = "Ook op het netwerk";
 "Always Allow %@" = "Sta %@ altijd toe";
-"Ambient Motion" = "Achtergrondbeweging";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Een App Store Connect-API-sleutel (AuthKey_….p8, met de uitgever-ID) ondertekent zonder Apple ID in Xcode. De installatie krijgt de locatie van het sleutelbestand en de uitgever-ID alleen in haar eigen omgeving, zodat geen van beide in het activiteitenlogboek komt. AetherNX toont de sleutel zelf nooit.";
 "An empty save folder." = "Een lege savegamemap.";
 "An engine update is available" = "Er is een engine-update beschikbaar";
@@ -158,7 +157,6 @@
 "Any State" = "Elke status";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect-API-sleutel";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: af en toe trekt er langzaam een licht over de Home-banner.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "De ontwikkelaarsapp van Apple: compileert de engine en de Metal-shaders, en ondertekent en installeert de iPhone- en iPad-apps. Gratis in de App Store.";
 "Apps are signed by %@ (%@)." = "Apps worden ondertekend door %@ (%@).";
 "Apps are signed by team %@." = "Apps worden ondertekend door team %@.";
@@ -173,7 +171,6 @@
 "Back" = "Terug";
 "Back Up Now" = "Maak nu reservekopie";
 "Backups" = "Reservekopieën";
-"Banner light" = "Licht over de banner";
 "Base game" = "Basisgame";
 "Before the first build" = "Vóór de eerste build";
 "Beside each game" = "Naast elke game";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Kies je App Store Connect-API-sleutel (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Kies je prod.keys-bestand, of de map waarin het staat.";
 "Game packages need the engine first: add them again once it is in place." = "Gamepakketten hebben eerst de engine nodig: voeg ze opnieuw toe zodra die er is.";
-"Gold dust" = "Goudstof";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: een paar gouden spikkels zweven achter de kaart van de game.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Uit tot je ze aanzet. Ze bewegen alleen met Beweging op Volledig, zolang het venster te zien is, en komen tot rust na een minuut zonder invoer.";
 "There is no prod.keys in “%@”." = "Er staat geen prod.keys in ‘%@’.";
 "Choose…" = "Kies…";
 "Chosen for this game." = "Gekozen voor deze game.";
@@ -1110,7 +1104,6 @@
 "not detected" = "niet gedetecteerd";
 "not installed" = "niet geïnstalleerd";
 "pairs" = "paren";
-"port of one game" = "port van één game";
 "reading the code modules" = "codemodules lezen";
 "reading the files' headers" = "bestandsheaders lezen";
 "removing old libraries and cache entries" = "oude bibliotheken en cache-items verwijderen";
@@ -1119,7 +1112,6 @@
 "splitting" = "opsplitsen";
 "starting the game" = "game starten";
 "translating" = "vertalen";
-"variant for one game" = "variant voor één game";
 "writing" = "schrijven";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Instellingen";
@@ -1250,17 +1242,12 @@
 "Each game's build and Mac app are written next to its files." = "De build en Mac-app van elke game worden naast de bestanden ervan geschreven.";
 "Your iPhone and iPad" = "Je iPhone en iPad";
 "AetherNX Companion follows your builds from an iPhone or iPad, and asks this Mac for an install. It stays off until you turn it on; then this Mac can be found on your local network by the devices you pair." = "AetherNX Companion volgt je builds vanaf een iPhone of iPad, en vraagt deze Mac om een installatie. Het blijft uit tot je het aanzet; dan kunnen de apparaten die je koppelt deze Mac vinden op je lokale netwerk.";
-"Install AetherNX Companion on the device, then show a code here and type it there." = "Installeer AetherNX Companion op het apparaat, toon hier een code en typ die daar.";
 "Show a Code" = "Toon een code";
 "Devices connected to this Mac" = "Apparaten verbonden met deze Mac";
 "No iPhone or iPad is connected now. Connect one with a cable when you want to install a game on it." = "Er is nu geen iPhone of iPad verbonden. Sluit er een aan met een kabel als je er een game op wilt installeren.";
 "All set" = "Alles ingesteld";
 "Set Up" = "Stel in";
 "Left for later" = "Voor later bewaard";
-"New in setup: engines, a keys file, a builds folder and themes." = "Nieuw in de configuratie: engines, een sleutelbestand, een buildmap en thema's.";
-"Set Up Now" = "Stel nu in";
-"Opens the setup at its first new step" = "Opent de configuratie bij de eerste nieuwe stap";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Verbergt dit aanbod; Help › Configuratie-assistent… opent de configuratie nog steeds";
 "Previous Step" = "Vorige stap";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "De download is onvolledig of beschadigd: git fsck vond objecten die ontbreken of niet overeenkomen met hun hash.";
@@ -1572,6 +1559,154 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Een savegame van dit spel staat nog niet op deze Mac en wordt niet gedownload: de cloudservice heeft het verzoek niet aangenomen. Controleer of hij is aangemeld en synchroniseert.";
 "Saves of games that are not in your library: %lld" = "Savegames van games die niet in je bibliotheek staan: %lld";
 "Quit %@, then choose the save to keep." = "Stop %@ en kies dan de savegame die je wilt houden.";
+
+/* Companion: the guided install (studio/Sources/UI/CompanionInstall, docs/companion.md, Install it on your iPhone or iPad) */
+"Connect the iPhone or iPad with a cable" = "Verbind de iPhone of iPad met een kabel";
+"I Trusted the Developer" = "Ik heb de ontwikkelaar vertrouwd";
+"Install AetherNX Companion" = "AetherNX Companion installeren";
+"Install AetherNX Companion…" = "AetherNX Companion installeren…";
+"Install Xcode and its iOS platform" = "Xcode en het iOS-platform installeren";
+"Install it on the device" = "Op het apparaat installeren";
+"Open Xcode" = "Xcode openen";
+"Open it and pair it with this Mac" = "Open het en koppel het aan deze Mac";
+"Renew" = "Vernieuwen";
+"Turn on Developer Mode" = "Ontwikkelaarsmodus aanzetten";
+"Trust the developer on the iPhone or iPad" = "De ontwikkelaar vertrouwen op de iPhone of iPad";
+"What a free account means" = "Wat een gratis account betekent";
+"No signing on this Mac? Use the IPA" = "Geen ondertekening op deze Mac? Gebruik de IPA";
+"SideStore" = "SideStore";
+"AltStore" = "AltStore";
+"Apple: compare membership options" = "Apple: lidmaatschappen vergelijken";
+"Sign in to Xcode with your Apple Account" = "Meld je aan bij Xcode met je Apple-account";
+"AetherNX Companion on your iPhone or iPad" = "AetherNX Companion op je iPhone of iPad";
+"AetherNX Companion is on your iPhone or iPad" = "AetherNX Companion staat op je iPhone of iPad";
+"Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days." = "Installeert AetherNX Companion opnieuw op het apparaat, zoals de gids doet. De ondertekening van een gratis account geldt 7 dagen.";
+"Stops the install. What was signed stays on this Mac; nothing is left on the device." = "Stopt de installatie. Wat al ondertekend is, blijft op deze Mac; op het apparaat blijft niets achter.";
+"The install was stopped. Press Install to start it again." = "De installatie is gestopt. Tik op Installeren om haar opnieuw te starten.";
+"The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps." = "De gids begeleidt je stap voor stap met een gratis Apple-account door de eerste installatie. Vernieuwen installeert dezelfde app opnieuw, zonder stappen.";
+"AetherNX Companion is not on an iPhone or iPad yet." = "AetherNX Companion staat nog niet op de iPhone of iPad.";
+"Its signature ends within two days: renew it, or the app stops opening." = "De ondertekening eindigt over minder dan twee dagen: vernieuw haar, anders stopt de app met openen.";
+"Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "Installeer eerst AetherNX Companion op het apparaat: de gids laat zien hoe. Toon hier dan een code en typ die daar in.";
+"Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "Sluit deze Mac aan, ontgrendel het apparaat en tik, als het vraagt of je deze computer vertrouwt, op Vertrouwen en voer de code in.";
+"Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "Xcode is gratis in de Mac App Store. Open het eenmaal: het voltooit de eerste instelling en vraagt je de licentie te accepteren. Ontbreekt het iOS-platform, kies dan Xcode › Instellingen › Componenten en tik naast iOS op Ophalen.";
+"In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "Kies in Xcode Xcode › Instellingen, dan Accounts. Tik op + en meld je aan met je Apple-account. Apple vraagt mogelijk om de code die op je andere apparaten verschijnt (tweestapsverificatie). Xcode toont dan je naam als Personal Team: dat is het gratis account dat deze gids gebruikt.";
+"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac." = "Open op de iPhone of iPad Instellingen › Privacy en beveiliging, scrol helemaal naar beneden naar Beveiliging, tik op Ontwikkelaarsmodus en zet die aan. Het apparaat start opnieuw op. Ontgrendel het daarna en bevestig Zet aan met de toegangscode. De regel verschijnt pas nadat een apparaat met deze Mac verbonden was.";
+"This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "Deze Mac bouwt AetherNX Companion voor je iPhone of iPad, ondertekent het met je Apple-account en installeert het. De eerste keer duurt het enkele minuten. Houd het apparaat ontgrendeld.";
+"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew." = "De eerste keer blijft de iPhone steken bij Niet-vertrouwde ontwikkelaar. Dat is normaal. Open Instellingen › Algemeen › VPN en apparaatbeheer, tik onder App voor ontwikkelaar op je naam, tik op Vertrouwen en bevestig. De iPhone controleert de ontwikkelaar via internet, dus hij moet online zijn. Met een gratis account is dit na 7 dagen opnieuw nodig, bij het vernieuwen.";
+"Open AetherNX Companion on the iPhone or iPad. Allow Local Network when it asks, then pair with this Mac: the code shown here is read by its camera, or you can type it." = "Open AetherNX Companion op de iPhone of iPad. Sta het lokale netwerk toe als dat vraagt, en koppel het dan aan deze Mac: de hier getoonde code wordt door de camera gelezen, of je typt hem in.";
+"It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps." = "Hij is ondertekend met je gratis Apple-account en geldt daarom 7 dagen. Vernieuw hem via Instellingen › Companion: dezelfde installatie opnieuw, zonder stappen.";
+"A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "Een gratis Apple-account ondertekent een app voor 7 dagen. Op elk apparaat kunnen tot 3 apps worden geïnstalleerd, en binnen 7 dagen kunnen 10 app-ID's worden geregistreerd. Na 7 dagen stopt de app met openen tot ze opnieuw is ondertekend: vernieuw haar via Instellingen › Companion.";
+"Without Xcode, an unsigned IPA of the Companion can be installed with a sideloading tool that signs it with your own Apple Account: SideStore or AltStore. Their own guides explain each step." = "Zonder Xcode is een niet-ondertekende IPA van de Companion te installeren met een sideloading-hulpmiddel dat hem met je eigen Apple-account ondertekent: SideStore of AltStore. Hun gidsen leggen elke stap uit.";
+"All done" = "Alles klaar";
+"Works until %@" = "Werkt tot %@";
+"Works until %@." = "Werkt tot %@.";
+"Installed on %@, version %@." = "Geïnstalleerd op %@, versie %@.";
+"The install could not start: %@" = "De installatie kon niet starten: %@";
+"The status could not be read (exit code %d)." = "De status kon niet worden gelezen (afsluitcode %d).";
+"This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "Dit team kan de widgets hun gedeelde App Group niet geven; de Companion is daarom zonder ondertekend.";
+"Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "Niets te doen: de widgets tonen hun neutrale staat tot de Companion door een team met de App Group is ondertekend.";
+"The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "De identifier van de Companion hoort bij een ander Apple-team, en ook de poging met de eigen identifier van je team is geweigerd.";
+"Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA." = "Installeer opnieuw. Blijft het mislukken, gebruik dan de IPA-route: Geen ondertekening op deze Mac? Gebruik de IPA.";
+"Your free Apple Account has used its ten App IDs for this week." = "Je gratis Apple-account heeft deze week zijn tien app-ID's al gebruikt.";
+"Wait until the oldest one expires (seven days after it was made), then install again." = "Wacht tot de oudste verloopt (zeven dagen na het maken), en installeer dan opnieuw.";
+"Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "Je gratis Apple-account heeft al drie apps op dit apparaat, of de limiet van apparaten is bereikt.";
+"Remove an app you installed with the free account from the device, then install again." = "Verwijder een met het gratis account geïnstalleerde app van het apparaat en installeer dan opnieuw.";
+"Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it." = "Xcode heeft geen Apple-account voor dit team, of het scherm van deze Mac is vergrendeld en Xcode kan het niet lezen.";
+"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again." = "Ontgrendel deze Mac, meld je aan bij Xcode met je Apple-account (Xcode › Instellingen › Accounts) en installeer dan opnieuw.";
+"Apple asks you to accept a new agreement before the team can sign." = "Apple vraagt om een nieuwe overeenkomst te accepteren voordat het team kan ondertekenen.";
+"Sign in at developer.apple.com/account and accept it, then install again." = "Meld je aan op developer.apple.com/account, accepteer die, en installeer dan opnieuw.";
+"Xcode cannot reach the iPhone or iPad." = "Xcode kan de iPhone of iPad niet bereiken.";
+"Unlock it, keep it connected and trusted, with Developer Mode on, then install again." = "Ontgrendel het, houd het verbonden en vertrouwd, met de ontwikkelaarsmodus aan, en installeer dan opnieuw.";
+"The disk the build uses is full." = "De schijf die de build gebruikt, is vol.";
+"Free some space on that disk, then install again." = "Maak ruimte vrij op die schijf en installeer dan opnieuw.";
+"The App Store Connect key was refused." = "De App Store Connect-sleutel is geweigerd.";
+"Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead." = "Gebruik een teamsleutel met de rol Admin of App Manager, of meld je in plaats daarvan aan met je Apple-account.";
+"The team's profile cannot carry the Increased Memory Limit." = "Het profiel van het team kan de verhoogde geheugenlimiet niet bevatten.";
+"Install again: the guide leaves it out." = "Installeer opnieuw: de gids laat het weg.";
+"The team cannot use the iCloud container." = "Het team kan de iCloud-container niet gebruiken.";
+"Xcode stopped with an error this guide does not recognise." = "Xcode is gestopt met een fout die deze gids niet herkent.";
+"Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Open de volledige uitvoer (het logbestand dat het bericht noemt), of gebruik de IPA-route: Geen ondertekening op deze Mac? Gebruik de IPA.";
+"%lld paired" = "%lld gekoppeld";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Wat is er nieuw";
+"Steps" = "Stappen";
+"All Release Notes" = "Alle releasenotities";
+"Open in Settings" = "Open in Instellingen";
+"Here is what changed, and what you may want to review." = "Dit is er veranderd, en wat je misschien wilt nakijken.";
+"The notes of this version are on its release page." = "De notities van deze versie staan op de releasepagina.";
+"Back to What's New" = "Terug naar Wat is er nieuw";
+"Next" = "Volgende";
+"What's New in AetherNX" = "Wat is er nieuw in AetherNX";
+"Prepare asks first" = "Voorbereiden vraagt eerst";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Voorbereiden toont vooraf wat er wordt gemaakt, met welke engine en opties. ‘Elke keer vragen’ schakelt dat uit.";
+"Engines update themselves" = "Engines werken zichzelf bij";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Eén keer per dag, als er niets draait, werkt een engine waarvan AetherNX de uitgever vastlegt zichzelf bij. Elke andere update wacht op je klik.";
+"One cloud folder per game" = "Eén cloudmap per game";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Saves, mods en cheats staan in AetherNX/<game> op iCloud Drive of Google Drive. Oudere indelingen worden gekopieerd, gecontroleerd en apart gezet in Backups.";
+"The Companion pairs with a QR code" = "De Companion koppelt met een QR-code";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion koppelt met deze Mac door een code te scannen, en heeft de vier thema's van Studio.";
+"Play statistics" = "Speelstatistieken";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "De speeltijd per dag, de reeksen en de laatste vier weken, voor één game of de hele bibliotheek.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Nieuw in 2.1.0. Eén keer per dag, als er niets draait, installeert AetherNX zelf een geverifieerde engine-update. Zet het uit om elke update goed te keuren.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Nieuw in 2.1.0 en standaard aan: Voorbereiden toont vooraf wat er wordt gemaakt, en met welke opties.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Nieuw in 2.1.0 en standaard aan: de Mac gaat niet slapen terwijl een build of installatie loopt. Het scherm kan wel uitgaan.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Nieuw in 2.1.0 en standaard aan: spelklare games worden in Spotlight gevonden. Uitgezet haalt ze eraf.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Elke game heeft één map in de gekozen cloud, in AetherNX/<game>. Kies hier de map of Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Vóór 2.1.0 had elke indeling van saves een eigen map. Die saves zijn gekopieerd, gecontroleerd en apart gezet in Backups.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "Koppelt sinds 2.1.0 met een QR-code. Uit tot je het aanzet.";
+"Install the Companion step by step" = "De Companion stap voor stap installeren";
+"Engines name their games" = "Engines noemen hun games";
+"Ambient light and motion" = "Omgevingslicht en beweging";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Vóór 2.2.0: twee schakelaars, Banner-licht en Goudstof.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Fel";
+"Subtle" = "Subtiel";
+"Ambient Light" = "Sfeerlicht";
+"Light and motion" = "Licht en beweging";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht het uitgelichte spel op zijn eigen manier: de kleuren van het spel en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het rust terwijl je speelt, in de energiebesparingsmodus en als Beweging niet op Volledig staat.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variant";
+"Port" = "Port";
+"Variant for %@" = "Variant voor %@";
+"Port of %@" = "Port van %@";
+"%lld games" = "%lld games";
+"Search games" = "Games zoeken";
+"In your library" = "In je bibliotheek";
+"Offered, not verified yet" = "Aangeboden, nog niet geverifieerd";
+"Not offered by AetherNX" = "Niet aangeboden door AetherNX";
+"Show the games this engine covers" = "De games van deze engine tonen";
+"No game matches your search" = "Geen game komt overeen met je zoekopdracht";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Elke regel zegt wie het heeft gecontroleerd: AetherNX zelf, of het project van de engine, dat AetherNX niet heeft nagebootst.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Een compatibiliteitskaart voor elk spel";
+"Failures explained in plain words" = "Fouten uitgelegd in duidelijke taal";
+"A profile button with progress" = "Een profielknop met voortgang";
+"Engine automatic updates" = "Automatische engine-updates";
+"A rolled-back engine stays where it is until you update it." = "Een teruggedraaide engine blijft staan waar hij is tot je hem bijwerkt.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "Licht op de banner, in elk thema";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "Het uitgelichte spel krijgt licht in zijn eigen kleuren, en het licht beweegt: bundels, goudstof, zon door de bladeren. Het volgt ook de aanwijzer.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "Een gids zet AetherNX Companion op je iPhone of iPad met een gratis Apple-account: hij controleert elke stap en zegt wanneer je moet vernieuwen.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "Elke engine zegt voor welk spel hij is, of opent de lijst met zijn spellen. Een versie waarnaar je bent teruggegaan, blijft staan.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Wie deze versie van het spel heeft geprobeerd, op welk apparaat en hoe ver het kwam. Heeft niemand het geprobeerd, dan staat dat er, en je kunt je eigen notitie toevoegen.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "Als een build of een spel stopt, zegt AetherNX wat er is gebeurd, de waarschijnlijke oorzaak en wat je kunt doen, allemaal op deze Mac.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "Je afbeelding in de balk toont de voortgang van de lopende taak en of een gekoppeld apparaat verbonden is.";
+"Light off" = "Uit";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "Het licht werkt nu in elk thema en staat aan. Kies hoe sterk het is, of zet het uit.";
+"Developer Mode" = "Ontwikkelaarsmodus";
+"VPN & Device Management" = "VPN en apparaatbeheer";
+"Untrusted Developer" = "Niet-vertrouwde ontwikkelaar";
+"Trust" = "Vertrouw";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "Hij is ondertekend met je ontwikkelteam en werkt dus een jaar. Installeer hem na een update opnieuw via Instellingen › Companion.";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "AetherNX Companion op %1$@ opent niet meer vanaf %2$@: vernieuw het voor die tijd.";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "AetherNX Companion op %@ opent niet meer: de gratis ondertekening is verlopen. Vernieuw het.";
+"Opens Settings at Companion" = "Opent Instellingen bij Companion";
+"Hides this notice until the next install" = "Verbergt deze melding tot de volgende installatie";
+
 /* Trust: the compatibility card, the diagnosis, the player's word (UI/Trust) */
 "Also worth a look" = "Ook het bekijken waard";
 "The cause" = "De oorzaak";
@@ -1584,7 +1719,6 @@
 "What was written" = "Wat er is geschreven";
 "Sort the Files…" = "Orden de bestanden…";
 "Choose Builds Folder…" = "Kies map voor builds…";
-"Open Xcode" = "Open Xcode";
 "Prepare…" = "Bereid voor…";
 "Building Settings…" = "Buildinstellingen…";
 "iPhone & iPad…" = "iPhone en iPad…";
@@ -1624,3 +1758,4 @@
 "Works with problems" = "Werkt met problemen";
 "Does not work" = "Werkt niet";
 "made with %@" = "gemaakt met %@";
+"Open Apple's Site" = "Open de site van Apple";

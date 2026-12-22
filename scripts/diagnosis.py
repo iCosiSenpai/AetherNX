@@ -36,7 +36,7 @@ REMEDIES = {
     'free_space': 'disk_space', 'other_builds_folder': 'builds_folder', 'connect_disk': 'retry', 'privacy': 'privacy', 'requirements': 'requirements', 'xcode': 'xcode',
     'wait': 'retry', 'quit_game': 'retry', 'language': 'prepare', 'options': 'build_options', 'close_apps': None, 'retry': 'retry', 'update_macos': 'software_update',
     'check_network': 'retry', 'wait_github': 'retry', 'other_engine': 'choose_engine', 'install_engine': 'engines', 'rollback': 'rollback_engine', 'device': 'devices',
-    'choose_device': 'devices', 'apple_account': 'xcode', 'app_limit': None, 'device_space': None, 'unlock_device': 'retry', 'update_device': None, 'prepare_again': 'prepare',
+    'choose_device': 'devices', 'apple_account': 'xcode', 'agreement': 'apple_agreement', 'app_limit': None, 'device_space': None, 'unlock_device': 'retry', 'update_device': None, 'prepare_again': 'prepare',
     'prepare_newer': 'prepare', 'resolution': 'play_options', 'play_again': 'play', 'mods_off': 'mods', 'cheats_off': 'mods', 'mod_folder': 'mods', 'quit_copy': None,
     'saves': 'saves', 'report': 'report',
 }

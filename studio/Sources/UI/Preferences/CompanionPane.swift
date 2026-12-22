@@ -11,15 +11,15 @@ struct PreferencesCompanionPane: View {
     @AppStorage(Pref.companionLink) private var isOn = false
     @State private var pairing = false
     @State private var forgetting: PairedPhone?
+    @State private var guiding = false
+    @State private var installs = CompanionInstallRun()
 
     var body: some View {
         let host = model.companion
         Form {
+            companionSection
             Section {
-                Toggle("Live link with AetherNX Companion", isOn: Binding(get: { isOn }, set: { on in
-                    isOn = on
-                    host.setOn(on)
-                }))
+                CompanionLinkSwitch()
                 state(host)
                 if let problem = host.problem {
                     PreferenceNote(.warning, text: Text(verbatim: problem))
@@ -32,6 +32,7 @@ struct PreferencesCompanionPane: View {
                     if host.phones.isEmpty {
                         Text("No iPhone or iPad paired yet. Install AetherNX Companion on the device, then pair it here.")
                             .foregroundStyle(.secondary)
+                        Button("Install AetherNX Companion…") { guiding = true }
                     }
                     ForEach(host.phones) { phone in
                         PreferencesPhoneRow(phone: phone, isConnected: host.connected.contains(phone.id),
@@ -47,6 +48,16 @@ struct PreferencesCompanionPane: View {
                 }
             }
         }
+        .task { await installs.check(engine: model.engine) }
+        .onChange(of: guiding) { _, now in
+            if !now { Task { await installs.check(engine: model.engine) } }
+        }
+        .sheet(isPresented: $guiding) {
+            CompanionInstallSheet()
+                .environment(model)
+                .environment(gate)
+                .studioSheet(palette)
+        }
         .sheet(isPresented: $pairing) {
             CompanionPairingSheet()
                 .environment(model)
@@ -59,6 +70,54 @@ struct PreferencesCompanionPane: View {
             Button("Cancel", role: .cancel) {}
         } message: { phone in
             Text("This Mac deletes the key it made for \(phone.name), so that key no longer opens a connection here, even if the device keeps it. The other devices keep their own keys and stay paired. \(phone.name) connects again only after it pairs with a new code. An install it asked for that waits for your OK is declined.")
+        }
+    }
+
+    /// The Companion on the iPhone or iPad: whether it is there, until when its signature works, and the install again (Renew) with no steps.
+    private var companionSection: some View {
+        Section {
+            companionState
+            HStack(spacing: 10) {
+                Button("Install AetherNX Companion…") { guiding = true }
+                    .disabled(installs.phase == .running)
+                if installs.report?.companion != nil {
+                    Button("Renew") { installs.install(engine: model.engine, device: installs.report?.device?.udid) }
+                        .disabled(installs.phase == .running || installs.report?.device == nil)
+                        .help(Text("Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days."))
+                }
+                if installs.phase == .running {
+                    Button("Stop", role: .destructive) { installs.stop() }
+                    ProgressView().controlSize(.small)
+                }
+            }
+            if installs.phase == .running, !installs.stage.isEmpty {
+                Text(verbatim: installs.stage).foregroundStyle(.secondary)
+            }
+            if case .failed(let kind) = installs.phase {
+                PreferenceNote(.warning, text: Text(verbatim: kind.why))
+            }
+        } header: {
+            Text("AetherNX Companion on your iPhone or iPad")
+        } footer: {
+            Text("The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps.")
+        }
+    }
+
+    @ViewBuilder
+    private var companionState: some View {
+        if let installed = installs.report?.companion {
+            Text(verbatim: String(localized: "Installed on \(installed.deviceName), version \(installed.version)."))
+            if let until = installed.expires, let date = ISO8601DateFormatter().date(from: until) {
+                Text(verbatim: String(localized: "Works until \(date.formatted(date: .long, time: .omitted))."))
+                    .foregroundStyle(.secondary)
+            }
+            if installed.warn {
+                PreferenceNote(.warning, text: Text("Its signature ends within two days: renew it, or the app stops opening."))
+            }
+        } else if installs.report != nil {
+            Text("AetherNX Companion is not on an iPhone or iPad yet.").foregroundStyle(.secondary)
+        } else if let problem = installs.statusProblem {
+            PreferenceNote(.warning, text: Text(verbatim: problem))
         }
     }
 

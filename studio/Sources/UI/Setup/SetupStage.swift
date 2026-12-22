@@ -131,6 +131,13 @@ struct SetupStage: View {
             }
             backdrop(skin)
             Color.clear.matchedGeometryEffect(id: "stageFrame", in: space, isSource: true)
+            GeometryReader { proxy in
+                if let wheel = SetupOrbit.place(in: proxy.size) {
+                    SetupOrbit(step: flow.step, skin: skin, side: wheel.side)
+                        .position(wheel.center)
+                }
+            }
+            .opacity(flow.isHandingOff ? 0 : appeared ? 1 : 0)
             VStack(spacing: 0) {
                 SetupHeader(flow: flow, skin: skin, space: space, jump: go, close: requestClose)
                 content(skin)
@@ -312,7 +319,7 @@ struct SetupStage: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .onAppear {
-                    withAnimation(.smooth(duration: 0.5)) { grown = true } completion: {
+                    withAnimation(gate.animation(.smooth(duration: 0.5))) { grown = true } completion: {
                         self.growing = nil
                         grown = false
                     }
@@ -512,8 +519,8 @@ struct DrawnBrandGlyph: View {
         }
         .onAppear {
             guard traces, gate.level == .full else { traced = true; filled = true; return }
-            withAnimation(.easeInOut(duration: 0.9)) { traced = true }
-            withAnimation(.easeOut(duration: 0.4).delay(0.7)) { filled = true }
+            withAnimation(gate.animation(.easeInOut(duration: 0.9))) { traced = true }
+            withAnimation(gate.animation(.easeOut(duration: 0.4).delay(0.7))) { filled = true }
         }
     }
 }

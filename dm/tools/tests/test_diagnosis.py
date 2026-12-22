@@ -77,6 +77,7 @@ CASES = {
                 (job('install', lines=['error: No Account for Team "ABCDE12345". Add a new account in Accounts settings']), job('install', lines=['Signing Identity: "Apple Development"']))],
     'mac_locked': [(job('install', codes=['install.screen_locked']), job('install', codes=['install.sign_failed']))],
     'app_limit': [(job('install', lines=['This device has reached the maximum number of installed apps using a free developer profile']), job('install', lines=['12 apps installed']))],
+    'agreement': [(job('install', lines=['error: Unable to process request - PLA Update available']), job('install', lines=['the license agreement was accepted']))],
     'device_locked': [(job('install', lines=['The device is passcode protected.']), job('install', lines=['The device is ready.']))],
     'device_old': [(job('install', lines=['This app requires a newer version of iOS']), job('install', lines=['This app requires a camera']))],
     'device_full': [(job('install', lines=['Not enough storage is available on the device']), job(lines=['Not enough storage is available on the device']))],

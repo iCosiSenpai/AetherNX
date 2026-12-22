@@ -48,6 +48,7 @@ struct StudioRootView: View {
         .background(MotionGate.WindowProbe(gate: gate))
         .studioPalette(palette)
         .studioUpdateNotice()
+        .studioWhatsNew()
         .studioCompanionRequests()
         .onChange(of: model.setup == nil) { _, gone in if gone { windowFocused = true } }
         .onChange(of: model.setup.map { !$0.isHandingOff } ?? false, initial: true) { _, covers in gate.setThemeCovered(covers) }
@@ -155,6 +156,8 @@ struct StudioRootView: View {
             } else { MissingGameSheet() }
         case .resolve(let id, let blocker), .unavailable(let id, let blocker):
             if let game = model.games.first(where: { $0.id == id }) { ResolveSheet(game: game, blocker: blocker).modifier(SheetAlerts(model: model)) } else { MissingGameSheet() }
+        case .whatsNew(let versions):
+            WhatsNewSheet(releases: WhatsNewCatalog.releases(for: versions))
         }
     }
 
@@ -176,7 +179,7 @@ struct StudioRootView: View {
         switch sheet {
         case .details(let id), .detailsSection(let id, _), .prepare(let id, _), .resolve(let id, _), .unavailable(let id, _):
             if !ids.contains(id) { presentation.close() }
-        case .activity, .search, .statistics, .captures:
+        case .activity, .search, .statistics, .captures, .whatsNew:
             break
         }
     }
@@ -309,6 +312,8 @@ struct StudioRootView: View {
         switch (event, sheet) {
         case (.back, _):
             presentation.close()
+        case (_, .whatsNew):
+            presentation.whatsNewInput?(event)   // the page's own: its steps and its Next, Back and Done (WhatsNewSheet)
         case (.up, .details), (.up, .detailsSection), (.down, .details), (.down, .detailsSection):
             let all = DetailsSection.allCases
             let index = all.firstIndex(of: presentation.detailsSection) ?? 0

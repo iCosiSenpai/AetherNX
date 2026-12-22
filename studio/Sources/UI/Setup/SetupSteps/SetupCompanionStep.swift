@@ -6,10 +6,12 @@ import SwiftUI
 struct SetupCompanionStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.setupSkin) private var skin
+    @Environment(\.studioPalette) private var palette
     @Environment(MotionGate.self) private var gate
     @AppStorage(Pref.companionLink) private var isOn = false
     @State private var codeEnds: Date?
     @State private var pairing = false
+    @State private var guiding = false
 
     var body: some View {
         let host = model.companion
@@ -42,6 +44,12 @@ struct SetupCompanionStep: View {
         .animation(gate.animation(.smooth(duration: 0.35)), value: host.state == .listening)
         .task { model.devices.refresh(engine: model.engine) }
         .onDisappear { stopPairing() }
+        .sheet(isPresented: $guiding) {
+            CompanionInstallSheet()
+                .environment(model)
+                .environment(gate)
+                .studioSheet(palette)
+        }
         .onChange(of: host.pairingCode) { _, code in
             codeEnds = code == nil ? nil : Date().addingTimeInterval(LinkWire.codeLifetime)
         }
@@ -111,7 +119,7 @@ struct SetupCompanionStep: View {
                     } else {
                         Text("Pair an iPhone or iPad")
                             .font(.system(size: 14, weight: .semibold))
-                        Text("Install AetherNX Companion on the device, then show a code here and type it there.")
+                        Text("Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there.")
                             .font(.system(size: 12))
                             .foregroundStyle(skin.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -120,6 +128,8 @@ struct SetupCompanionStep: View {
                             host.beginPairing()
                         }
                         .buttonStyle(SetupSmallButtonStyle(prominent: true))
+                        Button("Install AetherNX Companion…") { guiding = true }
+                            .buttonStyle(SetupSmallButtonStyle())
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

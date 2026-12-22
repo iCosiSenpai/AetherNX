@@ -43,6 +43,8 @@ struct ApplePremiumRoot: View {
         .ignoresSafeArea()
         .themeWindow(trafficLights: ApplePremium.trafficLights)
         .themeNavigator(presentation) { input in handle(input) }
+        .environment(\.barLook, BarLook(ground: ApplePremium.blue.opacity(0.08), openGround: ApplePremium.blue.opacity(0.16), ring: ApplePremium.blue, ink: ApplePremium.ink,
+                                        bar: ApplePremium.window, radius: 14))
         .themeMotion(.applePremium)
     }
 

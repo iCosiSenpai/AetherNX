@@ -17,6 +17,8 @@ enum StudioSheet: Identifiable, Equatable {
     case prepare(Game.ID, BuildTarget)
     case resolve(Game.ID, ActionBlocker)
     case unavailable(Game.ID, ActionBlocker)
+    /// What's New: the releases shown, newest first (Help › What's New, Settings › Updates, or after an update).
+    case whatsNew([ReleaseVersion])
 
     var id: String {
         switch self {
@@ -29,6 +31,7 @@ enum StudioSheet: Identifiable, Equatable {
         case .prepare(let id, _): "prepare:\(id)"
         case .resolve(let id, _): "resolve:\(id)"
         case .unavailable(let id, _): "unavailable:\(id)"
+        case .whatsNew(let versions): "whatsnew:" + versions.map(\.description).joined(separator: ",")
         }
     }
 }
@@ -47,6 +50,8 @@ final class StudioPresentation {
     /// The game whose two differing saves are being chosen (SaveChoiceSheet), over the Details sheet; its input takes the controller's events
     var saveChoice: Game.ID?
     var saveChoiceInput: ((Gamepad.Event) -> Void)?
+    /// The What's New page's answer to a controller (its steps, Next and Back, Done): set while the sheet is on screen.
+    var whatsNewInput: ((Gamepad.Event) -> Void)?
     /// The panel open from the theme's bar, and the row of it the arrow keys or a controller are on.
     var popover: StudioPopover? {
         didSet {

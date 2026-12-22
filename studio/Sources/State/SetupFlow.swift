@@ -69,15 +69,9 @@ final class SetupFlow {
         /// Before `setupCompleted`: no close button, Done writes the disclosure's choice and opens the window (D-6).
         case firstRun
         /// Help › Setup Assistant… or Settings: every step from the current settings, nothing erased, a close button.
+        /// An update never starts here: what it changed is reviewed in What's New.
         case again
-        /// After an update that brought new steps: as `again`, from the first new step.
-        case newSteps
     }
-
-    /// The version of the steps: an install whose `setupVersion` is lower is offered the steps it has not seen (never forced).
-    static let version = 2
-    /// The first step a person who set up an earlier version has not seen.
-    nonisolated static let firstNewStep: SetupStep = .engine
 
     let mode: Mode
     private(set) var step: SetupStep
@@ -114,9 +108,6 @@ final class SetupFlow {
         case .again:
             start = step ?? .welcome
             downloadsArtwork = defaults.bool(forKey: Pref.downloadArtwork)
-        case .newSteps:
-            start = step ?? Self.firstNewStep
-            downloadsArtwork = defaults.bool(forKey: Pref.downloadArtwork)
         }
         self.step = start
         visited = Set(SetupStep.allCases.filter { $0 <= start })
@@ -141,15 +132,6 @@ final class SetupFlow {
     }
 
     func beginHandoff() { isHandingOff = true }
-
-    /// A walk that closes having shown this version's new steps: the one the update's offer opened, or a walk again that reached them.
-    nonisolated static func seesNewSteps(mode: Mode, visited: Set<SetupStep>) -> Bool {
-        switch mode {
-        case .firstRun: false   // Done writes the version
-        case .newSteps: true
-        case .again: visited.contains(firstNewStep)
-        }
-    }
 
     /// What a walk leaves behind once it ended: the place it was at, and the held artwork choice.
     static func forgetWalk(in defaults: UserDefaults = .standard) {

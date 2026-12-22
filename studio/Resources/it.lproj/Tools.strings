@@ -376,6 +376,68 @@
 "updates.cannot_compare" = "non si può dire se {other} sia più recente di {installed}: nel repository dei motori manca un commit";
 "updates.game_hold" = "la versione {version} richiede il gioco alla versione {need}, e il registro verificato copre {verified}: AetherNX non la installa da sola";
 "updates.game_hold_unknown" = "per la versione {version} non c'è una versione di gioco registrata: AetherNX non la installa da sola";
+
+/* Companion: guided install (scripts/companion_install.py) */
+"companion.no_xcodegen" = "XcodeGen, che scrive il progetto Companion, non è installato: installalo con brew install xcodegen (o ./aethernx doctor lo mostra), poi rilancia questo comando";
+"companion.xcodegen_failed" = "XcodeGen non è riuscito a scrivere il progetto Companion: {reason}";
+"companion.installing" = "installazione di AetherNX Companion su {device} ({model}, iOS {os}), firmato con il tuo account Apple";
+"companion.stage_sign" = "firma per il dispositivo";
+"companion.stage_install" = "installazione sul dispositivo";
+"companion.stage_build_ipa" = "creazione dell'IPA non firmato";
+"companion.other_team_bundle" = "{bundle_id} è registrato a un altro team: firma come {other}";
+"companion.no_app_group" = "questo team non può includere l'App Group che i widget condividono: firma senza";
+"companion.note_no_app_group" = "firmato senza l'App Group: i widget mostrano lo stato neutro finché Companion non viene firmato da un team che lo ha";
+"companion.sign_failed" = "firma di AetherNX Companion per {device} non riuscita: {reason} (output completo: {log})";
+"companion.install_failed" = "installazione di AetherNX Companion su {device} non riuscita: {reason} (tieni il dispositivo sbloccato; output completo: {log})";
+"companion.done" = "fatto: AetherNX Companion è su {device}. La prima volta, aprilo e fidati dello sviluppatore in Impostazioni › Generale › VPN & Device Management";
+"companion.ipa_failed" = "la creazione della build non firmata di AetherNX Companion non è riuscita (output completo: {log})";
+"companion.no_widget" = "la build non ha lasciato nessuna estensione widget nell'app: l'IPA non avrebbe i widget";
+"companion.personal_path" = "l'app cita una cartella di questo Mac in {file}: non viene distribuita";
+"companion.ipa_zip_failed" = "non è stato possibile comprimere l'IPA: {reason}";
+"companion.ipa_written" = "IPA non firmato scritto: {path}";
+"companion.xcode_ok" = "Xcode {version}";
+"companion.xcode_missing" = "Xcode non è installato (gratis dal Mac App Store)";
+"companion.fix_xcode" = "installa Xcode dal Mac App Store e aprilo una volta";
+"companion.xcode_selected" = "gli strumenti da riga di comando usano Xcode in {path}";
+"companion.xcode_not_selected" = "gli strumenti da riga di comando non usano Xcode: puntano a {path}";
+"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
+"companion.license_ok" = "Xcode è pronto a compilare (la licenza è accettata)";
+"companion.license_missing" = "Xcode chiede di accettare la licenza o di completare il primo avvio";
+"companion.fix_license" = "sudo xcodebuild -license accept, oppure apri Xcode e premi Install";
+"companion.platform_ok" = "la piattaforma iOS è installata in Xcode";
+"companion.platform_missing" = "la piattaforma iOS non è installata in Xcode";
+"companion.fix_platform" = "Xcode › Settings › Components: premi Get accanto a iOS";
+"companion.xcodegen_ok" = "XcodeGen è installato";
+"companion.xcodegen_missing" = "XcodeGen non è installato";
+"companion.fix_xcodegen" = "brew install xcodegen";
+"companion.account_ok" = "c'è un certificato di firma su questo Mac per {name}";
+"companion.account_missing" = "nessun account Apple è ancora collegato a Xcode";
+"companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account, poi Manage Certificates › + › Apple Development";
+"companion.team_free" = "l'account Apple è un Personal Team gratuito: la firma dura sette giorni";
+"companion.team_paid" = "l'account Apple è un team di sviluppo a pagamento: la firma dura un anno";
+"companion.team_unknown" = "se l'account Apple è gratuito o a pagamento si scopre dopo la prima installazione";
+"companion.device_unknown" = "impossibile elencare i dispositivi: {reason}";
+"companion.fix_device" = "collega iPhone o iPad con un cavo, sbloccalo e scegli Fidati";
+"companion.device_none" = "nessun iPhone o iPad è associato a questo Mac";
+"companion.device_unreachable" = "{device} è associato ma ora non è collegato";
+"companion.fix_device_cable" = "collegalo con un cavo, sbloccalo e tienilo vicino a questo Mac";
+"companion.device_ok" = "{device} è collegato";
+"companion.os_ok" = "{device} usa iOS {os}, necessario per Companion (iOS {min} o successivo)";
+"companion.os_too_old" = "{device} usa iOS {os}: Companion richiede iOS {min} o successivo";
+"companion.fix_os" = "aggiorna il dispositivo in Impostazioni › Generale › Aggiornamento software";
+"companion.developer_mode_on" = "Developer Mode è attivo su {device}";
+"companion.developer_mode_off" = "Developer Mode è disattivato su {device}";
+"companion.developer_mode_unknown" = "lo stato di Developer Mode su {device} non è ancora noto";
+"companion.fix_developer_mode" = "Impostazioni › Privacy e sicurezza › Developer Mode: attivalo, riavvia, poi conferma";
+"companion.installed" = "AetherNX Companion {version} è su {device}";
+"companion.not_installed" = "AetherNX Companion non è ancora su {device}";
+"companion.fix_install" = "esegui l'installazione: ./aethernx companion install";
+"companion.waits_for_device" = "attende il dispositivo";
+"companion.expiry_unknown" = "il giorno in cui termina la firma si scopre dopo un'installazione";
+"companion.expired" = "la firma è terminata il {date}: rinnova l'installazione";
+"companion.fix_renew" = "rinnovala: ripeti la stessa installazione";
+"companion.expires" = "la firma funziona fino al {date} (mancano {days} giorni)";
+
 "updates.rolled_back_hold" = "hai fatto tornare indietro da {version}: AetherNX non lo aggiorna da solo finché non lo aggiorni tu";
 
 /* The compatibility card, and why a build, an install or a run failed */
@@ -450,6 +512,7 @@
 "diagnose.cause_engine_updated" = "Il motore è stato aggiornato dopo l'ultima volta che hai preparato questo gioco, e la versione nuova non ci riesce.";
 "diagnose.cause_engine_missing" = "Il motore scelto per questo gioco non è su questo Mac, o la sua copia non è intera.";
 "diagnose.cause_app_limit" = "Con un account Apple gratuito un dispositivo accetta poche app, e l'account può crearne solo poche nuove ogni settimana: hai raggiunto il limite.";
+"diagnose.cause_agreement" = "Apple aspetta che tu accetti un nuovo contratto per il tuo account.";
 "diagnose.cause_device_full" = "Sul dispositivo non c'è abbastanza spazio libero.";
 "diagnose.cause_device_locked" = "Il dispositivo era bloccato durante l'installazione.";
 "diagnose.cause_device_lost" = "Il collegamento con il dispositivo si è interrotto durante l'installazione.";
@@ -503,6 +566,7 @@
 "diagnose.do_device" = "Collega l'iPhone o l'iPad con un cavo, sbloccalo e tocca Autorizza.";
 "diagnose.do_choose_device" = "Scegli il dispositivo, e il team che firma l'app.";
 "diagnose.do_apple_account" = "Entra con il tuo ID Apple in Xcode › Settings › Accounts.";
+"diagnose.do_agreement" = "Entra su developer.apple.com/account, accettalo, poi riprova.";
 "diagnose.do_app_limit" = "Elimina dal dispositivo un gioco installato così che non usi più, o aspetta una settimana.";
 "diagnose.do_device_space" = "Libera un po' di spazio sul dispositivo.";
 "diagnose.do_unlock_device" = "Tieni il dispositivo sbloccato fino alla fine dell'installazione, e riprova.";

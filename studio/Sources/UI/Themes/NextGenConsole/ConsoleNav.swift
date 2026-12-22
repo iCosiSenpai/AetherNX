@@ -73,6 +73,7 @@ struct ConsoleNav: View {
             }
             .buttonStyle(ConsoleButtonStyle(kind: .bare))
             .opacity(ConsoleStyle.navOpacity)
+            .barHover(enabled: !model.games.isEmpty)
             .consoleFocusRing(focused == .search, cornerRadius: 10)
             DestinationMenu { destination in
                 HStack(spacing: 10) {
@@ -93,13 +94,15 @@ struct ConsoleNav: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(ConsoleButtonStyle(kind: .bare))
+            .barHover()
             .consoleFocusRing(focused == .preferences, cornerRadius: 10)
             ProfileButton {
-                ProfileAvatar(ground: ConsoleStyle.avatarFill, ink: ConsoleStyle.avatarText, font: ThemeFont.system(13, weight: 680))
+                ProfileChip(avatar: ProfileAvatar(size: 33, ground: ConsoleStyle.avatarFill, ink: ConsoleStyle.avatarText, font: ThemeFont.system(12.5, weight: 680)))
             }
-            .consoleFocusRing(focused == .profile, cornerRadius: 18)
+            .consoleFocusRing(focused == .profile)
         }
         .foregroundStyle(Color.white)
+        .environment(\.barLook, BarLook(ground: .white.opacity(0.14), openGround: .white.opacity(0.22), ring: .white, ink: .white, bar: ConsoleStyle.background))
         .fixedSize(horizontal: false, vertical: true)
     }
 

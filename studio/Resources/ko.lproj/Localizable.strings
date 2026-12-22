@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "%@의 환경설정도 지워요.";
 "Also on the network" = "그 밖의 네트워크 기능";
 "Always Allow %@" = "%@ 항상 허용";
-"Ambient Motion" = "배경 모션";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 키(AuthKey_….p8와 발급자 ID)를 사용하면 Xcode에서 Apple 계정 없이 서명할 수 있어요. 설치 과정에는 키 파일의 위치와 발급자 ID가 환경 변수로만 전달되므로 둘 다 활동 로그에 기록되지 않아요. AetherNX는 키 자체를 절대 표시하지 않아요.";
 "An empty save folder." = "빈 세이브 데이터 폴더.";
 "An engine update is available" = "엔진 업데이트 사용 가능";
@@ -158,7 +157,6 @@
 "Any State" = "모든 상태";
 "App" = "앱";
 "App Store Connect API Key" = "App Store Connect API 키";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: 가끔 느린 빛이 홈 배너를 가로질러요.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apple의 개발자 앱으로, 엔진과 Metal 셰이더를 컴파일하고 iPhone 및 iPad 앱에 서명하고 설치해요. App Store에서 무료로 받을 수 있어요.";
 "Apps are signed by %@ (%@)." = "%1$@ (%2$@)이(가) 앱에 서명해요.";
 "Apps are signed by team %@." = "팀 %@이(가) 앱에 서명해요.";
@@ -173,7 +171,6 @@
 "Back" = "뒤로";
 "Back Up Now" = "지금 백업";
 "Backups" = "백업";
-"Banner light" = "배너 빛";
 "Base game" = "본편";
 "Before the first build" = "첫 빌드 전";
 "Beside each game" = "각 게임 옆";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect API 키(AuthKey_….p8)를 선택하세요.";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keys 파일 또는 이 파일이 있는 폴더를 선택하세요.";
 "Game packages need the engine first: add them again once it is in place." = "게임 패키지를 추가하려면 먼저 엔진이 필요해요. 엔진이 준비되면 다시 추가하세요.";
-"Gold dust" = "금빛 가루";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: 게임 카드 뒤로 금빛 입자 몇 개가 떠다녀요.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "켜기 전에는 꺼져 있어요. 모션이 ‘전체’이고 윈도우가 보일 때만 움직이며, 1분 동안 입력이 없으면 멈춰요.";
 "There is no prod.keys in “%@”." = "“%@”에 prod.keys가 없어요.";
 "Choose…" = "선택…";
 "Chosen for this game." = "이 게임용으로 선택됨.";
@@ -1110,7 +1104,6 @@
 "not detected" = "감지되지 않음";
 "not installed" = "설치되지 않음";
 "pairs" = "쌍";
-"port of one game" = "단일 게임 포팅";
 "reading the code modules" = "코드 모듈 읽는 중";
 "reading the files' headers" = "파일 헤더 읽는 중";
 "removing old libraries and cache entries" = "오래된 라이브러리 및 캐시 항목 제거 중";
@@ -1119,7 +1112,6 @@
 "splitting" = "분할 중";
 "starting the game" = "게임 시작 중";
 "translating" = "변환 중";
-"variant for one game" = "단일 게임용 변형";
 "writing" = "쓰는 중";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "설정";
@@ -1250,17 +1242,12 @@
 "Each game's build and Mac app are written next to its files." = "각 게임의 빌드와 Mac 앱이 게임 파일 옆에 만들어져요.";
 "Your iPhone and iPad" = "내 iPhone 및 iPad";
 "AetherNX Companion follows your builds from an iPhone or iPad, and asks this Mac for an install. It stays off until you turn it on; then this Mac can be found on your local network by the devices you pair." = "AetherNX Companion은 iPhone 또는 iPad에서 빌드를 확인하고 이 Mac에 설치를 요청해요. 직접 켜기 전까지는 꺼져 있으며, 켜면 페어링한 기기가 로컬 네트워크에서 이 Mac을 찾을 수 있어요.";
-"Install AetherNX Companion on the device, then show a code here and type it there." = "기기에 AetherNX Companion을 설치한 다음, 여기에서 코드를 표시하고 기기에서 입력하세요.";
 "Show a Code" = "코드 보기";
 "Devices connected to this Mac" = "이 Mac에 연결된 기기";
 "No iPhone or iPad is connected now. Connect one with a cable when you want to install a game on it." = "지금 연결된 iPhone 또는 iPad가 없어요. 게임을 설치하려면 케이블로 기기를 연결하세요.";
 "All set" = "모두 준비됨";
 "Set Up" = "설정하기";
 "Left for later" = "나중으로 미룸";
-"New in setup: engines, a keys file, a builds folder and themes." = "초기 설정의 새로운 기능: 엔진, 키 파일, 빌드 저장 폴더, 테마.";
-"Set Up Now" = "지금 설정하기";
-"Opens the setup at its first new step" = "초기 설정을 첫 번째 새 단계부터 열어요";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "이 제안을 가려요. 도움말 › 설정 지원…에서 언제든 초기 설정을 열 수 있어요";
 "Previous Step" = "이전 단계";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "다운로드가 불완전하거나 손상되었어요. git fsck에서 누락되었거나 해시가 일치하지 않는 객체를 발견했어요.";
@@ -1572,6 +1559,154 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "이 게임의 세이브는 아직 이 Mac에 없고 다운로드 중도 아니에요: 클라우드 서비스가 요청을 받지 않았어요. 로그인되어 있고 동기화 중인지 확인하세요.";
 "Saves of games that are not in your library: %lld" = "보관함에 없는 게임의 세이브: %lld";
 "Quit %@, then choose the save to keep." = "%@을(를) 종료한 다음 보관할 세이브 데이터를 선택하세요.";
+
+/* Companion: the guided install (studio/Sources/UI/CompanionInstall, docs/companion.md, Install it on your iPhone or iPad) */
+"Connect the iPhone or iPad with a cable" = "iPhone 또는 iPad를 케이블로 이 Mac에 연결하세요";
+"I Trusted the Developer" = "개발자를 신뢰했습니다";
+"Install AetherNX Companion" = "AetherNX Companion 설치";
+"Install AetherNX Companion…" = "AetherNX Companion 설치…";
+"Install Xcode and its iOS platform" = "Xcode와 iOS 플랫폼 설치";
+"Install it on the device" = "기기에 설치";
+"Open Xcode" = "Xcode 열기";
+"Open it and pair it with this Mac" = "열어서 이 Mac과 페어링하세요";
+"Renew" = "갱신";
+"Turn on Developer Mode" = "개발자 모드 켜기";
+"Trust the developer on the iPhone or iPad" = "iPhone 또는 iPad에서 개발자 신뢰하기";
+"What a free account means" = "무료 계정의 의미";
+"No signing on this Mac? Use the IPA" = "이 Mac에서 서명하지 않나요? IPA를 사용하세요";
+"SideStore" = "SideStore";
+"AltStore" = "AltStore";
+"Apple: compare membership options" = "Apple: 멤버십 비교";
+"Sign in to Xcode with your Apple Account" = "Apple 계정으로 Xcode에 로그인하세요";
+"AetherNX Companion on your iPhone or iPad" = "iPhone 또는 iPad의 AetherNX Companion";
+"AetherNX Companion is on your iPhone or iPad" = "AetherNX Companion이 iPhone 또는 iPad에 있습니다";
+"Installs AetherNX Companion again on the device, as the guide does. A free account's install works for 7 days." = "가이드와 같이 기기에 AetherNX Companion을 다시 설치합니다. 무료 계정의 서명은 7일간 유효합니다.";
+"Stops the install. What was signed stays on this Mac; nothing is left on the device." = "설치를 멈춥니다. 이미 서명된 내용은 이 Mac에 남고, 기기에는 아무것도 남지 않습니다.";
+"The install was stopped. Press Install to start it again." = "설치가 멈췄습니다. 설치를 눌러 다시 시작하세요.";
+"The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps." = "무료 Apple 계정으로 처음 설치하는 과정을 단계별로 안내합니다. 갱신하면 단계 없이 같은 앱을 다시 설치합니다.";
+"AetherNX Companion is not on an iPhone or iPad yet." = "AetherNX Companion이 아직 iPhone 또는 iPad에 없습니다.";
+"Its signature ends within two days: renew it, or the app stops opening." = "서명이 이틀 안에 끝납니다. 갱신하지 않으면 앱이 열리지 않습니다.";
+"Install AetherNX Companion on the device first: the guide shows how. Then show a code here and type it there." = "먼저 기기에 AetherNX Companion을 설치하세요. 가이드에서 방법을 보여줍니다. 그다음 여기에 코드를 표시하고 기기에 입력하세요.";
+"Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode." = "이 Mac에 연결하고 기기의 잠금을 해제한 뒤, 이 컴퓨터를 신뢰할지 물으면 신뢰를 누르고 암호를 입력하세요.";
+"Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS." = "Xcode는 Mac App Store에서 무료로 받을 수 있습니다. 한 번 열어 초기 설정을 마치고 라이선스에 동의하세요. iOS 플랫폼이 없으면 Xcode › 설정 › 구성 요소에서 iOS 옆의 받기를 누르세요.";
+"In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses." = "Xcode에서 Xcode › 설정을 고르고 계정을 선택하세요. +를 누르고 Apple 계정으로 로그인합니다. 다른 기기에 나타나는 코드(2단계 인증)를 물을 수 있습니다. 그러면 Xcode가 이름을 Personal Team으로 보여줍니다. 이 가이드가 쓰는 무료 계정입니다.";
+"On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac." = "iPhone 또는 iPad에서 설정 › 개인정보 보호 및 보안을 열고 맨 아래 보안까지 내린 뒤, 개발자 모드를 누르고 켜세요. 기기가 다시 시작합니다. 잠금을 풀고 암호로 켜기를 확인하세요. 이 항목은 기기를 이 Mac에 한 번 연결한 뒤에만 나타납니다.";
+"This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked." = "이 Mac이 iPhone 또는 iPad용 AetherNX Companion을 빌드해 Apple 계정으로 서명하고 설치합니다. 처음에는 몇 분 걸립니다. 기기의 잠금을 풀어 두세요.";
+"The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew." = "처음에는 iPhone이 신뢰할 수 없는 개발자에서 멈춥니다. 정상입니다. 설정 › 일반 › VPN 및 기기 관리를 열고, 개발자용 앱 아래의 이름을 누른 뒤 신뢰를 누르고 확인하세요. iPhone은 인터넷으로 개발자를 확인하므로 온라인이어야 합니다. 무료 계정은 7일 후 갱신할 때 다시 필요합니다.";
+"Open AetherNX Companion on the iPhone or iPad. Allow Local Network when it asks, then pair with this Mac: the code shown here is read by its camera, or you can type it." = "iPhone 또는 iPad에서 AetherNX Companion을 여세요. 요청하면 로컬 네트워크를 허용하고 이 Mac과 페어링하세요. 여기 표시된 코드는 카메라로 읽거나 직접 입력할 수 있습니다.";
+"It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps." = "무료 Apple 계정으로 서명했으므로 7일간 작동합니다. 설정 › Companion에서 단계 없이 같은 설치를 다시 하세요.";
+"A free Apple Account signs an app for 7 days. Up to 3 apps can be installed on each device, and 10 App IDs can be registered in 7 days. After 7 days the app stops opening until it is signed again: renew it from Settings › Companion." = "무료 Apple 계정은 앱을 7일 동안 서명합니다. 기기마다 앱 3개까지 설치할 수 있고, 7일 안에 App ID 10개를 등록할 수 있습니다. 7일 후에는 다시 서명할 때까지 앱이 열리지 않습니다. 설정 › Companion에서 갱신하세요.";
+"Without Xcode, an unsigned IPA of the Companion can be installed with a sideloading tool that signs it with your own Apple Account: SideStore or AltStore. Their own guides explain each step." = "Xcode가 없다면 서명되지 않은 Companion IPA를 자신의 Apple 계정으로 서명하는 사이드로딩 도구로 설치할 수 있습니다. SideStore 또는 AltStore입니다. 각 도구의 공식 가이드가 단계를 설명합니다.";
+"All done" = "준비 완료";
+"Works until %@" = "%@까지 작동";
+"Works until %@." = "%@까지 작동합니다.";
+"Installed on %@, version %@." = "%@에 설치됨, 버전 %@";
+"The install could not start: %@" = "설치를 시작하지 못했습니다: %@";
+"The status could not be read (exit code %d)." = "상태를 읽을 수 없습니다(종료 코드 %d).";
+"This team cannot give the widgets their shared App Group, so the Companion was signed without it." = "이 팀은 위젯이 공유하는 App Group을 줄 수 없어서 App Group 없이 서명했습니다.";
+"Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group." = "할 일은 없습니다. App Group이 있는 팀이 서명할 때까지 위젯은 중립 상태를 표시합니다.";
+"The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too." = "Companion의 식별자는 다른 Apple 팀의 것이었고, 팀 자신의 식별자로 한 재시도도 거부되었습니다.";
+"Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA." = "다시 설치하세요. 계속 실패하면 IPA 방법을 쓰세요: 이 Mac에서 서명하지 않나요? IPA를 사용하세요.";
+"Your free Apple Account has used its ten App IDs for this week." = "무료 Apple 계정이 이번 주에 App ID 10개를 모두 썼습니다.";
+"Wait until the oldest one expires (seven days after it was made), then install again." = "가장 오래된 App ID가 만료될 때(만든 지 7일 뒤)까지 기다렸다가 다시 설치하세요.";
+"Your free Apple Account already has three apps on this device, or the limit of devices is reached." = "무료 Apple 계정으로 이 기기에 이미 앱 3개가 있거나 기기 한도에 도달했습니다.";
+"Remove an app you installed with the free account from the device, then install again." = "무료 계정으로 설치한 앱을 기기에서 지운 뒤 다시 설치하세요.";
+"Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it." = "이 팀의 Apple 계정이 Xcode에 없거나, 이 Mac의 화면이 잠겨 있어 Xcode가 읽을 수 없습니다.";
+"Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again." = "이 Mac의 잠금을 풀고 Xcode › 설정 › 계정에서 Apple 계정으로 로그인한 뒤 다시 설치하세요.";
+"Apple asks you to accept a new agreement before the team can sign." = "Apple이 팀이 서명하기 전에 새 계약에 동의하라고 요구합니다.";
+"Sign in at developer.apple.com/account and accept it, then install again." = "developer.apple.com/account에 로그인해 계약에 동의한 뒤 다시 설치하세요.";
+"Xcode cannot reach the iPhone or iPad." = "Xcode가 iPhone 또는 iPad에 연결할 수 없습니다.";
+"Unlock it, keep it connected and trusted, with Developer Mode on, then install again." = "기기의 잠금을 풀고, 연결 상태와 신뢰를 유지하고, 개발자 모드를 켠 뒤 다시 설치하세요.";
+"The disk the build uses is full." = "빌드가 쓰는 디스크가 가득 찼습니다.";
+"Free some space on that disk, then install again." = "그 디스크의 공간을 확보한 뒤 다시 설치하세요.";
+"The App Store Connect key was refused." = "App Store Connect 키가 거부되었습니다.";
+"Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead." = "관리자(Admin) 또는 App Manager 역할의 팀 키를 쓰거나, 대신 Apple 계정으로 로그인하세요.";
+"The team's profile cannot carry the Increased Memory Limit." = "팀의 프로필에 확장된 메모리 제한을 담을 수 없습니다.";
+"Install again: the guide leaves it out." = "다시 설치하세요. 가이드가 이 기능을 뺍니다.";
+"The team cannot use the iCloud container." = "이 팀은 iCloud 컨테이너를 쓸 수 없습니다.";
+"Xcode stopped with an error this guide does not recognise." = "이 가이드가 알지 못하는 오류로 Xcode가 멈췄습니다.";
+"Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "메시지가 가리키는 로그 파일을 포함한 전체 출력을 열거나, IPA 방법을 쓰세요: 이 Mac에서 서명하지 않나요? IPA를 사용하세요.";
+"%lld paired" = "%lld개 페어링됨";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "새로운 기능";
+"Steps" = "단계";
+"All Release Notes" = "모든 릴리스 노트";
+"Open in Settings" = "설정에서 열기";
+"Here is what changed, and what you may want to review." = "무엇이 바뀌었는지, 다시 확인해 볼 만한 설정이 무엇인지 보여 줍니다.";
+"The notes of this version are on its release page." = "이 버전의 노트는 릴리스 페이지에 있습니다.";
+"Back to What's New" = "새로운 기능으로 돌아가기";
+"Next" = "다음";
+"What's New in AetherNX" = "AetherNX의 새로운 기능";
+"Prepare asks first" = "준비 전에 먼저 묻기";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "준비는 시작하기 전에 만들 것과 사용할 엔진, 옵션을 보여 줍니다. ‘매번 묻기’를 끄면 이 확인을 하지 않습니다.";
+"Engines update themselves" = "엔진이 스스로 업데이트됨";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "아무것도 실행 중이 아닐 때 하루에 한 번, AetherNX가 발행자를 고정해 둔 엔진은 스스로 업데이트됩니다. 그 밖의 업데이트는 클릭을 기다립니다.";
+"One cloud folder per game" = "게임마다 클라우드 폴더 하나";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "세이브, 모드, 치트는 iCloud Drive나 Google Drive의 AetherNX/<게임>에 있습니다. 이전 구조는 복사하고 확인한 뒤 백업으로 옮깁니다.";
+"The Companion pairs with a QR code" = "Companion이 QR 코드로 페어링됨";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion은 코드를 스캔해 이 Mac과 페어링하며, Studio의 네 가지 테마를 갖추고 있습니다.";
+"Play statistics" = "플레이 통계";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "날마다의 플레이 시간, 연속 기록, 최근 네 주를 한 게임 또는 라이브러리 전체에 대해 보여 줍니다.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0에서 새로 추가되었습니다. 아무것도 실행 중이 아닐 때 하루에 한 번, AetherNX가 검증된 엔진 업데이트를 스스로 설치합니다. 모든 업데이트를 직접 승인하려면 끄세요.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0에서 새로 추가되었으며 기본으로 켜져 있습니다. 준비는 시작하기 전에 만들 것과 옵션을 보여 줍니다.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0에서 새로 추가되었으며 기본으로 켜져 있습니다. 빌드나 설치가 진행되는 동안 Mac이 잠들지 않습니다. 디스플레이는 꺼질 수 있습니다.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0에서 새로 추가되었으며 기본으로 켜져 있습니다. 바로 플레이할 수 있는 게임이 Spotlight에 나타납니다. 끄면 제거됩니다.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "선택한 클라우드에 게임마다 AetherNX/<게임> 폴더가 하나씩 있습니다. 여기서 폴더나 Google Drive를 고르세요.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 이전에는 세이브 구조마다 폴더가 따로 있었습니다. 그 세이브는 복사하고 확인한 뒤 백업으로 옮겼습니다.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0부터 QR 코드로 페어링합니다. 켜기 전까지는 꺼져 있습니다.";
+"Install the Companion step by step" = "Companion을 단계별로 설치";
+"Engines name their games" = "엔진이 지원하는 게임을 표시";
+"Ambient light and motion" = "주변 조명과 움직임";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 이전에는 '배너 빛'과 '골드 더스트' 두 스위치였습니다.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "밝게";
+"Subtle" = "은은하게";
+"Ambient Light" = "주변 조명";
+"Light and motion" = "빛과 움직임";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "테마마다 추천 게임을 다른 빛으로 비춥니다. Next-Gen Console은 게임의 색과 빛줄기, Apple Premium은 깨끗한 빛의 띠, Luxury Gaming은 금가루가 떠다니는 스포트라이트, Neo Japanese는 나뭇잎 사이로 드는 햇살입니다. 게임을 하는 동안, 저전력 모드일 때, ‘모션’이 ‘전체’가 아닐 때는 멈춥니다.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "변형";
+"Port" = "포트";
+"Variant for %@" = "%@용 변형";
+"Port of %@" = "%@ 포트";
+"%lld games" = "게임 %lld개";
+"Search games" = "게임 검색";
+"In your library" = "라이브러리에 있음";
+"Offered, not verified yet" = "제공됨, 아직 검증되지 않음";
+"Not offered by AetherNX" = "AetherNX가 제공하지 않음";
+"Show the games this engine covers" = "이 엔진이 다루는 게임 보기";
+"No game matches your search" = "검색과 일치하는 게임이 없습니다";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "각 줄에 검증한 주체가 적혀 있습니다. AetherNX 자체 검증이거나 엔진 프로젝트의 주장이며, AetherNX가 재현하지 않았습니다.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "게임마다 호환성 카드";
+"Failures explained in plain words" = "실패 원인을 쉬운 말로 설명";
+"A profile button with progress" = "진행 상황이 보이는 프로필 버튼";
+"Engine automatic updates" = "엔진 자동 업데이트";
+"A rolled-back engine stays where it is until you update it." = "롤백된 엔진은 업데이트할 때까지 그대로 유지됩니다.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "모든 테마의 배너에 빛을";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "추천 게임을 그 게임의 색으로 비추고, 빛이 움직입니다. 빛줄기, 금가루, 나뭇잎 사이의 햇살. 포인터도 따라갑니다.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "무료 Apple 계정으로 iPhone이나 iPad에 AetherNX Companion을 설치하는 안내입니다. 단계마다 확인하고 갱신할 때를 알려 줍니다.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "엔진마다 어떤 게임용인지 알려 주거나 게임 목록을 엽니다. 되돌린 버전은 그대로 유지됩니다.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "이 버전의 게임을 누가, 어떤 기기에서, 어디까지 해 봤는지 보여 줍니다. 아무도 해 보지 않았으면 그렇게 알리고, 직접 메모를 남길 수 있습니다.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "빌드나 게임이 멈추면 무슨 일이 있었는지, 가능한 원인과 할 일을 모두 이 Mac에서 알려 줍니다.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "막대의 내 사진이 진행 중인 작업의 진행률과 페어링된 기기의 연결 여부를 보여 줍니다.";
+"Light off" = "끔";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "이제 모든 테마에서 빛이 작동하며 켜져 있습니다. 세기를 고르거나 끌 수 있습니다.";
+"Developer Mode" = "개발자 모드";
+"VPN & Device Management" = "VPN 및 기기 관리";
+"Untrusted Developer" = "신뢰할 수 없는 개발자";
+"Trust" = "신뢰";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "개발 팀으로 서명되어 1년 동안 작동합니다. 업데이트한 뒤에는 설정 › Companion에서 다시 설치하세요.";
+"AetherNX Companion on %@ stops opening on %@: renew it before then." = "%1$@의 AetherNX Companion은 %2$@부터 열리지 않습니다. 그 전에 갱신하세요.";
+"AetherNX Companion on %@ no longer opens: its free signature has ended. Renew it." = "%@의 AetherNX Companion이 더 이상 열리지 않습니다. 무료 서명이 끝났습니다. 갱신하세요.";
+"Opens Settings at Companion" = "설정의 Companion을 엽니다";
+"Hides this notice until the next install" = "다음 설치 때까지 이 알림을 숨깁니다";
+
 /* Trust: the compatibility card, the diagnosis, the player's word (UI/Trust) */
 "Also worth a look" = "함께 확인해 볼 것";
 "The cause" = "원인";
@@ -1584,7 +1719,6 @@
 "What was written" = "출력된 내용";
 "Sort the Files…" = "파일 정리…";
 "Choose Builds Folder…" = "빌드 폴더 선택…";
-"Open Xcode" = "Xcode 열기";
 "Prepare…" = "준비…";
 "Building Settings…" = "빌드 설정…";
 "iPhone & iPad…" = "iPhone 및 iPad…";
@@ -1624,3 +1758,4 @@
 "Works with problems" = "문제가 있지만 돼요";
 "Does not work" = "안 돼요";
 "made with %@" = "%@(으)로 만듦";
+"Open Apple's Site" = "Apple 사이트 열기";

@@ -143,7 +143,7 @@ class Catalog(unittest.TestCase if TYPE_CHECKING else object):
 class Engine(Catalog, unittest.TestCase):
     catalog = messages.ENGINE
     ledger = messages.ENGINE_LEDGER
-    sources = [REPO / 'scripts' / n for n in ('build_ipa_from_nsp.py', 'engine_adapters.py', 'aethernx_cli.py', 'pack_nup.py', 'pack_dump.py')]
+    sources = [REPO / 'scripts' / n for n in ('build_ipa_from_nsp.py', 'engine_adapters.py', 'aethernx_cli.py', 'pack_nup.py', 'pack_dump.py', 'companion_install.py')]
     names = {'E'}
     script = 'dm/tools/messages.py'
 
