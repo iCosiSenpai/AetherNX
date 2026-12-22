@@ -79,7 +79,7 @@ struct PreferencesSpacePane: View {
                 ForEach(Array(report.shares.enumerated()), id: \.element.id) { index, share in
                     if share.size > 0 {
                         Rectangle()
-                            .fill(Self.color(index, palette))
+                            .fill(Self.color(share.category))
                             .frame(width: geometry.size.width * CGFloat(Double(share.size) / Double(total)))
                     }
                 }
@@ -95,7 +95,7 @@ struct PreferencesSpacePane: View {
             Text("\(report.total.fileSize) in all").font(.headline).monospacedDigit()
             ForEach(Array(report.shares.enumerated()), id: \.element.id) { index, share in
                 HStack(spacing: 8) {
-                    Circle().fill(Self.color(index, palette)).frame(width: 9, height: 9).accessibilityHidden(true)
+                    Circle().fill(Self.color(share.category)).frame(width: 9, height: 9).accessibilityHidden(true)
                     Text(Self.title(share.category))
                     Spacer()
                     Text(verbatim: share.size.fileSize).monospacedDigit().foregroundStyle(.secondary)
@@ -106,9 +106,19 @@ struct PreferencesSpacePane: View {
         }
     }
 
-    /// A shade of the theme's accent for each category, in the order the bar draws them.
-    static func color(_ index: Int, _ palette: StudioPalette) -> Color {
-        palette.accent.opacity(1.0 - Double(index % 4) * 0.2)
+    /// One colour per category, the same in the bar and the legend, and distinct from each other on every theme's ground (a categorical
+    /// palette, not shades of one hue). The legend's figures say which is which, so colour is never the only key.
+    static func color(_ category: SpaceCategory) -> Color {
+        switch category {
+        case .packages: Color(red: 0.23, green: 0.51, blue: 0.96)   // blue
+        case .saves: Color(red: 0.06, green: 0.65, blue: 0.47)      // green
+        case .builds: Color(red: 0.85, green: 0.47, blue: 0.02)     // orange
+        case .extracted: Color(red: 0.86, green: 0.15, blue: 0.15)  // red
+        case .engines: Color(red: 0.55, green: 0.36, blue: 0.96)    // violet
+        case .downloads: Color(red: 0.02, green: 0.71, blue: 0.83)  // cyan
+        case .artwork: Color(red: 0.93, green: 0.28, blue: 0.60)    // pink
+        case .logs: Color(red: 0.42, green: 0.45, blue: 0.50)       // gray
+        }
     }
 
     static func title(_ category: SpaceCategory) -> LocalizedStringKey {

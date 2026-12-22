@@ -84,6 +84,7 @@ enum SpotlightGames {
 extension AppModel {
     /// Brings Spotlight in line with the library and the setting: call after the library changes or the setting does.
     func syncSpotlight() {
+        guard !Library.isReadOnly else { return }   // a snapshot run draws fictional games: they never reach this Mac's index
         let enabled = UserDefaults.standard.object(forKey: Pref.spotlightGames) as? Bool ?? true
         let ready = games.filter(SpotlightGames.isReady).map { game in
             SpotlightGames.Entry(identifier: SpotlightGames.identifier(titleID: game.titleId ?? ""), name: game.name, titleID: game.titleId ?? "",
@@ -104,7 +105,7 @@ final class DockTileProgress {
     private var indicator: NSProgressIndicator?
 
     func start(_ model: AppModel) {
-        guard self.model == nil else { return }
+        guard !Library.isReadOnly, self.model == nil else { return }
         self.model = model
         observe()
     }
@@ -166,11 +167,16 @@ struct StudioSystemHooks: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onAppear(perform: deliver)
             .onChange(of: model.games) { _, _ in model.syncSpotlight() }
-            .onChange(of: model.hasScanned) { _, scanned in
-                guard scanned, let app = NSApp.delegate as? AppDelegate else { return }
-                StudioLinks.deliverPending(model: model, presentation: presentation, selection: selection) { app.showMainWindow() }
-            }
+            .onChange(of: model.hasScanned) { _, _ in deliver() }
+            .onChange(of: model.setup == nil) { _, _ in deliver() }
+    }
+
+    /// What arrived before the library was read, or while setup was on screen, opens now if it may.
+    private func deliver() {
+        guard let app = NSApp.delegate as? AppDelegate else { return }
+        StudioLinks.deliverPending(model: model, presentation: presentation, selection: selection) { app.showMainWindow() }
     }
 }
 
@@ -178,14 +184,41 @@ struct StudioSystemHooks: ViewModifier {
 /// Spotlight, so it starts a game that is ready, and otherwise opens the game's page. A link that comes before the library is read waits.
 @MainActor
 enum StudioLinks {
-    static var pending: [StudioLink] = []
+    /// What arrived from outside before it could be shown: a link, or Spotlight's title ID. Kept until the library is scanned and setup is gone.
+    enum Entry {
+        case link(StudioLink)
+        case spotlight(String)
+    }
 
-    static func handle(_ link: StudioLink, model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
-        guard model.hasScanned else {
-            pending.append(link)
-            showWindow()
+    @MainActor static var pending: [Entry] = []
+
+    /// A link or Spotlight pick. It opens now, or waits in `pending` while the library is read or setup is on screen. A read-only run
+    /// (snapshots) never acts on one.
+    @MainActor static func receive(_ entry: Entry, model: AppModel?, presentation: StudioPresentation?, selection: StudioSelection?, showWindow: () -> Void) {
+        guard !Library.isReadOnly else { return }
+        guard let model, let presentation, let selection, model.hasScanned, model.setup == nil else {
+            pending.append(entry)
             return
         }
+        perform(entry, model: model, presentation: presentation, selection: selection, showWindow: showWindow)
+    }
+
+    /// Delivers what waited, once the library is read and setup is gone. Nothing is taken while either is not.
+    @MainActor static func deliverPending(model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
+        guard !Library.isReadOnly, model.hasScanned, model.setup == nil, !pending.isEmpty else { return }
+        let entries = pending
+        pending = []
+        for entry in entries { perform(entry, model: model, presentation: presentation, selection: selection, showWindow: showWindow) }
+    }
+
+    @MainActor private static func perform(_ entry: Entry, model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
+        switch entry {
+        case .link(let link): handle(link, model: model, presentation: presentation, selection: selection, showWindow: showWindow)
+        case .spotlight(let titleID): openFromSpotlight(titleID: titleID, model: model, presentation: presentation, selection: selection, showWindow: showWindow)
+        }
+    }
+
+    @MainActor static func handle(_ link: StudioLink, model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
         let titleID: String
         switch link {
         case .game(let id), .play(let id): titleID = id
@@ -208,8 +241,8 @@ enum StudioLinks {
         }
     }
 
-    /// Spotlight chose a result: a ready game starts, another opens its page.
-    static func openFromSpotlight(titleID: String, model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
+    /// Spotlight chose a result: a ready game starts, another opens its page. Spotlight is the person's own choice, so nothing is asked.
+    @MainActor static func openFromSpotlight(titleID: String, model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
         guard let game = model.games.first(where: { $0.titleId?.uppercased() == titleID }) else { return }
         showWindow()
         selection.selectedID = game.id
@@ -218,13 +251,6 @@ enum StudioLinks {
         } else {
             presentation.open(.details(game.id))
         }
-    }
-
-    /// Links that came before the library was read, now that it is.
-    static func deliverPending(model: AppModel, presentation: StudioPresentation, selection: StudioSelection, showWindow: () -> Void) {
-        let links = pending
-        pending = []
-        for link in links { handle(link, model: model, presentation: presentation, selection: selection, showWindow: showWindow) }
     }
 
     /// The Dock menu: the running build, the games played last, and the window.

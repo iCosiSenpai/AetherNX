@@ -232,6 +232,24 @@ expect(finished.items.contains { $0.reason == .extracted && $0.paths == [work.ap
 expect(finished.items.contains { $0.reason == .obsoleteOutputs }, "a finished game's obsolete outputs are offered")
 expect(!finished.items.contains { $0.reason == .unfinishedBuild }, "a finished game's build is not offered as unfinished")
 
+// The shares add up: the extracted files are their own share, the build is the rest of its folder, a built app outside the folder counts as
+// builds, and a path listed twice is counted once
+let finishedApp = spaceRoot.appending(path: "Finished.app")
+try? FileManager.default.createDirectory(at: finishedApp, withIntermediateDirectories: true)
+write(finishedApp.appending(path: "bin"), 250)
+let extractSize = Storage.size(of: work.appending(path: "extract").path)
+let finishedNow = SpaceReport.make(games: [finishedGame], running: [], engines: noState, downloads: nil, artwork: nil, downloading: false, now: now)
+func share(_ r: SpaceReport, _ c: SpaceCategory) -> Int64 { r.shares.first { $0.category == c }?.size ?? 0 }
+expect(extractSize > 0 && share(finished, .extracted) == extractSize, "the extracted files are their own share, the size of extract/")
+expect(share(finishedNow, .builds) == Storage.size(of: work.path) - extractSize + Storage.size(of: finishedApp.path),
+       "the build is the rest of its folder, and a built app outside the folder is counted with the builds")
+let twice = try JSONDecoder.snakeCase.decode(Game.self, from: Data(gameJSON("g4", "Finished", folder: games.appending(path: "Other"), work: work.path,
+                                                                             apps: [finishedApp.path, finishedApp.path], saves: nil, log: nil).utf8))
+let doubled = SpaceReport.make(games: [twice], running: [], engines: noState, downloads: nil, artwork: nil, downloading: false, now: now)
+expect(share(doubled, .builds) == share(finishedNow, .builds) && share(doubled, .extracted) == extractSize,
+       "a path listed twice is counted once")
+expect(finishedNow.offered <= finishedNow.total && finishedNow.total == finishedNow.shares.reduce(0) { $0 + $1.size }, "the offered space fits in the total, and the total is the shares")
+
 // MARK: Links from outside
 
 func link(_ text: String) -> StudioLink? { URL(string: text).flatMap(StudioLink.parse) }

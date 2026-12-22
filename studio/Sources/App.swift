@@ -78,8 +78,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            guard let link = StudioLink.parse(url), let model, let presentation, let selection else { continue }
-            StudioLinks.handle(link, model: model, presentation: presentation, selection: selection) { showMainWindow() }
+            // A link that is not valid is refused here; one that is waits, if the library is not read yet (StudioLinks.receive)
+            guard let link = StudioLink.parse(url) else { continue }
+            StudioLinks.receive(.link(link), model: model, presentation: presentation, selection: selection) { showMainWindow() }
         }
     }
 
@@ -87,8 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor func application(_ application: NSApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
         guard userActivity.activityType == CSSearchableItemActionType,
               let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
-              let titleID = SpotlightGames.titleID(fromIdentifier: identifier), let model, let presentation, let selection else { return false }
-        StudioLinks.openFromSpotlight(titleID: titleID, model: model, presentation: presentation, selection: selection) { showMainWindow() }
+              let titleID = SpotlightGames.titleID(fromIdentifier: identifier) else { return false }
+        StudioLinks.receive(.spotlight(titleID), model: model, presentation: presentation, selection: selection) { showMainWindow() }
         return true
     }
 
@@ -325,9 +326,6 @@ struct StudioCommands: Commands {
             Button("Play Statistics…") { openWindow(id: "main"); presentation.open(.statistics) }
             Button("Captures…") { openWindow(id: "main"); presentation.open(.captures) }
                 .disabled(model.games.isEmpty)
-        }
-
-        CommandGroup(after: .windowList) {
             Button("Disk Space…") { showSettings(.space) }
                 .disabled(isFirstRun)
         }

@@ -70,8 +70,15 @@ struct SpaceReport: Equatable, Sendable {
         let fm = FileManager.default
         var sizes: [SpaceCategory: Int64] = [:]
         var items: [SpaceItem] = []
+        // Every folder is counted once: a path already counted, or inside a counted folder, adds nothing (the shares then add up to the total)
+        var counted: [String] = []
         func count(_ category: SpaceCategory, _ paths: [String]) {
-            sizes[category, default: 0] += paths.reduce(Int64(0)) { $0 + Storage.size(of: $1) }
+            for path in paths {
+                let standard = URL(filePath: path).standardizedFileURL.path
+                guard !counted.contains(where: { standard == $0 || standard.hasPrefix($0 + "/") }) else { continue }
+                counted.append(standard)
+                sizes[category, default: 0] += Storage.size(of: path)
+            }
         }
         func offer(_ category: SpaceCategory, title: String, game: Game.ID?, paths: [String], reason: SpaceItem.Reason) {
             let found = paths.filter { fm.fileExists(atPath: $0) || (try? fm.destinationOfSymbolicLink(atPath: $0)) != nil }
@@ -90,19 +97,29 @@ struct SpaceReport: Equatable, Sendable {
             count(.logs, logs)
             if !isRunning, !logs.isEmpty { offer(.logs, title: game.name, game: game.id, paths: logs, reason: .logs) }
 
+            // Built apps and installable packages outside the build's folder (the builds folder the person chose): counted as builds, never offered
+            let inside = game.workDir.map { URL(filePath: $0).standardizedFileURL.path + "/" }
+            count(.builds, (game.macApps + game.ipas).filter { path in !(inside.map { URL(filePath: path).standardizedFileURL.path.hasPrefix($0) } ?? false) })
+
             guard let work = game.workDir else { continue }
             let workURL = URL(filePath: work)
             let finished = !game.macApps.isEmpty || !game.ipas.isEmpty
             let names = (try? fm.contentsOfDirectory(atPath: work)) ?? []
+            // The build's folder: its extracted files are a category of their own, so the build's share is the rest of the folder
+            let extract = workURL.appending(path: "extract").path
+            let extractSize = fm.fileExists(atPath: extract) ? Storage.size(of: extract) : 0
             if isRunning || !finished {
                 // The build of a game that runs or is unfinished: the folder is what it holds, offered only when no job runs for it
                 count(.builds, [work])
                 if !isRunning { offer(.builds, title: game.name, game: game.id, paths: [work], reason: .unfinishedBuild) }
             } else {
-                // A finished build: its folder counts as builds; its extracted files, superseded outputs and leftovers are offered
-                count(.builds, [work])
+                // A finished build: its extracted files and superseded outputs are offered; its leftovers too
+                counted.append(work)
+                sizes[.extracted, default: 0] += extractSize
+                counted.append(extract)
+                sizes[.builds, default: 0] += max(0, Storage.size(of: work) - extractSize)
                 offer(.builds, title: game.name, game: game.id, paths: [workURL.appending(path: "obsolete").path], reason: .obsoleteOutputs)
-                offer(.extracted, title: game.name, game: game.id, paths: [workURL.appending(path: "extract").path], reason: .extracted)
+                offer(.extracted, title: game.name, game: game.id, paths: [extract], reason: .extracted)
                 offer(.builds, title: game.name, game: game.id, paths: names.filter(isLeftover).map { workURL.appending(path: $0).path }, reason: .leftovers)
             }
         }
