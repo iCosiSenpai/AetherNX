@@ -372,7 +372,7 @@ class Command(unittest.TestCase):
         code, out, _ = self.run_cli('--job', '-', '--json', stdin=json.dumps({'what': 'build', 'status': 1, 'failure': {'msg': str(said), 'msg_i18n': said.wire()}}))
         a = json.loads(out)
         self.assertEqual((code, a['schema'], a['about'], a['rule'], a['cause_i18n']['code'], a['said_i18n']['code']), (0, 1, 'build', 'no_base', 'diagnose.cause_no_base', 'build.no_base'))
-        self.assertEqual(a['remedies'][0]['text_i18n']['code'], 'diagnose.do_base')
+        self.assertEqual(a['remedies'][0]['text_i18n']['code'], 'diagnose.do_keys')
         self.assertEqual(self.run_cli('--job', '-', stdin='not JSON')[0], 1)
 
     def test_the_newer_failure_of_a_game(self):

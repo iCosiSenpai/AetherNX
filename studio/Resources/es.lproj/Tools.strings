@@ -472,7 +472,7 @@
 "diagnose.cause_keys_missing" = "AetherNX no tiene un prod.keys válido, y sin claves los paquetes del juego no se abren.";
 "diagnose.cause_keys_incomplete" = "A tu prod.keys le falta una clave que este juego necesita: el archivo es más antiguo que el juego o está incompleto.";
 "diagnose.cause_no_ticket" = "Al paquete le falta el ticket, la parte que lo desbloquea: se extrajo sin él.";
-"diagnose.cause_no_base" = "Falta el juego base: en la carpeta solo hay actualizaciones o DLC.";
+"diagnose.cause_no_base" = "AetherNX no encontró el juego base: algunos paquetes no dicen qué juego son hasta que tu prod.keys los lee, o solo hay actualizaciones o DLC.";
 "diagnose.cause_no_update" = "La actualización que necesita esta compilación no está en la carpeta del juego.";
 "diagnose.cause_several_games" = "En la carpeta hay más de un juego, y una compilación admite uno solo.";
 "diagnose.cause_archived" = "El juego sigue dentro de un archivo comprimido.";

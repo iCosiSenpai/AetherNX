@@ -487,7 +487,7 @@
 "diagnose.cause_keys_missing" = "AetherNX heeft geen bruikbare prod.keys, en zonder sleutels blijven de pakketten van de game dicht.";
 "diagnose.cause_keys_incomplete" = "In je prod.keys ontbreekt een sleutel die deze game nodig heeft: het bestand is ouder dan de game, of niet volledig.";
 "diagnose.cause_no_ticket" = "Het pakket heeft geen ticket, het deel dat het ontgrendelt: het is zonder ticket gedumpt.";
-"diagnose.cause_no_base" = "De basisgame ontbreekt: in de map staan alleen updates of DLC.";
+"diagnose.cause_no_base" = "AetherNX heeft de basisgame niet gevonden: sommige pakketten zeggen pas welk spel ze zijn als je prod.keys ze leest, of er staan alleen updates of DLC.";
 "diagnose.cause_no_update" = "De update die deze build nodig heeft, staat niet in de map van de game.";
 "diagnose.cause_several_games" = "In de map staat meer dan één game, en een build neemt er maar één.";
 "diagnose.cause_archived" = "De game zit nog in een archief.";
