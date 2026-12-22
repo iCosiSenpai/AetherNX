@@ -371,6 +371,7 @@
 "updates.previous_gone" = "la versione precedente {version} di {engine} non è integra, quindi non si può tornare a quella";
 "updates.rolled_back" = "{engine}: {version} è di nuovo attivo";
 "updates.kept" = "{installed} è più recente di {other}: viene mantenuto";
+"updates.diverged" = "{installed} e {other} sono su linee diverse del progetto, nessuna più recente dell'altra: resta quella installata";
 "updates.kept_said" = "{engine}: {reason}";
 "updates.cannot_compare" = "non si può dire se {other} sia più recente di {installed}: nel deposito dei motori manca un commit";
 "updates.game_hold" = "la versione {version} richiede il gioco in {need}, e il registro verificato copre {verified}: AetherNX non la installa da sola";

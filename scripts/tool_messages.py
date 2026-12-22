@@ -410,6 +410,7 @@ TEXTS = {
     'updates.previous_gone': "{engine}'s previous version {version} is not whole, so it cannot be returned to",
     'updates.rolled_back': '{engine}: {version} is active again',
     'updates.kept': '{installed} is newer than {other}: it is kept',
+    'updates.diverged': '{installed} and {other} are on different lines of the project, neither newer than the other: the installed one is kept',
     'updates.kept_said': '{engine}: {reason}',
     'updates.cannot_compare': 'cannot tell whether {other} is newer than {installed}: a commit is missing from the engines store',
     'updates.game_hold': 'version {version} needs the game at {need}, and the verified record covers {verified}: AetherNX does not install it by itself',

@@ -35,7 +35,11 @@ struct PreferencesEnginesPane: View {
             } header: {
                 Text("Updates")
             } footer: {
-                Text("AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click.")
+                if autoUpdate {
+                    Text("AetherNX checks once a day, when no job runs, no build is queued and no game plays. It installs a newer engine by itself only when its publisher's signature is pinned in AetherNX and the game version it needs is the one the verified record covers. Anything else waits for your click.")
+                } else {
+                    Text("AetherNX looks for newer engines only when you choose Check Now, and never installs one by itself.")
+                }
             }
             Section {
                 ForEach(records.filter(\.isBuiltIn)) { EngineCatalogRow(record: $0) }

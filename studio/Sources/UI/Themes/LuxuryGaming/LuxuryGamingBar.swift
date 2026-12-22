@@ -90,7 +90,7 @@ struct LuxuryGamingBar: View {
     }
 
     private func go(_ route: StudioRoute) {
-        LuxuryCollection.go(to: route, model: model, selection: selection, presentation: presentation)
+        selection.route = route
     }
 
     /// Where the gold rule is drawn, and its flight's identity (one per width of the bar, so only the bar on screen has one).

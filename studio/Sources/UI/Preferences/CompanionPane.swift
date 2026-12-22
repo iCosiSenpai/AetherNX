@@ -155,13 +155,12 @@ struct CompanionQRCode: View {
 
     var body: some View {
         if let image = CompanionQRCode.render(link) {
-            Image(decorative: image, scale: 1)
+            Image(image, scale: 1, label: Text("QR code for pairing. A device's camera reads it; the code beside it works too."))
                 .resizable()
                 .interpolation(.none)
                 .frame(width: 132, height: 132)
                 .padding(10)
                 .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityLabel(Text("QR code for pairing. A device's camera reads it; the code beside it works too."))
         }
     }
 
@@ -194,7 +193,7 @@ struct CompanionPairingSheet: View {
                 Text("Pair an iPhone or iPad")
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text("In AetherNX Companion on the device, open Mac, choose \(host.name) and type this code. The device and this Mac must be on the same network.")
+                Text("Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose \(host.name) and type it. The device and this Mac must be on the same network.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

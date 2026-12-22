@@ -55,7 +55,8 @@ struct NeoHero: View {
 
     private func layers(_ game: Game, inner: CGFloat) -> some View {
         let facts = presentation.facts(for: game)
-        let geometry = NeoHeroGeometry(width: width, height: height, facts: facts, detailsWidth: Self.detailsWidth)
+        let status = NeoHeroText.showsStatus(presentation.action(for: game)) ? presentation.status(for: game) : nil
+        let geometry = NeoHeroGeometry(width: width, height: height, facts: facts, status: status, detailsWidth: Self.detailsWidth)
         return ZStack(alignment: .topLeading) {
             NeoComposition(game: game, facts: facts, geometry: geometry)
                 .allowsHitTesting(false)
@@ -91,7 +92,8 @@ struct NeoHeroGeometry {
     let articleTop: CGFloat
     let japaneseColumn: CGFloat = 160
 
-    init(width: CGFloat, height: CGFloat, facts: GameFacts, detailsWidth: CGFloat) {
+    /// `status`: the state in words when the facts line ends with it (NeoHeroText.showsStatus).
+    init(width: CGFloat, height: CGFloat, facts: GameFacts, status: String?, detailsWidth: CGFloat) {
         let inner = height - NeoMetrics.rule
         // The disc's right edge sits 151 from the hero's on the board; it comes closer on a narrow window, keeping clear of the column
         // where the Japanese title stands
@@ -100,7 +102,7 @@ struct NeoHeroGeometry {
         measure = min(NeoTitleLayout.boardMeasure, max(280, width - 15 - 48 - 451 * minScale - rightInset))
         title = NeoTitleLayout.make(facts.subtitle ?? facts.title, measure: measure)
         let actions = 180 + 12 + detailsWidth + 12 + 52
-        let meta = ceil(NSAttributedString(string: NeoHeroText.meta(facts), attributes: [.font: ThemeFont.nsFont(16, weight: 400)]).size().width)
+        let meta = ceil(NSAttributedString(string: [NeoHeroText.meta(facts), status].compactMap { $0 }.joined(separator: NeoHeroText.separator), attributes: [.font: ThemeFont.nsFont(16, weight: 400)]).size().width)
         let article = max(title.width, actions, min(meta, measure))
         let byWidth = (width - rightInset - (15 + article + 48)) / 451
         let byHeight = height / NeoMetrics.heroHeight

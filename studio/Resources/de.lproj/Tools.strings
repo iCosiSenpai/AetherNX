@@ -371,6 +371,7 @@
 "updates.previous_gone" = "die vorherige Version {version} von {engine} ist nicht vollständig, deshalb kann nicht dorthin zurückgekehrt werden";
 "updates.rolled_back" = "{engine}: {version} ist wieder aktiv";
 "updates.kept" = "{installed} ist neuer als {other}: sie bleibt";
+"updates.diverged" = "{installed} und {other} liegen auf verschiedenen Zweigen des Projekts, keine ist neuer als die andere: die installierte bleibt";
 "updates.kept_said" = "{engine}: {reason}";
 "updates.cannot_compare" = "ob {other} neuer ist als {installed}, lässt sich nicht sagen: ein Commit fehlt im Engine-Speicher";
 "updates.game_hold" = "Version {version} braucht das Spiel in Version {need}, und der geprüfte Eintrag deckt {verified} ab: AetherNX installiert sie nicht von allein";

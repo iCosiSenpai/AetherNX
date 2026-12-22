@@ -8,8 +8,10 @@ manifest key and team, ReTri's Sparkle key (SIGNED). An engine checked only by a
 (scripts/engine_sources.py); a newer one upstream is reported as not verified yet, and is never installed by itself. A commit that is newer than the pin
 (installed by hand) is kept. The upstream answer is cached in the engines home (updates.json): a found version for 24 hours, a failed check for an hour, so an
 offline Mac or a GitHub rate limit does not repeat the question at every look."""
+import concurrent.futures
 import json
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -54,19 +56,29 @@ def upstream_error(up):   # the reason the upstream is not known, as a message (
     return T('updates.rate_limited') if up['error'] == 'rate_limited' else T('updates.unreachable', detail=up.get('detail') or '')
 
 
-def upstream(engine_id, refresh=False):   # upstream_answer, from the cache while it is fresh (unless refresh); the answer is stored there
+def upstreams(engine_ids, refresh=False):
+    """{engine: its upstream_answer}: from the cache while it is fresh (unless refresh), else asked at the same time, so that one slow project does not hold
+    the others back; the new answers are stored"""
     now = time.time()
     data = ea.read_json(cache_file(), {})
     entries: dict = {}
     if isinstance(data, dict) and isinstance(data.get('engines'), dict): entries = data['engines']
-    old = entries.get(engine_id)
-    if not refresh and isinstance(old, dict):
+    out = {}
+    for eid in engine_ids:
+        old = entries.get(eid)
+        if refresh or not isinstance(old, dict): continue
         limit = (HOURS_FAILED if old.get('error') else HOURS_ANSWER) * 3600
-        if now - float(old.get('at') or 0) < limit: return {**old, 'cached': True}
-    answer = upstream_answer(engine_id)
-    entries[engine_id] = answer
-    ea.write_json(cache_file(), {'schema': 1, 'engines': entries})
-    return {**answer, 'cached': False}
+        if now - float(old.get('at') or 0) < limit: out[eid] = {**old, 'cached': True}
+    ask = [eid for eid in engine_ids if eid not in out]
+    if ask:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: answers = dict(zip(ask, pool.map(upstream_answer, ask), strict=True))
+        entries.update(answers)
+        ea.write_json(cache_file(), {'schema': 1, 'engines': entries})
+        out.update({eid: {**a, 'cached': False} for eid, a in answers.items()})
+    return out
+
+
+def upstream(engine_id, refresh=False): return upstreams([engine_id], refresh)[engine_id]
 
 
 def version_key(v):   # (numbers, a release rather than a pre-release) of a version's name; None for a name without numbers
@@ -96,7 +108,8 @@ def plan(engine_id, installed, up, rec=None):
             later = commit_newer(pinned, (rec or {}).get('revision') or installed)
             if later: return pinned, 'update', None   # a commit named by hand, older than the pin: to the pinned one
             if later is None: return None, 'unknown', T('updates.cannot_compare', other=pinned[:12], installed=installed)
-            return None, 'kept', T('updates.kept', installed=installed, other=pinned[:12])
+            ahead = commit_newer((rec or {}).get('revision') or installed, pinned)   # neither is older than the other: another line of work, kept as it is
+            return None, 'kept', T('updates.kept' if ahead else 'updates.diverged', installed=installed, other=pinned[:12])
         if newest is None: return None, 'unknown', error
         if newest != pinned: return None, 'not-verified', T('updates.newer_not_verified', version=newest[:12])
         return None, 'up-to-date', T('updates.up_to_date')
@@ -126,12 +139,12 @@ def game_hold(engine_id, target):   # why an update to target is not installed b
     return None
 
 
-def status(engine_id, refresh=False):   # one installed engine's row; None when it is not installed
+def status(engine_id, up=None):   # one installed engine's row (up: its upstream's answer, else asked here); None when it is not installed
     s = es.source(engine_id)
     got = es.installed(engine_id)
     if got is None: return None
     label = got[0]
-    up = upstream(engine_id, refresh)
+    up = up or upstream(engine_id)
     target, key, text = plan(engine_id, label, up, got[2])
     updatable = target is not None and label_of(engine_id, target) != label
     previous = es.state(engine_id).get('previous')
@@ -160,7 +173,13 @@ def update(engine_id, ev, refresh=True):
     if new == label: return 0, T('updates.already_current', engine=engine_id, version=label)
     code = ea.install_with_events(engine_id, ev, version=target)
     if code != 0: return code, None
-    passed, line = es.probe_checked(engine_id)
+    try:
+        with ea.stop_on_signals(): passed, line = es.probe_checked(engine_id)
+    except (ea.Stopped, KeyboardInterrupt) as e:   # stopped before the check ended: a version that was not checked does not stay active
+        with ea.stops_deferred(): es.uninstall(engine_id, new)
+        signum = e.signum if isinstance(e, ea.Stopped) else signal.SIGINT
+        ev.say(ea.STOP_TEXT[signum])
+        return ea.STOP_CODES[signum], None
     if not passed:
         es.uninstall(engine_id, new)   # the active version is the one it replaced again (state.json's previous)
         raise EngineError('check', T('updates.check_failed', engine=engine_id, version=new, previous=label, check=line))
@@ -198,7 +217,9 @@ def shown(engine_id, version): return version[:12] if version and es.source(engi
 def cmd_updates(args):
     """{"schema": 1, "engines": [status rows]} for the installed engines: installed, catalogued and upstream versions, whether an update may install by itself,
     and the reason it may not; a text line each"""
-    rows = [r for r in (status(eid, refresh=args.refresh) for eid in sorted(es.SOURCES)) if r]
+    installed = [eid for eid in sorted(es.SOURCES) if es.installed(eid) is not None]
+    ups = upstreams(installed, args.refresh)
+    rows = [r for r in (status(eid, ups[eid]) for eid in installed) if r]
     if args.json:
         print(json.dumps(ea.messages.annotate({'schema': 1, 'engines': rows}), ensure_ascii=False, indent=1)); return 0
     if not rows: print(T('updates.none_installed')); return 0

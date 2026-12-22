@@ -151,8 +151,8 @@ struct PrepareSheet: View {
         let rows = draft.rows(for: game)
         return Section {
             if rows.contains(.language) {
-                LabeledContent("Game language") {
-                    Picker("Game language", selection: $draft.options.language) {
+                LabeledContent("Language") {
+                    Picker("Language", selection: $draft.options.language) {
                         Text("Game default").tag("")
                         Divider()
                         ForEach(GameLanguage.all, id: \.code) { item in Text(verbatim: item.name).tag(item.code) }

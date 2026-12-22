@@ -14,6 +14,17 @@ struct EngineChoicePicker<Label: View>: View {
         let options = EngineOptions.options(for: game, at: destination, catalog: model.engines.records)
         let automaticName = game.capabilities?.recommendation(for: destination).map { model.engines.shortName($0.engine, fallback: $0.name) }
         let isAutomatic = chosen == EngineResolver.automatic
+        if options.count < 2, isAutomatic {
+            // One engine makes it here: its name, not a menu with nothing to choose
+            LabeledContent {
+                if let automaticName { Text("Automatic (\(automaticName))") } else { Text("Automatic") }
+            } label: { label() }
+        } else {
+            picker(options, automaticName: automaticName, isAutomatic: isAutomatic)
+        }
+    }
+
+    private func picker(_ options: [EngineOptions.Option], automaticName: String?, isAutomatic: Bool) -> some View {
         Picker(selection: $chosen) {
             if let automaticName {
                 Text("Automatic (\(automaticName))").tag(EngineResolver.automatic)
@@ -34,6 +45,5 @@ struct EngineChoicePicker<Label: View>: View {
             }
         } label: { label() }
         .fixedSize()
-        .disabled(options.count < 2 && isAutomatic)
     }
 }

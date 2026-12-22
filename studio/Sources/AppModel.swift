@@ -896,8 +896,13 @@ final class AppModel {
         }
         if target == .device && pendingDeviceBuild == game.id { return }
         if job?.isRunning == true || pendingDeviceBuild != nil {
-            guard !buildQueue.contains(where: { $0.gameID == game.id && $0.target == target }) else { return }
-            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed, options: options))
+            let build = QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed, options: options)
+            // Asked again with other choices: the build keeps its place in the queue and takes the new ones
+            if let index = buildQueue.firstIndex(where: { $0.gameID == game.id && $0.target == target }) {
+                buildQueue[index] = build
+            } else {
+                buildQueue.append(build)
+            }
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
             return
         }
@@ -1187,7 +1192,7 @@ final class AppModel {
 
     private func startJob(_ job: Job, executable: URL, arguments: [String], directory: URL?, environment: [String: String] = [:],
                           completion: (@MainActor (Bool) -> Void)? = nil) {
-        guard self.job?.isRunning != true else { return }
+        guard self.job?.isRunning != true else { completion?(false); return }
         self.job = job
         log("$ \(([executable.lastPathComponent] + arguments).map(Self.quoted).joined(separator: " "))", kind: .command)
         let runner = CommandRunner(executable: executable, arguments: arguments, directory: directory, environment: environment.merging(toolEnvironment) { own, _ in own })
@@ -1235,6 +1240,7 @@ final class AppModel {
             job.state = .failed
             job.failureMessage = error.localizedDescription
             log(error.localizedDescription, kind: .error)
+            completion?(false)   // a tool that could not start has ended too: what waits for it (the engines' daily look) goes on
         }
     }
 

@@ -255,6 +255,8 @@ struct StudioRootView: View {
                 case .down: presentation.movePopover(1)
                 case .primary: presentation.choosePopover()
                 case .back: presentation.popover = nil
+                case .destinationPanel: presentation.popover = presentation.popover == .destination ? nil : .destination
+                case .profilePanel: presentation.popover = presentation.popover == .profile ? nil : .profile
                 default: break
                 }
                 return
@@ -287,6 +289,8 @@ struct StudioRootView: View {
                 selection.route = places[(index + (event == .nextPlace ? 1 : places.count - 1)) % places.count]
             case .search:
                 if !model.games.isEmpty { presentation.open(.search) }
+            case .destinationPanel: presentation.popover = .destination   // the triggers: the bar's two panels, in every theme
+            case .profilePanel: presentation.popover = .profile
             }
         }
     }

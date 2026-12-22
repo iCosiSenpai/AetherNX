@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -910,6 +911,26 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         self.assertEqual(self.state('bowshot')['active'], '9.9.8')
         self.assertFalse((es.engine_root('bowshot') / '9.9.9').exists())
 
+    def stopped_update(self, stop, status):
+        self.pin('9.9.8'); self.install('bowshot')
+        self.pin('9.9.9'); self.listing('bowshot', '9.9.9', '9.9.8')
+        with mock.patch.object(es, 'probe_checked', side_effect=[(True, 'the install said it'), stop]):
+            code, out, err = run('engines', 'update', 'bowshot')
+        self.assertEqual(code, status, out + err)
+        self.assertEqual(self.state('bowshot')['active'], '9.9.8')
+        self.assertFalse((es.engine_root('bowshot') / '9.9.9').exists())
+
+    def test_an_update_stopped_during_its_check_leaves_the_old_version_active(self): self.stopped_update(ea.Stopped(signal.SIGTERM), 143)
+
+    def test_an_update_interrupted_during_its_check_leaves_the_old_version_active(self): self.stopped_update(KeyboardInterrupt(), 130)
+
+    def test_the_upstreams_are_asked_together(self):
+        met = threading.Barrier(3, timeout=20)   # passes only when all three questions are open at once
+        with mock.patch.object(self.eu, 'upstream_answer', side_effect=lambda eid: (met.wait(), {'version': '1', 'error': None, 'detail': None, 'at': time.time()})[1]):
+            got = self.eu.upstreams(['bowshot', 'nxkit', 'retri'])
+        self.assertEqual([got[e]['cached'] for e in ('bowshot', 'nxkit', 'retri')], [False] * 3)
+        self.assertTrue(self.eu.upstream('retri')['cached'])   # and each answer was kept
+
     def test_rollback_returns_to_the_previous_version_and_refuses_one_that_fails_its_check(self):
         self.pin('9.9.8'); self.install('bowshot')
         self.pin('9.9.9'); self.listing('bowshot', '9.9.9', '9.9.8')
@@ -969,8 +990,12 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         pinned = es.SOURCES['nxnative']['revision']
         up = {'version': pinned, 'error': None}
         hand = 'a' * 40
-        with mock.patch.object(self.eu, 'commit_newer', return_value=False):   # the install is newer than the pin: kept
-            self.assertEqual(self.eu.plan('nxnative', hand[:12], up, {'revision': hand})[1], 'kept')
+        with mock.patch.object(self.eu, 'commit_newer', side_effect=lambda want, have: want == hand):   # the install is newer than the pin: kept
+            _, key, text = self.eu.plan('nxnative', hand[:12], up, {'revision': hand})
+            self.assertEqual(key, 'kept'); self.assertIn('is newer than', text)
+        with mock.patch.object(self.eu, 'commit_newer', return_value=False):   # neither is newer: kept, and not called newer
+            _, key, text = self.eu.plan('nxnative', hand[:12], up, {'revision': hand})
+            self.assertEqual(key, 'kept'); self.assertIn('different lines', text)
         with mock.patch.object(self.eu, 'commit_newer', return_value=True):    # the pin is newer: moved to it
             self.assertEqual(self.eu.plan('nxnative', hand[:12], up, {'revision': hand})[:2], (pinned, 'update'))
         with mock.patch.object(self.eu, 'commit_newer', return_value=None):    # not known: said, not guessed

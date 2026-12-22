@@ -113,7 +113,7 @@ final class EngineUpdates {
     private static let lastLookKey = "engineLastLook"
 
     private(set) var rows: [EngineUpdateRow] = []
-    /// When the engines were last asked (a check that failed too), and what the automatic path last updated, with its time.
+    /// When the engines' projects were last asked, and what the automatic path last updated, with its time.
     private(set) var checkedAt: Date?
     /// The automatic path's own last check: Check Now, or the page opened, does not put its next one off.
     @ObservationIgnored private var lastLook: Date?
@@ -140,9 +140,6 @@ final class EngineUpdates {
         guard let engine, !isChecking else { return }
         isChecking = true
         defer { isChecking = false }
-        let now = Date()
-        checkedAt = now
-        defaults.set(now, forKey: Self.checkedKey)
         let arguments = ["engines", "updates", "--json"] + (refresh ? ["--refresh"] : [])
         let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: arguments, directory: engine, timeout: 180)
         guard result.status == 0, let list = EngineUpdateRow.decode(result.stdout) else {
@@ -151,6 +148,9 @@ final class EngineUpdates {
         }
         rows = list
         error = nil
+        // When the projects were asked, not when the command answered from its cache; with nothing to ask about, now
+        checkedAt = list.compactMap(\.checkedAt).min().map { Date(timeIntervalSince1970: $0) } ?? Date()
+        defaults.set(checkedAt, forKey: Self.checkedKey)
     }
 
     /// Gives the automatic path its host (AppModel) without starting the loop.
@@ -182,13 +182,16 @@ final class EngineUpdates {
         for row in EngineAutoUpdate.installs(rows) {
             guard host.isIdleForEngines, let target = row.target else { break }
             installed = true
-            if await host.runEngineUpdate(row.id) {
+            guard await host.runEngineUpdate(row.id) else { continue }
+            // The command also ends well with nothing to do: only a version that is there now is said
+            await check(engine: host.engineFolder, refresh: false)
+            if let now = self.row(row.id)?.installed, !now.isEmpty, target.hasPrefix(now) {
                 let line = String(localized: "Updated \(row.id) to \(EngineRecord.shortVersion(target)) on \(Date().formatted(date: .abbreviated, time: .shortened)).")
                 lastUpdate = line
                 defaults.set(line, forKey: Self.lastUpdateKey)
             }
         }
-        if installed { await check(engine: host.engineFolder, refresh: false) }   // the rows show what is installed now
+        if installed { await check(engine: host.engineFolder, refresh: false) }   // the rows show what is installed now, after a failure too
     }
 }
 

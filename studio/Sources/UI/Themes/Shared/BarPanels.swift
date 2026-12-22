@@ -22,9 +22,16 @@ private struct PanelKeys: ViewModifier {
                 default: break
                 }
             }
-            .onKeyPress(.return) { presentation.choosePopover(); return .handled }
-            .onKeyPress(.space) { presentation.choosePopover(); return .handled }
+            .onKeyPress(.return) { choose() }
+            .onKeyPress(.space) { choose() }
             .onExitCommand { presentation.popover = nil }
+    }
+
+    /// The row the keys are on; while the name is being typed, Return and Space are the field's.
+    private func choose() -> KeyPress.Result {
+        guard !((NSApp.currentEvent?.window ?? NSApp.keyWindow)?.firstResponder is NSTextView) else { return .ignored }
+        presentation.choosePopover()
+        return .handled
     }
 }
 
@@ -226,7 +233,7 @@ struct ProfilePanel: View {
     private var numbers: some View {
         let facts = ProfileFacts(model.playLog.records)
         return HStack(spacing: 8) {
-            number(Text(verbatim: facts.time), "Played")
+            number(Text(verbatim: facts.time), "Played").fixedSize(horizontal: true, vertical: false)   // as wide as its time; the counts share the rest
             number(Text(facts.gamesPlayed, format: .number), "Games")
             number(Text(facts.sessions, format: .number), "Sessions")
         }
@@ -238,7 +245,7 @@ struct ProfilePanel: View {
         return VStack(alignment: .leading, spacing: 2) {
             value.font(.system(size: 17, weight: .semibold)).monospacedDigit().foregroundStyle(palette.ink).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(height: 21)
-            Text(label).font(.system(size: 12)).foregroundStyle(palette.secondary).lineLimit(1)
+            Text(label).font(.system(size: 12)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -329,7 +336,7 @@ struct ProfilePanel: View {
     private var companionState: String {
         let companion = model.companion
         switch companion.state {
-        case .off: return String(localized: "Off")
+        case .off: return String(localized: "The live link is off")
         case .starting: return String(localized: "Starting…")
         case .failed: return String(localized: "Could not start: open its settings")
         case .listening:
@@ -371,11 +378,12 @@ private struct ProfileHead: View {
                 TextField(text: $presentation.profileName, prompt: Text(verbatim: NSFullUserName()).foregroundStyle(palette.ink)) { Text("Name on the profile") }
                     .labelsHidden()
                     .textFieldStyle(.plain)
-                    .font(palette.titleFont)
+                    .font(palette.theme == .luxuryGaming ? .custom("Georgia", size: 22, relativeTo: .title2) : palette.titleFont)
                     .foregroundStyle(palette.ink)
                     .lineLimit(1)
-                if presentation.picture.problem {
-                    PreferenceNote(.problem, "That file is not a picture this Mac can read.")
+                    .fixedSize(horizontal: false, vertical: true)
+                if let problem = presentation.picture.problem {
+                    PreferenceNote(.problem, problem == .notAPicture ? "That file is not a picture this Mac can read." : "The picture could not be saved on this Mac.")
                 } else if let playing = model.games.first(where: model.playLog.isRunning) {
                     Label { Text("Playing \(playing.name)").lineLimit(1) } icon: { Image(systemName: "gamecontroller.fill") }
                         .font(.system(size: 12, weight: .medium))

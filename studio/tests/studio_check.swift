@@ -1718,7 +1718,7 @@ MainActor.assumeIsolated {
     expect(picture.image == nil && picture.choose(source) && picture.image?.width == 512 && picture.image?.height == 512, "a wide picture becomes a square of 512 pixels")
     expect(ProfilePicture(file: pictureFile).image?.width == 512 && (try? Data(contentsOf: source)) == sourceBytes, "kept for the next start, the original untouched")
     try? "text".write(toFile: "\(root)/profile-text.png", atomically: true, encoding: .utf8)
-    expect(!picture.choose(URL(filePath: "\(root)/profile-text.png")) && picture.problem && picture.image != nil, "a file that is no picture changes nothing, and says so")
+    expect(!picture.choose(URL(filePath: "\(root)/profile-text.png")) && picture.problem == .notAPicture && picture.image != nil, "a file that is no picture changes nothing, and says so")
     picture.remove()
     expect(picture.image == nil && !fm.fileExists(atPath: pictureFile.path), "Remove Picture deletes the copy")
     for key in quietKeys.keys { standard.removeObject(forKey: key) }
@@ -1780,7 +1780,12 @@ final class FakeEngineHost: EngineAutoUpdateHost {
     var isIdleForEngines = true
     var installed: [String] = []
     init(engineFolder: URL) { self.engineFolder = engineFolder }
-    func runEngineUpdate(_ id: String) async -> Bool { installed.append(id); return true }
+    var installs = true
+    func runEngineUpdate(_ id: String) async -> Bool {
+        installed.append(id)
+        if installs { put("\(autoFolder)/updates.json", lookJSON.replacingOccurrences(of: #""installed": "0.3.1""#, with: #""installed": "0.3.2""#)) }
+        return true
+    }
 }
 
 let autoDomain = "studio.check.engineauto"
@@ -1804,6 +1809,18 @@ await looker.look()
 expect(host.installed == ["bowshot"], "a day has not passed: no second check or install")
 let restored = EngineUpdates(defaults: autoDefaults)
 expect(restored.checkedAt != nil && restored.lastUpdate?.contains("bowshot") == true, "the time of the last check and the quiet line are kept across a restart")
+autoDefaults.removePersistentDomain(forName: autoDomain)
+// The command that ends well without a new version (there was nothing to do) is not an update
+put("\(autoFolder)/updates.json", lookJSON.replacingOccurrences(of: #""key": "update"}"#, with: #""key": "update", "checked_at": 1790000000}"#))
+host.installs = false
+let idle = EngineUpdates(defaults: autoDefaults)
+idle.attach(host)
+await idle.look()
+expect(host.installed == ["bowshot", "bowshot"] && idle.lastUpdate == nil, "an update that installed nothing is not said")
+expect(idle.checkedAt == Date(timeIntervalSince1970: 1_790_000_000), "the time shown is when the engines' projects were asked, not when the cache was read")
+try? fm.removeItem(atPath: "\(autoFolder)/aethernx")
+await idle.check(engine: URL(filePath: autoFolder, directoryHint: .isDirectory), refresh: true)
+expect(idle.error != nil && idle.checkedAt == Date(timeIntervalSince1970: 1_790_000_000), "a check that failed says so and keeps the time of the last one")
 autoDefaults.removePersistentDomain(forName: autoDomain)
 
 print("studio check: \(failures) failed")

@@ -371,6 +371,7 @@
 "updates.previous_gone" = "de vorige versie {version} van {engine} is niet compleet, dus er kan niet naar teruggekeerd worden";
 "updates.rolled_back" = "{engine}: {version} is weer actief";
 "updates.kept" = "{installed} is nieuwer dan {other}: het blijft staan";
+"updates.diverged" = "{installed} en {other} zitten op verschillende lijnen van het project en geen van beide is nieuwer: de geïnstalleerde blijft staan";
 "updates.kept_said" = "{engine}: {reason}";
 "updates.cannot_compare" = "niet te zeggen of {other} nieuwer is dan {installed}: er ontbreekt een commit in de engine-opslag";
 "updates.game_hold" = "versie {version} heeft het spel in {need} nodig, en het geverifieerde overzicht dekt {verified}: AetherNX installeert hem niet zelf";

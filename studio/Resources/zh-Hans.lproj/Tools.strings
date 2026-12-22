@@ -371,6 +371,7 @@
 "updates.previous_gone" = "{engine} 的上一版本 {version} 不完整，无法回退";
 "updates.rolled_back" = "{engine}：{version} 已重新设为当前版本";
 "updates.kept" = "{installed} 比 {other} 更新，因此保留";
+"updates.diverged" = "{installed} 与 {other} 位于项目的不同分支，彼此没有新旧之分，因此保留已安装的版本";
 "updates.kept_said" = "{engine}：{reason}";
 "updates.cannot_compare" = "无法判断 {other} 是否比 {installed} 更新：引擎存储中缺少一个提交";
 "updates.game_hold" = "版本 {version} 需要游戏版本 {need}，而已验证记录涵盖的是 {verified}：AetherNX 不会自动安装它";

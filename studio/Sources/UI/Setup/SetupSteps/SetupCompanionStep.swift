@@ -76,7 +76,7 @@ struct SetupCompanionStep: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 10) {
                     if let code {
-                        Text("In AetherNX Companion on the device, open Mac, choose \(host.name) and type this code. The device and this Mac must be on the same network.")
+                        Text("Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose \(host.name) and type it. The device and this Mac must be on the same network.")
                             .font(.system(size: 12))
                             .foregroundStyle(skin.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)

@@ -39,6 +39,9 @@ struct LuxuryGamingRoot: View {
             // A filter or an order chosen from the list header beside Home or a service page: the library is the list that has them (G25)
             if old != new, [.home, .activity, .devices, .engines].contains(selection.route) { selection.route = .library }
         }
+        .onChange(of: selection.route) { _, route in
+            LuxuryCollection.arrived(at: route, model: model, selection: selection, presentation: presentation)
+        }
         .themeMotion(.luxuryGaming)
     }
 

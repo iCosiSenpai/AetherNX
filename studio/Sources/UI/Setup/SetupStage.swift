@@ -432,7 +432,7 @@ struct SetupStage: View {
         case .right: move(.right)
         case .up: move(.up)
         case .down: move(.down)
-        case .secondary, .favorite, .menu, .previousPlace, .nextPlace, .search: break
+        case .secondary, .favorite, .menu, .previousPlace, .nextPlace, .search, .destinationPanel, .profilePanel: break
         }
     }
 }

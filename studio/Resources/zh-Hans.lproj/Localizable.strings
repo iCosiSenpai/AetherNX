@@ -415,7 +415,7 @@
 "iCloud saves" = "iCloud 存档";
 "Identifying the game version" = "正在识别游戏版本";
 "In a folder on another disk" = "在另一磁盘上的文件夹中";
-"In AetherNX Companion on the device, open Mac, choose %@ and type this code. The device and this Mac must be on the same network." = "在设备上的 AetherNX Companion 中，打开“Mac”，选择 %@ 并输入此代码。设备和这台 Mac 必须位于同一网络中。";
+"Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose %@ and type it. The device and this Mac must be on the same network." = "用 iPhone 或 iPad 的相机对准此代码。或在 AetherNX Companion 中打开“Mac”，选择 %@ 并输入代码。设备和这台 Mac 必须位于同一网络中。";
 "In iPhone and iPad builds and installs." = "用于 iPhone 与 iPad 的构建和安装。";
 "In Progress" = "进行中";
 "In progress, the remaining time is not known" = "进行中，剩余时间未知";
@@ -1466,3 +1466,6 @@
 "The engine updates could not be read." = "无法读取引擎更新信息。";
 "Updating %@" = "正在更新 %@";
 "Roll Back %@" = "回滚 %@";
+"Language" = "语言";
+"AetherNX looks for newer engines only when you choose Check Now, and never installs one by itself." = "仅当你选择“立即检查”时，AetherNX 才会查找更新的引擎，并且从不自动安装。";
+"The picture could not be saved on this Mac." = "无法在这台 Mac 上保存图片。";

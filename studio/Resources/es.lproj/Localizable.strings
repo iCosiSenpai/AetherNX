@@ -410,7 +410,7 @@
 "iCloud saves" = "Partidas guardadas en iCloud";
 "Identifying the game version" = "Identificando la versión del juego";
 "In a folder on another disk" = "En una carpeta de otro disco";
-"In AetherNX Companion on the device, open Mac, choose %@ and type this code. The device and this Mac must be on the same network." = "En AetherNX Companion, en el dispositivo, abre Mac, elige %@ y escribe este código. El dispositivo y este Mac tienen que estar en la misma red.";
+"Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose %@ and type it. The device and this Mac must be on the same network." = "Apunta la cámara del iPhone o iPad a este código. O abre Mac en AetherNX Companion, elige %@ y escríbelo. El dispositivo y este Mac tienen que estar en la misma red.";
 "In iPhone and iPad builds and installs." = "En las compilaciones e instalaciones para iPhone y iPad.";
 "In Progress" = "En curso";
 "In progress, the remaining time is not known" = "En curso, se desconoce el tiempo restante";
@@ -1443,3 +1443,6 @@
 "The engine updates could not be read." = "No se pudieron leer las actualizaciones de los motores.";
 "Updating %@" = "Actualizando %@";
 "Roll Back %@" = "Revertir %@";
+"Language" = "Idioma";
+"AetherNX looks for newer engines only when you choose Check Now, and never installs one by itself." = "AetherNX solo busca motores más nuevos cuando eliges Comprobar ahora, y nunca instala uno por sí solo.";
+"The picture could not be saved on this Mac." = "No se ha podido guardar la imagen en este Mac.";

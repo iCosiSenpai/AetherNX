@@ -439,20 +439,30 @@ struct ConsoleFooter: View {
                 }
                 .offset(y: -1.5)
             }
-            .layoutPriority(1)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            HStack(spacing: 32) {
-                ForEach(roles, id: \.self) { role in
-                    ConsoleLegendEntry(role: role, game: game) { perform(role) }
-                }
+            // The keys keep their words whole: on a narrow window they stand closer, and the game's state ends in an ellipsis
+            ViewThatFits(in: .horizontal) {
+                legend(spacing: 32)
+                legend(spacing: 18)
             }
+            .layoutPriority(1)
             .accessibilityHidden(!legendAccessible)
         }
         .font(ThemeFont.system(14))
         .foregroundStyle(ConsoleStyle.footerText)
         .frame(height: height)
         .overlay(alignment: .top) { ConsoleStyle.hairline.frame(height: 1) }
+    }
+
+    private func legend(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(roles, id: \.self) { role in
+                ConsoleLegendEntry(role: role, game: game) { perform(role) }
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
     }
 
     private var statusText: String? {
@@ -527,6 +537,8 @@ private struct ConsoleLegendEntry: View {
             }
             Text(verbatim: text)
                 .font(ThemeFont.system(size, weight: 700))
+                .lineLimit(1)
+                .fixedSize()   // "Leertaste": the key is as wide as its word
                 .padding(.horizontal, text.count > 1 ? 7 : 0)
                 .frame(minWidth: 23, minHeight: 23)
                 .overlay { Capsule(style: .circular).strokeBorder(Color.white.opacity(0.6), lineWidth: 1.5) }

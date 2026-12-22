@@ -415,7 +415,7 @@
 "iCloud saves" = "iCloudセーブ";
 "Identifying the game version" = "ゲームのバージョンを特定中";
 "In a folder on another disk" = "別のディスク上のフォルダ";
-"In AetherNX Companion on the device, open Mac, choose %@ and type this code. The device and this Mac must be on the same network." = "デバイスのAetherNX Companionで「Mac」を開き、%@を選択してこのコードを入力してください。デバイスとこのMacは同じネットワーク上にある必要があります。";
+"Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose %@ and type it. The device and this Mac must be on the same network." = "iPhoneまたはiPadのカメラをこのコードに向けてください。または、AetherNX Companionで「Mac」を開き、%@を選択してコードを入力してください。デバイスとこのMacは同じネットワーク上にある必要があります。";
 "In iPhone and iPad builds and installs." = "iPhoneとiPad用のビルドとインストールに適用されます。";
 "In Progress" = "進行中";
 "In progress, the remaining time is not known" = "進行中、残り時間は不明";
@@ -1466,3 +1466,6 @@
 "The engine updates could not be read." = "エンジンの更新情報を読み取れませんでした。";
 "Updating %@" = "%@ を更新中";
 "Roll Back %@" = "%@ を元に戻す";
+"Language" = "言語";
+"AetherNX looks for newer engines only when you choose Check Now, and never installs one by itself." = "AetherNX は「今すぐ確認」を選んだときだけ新しいエンジンを探し、自動でインストールすることはありません。";
+"The picture could not be saved on this Mac." = "画像をこの Mac に保存できませんでした。";

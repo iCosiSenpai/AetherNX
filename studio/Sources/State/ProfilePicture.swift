@@ -10,8 +10,10 @@ import UniformTypeIdentifiers
 @Observable
 final class ProfilePicture {
     private(set) var image: CGImage?
-    /// The last file chosen was not a picture, or its copy could not be kept.
-    private(set) var problem = false
+    enum Problem { case notAPicture, notKept }
+
+    /// Why the last file chosen did not become the picture.
+    private(set) var problem: Problem?
     @ObservationIgnored private let file: URL
 
     nonisolated static let side = 512
@@ -28,8 +30,9 @@ final class ProfilePicture {
     /// The centre of the image at `url`, kept; false when it is not an image this Mac can read, or it cannot be written.
     @discardableResult
     func choose(_ url: URL) -> Bool {
-        problem = true
-        guard let square = Self.square(from: url), !Library.isReadOnly else { return false }
+        guard let square = Self.square(from: url) else { problem = .notAPicture; return false }
+        problem = .notKept
+        guard !Library.isReadOnly else { return false }
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = NSMutableData()
@@ -41,7 +44,7 @@ final class ProfilePicture {
             return false
         }
         image = square
-        problem = false
+        problem = nil
         return true
     }
 
@@ -49,6 +52,7 @@ final class ProfilePicture {
         guard !Library.isReadOnly else { return }
         try? FileManager.default.removeItem(at: file)
         image = nil
+        problem = nil
     }
 
     /// The largest centred square of an image file, turned the way it was taken, at most `side` pixels wide.

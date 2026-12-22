@@ -36,10 +36,9 @@ enum LuxuryCollection {
     /// The list's routes: the ones whose card shows the selected game.
     static func showsCard(_ route: StudioRoute) -> Bool { route.showsGames }
 
-    /// Goes to a place from the theme's own navigation (a click, not a theme change): when the selected game is not in the place's
-    /// list, the list's first game is selected, so the card beside the list is one of its rows.
-    static func go(to route: StudioRoute, model: AppModel, selection: StudioSelection, presentation: StudioPresentation) {
-        selection.route = route
+    /// The window went to another place (the bar, the menus, a controller, the profile's panel; not a theme change): when the selected game
+    /// is not in the place's list, the list's first game is selected, so the card beside the list is one of its rows.
+    static func arrived(at route: StudioRoute, model: AppModel, selection: StudioSelection, presentation: StudioPresentation) {
         guard showsCard(route) else { return }
         let games = games(for: route, model: model, selection: selection, presentation: presentation)
         if let first = games.first, !games.contains(where: { $0.id == selection.selectedID }) { selection.selectedID = first.id }
