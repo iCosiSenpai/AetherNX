@@ -19,6 +19,7 @@ RATCHET = {   # as test_messages.RATCHET: English message sites per file, only e
     'scripts/device_install.py': 0,
     'scripts/engine_adapters.py': 54,
     'scripts/engine_sources.py': 80,
+    'scripts/engine_updates.py': 2,
     'scripts/verified_games.py': 3,
 }
 
@@ -26,7 +27,8 @@ RATCHET = {   # as test_messages.RATCHET: English message sites per file, only e
 class Tools(test_messages.Catalog, unittest.TestCase):
     catalog = tool_messages.T
     ledger = tool_messages.LEDGER
-    sources = [REPO / 'scripts' / n for n in ('aethernx_cli.py', 'engine_adapters.py', 'device_install.py', 'engine_sources.py', 'verified_games.py')]
+    sources = [REPO / 'scripts' / n for n in ('aethernx_cli.py', 'engine_adapters.py', 'device_install.py', 'engine_sources.py',
+                                         'engine_updates.py', 'verified_games.py')]
     names = {'T'}
     script = 'scripts/tool_messages.py'
 
