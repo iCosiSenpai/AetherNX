@@ -113,7 +113,8 @@ private struct JobLine: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if let job = link.job {
+        // a job that ended long ago is not news: it stays on the Mac's page as the last one, not in the library's banner
+        if let job = link.job, job.isRunning || Date().timeIntervalSince(job.seen) <= JobFreshness.bannerAfterEnd {
             JobBanner(job: job) { navigator.openMac() }
         }
     }

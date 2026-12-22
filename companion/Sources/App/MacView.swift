@@ -17,10 +17,11 @@ struct MacPage: View {
             statusSection
             if let job = link.job {
                 Section {
-                    JobProgressView(job: job)
+                    JobProgressView(job: job, live: link.isConnected)
                         .padding(.vertical, 2)
                 } header: {
-                    ThemedHeading(job.isRunning ? "Running on the Mac" : "Last on the Mac")
+                    // a job the Mac still reports as running, while the link is gone, is the last one seen: not a job running now
+                    ThemedHeading(job.isRunning && link.isConnected ? "Running on the Mac" : "Last on the Mac")
                 }
             }
             foundSection
@@ -289,6 +290,8 @@ private struct PairView: View {
 /// A job of the Mac as the phone follows it: the game, the step it is at and how far, or how it ended.
 struct JobProgressView: View {
     let job: BuildProgress
+    /// Whether the Mac is connected now. A running job with no link shows its last stage and when the Mac was last heard, with no progress bar.
+    var live = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -304,7 +307,14 @@ struct JobProgressView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                if job.isRunning {
+                if job.isRunning, !live {
+                    Text(LinkText.progress(job))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Text(LinkText.lastSeen(job))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if job.isRunning {
                     ProgressView(value: job.fraction ?? 0)
                         .padding(.vertical, 3)
                     Text(LinkText.progress(job))
@@ -353,7 +363,7 @@ struct JobBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            JobProgressView(job: job)
+            JobProgressView(job: job, live: link.isConnected)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
                 .onTapGesture(perform: open)
@@ -381,29 +391,34 @@ struct InstallFromMac: View {
     @Environment(MacLink.self) private var link
 
     var body: some View {
-        let answer = link.answers[titleId.uppercased()]
-        let job = link.job.flatMap { $0.titleId == titleId.uppercased() && $0.isRunning ? $0 : nil }
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                JobNotice.askPermission()
-                link.requestInstall(titleId: titleId)
-            } label: {
-                Label("Install from the Mac", systemImage: "macbook.and.iphone")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
+        // the wait of a request is counted from the clock, so the view looks again each minute
+        TimelineView(.everyMinute) { timeline in
+            let answer = link.answers[titleId.uppercased()]
+            let job = link.job.flatMap { $0.titleId == titleId.uppercased() && $0.isRunning ? $0 : nil }
+            let waiting = answer.map { MacLink.isPending($0) && timeline.date.timeIntervalSince($0.at) < MacLink.answerWait } ?? false
+            VStack(alignment: .leading, spacing: 6) {
+                Button {
+                    JobNotice.askPermission()
+                    link.requestInstall(titleId: titleId)
+                } label: {
+                    Label("Install from the Mac", systemImage: "macbook.and.iphone")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ThemedButtonStyle())
+                .disabled(!link.isConnected || job != nil || waiting)
+                Text(caption(answer: answer, job: job, waiting: waiting))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(ThemedButtonStyle())
-            .disabled(!link.isConnected || job != nil || answer?.state == "sent" || answer?.state == "asked")
-            Text(caption(answer: answer, job: job))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func caption(answer: MacLink.Answer?, job: BuildProgress?) -> String {
+    private func caption(answer: MacLink.Answer?, job: BuildProgress?, waiting: Bool) -> String {
         if let job { return LinkText.progress(job) }
         guard link.isConnected else { return String(localized: "Your Mac is not connected: open AetherNX on it, on the same network as this device.") }
+        if let answer, MacLink.isPending(answer), !waiting { return String(localized: "The Mac has not answered for four minutes. Ask again when someone is at the Mac.") }
         if let answer { return LinkText.answer(answer) }
         return String(localized: "The Mac builds the game if it has to and installs it on this device. It asks for your OK there the first time.")
     }
