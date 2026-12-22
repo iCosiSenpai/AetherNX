@@ -391,9 +391,14 @@ struct GameRow: View {
     let game: GameFolder
     @Environment(\.palette) private var palette
     @ScaledMetric(relativeTo: .body) private var art: CGFloat = 60
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        // At accessibility sizes the art goes above the text, so titles keep the row's full width.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        layout {
             GameIcon(game: game)
                 .frame(width: art, height: art)
             VStack(alignment: .leading, spacing: 4) {
