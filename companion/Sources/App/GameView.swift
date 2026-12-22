@@ -77,6 +77,8 @@ struct GameView: View {
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+        // the hero and the install action are one block: no rule between them (a List draws one at half width)
+        .listRowSeparator(.hidden)
     }
 
     /// The state of the game on this device, as a line with its symbol.

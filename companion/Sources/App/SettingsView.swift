@@ -33,11 +33,14 @@ struct SettingsPage: View {
             }
 
             Section {
-                Picker("Motion", selection: Binding(get: { look.motion }, set: { look.setMotion($0) })) {
+                Picker(selection: Binding(get: { look.motion }, set: { look.setMotion($0) })) {
                     Text("Full").tag(MotionLevel.full)
                     Text("Reduced").tag(MotionLevel.reduced)
                     Text("Off").tag(MotionLevel.off)
+                } label: {
+                    Text("Motion")   // the section's header says it: the label keeps its VoiceOver name, but shows no row of its own
                 }
+                .labelsHidden()
                 .pickerStyle(.inline)
             } header: {
                 ThemedHeading("Motion")
