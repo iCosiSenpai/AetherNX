@@ -320,6 +320,11 @@ struct StudioCommands: Commands {
                 withAnimation(motion.animation(.easeInOut(duration: 0.3))) { model.runSetupAgain() }
             }
             .disabled(model.setup != nil)
+            Button("What's New in AetherNX") {
+                openWindow(id: "main")
+                presentation.open(.whatsNew(WhatsNewPolicy.reopen(current: ReleaseVersion.current ?? WhatsNewCatalog.versions[0], catalogue: WhatsNewCatalog.versions)))
+            }
+            .disabled(isFirstRun || model.setup != nil)
             Button("Requirements…") { showSettings(.requirements) }
                 .disabled(isFirstRun)
             Button("Make Bug Report…") { if let game = model.selectedGame { model.makeBugReport(game) } }

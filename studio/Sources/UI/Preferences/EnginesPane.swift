@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// claims were checked and by whom, and what it would send and how that is switched off.
 struct PreferencesEnginesPane: View {
     @Environment(AppModel.self) private var model
-    @AppStorage(EngineAutoUpdate.settingKey) private var autoUpdate = true
+    @AppStorage(EngineAutoUpdate.settingKey) private var autoUpdate = true   // read here for the footer; the switch is AutoEngineUpdateSwitch
 
     var body: some View {
         let records = model.engines.records
@@ -21,7 +21,7 @@ struct PreferencesEnginesPane: View {
                 }
             }
             Section {
-                Toggle("Update engines automatically", isOn: $autoUpdate)
+                AutoEngineUpdateSwitch()
                 HStack {
                     Button("Check Now") { Task { await model.engineUpdates.check(engine: model.engine, refresh: true) } }
                         .disabled(model.engineUpdates.isChecking || model.engine == nil)

@@ -8,6 +8,7 @@ struct PreferencesUpdatesPane: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.checkUpdatesAtLaunch) private var checkAtLaunch = true
     @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
     @State private var showsNotes = false
 
     private enum Status: Equatable {
@@ -149,6 +150,9 @@ struct PreferencesUpdatesPane: View {
                 PreferenceNote(.warning, text: Text("Not checked: \(error)"))
             } else if updates.lastChecked != nil {
                 PreferenceNote(.ok, "Up to date")
+            }
+            Button("What's New in AetherNX") {
+                presentation.open(.whatsNew(WhatsNewPolicy.reopen(current: ReleaseVersion.current ?? WhatsNewCatalog.versions[0], catalogue: WhatsNewCatalog.versions)))
             }
         } header: {
             Text("AetherNX App")

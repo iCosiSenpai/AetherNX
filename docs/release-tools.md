@@ -31,3 +31,13 @@ DM_TEST_GEOMETRY_PRIMITIVE_ID="$PWD/dm/gfx/tests/t_geometry_primitive_id" \
 DMSH_TEST_METAL=1 DMSH_TEST_GPU=1 DMSH_TEST_METAL_SDKS=macosx,iphoneos \
 python3 -m unittest -q dm/tools/tests/test_image_atomic_bounds.py dm/gfx/tests/test_dmsh_geometry.py
 ```
+
+## What's New and the settings ledger
+
+Every release has a **What's New** entry, written with the release: a `WhatsNewRelease(version: "x.y.z", …)` in `studio/Sources/State/WhatsNewCatalog.swift` (AetherNX Studio) and in `companion/Sources/App/WhatsNewCatalog.swift` (AetherNX Companion). It holds the release's highlights, each with the Settings page that opens its feature, and the settings the release touched. Each of those settings has its real control, the one Settings draws (`studio/Sources/UI/WhatsNew/WhatsNewControls.swift`), so it keeps the same key and side effect.
+
+- **When it shows.** After an update, once per new version and for each version skipped, newest first, when the window is free: no setup, sheet, alert, job, game or engine update on screen. A first run records the version as seen and shows nothing. The same version and a downgrade show nothing. A Mac with no record of a version, but a finished setup, is treated as coming from 2.1.0. Help › What's New in AetherNX and Settings › Updates open the release of the build at any time.
+- **The first-run setup never comes back for an update.** It runs once; Help › Setup Assistant… runs it again without erasing anything.
+- **The ledger.** `studio/settings_ledger.tsv` lists every defaults key (`UserDefaults`, `@AppStorage`, `forKey:`) of the sources, with the release that introduced it, the release that last changed what it means, the setting it is reviewed as in What's New (`shown`), or the reason it is not (`reason`). A row changed in the release being built needs one of the two.
+- **The checks.** `studio/tests/test_settings_ledger.py` reads the sources and the ledger only (no git history, so it runs in CI's shallow clone). It fails when a key is missing from the ledger, when a row changed in VERSION is neither reviewed nor explained, when VERSION has no entry, or when a shown setting is not in its entry. `studio/release.sh` refuses a VERSION without an entry. To check the next version before raising VERSION: `AETHERNX_TEST_VERSION=2.2.0 python3 studio/tests/test_settings_ledger.py`.
+- **Release notes.** build.sh copies `CHANGELOG.md` into the app, and What's New reads a version's section from it; the GitHub release page is linked beside it.

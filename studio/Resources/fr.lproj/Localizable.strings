@@ -1257,10 +1257,6 @@
 "All set" = "Tout est prêt";
 "Set Up" = "Configurer";
 "Left for later" = "Laissé pour plus tard";
-"New in setup: engines, a keys file, a builds folder and themes." = "Nouveau dans la configuration : moteurs, fichier de clés, dossier de builds et thèmes.";
-"Set Up Now" = "Configurer maintenant";
-"Opens the setup at its first new step" = "Ouvre la configuration à sa première nouvelle étape";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Masque cette proposition ; Aide › Assistant de configuration… ouvre toujours la configuration";
 "Previous Step" = "Étape précédente";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "Le téléchargement est incomplet ou endommagé : git fsck a trouvé des objets manquants ou ne correspondant pas à leur hash.";
@@ -1572,3 +1568,44 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Une sauvegarde de ce jeu n'est pas encore sur ce Mac, et elle ne se télécharge pas : le service cloud n'a pas accepté la demande. Vérifiez qu'il est connecté et qu'il synchronise.";
 "Saves of games that are not in your library: %lld" = "Sauvegardes de jeux absents de votre bibliothèque : %lld";
 "Quit %@, then choose the save to keep." = "Quittez %@, puis choisissez la sauvegarde à garder.";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Nouveautés";
+"Steps" = "Étapes";
+"All Release Notes" = "Toutes les notes de version";
+"Open in Settings" = "Ouvrir dans Réglages";
+"Here is what changed, and what you may want to review." = "Voici ce qui a changé, et ce que vous voudrez peut-être revoir.";
+"The notes of this version are on its release page." = "Les notes de cette version sont sur sa page de version.";
+"Back to What's New" = "Retour aux nouveautés";
+"Next" = "Suivant";
+"What's New in AetherNX" = "Nouveautés d'AetherNX";
+"Prepare asks first" = "Préparer demande d'abord";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Préparer montre ce qu'il va créer, avec quel moteur et quelles options, avant de démarrer. « Demander à chaque fois » désactive cela.";
+"Engines update themselves" = "Les moteurs se mettent à jour seuls";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Une fois par jour, quand rien ne tourne, un moteur dont l'éditeur est épinglé par AetherNX se met à jour seul. Toute autre mise à jour attend votre clic.";
+"One cloud folder per game" = "Un dossier cloud par jeu";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Les sauvegardes, mods et codes sont dans AetherNX/<jeu> sur iCloud Drive ou Google Drive. Les anciennes dispositions sont copiées, vérifiées et mises de côté dans Sauvegardes.";
+"The Companion pairs with a QR code" = "Le Companion s'associe par code QR";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion s'associe à ce Mac en scannant un code, et a les quatre thèmes de Studio.";
+"Play statistics" = "Statistiques de jeu";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "Le temps de jeu de chaque jour, les séries et les quatre dernières semaines, pour un jeu ou toute la bibliothèque.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Nouveau dans 2.1.0. Une fois par jour, quand rien ne tourne, AetherNX installe seul une mise à jour vérifiée d'un moteur. Désactivez-le pour approuver chaque mise à jour.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Nouveau dans 2.1.0 et activé par défaut : Préparer montre ce qu'il va créer, et avec quelles options, avant de démarrer.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Nouveau dans 2.1.0 et activé par défaut : le Mac ne se met pas en veille pendant une compilation ou une installation. L'écran peut tout de même s'éteindre.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Nouveau dans 2.1.0 et activé par défaut : les jeux prêts à jouer apparaissent dans Spotlight. Désactivé, ils en sont retirés.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Chaque jeu a un dossier sur le cloud choisi, dans AetherNX/<jeu>. Choisissez le dossier ici, ou Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Avant la 2.1.0, chaque disposition des sauvegardes avait son propre dossier. Ces sauvegardes ont été copiées et vérifiées, puis mises de côté dans Sauvegardes.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "S'associe par code QR depuis la 2.1.0. Désactivé tant que vous ne l'activez pas.";
+"Install the Companion step by step" = "Installer le Companion pas à pas";
+"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "Réglages › Companion vous guide pour l'installation sur iPhone ou iPad, avec un compte Apple gratuit.";
+"Engines name their games" = "Les moteurs nomment leurs jeux";
+"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Chaque moteur liste les jeux qu'il couvre. Un jeu qui en a plusieurs les montre dans une liste que vous pouvez faire défiler.";
+"Ambient light on the Home banner" = "Lumière d'ambiance sur la bannière Accueil";
+"The Home banner has light and motion in all four themes." = "La bannière Accueil a de la lumière et du mouvement dans les quatre thèmes.";
+"The profile button looks clickable" = "Le bouton de profil a l'air cliquable";
+"It answers the pointer and a press in every theme, and opens the profile panel as before." = "Il réagit au pointeur et à l'appui dans chaque thème, et ouvre le panneau de profil comme avant.";
+"What's New after each update" = "Nouveautés après chaque mise à jour";
+"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "Après une mise à jour, cette fenêtre montre les nouveautés et les réglages touchés. Aide › Nouveautés d'AetherNX la rouvre.";
+"Ambient light and motion" = "Lumière et mouvement d'ambiance";
+"One setting for the Home banner in every theme." = "Un seul réglage pour la bannière Accueil dans chaque thème.";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Avant la 2.2.0 : deux interrupteurs, Lumière de bannière et Poussière d'or.";

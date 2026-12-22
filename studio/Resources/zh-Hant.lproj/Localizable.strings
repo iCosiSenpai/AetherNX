@@ -1257,10 +1257,6 @@
 "All set" = "一切就緒";
 "Set Up" = "設定";
 "Left for later" = "稍後處理";
-"New in setup: engines, a keys file, a builds folder and themes." = "初始設定新增項目：引擎、金鑰檔案、建置檔案夾與主題。";
-"Set Up Now" = "立即設定";
-"Opens the setup at its first new step" = "從第一個新步驟打開初始設定";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "隱藏此提示；「輔助說明」›「設定輔助程式…」仍可打開初始設定";
 "Previous Step" = "上一步";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "下載內容不完整或已損毀：git fsck 發現有物件缺失或與其雜湊值不符。";
@@ -1572,3 +1568,44 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "這款遊戲的存檔還不在這台 Mac 上，也沒有在下載：雲端服務沒有接受要求。請檢查它是否已登入並正在同步。";
 "Saves of games that are not in your library: %lld" = "不在你的資料庫中的遊戲存檔：%lld";
 "Quit %@, then choose the save to keep." = "請先結束 %@，再選擇要保留的存檔。";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "新功能";
+"Steps" = "步驟";
+"All Release Notes" = "所有發行說明";
+"Open in Settings" = "在設定中打開";
+"Here is what changed, and what you may want to review." = "以下是變更的內容，以及你可能想檢查的設定。";
+"The notes of this version are on its release page." = "此版本的說明在其發佈頁面上。";
+"Back to What's New" = "返回新功能";
+"Next" = "下一步";
+"What's New in AetherNX" = "AetherNX 新功能";
+"Prepare asks first" = "準備前先詢問";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "準備會在開始前顯示將製作的內容、所用引擎和選項。「每次詢問」可關閉此功能。";
+"Engines update themselves" = "引擎會自動更新";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "每天一次，在沒有任何工作執行時，發行者已由 AetherNX 固定的引擎會自行更新。其他更新需要你點擊確認。";
+"One cloud folder per game" = "每個遊戲一個雲端資料夾";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "存檔、模組和作弊碼位於 iCloud 雲碟或 Google 雲端硬碟的 AetherNX/<遊戲> 中。舊的配置會被複製、檢查，然後移到備份中。";
+"The Companion pairs with a QR code" = "Companion 透過 QR 碼配對";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion 透過掃描代碼與此 Mac 配對，並擁有 Studio 的四種主題。";
+"Play statistics" = "遊戲統計";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "每天的遊戲時長、連續天數和最近四週，可按一個遊戲或整個資料庫查看。";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0 新增。在沒有任何工作執行時每天一次，AetherNX 會自行安裝已驗證的引擎更新。若要每次更新都自己確認，請關閉。";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0 新增，預設開啟：準備會在開始前顯示將製作的內容和所用選項。";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0 新增，預設開啟：建置或安裝進行時 Mac 不會睡眠。顯示器仍可關閉。";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0 新增，預設開啟：可以直接遊玩的遊戲會出現在 Spotlight 中。關閉後會將其移除。";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "每個遊戲在所選雲端中都有一個 AetherNX/<遊戲> 資料夾。可在此選擇資料夾或 Google 雲端硬碟。";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 之前，每種存檔配置都有自己的資料夾。這些存檔已被複製並檢查，然後移到備份中。";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 起透過 QR 碼配對。開啟前處於關閉狀態。";
+"Install the Companion step by step" = "逐步安裝 Companion";
+"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "“設定”›“Companion”會用免費的 Apple 帳號引導你在 iPhone 或 iPad 上安裝。";
+"Engines name their games" = "引擎會列出它們的遊戲";
+"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "每個引擎都會列出它支援的遊戲。若某遊戲有多個，會以可捲動的清單顯示。";
+"Ambient light on the Home banner" = "首頁橫幅的環境光";
+"The Home banner has light and motion in all four themes." = "首頁橫幅在四種主題中都有光線和動態效果。";
+"The profile button looks clickable" = "個人資料按鈕看起來可以點擊";
+"It answers the pointer and a press in every theme, and opens the profile panel as before." = "在每種主題中都會回應指標和按下，並像以前一樣開啟個人資料面板。";
+"What's New after each update" = "每次更新後的新功能";
+"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "更新後，此視窗會顯示主要新功能以及更新影響的設定。「說明」›「AetherNX 新功能」可再次開啟。";
+"Ambient light and motion" = "環境光和動態效果";
+"One setting for the Home banner in every theme." = "所有主題中首頁橫幅的單一設定。";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 之前：兩個開關，「橫幅光線」和「金色塵埃」。";

@@ -18,6 +18,11 @@ profile="${AETHERNX_NOTARY_PROFILE:-NOTARY}"
 team="$(sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p' <<< "$identity")"
 [ -n "$team" ] || { echo "the identity must end with its team ID in parentheses" >&2; exit 1; }
 version="$(tr -d '[:space:]' < "$root/VERSION")"
+# Every release has its What's New entry (AGENTS.md), and the settings ledger holds for it (studio/tests/test_settings_ledger.py).
+grep -q "WhatsNewRelease(version: \"$version\"" "$studio/Sources/State/WhatsNewCatalog.swift" \
+  || { echo "VERSION $version has no What's New entry: write WhatsNewRelease(version: \"$version\", …) in studio/Sources/State/WhatsNewCatalog.swift first" >&2; exit 1; }
+python3 "$studio/tests/test_settings_ledger.py" > /dev/null 2>&1 \
+  || { echo "the settings ledger does not hold for $version: run studio/tests/test_settings_ledger.py" >&2; exit 1; }
 out="$root/build/release"
 dmgbuild="${AETHERNX_DMGBUILD:-dmgbuild}"
 command -v "$dmgbuild" >/dev/null || { echo "install dmgbuild 1.6.7 to create the installer" >&2; exit 1; }

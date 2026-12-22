@@ -17,7 +17,7 @@ sources=()
 while IFS= read -r file; do sources+=("$file"); done < <(find "$studio/Sources" -name '*.swift' -type f | LC_ALL=C sort)
 xcrun swiftc -emit-library -enable-testing -parse-as-library -swift-version 5 -target "$target" -module-name AetherNXStudio -emit-module \
   -emit-module-path "$work/AetherNXStudio.swiftmodule" "${sources[@]}" "$root/dm/ios/Sources/CloudFolders.swift" \
-  "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/companion/Sources/Core/ToolText.swift" "$root/dm/ios/Sources/Nextendo.swift" -o "$work/libAetherNXStudio.dylib"
+  "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/companion/Sources/Core/ToolText.swift" "$root/companion/Sources/Core/WhatsNewPolicy.swift" "$root/dm/ios/Sources/Nextendo.swift" -o "$work/libAetherNXStudio.dylib"
 xcrun swiftc -swift-version 5 -target "$target" -I "$work" -L "$work" -lAetherNXStudio -Xlinker -rpath -Xlinker "$work" \
   "$studio/tools/snapshots.swift" -o "$work/snapshots"
 cp -R "$studio/Resources/"*.lproj "$work/"   # the app's string tables, beside the program: SNAPSHOT_LANGUAGE=it draws it in Italian

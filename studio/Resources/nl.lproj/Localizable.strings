@@ -1257,10 +1257,6 @@
 "All set" = "Alles ingesteld";
 "Set Up" = "Stel in";
 "Left for later" = "Voor later bewaard";
-"New in setup: engines, a keys file, a builds folder and themes." = "Nieuw in de configuratie: engines, een sleutelbestand, een buildmap en thema's.";
-"Set Up Now" = "Stel nu in";
-"Opens the setup at its first new step" = "Opent de configuratie bij de eerste nieuwe stap";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Verbergt dit aanbod; Help › Configuratie-assistent… opent de configuratie nog steeds";
 "Previous Step" = "Vorige stap";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "De download is onvolledig of beschadigd: git fsck vond objecten die ontbreken of niet overeenkomen met hun hash.";
@@ -1572,3 +1568,44 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Een savegame van dit spel staat nog niet op deze Mac en wordt niet gedownload: de cloudservice heeft het verzoek niet aangenomen. Controleer of hij is aangemeld en synchroniseert.";
 "Saves of games that are not in your library: %lld" = "Savegames van games die niet in je bibliotheek staan: %lld";
 "Quit %@, then choose the save to keep." = "Stop %@ en kies dan de savegame die je wilt houden.";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Wat is er nieuw";
+"Steps" = "Stappen";
+"All Release Notes" = "Alle releasenotities";
+"Open in Settings" = "Open in Instellingen";
+"Here is what changed, and what you may want to review." = "Dit is er veranderd, en wat je misschien wilt nakijken.";
+"The notes of this version are on its release page." = "De notities van deze versie staan op de releasepagina.";
+"Back to What's New" = "Terug naar Wat is er nieuw";
+"Next" = "Volgende";
+"What's New in AetherNX" = "Wat is er nieuw in AetherNX";
+"Prepare asks first" = "Voorbereiden vraagt eerst";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Voorbereiden toont vooraf wat er wordt gemaakt, met welke engine en opties. ‘Elke keer vragen’ schakelt dat uit.";
+"Engines update themselves" = "Engines werken zichzelf bij";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Eén keer per dag, als er niets draait, werkt een engine waarvan AetherNX de uitgever vastlegt zichzelf bij. Elke andere update wacht op je klik.";
+"One cloud folder per game" = "Eén cloudmap per game";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Saves, mods en cheats staan in AetherNX/<game> op iCloud Drive of Google Drive. Oudere indelingen worden gekopieerd, gecontroleerd en apart gezet in Backups.";
+"The Companion pairs with a QR code" = "De Companion koppelt met een QR-code";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion koppelt met deze Mac door een code te scannen, en heeft de vier thema's van Studio.";
+"Play statistics" = "Speelstatistieken";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "De speeltijd per dag, de reeksen en de laatste vier weken, voor één game of de hele bibliotheek.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Nieuw in 2.1.0. Eén keer per dag, als er niets draait, installeert AetherNX zelf een geverifieerde engine-update. Zet het uit om elke update goed te keuren.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Nieuw in 2.1.0 en standaard aan: Voorbereiden toont vooraf wat er wordt gemaakt, en met welke opties.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Nieuw in 2.1.0 en standaard aan: de Mac gaat niet slapen terwijl een build of installatie loopt. Het scherm kan wel uitgaan.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Nieuw in 2.1.0 en standaard aan: spelklare games worden in Spotlight gevonden. Uitgezet haalt ze eraf.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Elke game heeft één map in de gekozen cloud, in AetherNX/<game>. Kies hier de map of Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Vóór 2.1.0 had elke indeling van saves een eigen map. Die saves zijn gekopieerd, gecontroleerd en apart gezet in Backups.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "Koppelt sinds 2.1.0 met een QR-code. Uit tot je het aanzet.";
+"Install the Companion step by step" = "De Companion stap voor stap installeren";
+"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "Instellingen › Companion begeleidt je bij de installatie op iPhone of iPad, met een gratis Apple-account.";
+"Engines name their games" = "Engines noemen hun games";
+"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Elke engine somt de games op die hij dekt. Heeft een game er meerdere, dan staan ze in een lijst die je kunt scrollen.";
+"Ambient light on the Home banner" = "Omgevingslicht op de Home-banner";
+"The Home banner has light and motion in all four themes." = "De Home-banner heeft licht en beweging in alle vier thema's.";
+"The profile button looks clickable" = "De profielknop ziet er klikbaar uit";
+"It answers the pointer and a press in every theme, and opens the profile panel as before." = "Hij reageert in elk thema op de aanwijzer en op indrukken, en opent het profielpaneel zoals voorheen.";
+"What's New after each update" = "Wat is er nieuw na elke update";
+"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "Na een update toont dit venster de hoogtepunten en de instellingen die veranderd zijn. Help › Wat is er nieuw in AetherNX opent het opnieuw.";
+"Ambient light and motion" = "Omgevingslicht en beweging";
+"One setting for the Home banner in every theme." = "Eén instelling voor de Home-banner in elk thema.";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Vóór 2.2.0: twee schakelaars, Banner-licht en Goudstof.";

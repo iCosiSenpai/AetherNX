@@ -153,9 +153,6 @@ MainActor.assumeIsolated {
     for key in [Pref.setupCompleted, Pref.downloadArtwork, Pref.checkUpdatesAtLaunch, Pref.companionLink, Pref.onlinePlay] {
         runDefaults.set(defaults.bool(forKey: key), forKey: key)
     }
-    // The setup as gone through at this version: the pages draw without the offer of new setup steps over them
-    defaults.set(SetupFlow.version, forKey: Pref.setupVersion)
-    runDefaults.set(SetupFlow.version, forKey: Pref.setupVersion)
     // The engine folder the script runs from, so the engines list and the states are real; synthetic keys, so packages show as buildable
     if let root = env["AETHERNX_ROOT"] { defaults.set(root, forKey: Pref.enginePath) }
     if let keys = env["SNAPSHOT_KEYS"] { defaults.set(keys, forKey: Pref.keysPath) }
@@ -360,6 +357,9 @@ MainActor.assumeIsolated {
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
         sheet(StatisticsSheet(), "statistics", NSSize(width: 640, height: 600))
         sheet(CapturesSheet(), "captures", NSSize(width: 760, height: 560))
+        // What's New as an update shows it: the 2.2.0 page, and the 2.1.0 one (SNAPSHOT_WHATSNEW=2.1.0 picks the older)
+        sheet(WhatsNewSheet(releases: WhatsNewCatalog.releases(for: [ReleaseVersion(env["SNAPSHOT_WHATSNEW"] ?? "2.2.0") ?? ReleaseVersion("2.2.0")!])),
+              "whatsnew", NSSize(width: 680, height: 1600))   // tall: the settings the update touched are below the highlights
         // The chooser of two saves that differ, on a synthetic AetherNX folder in the temporary folder (two fictional saves, one in each place)
         if let game = model.games.first(where: { $0.id == selection.selectedID }) ?? model.games.first {
             let titleID = "0100000000990000"

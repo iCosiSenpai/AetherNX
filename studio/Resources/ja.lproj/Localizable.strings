@@ -1257,10 +1257,6 @@
 "All set" = "設定完了";
 "Set Up" = "設定";
 "Left for later" = "あとで設定";
-"New in setup: engines, a keys file, a builds folder and themes." = "セットアップの新機能：エンジン、キーファイル、ビルド保存先フォルダ、テーマ。";
-"Set Up Now" = "今すぐ設定";
-"Opens the setup at its first new step" = "最初の新しいステップからセットアップを開きます";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "この案内を非表示にします。「ヘルプ」›「セットアップアシスタント…」からはいつでもセットアップを開けます";
 "Previous Step" = "前のステップ";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "ダウンロードが不完全か破損しています。git fsckで、欠落しているオブジェクトまたはハッシュが一致しないオブジェクトが見つかりました。";
@@ -1572,3 +1568,44 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "このゲームのセーブデータはまだこの Macにはなく、ダウンロード中でもありません: クラウドサービスが要求を受け付けませんでした。サインインして同期しているか確認してください。";
 "Saves of games that are not in your library: %lld" = "ライブラリにないゲームのセーブデータ: %lld";
 "Quit %@, then choose the save to keep." = "%@を終了してから、残すセーブデータを選んでください。";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "新機能";
+"Steps" = "ステップ";
+"All Release Notes" = "リリースノートをすべて";
+"Open in Settings" = "設定で開く";
+"Here is what changed, and what you may want to review." = "変わったことと、確認しておきたい設定です。";
+"The notes of this version are on its release page." = "このバージョンのノートはリリースページにあります。";
+"Back to What's New" = "新機能に戻る";
+"Next" = "次へ";
+"What's New in AetherNX" = "AetherNX の新機能";
+"Prepare asks first" = "準備の前に確認";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "準備を始める前に、作るもの、使うエンジン、オプションを表示します。「毎回確認」でこれを切り替えます。";
+"Engines update themselves" = "エンジンが自動で更新される";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "何も動いていないときに一日一回、AetherNX が発行元を固定しているエンジンは自動で更新されます。ほかの更新はクリックを待ちます。";
+"One cloud folder per game" = "ゲームごとに 1 つのクラウドフォルダ";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "セーブデータ、MOD、チートは iCloud Drive か Google Drive の AetherNX/<ゲーム> にあります。古い配置はコピーして確認し、バックアップに移します。";
+"The Companion pairs with a QR code" = "Companion は QR コードでペアリングする";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion はコードを読み取ってこの Mac とペアリングし、Studio の 4 つのテーマを備えています。";
+"Play statistics" = "プレイ統計";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "毎日のプレイ時間、連続記録、直近 4 週間。1 本のゲームでも、ライブラリ全体でも表示できます。";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0 で追加。何も動いていないときに一日一回、検証済みのエンジン更新を AetherNX が自動で入れます。すべての更新を承認するならオフにしてください。";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0 で追加され、既定でオン。準備を始める前に、作るもの、使うオプションを表示します。";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0 で追加され、既定でオン。ビルドやインストールの実行中は Mac がスリープしません。ディスプレイは消えることがあります。";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0 で追加され、既定でオン。すぐに遊べるゲームが Spotlight に表示されます。オフにすると削除されます。";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "選んだクラウド上で、ゲームごとに AetherNX/<ゲーム> のフォルダが 1 つあります。ここでフォルダか Google Drive を選びます。";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 より前は、セーブデータの配置ごとに専用のフォルダがありました。それらはコピーして確認し、バックアップに移しました。";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 から QR コードでペアリング。オンにするまで無効です。";
+"Install the Companion step by step" = "Companion を手順どおりインストール";
+"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "設定 › Companion で、無料の Apple アカウントを使った iPhone や iPad へのインストールを手順ごとに案内します。";
+"Engines name their games" = "エンジンが対応ゲームを表示";
+"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "各エンジンが対応するゲームを一覧にします。複数ある場合はスクロールできるリストで表示します。";
+"Ambient light on the Home banner" = "ホームのバナーの環境光";
+"The Home banner has light and motion in all four themes." = "ホームのバナーは 4 つのテーマすべてで光と動きがあります。";
+"The profile button looks clickable" = "プロフィールボタンがクリックできるように見える";
+"It answers the pointer and a press in every theme, and opens the profile panel as before." = "すべてのテーマでポインタとクリックに反応し、これまでどおりプロフィールパネルを開きます。";
+"What's New after each update" = "更新後の新機能";
+"After an update this window shows the highlights and the settings it touched. Help › What's New in AetherNX opens it again." = "更新後、このウィンドウには主な変更点と影響を受けた設定が表示されます。ヘルプ › AetherNX の新機能で再び開けます。";
+"Ambient light and motion" = "環境光とモーション";
+"One setting for the Home banner in every theme." = "すべてのテーマのホームバナーに対する設定が 1 つ。";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 より前は、「バナーの光」と「ゴールドダスト」の 2 つのスイッチでした。";
