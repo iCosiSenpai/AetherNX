@@ -487,7 +487,7 @@
 "diagnose.cause_keys_missing" = "쓸 수 있는 prod.keys가 없어요. 키가 없으면 게임 패키지를 열 수 없어요.";
 "diagnose.cause_keys_incomplete" = "prod.keys에 이 게임에 필요한 키가 없어요. 파일이 게임보다 오래됐거나 완전하지 않아요.";
 "diagnose.cause_no_ticket" = "패키지를 여는 티켓이 없어요. 티켓 없이 덤프된 파일이에요.";
-"diagnose.cause_no_base" = "기본 게임이 없어요. 폴더에는 업데이트나 DLC만 있어요.";
+"diagnose.cause_no_base" = "AetherNX가 기본 게임을 찾지 못했어요. 어떤 패키지는 prod.keys로 읽어야 무슨 게임인지 알 수 있거나, 폴더에 업데이트나 DLC만 있어요.";
 "diagnose.cause_no_update" = "이 빌드에 필요한 업데이트가 게임 폴더에 없어요.";
 "diagnose.cause_several_games" = "폴더에 게임이 여러 개 있어요. 빌드는 한 번에 하나만 다뤄요.";
 "diagnose.cause_archived" = "게임이 아직 압축 파일 안에 있어요.";

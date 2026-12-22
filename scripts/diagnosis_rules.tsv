@@ -17,7 +17,7 @@ keys_incomplete	job	keys.too_old keys.too_old_more engines.nxb_exit_6	-	-	-	cert
 keys_incomplete	job	-	-	prod\.keys has no \w+ \(master key	-	certain	own	-	keys_new
 no_ticket	job	keys.no_title_key keys.no_title_key_more	-	-	-	certain	own	-	good_copy
 no_ticket	job	-	-	is not a common ticket|the package has no common ticket	-	certain	own	-	good_copy
-no_base	job	build.no_base	-	-	-	certain	own	-	base
+no_base	job	build.no_base	-	-	-	likely	own	-	keys base
 no_update	job	build.no_update_nsp build.version_missing build.dump_version_missing	-	-	-	certain	own	-	update
 several_games	job	build.several_games build.several_nups gather.not_in_place gather.mixed	-	-	-	certain	own	-	one_game
 archived	job	cli.no_game_archived engines.archived scan.archived	-	-	-	certain	own	-	unpack

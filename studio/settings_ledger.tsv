@@ -73,4 +73,4 @@ companion	companionMacTheme	2.1.0	2.1.0		the Mac's theme as the Companion last s
 companion	companionWhatsNewSeen	2.2.0	2.2.0		the version the Companion last showed What's New for: a record, not a setting
 studio	studioAmbientLight	2.2.0	2.2.0	ambientLight	
 studio	companionExpirySeen	2.2.0	2.2.0		the Companion install whose expiry notice was put away: a record, not a setting
-studio	playerVerdicts	2.2.0	2.2.0		what the player says of each game (works well, with problems, not at all), in its Details: a record kept on this Mac, not a setting
+studio	playerVerdicts	2.2.0	2.2.0		the player's own word on each game (Details, Compatibility): notes, not a setting

@@ -489,7 +489,7 @@
 "diagnose.cause_keys_missing" = "AetherNX has no usable prod.keys, and the game's packages are locked with them.";
 "diagnose.cause_keys_incomplete" = "Your prod.keys lacks a key this game needs: the file is older than the game, or not complete.";
 "diagnose.cause_no_ticket" = "The package has no ticket, the part that unlocks it: it was dumped without it.";
-"diagnose.cause_no_base" = "The base game is missing: the folder holds only an update or DLC.";
+"diagnose.cause_no_base" = "AetherNX did not find the base game: some packages do not say which game they are until your prod.keys read them, or only an update or DLC is there.";
 "diagnose.cause_no_update" = "The update this build needs is not in the game's folder.";
 "diagnose.cause_several_games" = "The folder holds more than one game, and a build takes one.";
 "diagnose.cause_archived" = "The game is still in an archive.";

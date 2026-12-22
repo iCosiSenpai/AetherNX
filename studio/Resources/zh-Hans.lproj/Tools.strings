@@ -487,7 +487,7 @@
 "diagnose.cause_keys_missing" = "AetherNX 没有可用的 prod.keys，没有密钥就打不开游戏包。";
 "diagnose.cause_keys_incomplete" = "你的 prod.keys 缺少这个游戏需要的密钥：文件比游戏旧，或者不完整。";
 "diagnose.cause_no_ticket" = "这个包没有票据（ticket），也就是解锁它的部分：导出时没有带上。";
-"diagnose.cause_no_base" = "缺少基础游戏：文件夹里只有更新或 DLC。";
+"diagnose.cause_no_base" = "AetherNX 没有找到基础游戏：有些软件包要用你的 prod.keys 读取后才知道是哪个游戏，或者文件夹里只有更新或 DLC。";
 "diagnose.cause_no_update" = "这次构建需要的更新不在游戏文件夹里。";
 "diagnose.cause_several_games" = "文件夹里有不止一个游戏，而一次构建只能处理一个。";
 "diagnose.cause_archived" = "游戏还在压缩包里。";
