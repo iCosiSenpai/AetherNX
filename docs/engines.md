@@ -89,7 +89,11 @@ Only a newer version is ever installed: a release is compared by its number, a c
 
 `./aethernx engines rollback <engine>` makes the previous version active again, if its files are whole and its check passes; otherwise nothing changes. A version stays installed until `./aethernx engines uninstall`. Each version is a full copy on disk: a git engine's checkout is about 170 MB, Bowshot's app about 51 MB, d2r-metal's launcher about 6.5 MB.
 
-d2r-metal 2.2.x needs Diablo II: Resurrected's game update 1.0.35.0 (2.1.0 works with 1.0.34.0). `updates` offers 2.2.1 by its signature, as it offers any newer signed release; the catalogue still pins 2.1.0 and the recommendation's verified record is for 2.1.0, so nothing recommends 2.2.1 yet. Update only with the 1.0.35.0 game files at hand.
+d2r-metal 2.2.x needs Diablo II: Resurrected's game update 1.0.35.0 (2.1.0 works with 1.0.34.0). The catalogue records each version's game requirement (`game_needs`), and an update whose game version is above the one the verified record covers is held: its row says so in `hold`, it is shown as available with that reason, and nothing installs it by itself. AetherNX cannot read the owner's game version, so a version with no recorded game version is held too. The catalogue still pins 2.1.0, so nothing recommends 2.2.1 yet; the update is one click in Settings › Engines, or `engines update d2r-metal`, once the game is at 1.0.35.0.
+
+Settings › Engines has **Update engines automatically** (on by default, the setting `engineAutoUpdate`). Studio asks `engines updates` once a day, from a minute after launch and a look every ten minutes, only while no job runs, no build is queued and no game plays, and it installs by itself only what the table above allows and nothing holds. The quiet line under the setting says what was updated and when; Check Now asks at once.
+
+`install --version` of a version AetherNX does not pin installs only when the release's checksum file and GitHub's digest both exist and agree, as [Getting an engine](#getting-an-engine) describes; the check's detail says it is not pinned in AetherNX. That is the intended rule: a hand install of an unpinned SHA-256 release is checked against the release only, which is weaker than a pin, and the output says so.
 
 ## Telemetry
 
