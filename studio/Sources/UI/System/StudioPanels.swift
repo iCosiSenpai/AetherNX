@@ -46,10 +46,12 @@ enum StudioPanel {
     }
 
     /// The window a panel attaches to: the key window when it is the main window or one of its sheets (Details), else the main window
-    /// (a menu chosen while another window was in front, the main window just opened again); nil when none is open.
+    /// (a menu chosen while another window was in front, the main window just opened again), or the sheet on it; nil when none is open.
     static var host: NSWindow? {
         if let key = NSApp.keyWindow, key.isVisible, !(key is NSSavePanel), key === FullScreen.mainWindow || key.sheetParent != nil { return key }
-        return FullScreen.mainWindow.flatMap { $0.isVisible ? $0 : nil }
+        guard var window = FullScreen.mainWindow, window.isVisible else { return nil }
+        while let sheet = window.attachedSheet, sheet.isVisible { window = sheet }   // begun on the window under it, it would wait behind the sheet
+        return window
     }
 
     /// Shows the panel as a sheet of `host` (the app keeps drawing while it is open), else on its own; `completion` gets the chosen

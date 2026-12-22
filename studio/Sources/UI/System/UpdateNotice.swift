@@ -41,6 +41,8 @@ private struct UpdateNoticeModifier: ViewModifier {
     /// The Companion installed from this Mac whose signature ends soon, or has ended (CompanionExpiry).
     @State private var expiry: CompanionExpiry?
     @AppStorage(CompanionExpiry.dismissedKey) private var expiryDismissed = ""
+    /// The notices lie outside the theme's palette (StudioRootView): the theme on screen gives them its colours, as RunNotice takes them.
+    @AppStorage(StudioTheme.key) private var storedTheme: String?
 
     func body(content: Content) -> some View {
         let updates = model.updates
@@ -63,6 +65,7 @@ private struct UpdateNoticeModifier: ViewModifier {
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
+                .studioPalette(StudioPalette.of(StudioTheme.effective(storedTheme)))
             }
             .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: text != nil)
             .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: expiring)
@@ -165,8 +168,10 @@ private struct UpdateNoticeBanner: View {
     var laterHint = Text("Hides this notice until something newer is out")
     let later: () -> Void
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.studioPalette) private var palette
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: max(palette.radius, 4), style: .continuous)
         HStack(spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .semibold))
@@ -188,9 +193,12 @@ private struct UpdateNoticeBanner: View {
         .padding(.trailing, 10)
         .padding(.vertical, 10)
         .foregroundStyle(.paletteInk)
-        .background(.paletteSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(Color.primary.opacity(contrast == .increased ? 0.6 : 0.15), lineWidth: 1))
+        .background {   // a theme's surface can let the page through: its window's colour under it keeps the words readable
+            shape.fill(palette.window)
+            shape.fill(palette.surface)
+        }
+        .overlay(shape.strokeBorder(contrast == .increased ? palette.ink.opacity(0.6) : palette.surfaceStroke, lineWidth: 1))
+        .compositingGroup()   // one shadow, of the whole notice
         .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Update notice"))

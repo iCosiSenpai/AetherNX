@@ -2028,6 +2028,17 @@ expect(updateRows[0].state == .available && updateRows[0].hold != nil && updateR
        "d2r-metal: an update that is there but held for its game version, with the version Roll Back returns to")
 expect(updateRows[1].state == .notVerified && updateRows[1].reasonText?.contains("not verified by AetherNX yet") == true && updateRows[1].previous == nil,
        "bowshot: a newer version upstream, shown as not verified with its reason, and nothing to roll back to")
+// The row's own Update, with the engine as `engines --json` gives it: a commit is installed under its first 12 digits and catalogued whole
+func installedEngine(_ id: String, active: String, catalogued: String) -> EngineRecord? {
+    EngineCatalog.decode(Data(#"{"engines": [{"id": "\#(id)", "name": "N", "role": "generalist engine", "verdict": "a", "status": "installed", "installed": {"active": "\#(active)", "versions": ["\#(active)"]}, "download": {"repo": "x/y", "version": "\#(catalogued)"}}]}"#.utf8))?.records.first
+}
+let pinnedCommit = "0123456789abcdef0123456789abcdef01234567"
+expect(installedEngine("nxnative", active: "0123456789ab", catalogued: pinnedCommit)?.hasUpdate == false, "an engine at its pinned commit has no update")
+expect(installedEngine("nxnative", active: "fedcba987654", catalogued: pinnedCommit)?.offersCatalogued(nil) == true, "at another commit the catalogued one is offered until the check says which is newer")
+expect(installedEngine("nxnative", active: "fedcba987654", catalogued: pinnedCommit)?.offersCatalogued(updateRows[2]) == false, "and not when it says the installed one is kept")
+expect(installedEngine("bowshot", active: "0.3.2", catalogued: "0.3.1")?.hasUpdate == false && installedEngine("bowshot", active: "0.3.0", catalogued: "0.3.1")?.offersCatalogued(nil) == true
+       && installedEngine("bowshot", active: "0.3.0", catalogued: "0.3.1")?.offersCatalogued(updateRows[1]) == false,
+       "a release past the catalogued one is not updated back to it")
 expect(updateRows[2].state == .other && updateRows[2].reasonText?.contains("kept") == true, "nxnative: a kept commit is neither up to date nor an update")
 expect(EngineUpdateRow.decode(Data("not json".utf8)) == nil, "an answer that is not JSON is not read at all")
 

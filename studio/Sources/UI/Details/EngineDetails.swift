@@ -88,7 +88,8 @@ private struct PlatformEngineGroup: View {
             } else if choice.basis == .chosen {
                 Text("Prepare uses \(engineName), chosen for this game.").font(.system(size: 12)).foregroundStyle(.secondary)
             }
-            if id != EngineRecord.builtIn, choice.basis != .build {
+            // Not once its app was made here and the game was played
+            if id != EngineRecord.builtIn, choice.basis != .build, choice.app == nil || model.playLog.record(for: game)?.lastPlayed == nil {
                 Text("\(engineName) has not been tried with this game on this Mac: it is untested here until you play it.")
                     .font(.system(size: 12)).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
             }

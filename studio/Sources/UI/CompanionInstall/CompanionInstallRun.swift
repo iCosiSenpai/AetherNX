@@ -76,15 +76,20 @@ final class CompanionInstallRun {
         phase = .running
         stopping = false
         stage = ""; step = ""; fraction = nil; said = []; toolError = nil
+        // As a job (AppModel.startJob): no App Nap, and the Mac stays awake unless Settings › Building says no
+        let awake = ProcessInfo.processInfo.beginActivity(options: UserDefaults.standard.bool(forKey: Pref.keepsAwake) ? .userInitiated : .userInitiatedAllowingIdleSystemSleep,
+                                                          reason: "AetherNX Companion install")
         do {
             try runner.start(onLine: { [weak self] line, isError in
                 if isError { self?.erred(line) } else { self?.event(line) }
             }, onExit: { [weak self] status in
+                ProcessInfo.processInfo.endActivity(awake)
                 guard let self else { return }
                 ended(status)
                 if phase == .succeeded { Task { await self.check(engine: engine, after: true) } }
             })
         } catch {
+            ProcessInfo.processInfo.endActivity(awake)
             self.runner = nil
             phase = .failed(.other)
             said = [ToolLine(String(localized: "The install could not start: \(error.localizedDescription)"))]

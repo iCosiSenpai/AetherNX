@@ -165,7 +165,7 @@ private struct EngineCatalogRow: View {
                 } else {
                     if let update = model.engineUpdates.row(record.id), update.state == .available, let target = update.target {
                         Button("Update to \(EngineRecord.shortVersion(target))") { model.startEngineUpdate(record.id) }
-                    } else if record.hasUpdate, let version = record.download?.version {
+                    } else if record.offersCatalogued(model.engineUpdates.row(record.id)), let version = record.download?.version {
                         Button("Update to \(EngineRecord.shortVersion(version))") { model.installEngine(record.id) }
                     }
                     if model.engineUpdates.row(record.id)?.previous != nil {

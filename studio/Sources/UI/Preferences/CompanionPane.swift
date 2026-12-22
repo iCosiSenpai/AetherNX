@@ -99,7 +99,7 @@ struct PreferencesCompanionPane: View {
             }
             // Renew needs the device here: what is missing, and how to put it right, as the status says it
             if installs.report?.companion != nil, installs.report?.device == nil, !installs.isRunning, let device = installs.report?.check("device") {
-                PreferenceNote(.info, verbatim: [device.reasonLine.text, device.fixLine?.text].compactMap { $0 }.joined(separator: ". "))
+                PreferenceNote(.info, verbatim: [device.reasonLine.text, device.fixLine?.text].compactMap { $0 }.joined(separator: "\n"))
             }
             if case .failed(let kind) = installs.phase {
                 PreferenceNote(.warning, text: Text(verbatim: kind.why))

@@ -95,11 +95,16 @@ struct EngineRecord: Decodable, Identifiable, Equatable {
     var isInstalled: Bool { status == "installed" || status == "unsupported here" || status == "wrong revision" || !(installed?.versions ?? []).isEmpty }
     /// The version in use, else the newest one installed.
     var installedVersion: String? { installed?.active ?? installed?.versions?.last }
-    /// An installed engine whose catalogued version is another one: Install brings that version.
+    /// An installed engine whose catalogued version is a newer one: Install brings that version. A commit is installed under its first digits and
+    /// catalogued whole, so the two are compared as versions, not as texts; a release past the catalogued one (its own project's update,
+    /// installed since) is not older for that.
     var hasUpdate: Bool {
-        guard let active = installed?.active, let wanted = download?.version else { return false }
-        return active != wanted
+        guard let active = installed?.active, let wanted = download?.version, !EngineAutoUpdate.isSameVersion(active, wanted) else { return false }
+        return Self.shortVersion(wanted) != wanted || UpdateCenter.isVersion(wanted, newerThan: active)   // of two commits only the update check knows the newer
     }
+    /// The row's Update brings the catalogued version: only while the update check (`row`) was not read, or could not tell. What it says otherwise
+    /// (up to date, kept, not verified) is the answer.
+    func offersCatalogued(_ row: EngineUpdateRow?) -> Bool { hasUpdate && (row == nil || row?.key == "unknown") }
     var makesMacApps: Bool { outputs?.values.contains { $0.contains("mac-app") } ?? (platforms?.contains("macos") ?? false) }
     var makesIPAs: Bool { outputs?.values.contains { $0.contains("ipa") } ?? (platforms?.contains("ios") ?? false) }
     /// An nxnative-family engine: the only ones whose Xcode project `aethernx install` signs for a device.
