@@ -1699,8 +1699,6 @@ expect(again.step == .welcome && again.canClose && again.canJump(to: .done) && a
 again.downloadsArtwork = false
 expect(!setupDefaults.bool(forKey: Pref.downloadArtwork) && setupDefaults.object(forKey: Pref.setupStep) == nil,
        "and writes the artwork choice at once, as Settings does, without keeping a place")
-expect(SetupFlow(mode: .newSteps, defaults: setupDefaults).step == SetupFlow.firstNewStep && SetupFlow.firstNewStep == .engine,
-       "after an update, the offer opens at the first new step")
 for key in [Pref.setupStep, Pref.setupArtwork, Pref.downloadArtwork] { setupDefaults.removeObject(forKey: key) }
 CFPreferencesAppSynchronize(setupDomain as CFString)
 
@@ -1761,10 +1759,33 @@ expect(SetupStage.entrance(.aether, direction: 1).duration > SetupStage.entrance
 // L7: VoiceOver hears the new step
 expect(SetupStage.announcement(.engine) == "Step 3 of 9: Engine" && SetupStage.announcement(.done) == "Step 9 of 9: Done", "a step change is announced: \(SetupStage.announcement(.engine))")
 
-// L5: a walk through the new steps counts as seen, so the offer does not come straight back
-expect(SetupFlow.seesNewSteps(mode: .newSteps, visited: [.engine]) && SetupFlow.seesNewSteps(mode: .again, visited: [.welcome, .network, .engine])
-       && !SetupFlow.seesNewSteps(mode: .again, visited: [.welcome]) && !SetupFlow.seesNewSteps(mode: .firstRun, visited: Set(SetupStep.allCases)),
-       "the offer's walk, or a walk again that reached the new steps, marks them seen")
+// What's New (State/WhatsNew.swift): which releases a launch shows, and which version it records as seen
+func version(_ text: String) -> ReleaseVersion { ReleaseVersion(text)! }
+let catalogue = [version("2.1.0"), version("2.2.0")]
+expect(version("2.10.0") > version("2.9.0") && version("2.2") == version("2.2.0") && ReleaseVersion("2.x") == nil, "versions compare by their numbers")
+let firstRunPlan = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: nil, setupCompleted: false, catalogue: catalogue)
+expect(firstRunPlan == WhatsNewPlan(show: [], record: version("2.2.0")), "a first run shows nothing and records its version as seen")
+let fromLastPlan = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: nil, setupCompleted: true, catalogue: catalogue)
+expect(fromLastPlan == WhatsNewPlan(show: [version("2.2.0")], record: version("2.2.0")),
+       "an update from 2.1.0 (completed setup, no record) shows 2.2.0 and records it")
+let skippedPlan = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: version("2.0.0"), setupCompleted: true, catalogue: catalogue)
+expect(skippedPlan.show == [version("2.2.0"), version("2.1.0")] && skippedPlan.record == version("2.2.0"),
+       "an install that skipped versions sees each version's highlights, newest first")
+let sameVersion = WhatsNewPolicy.plan(current: version("2.2.0"), lastSeen: version("2.2.0"), setupCompleted: true, catalogue: catalogue)
+expect(sameVersion == WhatsNewPlan(show: [], record: nil), "the same version shows nothing and leaves the record")
+let downgrade = WhatsNewPolicy.plan(current: version("2.1.0"), lastSeen: version("2.2.0"), setupCompleted: true, catalogue: catalogue)
+expect(downgrade == WhatsNewPlan(show: [], record: nil), "a downgrade shows nothing and keeps the newer record")
+let reopened = WhatsNewPolicy.reopen(current: version("2.1.5"), catalogue: catalogue)
+expect(reopened == [version("2.1.0")], "Help reopens the newest release the build has, when it has no entry of its own")
+expect(ReleaseNotesText.section(of: version("2.1.0"), in: "# Changelog\n\n## 2.1.0\n\nOne.\n- two\n\n## 2.0.0\n\nOld.\n") == "One.\n- two",
+       "the notes of a version are its section of the changelog")
+expect(ReleaseNotesText.section(of: version("2.2.0"), in: "## 2.1.0\n\nOne.\n") == nil, "a version the changelog lacks has no notes")
+expect(WhatsNewCatalog.releases(for: [version("2.1.0"), version("2.2.0")]).map(\.version) == [version("2.2.0"), version("2.1.0")],
+       "the catalogue lists the releases shown, newest first")
+expect(WhatsNewCatalog.releases.allSatisfy { !$0.highlights.isEmpty && (3...6).contains($0.highlights.count) },
+       "each release has three to six highlights")
+expect(WhatsNewCatalog.releases.flatMap(\.settings).allSatisfy { WhatsNewControl.hasControl($0.setting) },
+       "every setting a release reviews has its real control, ambient light's the one AmbientLightControl draws")
 
 // B7: the cached settings of a removed game app are cleared only for the domains whose file went
 expect(RemovalPlan.preferencesFile("io.example.game", home: URL(filePath: "/Users/someone")) == "/Users/someone/Library/Preferences/io.example.game.plist",

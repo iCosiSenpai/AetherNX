@@ -30,7 +30,6 @@ private struct UpdateNoticeModifier: ViewModifier {
     @Environment(StudioPresentation.self) private var presentation
     @Environment(MotionGate.self) private var gate
     @AppStorage(Pref.setupCompleted) private var setupCompleted = false
-    @AppStorage(Pref.setupVersion) private var setupVersion = 0
     @AppStorage(Pref.seenUpdates) private var seen = ""
     @State private var started = false
     /// The launch check was still running when the window appeared: its result is taken when it ends.
@@ -43,17 +42,9 @@ private struct UpdateNoticeModifier: ViewModifier {
     func body(content: Content) -> some View {
         let updates = model.updates
         let text = notice(updates)
-        let offer = offersNewSteps
         content
             .overlay(alignment: .bottom) {
                 VStack(spacing: 12) {
-                    if offer {
-                        UpdateNoticeBanner(text: String(localized: "New in setup: engines, a keys file, a builds folder and themes."),
-                                           symbol: "sparkles", primary: Text("Set Up Now"),
-                                           primaryHint: Text("Opens the setup at its first new step"), details: setUpNow,
-                                           laterHint: Text("Hides this offer; Help › Setup Assistant… still opens the setup"), later: model.declineNewSetupSteps)
-                            .transition(bannerTransition)
-                    }
                     if let text {
                         UpdateNoticeBanner(text: text, details: details, later: later)
                             .transition(bannerTransition)
@@ -63,7 +54,6 @@ private struct UpdateNoticeModifier: ViewModifier {
                 .padding(.bottom, 24)
             }
             .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: text != nil)
-            .animation(gate.animation(.easeOut(duration: 0.25), reduced: .easeInOut(duration: 0.15)), value: offer)
             .onAppear { start() }
             .onChange(of: updates.lastChecked) { _, _ in
                 guard awaitsLaunchCheck else { return }
@@ -96,16 +86,6 @@ private struct UpdateNoticeModifier: ViewModifier {
               model.confirmation == nil, model.errorMessage == nil,
               !updates.isInstalling, !model.isUpdatingEngine else { return nil }
         return UpdateFinding.summary(updates)
-    }
-
-    /// Set up with the steps this version added: an install that went through an earlier setup, at a launch after it, with the window free.
-    private var offersNewSteps: Bool {
-        setupCompleted && !isFirstRunSession && setupVersion < SetupFlow.version && model.setup == nil && presentation.sheet == nil
-            && model.gatherRequest == nil && model.companion.request == nil && model.confirmation == nil && model.errorMessage == nil
-    }
-
-    private func setUpNow() {
-        withAnimation(gate.animation(.smooth(duration: 0.4))) { model.runNewSetupSteps() }
     }
 
     private func details() {

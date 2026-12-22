@@ -1249,10 +1249,6 @@
 "All set" = "Alles bereit";
 "Set Up" = "Einrichten";
 "Left for later" = "Für später aufgehoben";
-"New in setup: engines, a keys file, a builds folder and themes." = "Neu in der Einrichtung: Engines, eine Schlüsseldatei, ein Build-Ordner und Designs.";
-"Set Up Now" = "Jetzt einrichten";
-"Opens the setup at its first new step" = "Öffnet die Einrichtung beim ersten neuen Schritt";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Blendet dieses Angebot aus; Hilfe › Einrichtungsassistent … öffnet die Einrichtung weiterhin";
 "Previous Step" = "Vorheriger Schritt";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "Der Download ist unvollständig oder beschädigt: git fsck hat Objekte gefunden, die fehlen oder nicht zu ihrem Hash passen.";
@@ -1565,6 +1561,42 @@
 "Saves of games that are not in your library: %lld" = "Spielstände von Spielen, die nicht in deiner Bibliothek sind: %lld";
 "Quit %@, then choose the save to keep." = "Beende %@ und wähle dann den Spielstand, den du behalten möchtest.";
 
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Neuerungen";
+"Steps" = "Schritte";
+"All Release Notes" = "Alle Versionshinweise";
+"Open in Settings" = "In den Einstellungen öffnen";
+"Here is what changed, and what you may want to review." = "Das hat sich geändert, und das kannst du dir vielleicht noch einmal ansehen.";
+"The notes of this version are on its release page." = "Die Hinweise zu dieser Version stehen auf ihrer Release-Seite.";
+"Back to What's New" = "Zurück zu Neuerungen";
+"Next" = "Weiter";
+"What's New in AetherNX" = "Neuerungen in AetherNX";
+"Prepare asks first" = "Vorbereiten fragt zuerst";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Vorbereiten zeigt vor dem Start, was entsteht, mit welcher Engine und welchen Optionen. „Jedes Mal fragen“ schaltet das aus.";
+"Engines update themselves" = "Engines aktualisieren sich selbst";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Einmal am Tag, wenn nichts läuft, aktualisiert sich eine Engine, deren Herausgeber AetherNX festgelegt hat, selbst. Jedes andere Update wartet auf deinen Klick.";
+"One cloud folder per game" = "Ein Cloud-Ordner pro Spiel";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Spielstände, Mods und Cheats liegen in AetherNX/<Spiel> auf iCloud Drive oder Google Drive. Ältere Strukturen werden kopiert, geprüft und in Backups beiseitegelegt.";
+"The Companion pairs with a QR code" = "Der Companion koppelt sich per QR-Code";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion koppelt mit diesem Mac durch Scannen eines Codes und hat die vier Designs von Studio.";
+"Play statistics" = "Spielstatistik";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "Die Spielzeit jedes Tages, die Serien und die letzten vier Wochen, für ein Spiel oder die ganze Bibliothek.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Neu in 2.1.0. Einmal am Tag, wenn nichts läuft, installiert AetherNX ein geprüftes Engine-Update selbst. Schalte es aus, um jedes Update zu bestätigen.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Neu in 2.1.0 und standardmäßig an: Vorbereiten zeigt vor dem Start, was entsteht und mit welchen Optionen.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Neu in 2.1.0 und standardmäßig an: Der Mac geht nicht in den Ruhezustand, während ein Build oder eine Installation läuft. Das Display kann trotzdem ausgehen.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Neu in 2.1.0 und standardmäßig an: spielbereite Spiele werden in Spotlight gefunden. Ausgeschaltet entfernt sie.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Jedes Spiel hat einen Ordner in der gewählten Cloud, in AetherNX/<Spiel>. Wähle hier den Ordner oder Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Vor 2.1.0 hatte jede Speicherstruktur einen eigenen Ordner. Diese Spielstände wurden kopiert, geprüft und in Backups beiseitegelegt.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "Koppelt seit 2.1.0 per QR-Code. Aus, bis du es einschaltest.";
+"Install the Companion step by step" = "Den Companion Schritt für Schritt installieren";
+"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "Einstellungen › Companion führt dich durch die Installation auf iPhone oder iPad, mit einer kostenlosen Apple-ID.";
+"Engines name their games" = "Engines nennen ihre Spiele";
+"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Jede Engine listet die Spiele auf, die sie abdeckt. Hat ein Spiel mehrere, werden sie in einer scrollbaren Liste gezeigt.";
+"Ambient light on the Home banner" = "Umgebungslicht auf dem Home-Banner";
+"The Home banner has light and motion in all four themes." = "Das Home-Banner hat Licht und Bewegung in allen vier Designs.";
+"Ambient light and motion" = "Umgebungslicht und Bewegung";
+"One setting for the Home banner in every theme." = "Eine Einstellung für das Home-Banner in jedem Design.";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Vor 2.2.0: zwei Schalter, Banner-Licht und Goldstaub.";
 /* Ambient light (Settings, Appearance) */
 "Bright" = "Hell";
 "Subtle" = "Dezent";
@@ -1585,3 +1617,13 @@
 "Show the games this engine covers" = "Die Spiele dieses Motors zeigen";
 "No game matches your search" = "Kein Spiel passt zur Suche";
 "Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Jede Zeile sagt, wer es geprüft hat: AetherNX selbst oder das Projekt des Motors, das AetherNX nicht nachvollzogen hat.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Eine Kompatibilitätskarte für jedes Spiel";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "Die Details eines Spiels zeigen eine ehrliche Karte, was läuft und was nicht, dazu deine eigene Notiz.";
+"Failures explained in plain words" = "Fehler in einfachen Worten erklärt";
+"A failed step says what went wrong and what to do next, in plain words." = "Ein fehlgeschlagener Schritt sagt in einfachen Worten, was schiefging und was als Nächstes zu tun ist.";
+"A profile button with progress" = "Ein Profil-Button mit Fortschritt";
+"The profile button shows the progress of a job and the devices connected." = "Der Profil-Button zeigt den Fortschritt eines Auftrags und die verbundenen Geräte.";
+"Engine automatic updates" = "Automatische Engine-Updates";
+"A rolled-back engine stays where it is until you update it." = "Eine zurückgesetzte Engine bleibt, wo sie ist, bis du sie aktualisierst.";

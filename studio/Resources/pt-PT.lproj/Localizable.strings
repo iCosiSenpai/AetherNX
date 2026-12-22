@@ -1229,10 +1229,6 @@
 "All set" = "Tudo pronto";
 "Set Up" = "Configurar";
 "Left for later" = "Deixado para mais tarde";
-"New in setup: engines, a keys file, a builds folder and themes." = "Novidades na configuração: motores, um ficheiro de chaves, uma pasta de compilações e temas.";
-"Set Up Now" = "Configurar agora";
-"Opens the setup at its first new step" = "Abre a configuração no primeiro passo novo";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Oculta esta sugestão; Ajuda › Assistente de configuração… continua a abrir a configuração";
 "Previous Step" = "Passo anterior";
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "A descarga está incompleta ou danificada: o git fsck encontrou objetos em falta ou que não correspondem ao respetivo hash.";
 "Files of the download differ from what was downloaded." = "Há ficheiros da descarga diferentes do que foi descarregado.";
@@ -1542,6 +1538,42 @@
 "Saves of games that are not in your library: %lld" = "Jogos guardados de jogos que não estão na tua biblioteca: %lld";
 "Quit %@, then choose the save to keep." = "Sai de %@ e depois escolhe o jogo guardado que queres manter.";
 
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Novidades";
+"Steps" = "Passos";
+"All Release Notes" = "Todas as notas de lançamento";
+"Open in Settings" = "Abrir nas Definições";
+"Here is what changed, and what you may want to review." = "Veja o que mudou e o que pode querer rever.";
+"The notes of this version are on its release page." = "As notas desta versão estão na sua página de lançamento.";
+"Back to What's New" = "Voltar a Novidades";
+"Next" = "Seguinte";
+"What's New in AetherNX" = "Novidades no AetherNX";
+"Prepare asks first" = "Preparar pergunta primeiro";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Preparar mostra o que vai criar, com que motor e opções, antes de começar. «Perguntar sempre» desliga isto.";
+"Engines update themselves" = "Os motores atualizam-se sozinhos";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Uma vez por dia, quando nada está a correr, um motor cujo editor o AetherNX fixa atualiza-se sozinho. Qualquer outra atualização espera pelo seu clique.";
+"One cloud folder per game" = "Uma pasta na nuvem por jogo";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Os saves, mods e cheats ficam em AetherNX/<jogo> no iCloud Drive ou no Google Drive. Os formatos antigos são copiados, verificados e postos de lado em Backups.";
+"The Companion pairs with a QR code" = "O Companion emparelha com um código QR";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "O AetherNX Companion emparelha com este Mac lendo um código, e tem os quatro temas do Studio.";
+"Play statistics" = "Estatísticas de jogo";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "O tempo de jogo de cada dia, as sequências e as últimas quatro semanas, de um jogo ou de toda a biblioteca.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Novo na 2.1.0. Uma vez por dia, quando nada está a correr, o AetherNX instala sozinho uma atualização verificada de um motor. Desligue para aprovar cada atualização.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Novo na 2.1.0 e ativo por predefinição: Preparar mostra o que vai criar, e com que opções, antes de começar.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Novo na 2.1.0 e ativo por predefinição: o Mac não entra em repouso enquanto uma compilação ou instalação está a correr. O ecrã ainda pode desligar.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Novo na 2.1.0 e ativo por predefinição: os jogos prontos para jogar aparecem no Spotlight. Desligado, remove-os.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Cada jogo tem uma pasta na nuvem escolhida, em AetherNX/<jogo>. Escolha aqui a pasta, ou o Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Antes da 2.1.0, cada formato de saves tinha a sua própria pasta. Esses saves foram copiados e verificados, e depois postos de lado em Backups.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "Emparelha com código QR desde a 2.1.0. Desligado até que o ligue.";
+"Install the Companion step by step" = "Instalar o Companion passo a passo";
+"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "Definições › Companion guia-o na instalação no iPhone ou iPad, com uma conta Apple gratuita.";
+"Engines name their games" = "Os motores nomeiam os seus jogos";
+"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Cada motor lista os jogos que abrange. Um jogo com vários mostra-os numa lista que pode percorrer.";
+"Ambient light on the Home banner" = "Luz ambiente no banner Início";
+"The Home banner has light and motion in all four themes." = "O banner Início tem luz e movimento nos quatro temas.";
+"Ambient light and motion" = "Luz e movimento ambiente";
+"One setting for the Home banner in every theme." = "Uma só definição para o banner Início em cada tema.";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Antes da 2.2.0: dois interruptores, Luz do banner e Pó dourado.";
 /* Ambient light (Settings, Appearance) */
 "Bright" = "Intensa";
 "Subtle" = "Subtil";
@@ -1562,3 +1594,13 @@
 "Show the games this engine covers" = "Mostrar os jogos deste motor";
 "No game matches your search" = "Nenhum jogo corresponde à pesquisa";
 "Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Cada linha indica quem verificou: a própria AetherNX ou o projeto do motor, que a AetherNX não reproduziu.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Um cartão de compatibilidade para cada jogo";
+"A game's Details show an honest card of what runs and what does not, and a note of your own." = "Os detalhes de um jogo mostram um cartão honesto do que corre e do que não corre, e uma nota sua.";
+"Failures explained in plain words" = "Falhas explicadas com palavras simples";
+"A failed step says what went wrong and what to do next, in plain words." = "Um passo que falhou diz, com palavras simples, o que correu mal e o que fazer a seguir.";
+"A profile button with progress" = "Um botão de perfil com progresso";
+"The profile button shows the progress of a job and the devices connected." = "O botão de perfil mostra o progresso de uma tarefa e os dispositivos ligados.";
+"Engine automatic updates" = "Atualizações automáticas do motor";
+"A rolled-back engine stays where it is until you update it." = "Um motor revertido fica onde está até o atualizares.";

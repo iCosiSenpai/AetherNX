@@ -16,10 +16,7 @@ struct PreferencesCompanionPane: View {
         let host = model.companion
         Form {
             Section {
-                Toggle("Live link with AetherNX Companion", isOn: Binding(get: { isOn }, set: { on in
-                    isOn = on
-                    host.setOn(on)
-                }))
+                CompanionLinkSwitch()
                 state(host)
                 if let problem = host.problem {
                     PreferenceNote(.warning, text: Text(verbatim: problem))

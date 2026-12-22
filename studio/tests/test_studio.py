@@ -22,7 +22,7 @@ import l10n_check   # noqa: E402 (every language's tables: their keys, arguments
 TITLE = '0100000000990000'
 TARGET = 'arm64-apple-macos26.0'   # studio/build.sh's
 # The live link's wire format and transport, and the tools' messages by code (ToolText.swift), which Studio shares with the companion, and the Nextendo client, which it shares with the game apps (studio/build.sh compiles them too)
-SHARED_LINK = [str(STUDIO.parent / 'companion/Sources/Core' / name) for name in ('LinkWire.swift', 'LinkTransport.swift', 'ToolText.swift')] + [str(STUDIO.parent / 'dm/ios/Sources/Nextendo.swift')]
+SHARED_LINK = [str(STUDIO.parent / 'companion/Sources/Core' / name) for name in ('LinkWire.swift', 'LinkTransport.swift', 'ToolText.swift', 'WhatsNewPolicy.swift')] + [str(STUDIO.parent / 'dm/ios/Sources/Nextendo.swift')]
 
 
 def write_plist(path, values):

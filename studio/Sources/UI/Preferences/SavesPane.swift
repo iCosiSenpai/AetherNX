@@ -13,6 +13,8 @@ struct PreferencesSavesPane: View {
     /// Title-ID folders in the library's AetherNX folder whose game is not in the library: they stay where they are
     @State private var unlisted: Int?
     @State private var accounts: [CloudSaves.GoogleAccount] = []
+    /// What's New shows the cloud saves folder alone, with this same section (WhatsNewControls), not a copy of it.
+    var cloudOnly = false
 
     /// The cloud places on this Mac, read off the main thread (iCloud Drive and Google Drive can be slow to answer).
     private struct CloudPlaces: Equatable {
@@ -43,7 +45,7 @@ struct PreferencesSavesPane: View {
     var body: some View {
         Form {
             cloudSection
-            extrasSection
+            if !cloudOnly { extrasSection }
         }
         .task { await readPlaces() }
         .task(id: "\(libraryFolder)|\(google)|\(fallback)|\(model.games.map(\.id).joined(separator: ","))") { await count() }

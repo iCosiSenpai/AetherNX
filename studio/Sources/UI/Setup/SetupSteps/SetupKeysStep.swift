@@ -84,7 +84,7 @@ struct SetupKeysStep: View {
             shownCount = count
             return
         }
-        withAnimation(.smooth(duration: 0.5).delay(0.15)) { shownCount = count }
+        withAnimation(gate.animation(.smooth(duration: 0.5).delay(0.15))) { shownCount = count }
         nudge += 1
     }
 

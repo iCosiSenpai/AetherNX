@@ -797,5 +797,27 @@ MainActor.assumeIsolated {
     expect(scripted.answers.isEmpty, "a new connection starts with no answers of the old one")
 }
 
+// MARK: What's New: which releases a launch shows (Core/WhatsNewPolicy.swift, shared with Studio)
+do {
+    let v = { (text: String) in ReleaseVersion(text)! }
+    let catalogue = [v("2.2.0"), v("2.1.0")]
+    expect(ReleaseVersion("2.10.0")! > ReleaseVersion("2.9.0")! && ReleaseVersion("2.2")! == ReleaseVersion("2.2.0")!,
+           "versions compare by their numbers, and a missing number is zero")
+    expect(ReleaseVersion("two") == nil && ReleaseVersion("") == nil, "a version that is not numbers is no version")
+    let firstRun = WhatsNewPolicy.plan(current: v("2.2.0"), lastSeen: nil, setupCompleted: false, catalogue: catalogue)
+    expect(firstRun.show.isEmpty && firstRun.record == v("2.2.0"), "a first run shows nothing and records the version as seen")
+    let fromBefore = WhatsNewPolicy.plan(current: v("2.2.0"), lastSeen: nil, setupCompleted: true, catalogue: catalogue)
+    expect(fromBefore.show == [v("2.2.0")] && fromBefore.record == v("2.2.0"), "an install with its setup done and no record is an update: 2.2.0 is shown")
+    let skipped = WhatsNewPolicy.plan(current: v("2.2.0"), lastSeen: v("2.0.0"), setupCompleted: true, catalogue: catalogue)
+    expect(skipped.show == [v("2.2.0"), v("2.1.0")], "skipped versions are shown each, newest first")
+    let same = WhatsNewPolicy.plan(current: v("2.2.0"), lastSeen: v("2.2.0"), setupCompleted: true, catalogue: catalogue)
+    expect(same.show.isEmpty, "the same version shows nothing")
+    let downgrade = WhatsNewPolicy.plan(current: v("2.1.0"), lastSeen: v("2.2.0"), setupCompleted: true, catalogue: catalogue)
+    expect(downgrade.show.isEmpty, "a downgrade shows nothing")
+    expect(WhatsNewPolicy.reopen(current: v("2.2.0"), catalogue: catalogue) == [v("2.2.0")]
+           && WhatsNewPolicy.reopen(current: v("2.1.5"), catalogue: catalogue) == [v("2.1.0")],
+           "reopening shows the newest entry not newer than the build")
+}
+
 print("companion check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)
