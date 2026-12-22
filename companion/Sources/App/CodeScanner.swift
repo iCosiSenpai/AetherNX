@@ -120,10 +120,10 @@ struct ScanSheet: View {
                 .foregroundStyle(.secondary)
             if openSettings, let url = URL(string: UIApplication.openSettingsURLString) {
                 Button("Open Settings") { openURL(url) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(ThemedButtonStyle())
             }
             Button("Type the Code Instead") { dismiss() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(ThemedButtonStyle(role: .primary))
         }
         .padding(28)
         .frame(maxWidth: 420)

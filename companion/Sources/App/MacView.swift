@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// The Mac's page: the Macs whose AetherNX is on this network, pairing with one, and the build or install it runs.
-struct MacView: View {
+/// The Mac's page: the Macs whose AetherNX is on this network, pairing with one, and the build or install it runs. An iPhone shows it as a sheet
+/// (MacSheet in CompanionApp.swift), an iPad as a place of its sidebar.
+struct MacPage: View {
     @Environment(MacLink.self) private var link
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @State private var pairingWith: FoundMac?
     @State private var scanning = false
@@ -12,34 +13,30 @@ struct MacView: View {
     @State private var notice: String?
 
     var body: some View {
-        NavigationStack {
-            List {
-                statusSection
-                if let job = link.job {
-                    Section {
-                        JobProgressView(job: job)
-                            .padding(.vertical, 2)
-                    } header: {
-                        Text(job.isRunning ? "Running on the Mac" : "Last on the Mac")
-                    }
-                }
-                foundSection
-                if !away.isEmpty { awaySection }
-            }
-            .navigationTitle("Mac")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+        List {
+            statusSection
+            if let job = link.job {
+                Section {
+                    JobProgressView(job: job)
+                        .padding(.vertical, 2)
+                } header: {
+                    ThemedHeading(job.isRunning ? "Running on the Mac" : "Last on the Mac")
                 }
             }
-            .sheet(item: $pairingWith) { mac in PairView(mac: mac) }
-            .sheet(isPresented: $scanning) { ScanSheet(onCode: scanned) }
-            .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(notice ?? "")
-            }
+            foundSection
+            if !away.isEmpty { awaySection }
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.window)
+        .listRowBackground(palette.surface)
+        .navigationTitle("Mac")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $pairingWith) { mac in PairView(mac: mac) }
+        .sheet(isPresented: $scanning) { ScanSheet(onCode: scanned) }
+        .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(notice ?? "")
         }
         .onAppear { link.pageOpened() }
         .onDisappear {
@@ -146,7 +143,8 @@ struct MacView: View {
                     Spacer()
                     if !known {
                         Button("Pair") { pairingWith = mac }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(ThemedButtonStyle(role: .primary))
+                            .frame(width: 120)
                     }
                 }
                 .padding(.vertical, 2)
@@ -157,7 +155,7 @@ struct MacView: View {
                 }
             }
         } header: {
-            Text("On this network")
+            ThemedHeading("On this network")
         } footer: {
             Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
         }
@@ -192,7 +190,7 @@ struct MacView: View {
                 }
             }
         } header: {
-            Text("Paired, not on this network now")
+            ThemedHeading("Paired, not on this network now")
         }
     }
 }
@@ -351,6 +349,7 @@ struct JobBanner: View {
     let job: BuildProgress
     let open: () -> Void
     @Environment(MacLink.self) private var link
+    @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -365,13 +364,14 @@ struct JobBanner: View {
                 } label: {
                     Label("Put Away", systemImage: "xmark.circle.fill")
                         .labelStyle(.iconOnly)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .themedSurface()
     }
 }
 
@@ -392,8 +392,7 @@ struct InstallFromMac: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(ThemedButtonStyle())
             .disabled(!link.isConnected || job != nil || answer?.state == "sent" || answer?.state == "asked")
             Text(caption(answer: answer, job: job))
                 .font(.footnote)
