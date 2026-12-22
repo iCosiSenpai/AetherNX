@@ -128,5 +128,19 @@
 			<string>{count} 個壓縮檔已解壓縮到 {folder}，但該處沒有遊戲包（.nsp、.xci、.nsz、.xcz、.nup）或傾印檔案夾：壓縮檔已保留</string>
 		</dict>
 	</dict>
+	<key>companion.expires_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>簽署有效至 {date}（還剩 {count} 天）</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -385,7 +385,6 @@
 "companion.fix_xcode" = "instala o Xcode a partir da Mac App Store e abre-o uma vez";
 "companion.xcode_selected" = "as ferramentas de linha de comandos usam o Xcode em {path}";
 "companion.xcode_not_selected" = "as ferramentas de linha de comandos não usam o Xcode: apontam para {path}";
-"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
 "companion.license_ok" = "o Xcode está pronto a compilar (a licença está aceite)";
 "companion.license_missing" = "o Xcode pede que aceites a licença ou que concluas o primeiro arranque";
 "companion.fix_license" = "sudo xcodebuild -license accept, ou abre o Xcode e carrega em Install";
@@ -396,7 +395,6 @@
 "companion.xcodegen_missing" = "o XcodeGen não está instalado";
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "há um certificado de assinatura neste Mac para {name}";
-"companion.account_missing" = "ainda não há nenhuma Conta Apple iniciada no Xcode";
 "companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account, depois Manage Certificates › + › Apple Development";
 "companion.team_free" = "a Conta Apple é um Personal Team gratuito: a assinatura dura sete dias";
 "companion.team_paid" = "a Conta Apple é uma equipa de programador paga: a assinatura dura um ano";
@@ -421,7 +419,6 @@
 "companion.expiry_unknown" = "o dia em que a assinatura termina fica a saber-se após uma instalação";
 "companion.expired" = "a assinatura terminou a {date}: renova a instalação";
 "companion.fix_renew" = "renova-a: faz outra vez a mesma instalação";
-"companion.expires" = "a assinatura funciona até {date} (faltam {days} dias)";
 
 "updates.rolled_back_hold" = "voltaste atrás de {version}: o AetherNX não o atualiza sozinho até que o atualizes tu";
 
@@ -564,3 +561,12 @@
 "diagnose.do_quit_copy" = "Sai da outra cópia e abre novamente o jogo.";
 "diagnose.do_saves" = "Vê os jogos guardados e as suas cópias de segurança.";
 "diagnose.do_report" = "Cria um relatório de erros: reúne os registos neste Mac, e só tu decides se o partilhas.";
+
+/* The Companion's install, after the audit of 2.2.0 */
+"companion.fix_xcode_selected_at" = "sudo xcode-select -s {path}";
+"companion.waits_for_xcode" = "aguarda o Xcode";
+"companion.no_certificate" = "ainda não há um certificado de desenvolvimento da Apple neste Mac: o Xcode cria-o para a Conta Apple com sessão iniciada nele";
+"companion.install_unknown" = "{device} não indicou se o AetherNX Companion está instalado";
+"companion.expires_today" = "a assinatura termina a {date}, em menos de um dia";
+"companion.note_same_end" = "a assinatura continua a terminar a {date}: o Xcode usou o perfil que já tinha. Instala de novo depois desse dia para teres um novo";
+"companion.timed_out" = "{tool} não tinha terminado ao fim de {minutes} minutos e foi parado";

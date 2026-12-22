@@ -128,5 +128,19 @@
 			<string>{count}個のアーカイブを{folder}に展開しましたが、そこにゲームパッケージ（.nsp、.xci、.nsz、.xcz、.nup）もダンプフォルダもありません：アーカイブは保持されます</string>
 		</dict>
 	</dict>
+	<key>companion.expires_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>署名は {date} まで有効です（残り {count} 日）</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

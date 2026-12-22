@@ -164,5 +164,23 @@
 			<string>{count} archives extraites dans {folder}, et aucun paquet de jeu (.nsp, .xci, .nsz, .xcz, .nup) ni dossier de dump ne s'y trouve : les archives sont conservées</string>
 		</dict>
 	</dict>
+	<key>companion.expires_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>la signature fonctionne jusqu'au {date} ({count} jours restants)</string>
+			<key>one</key>
+			<string>la signature fonctionne jusqu'au {date} ({count} jour restant)</string>
+			<key>many</key>
+			<string>la signature fonctionne jusqu'au {date} ({count} jours restants)</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

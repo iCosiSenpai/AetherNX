@@ -400,7 +400,6 @@
 "companion.fix_xcode" = "Mac App Store から Xcode をインストールし、一度起動してください";
 "companion.xcode_selected" = "コマンドラインツールは {path} の Xcode を使っています";
 "companion.xcode_not_selected" = "コマンドラインツールは Xcode を使っていません。参照先は {path} です";
-"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
 "companion.license_ok" = "Xcode はビルドできる状態です（ライセンスに同意済みです）";
 "companion.license_missing" = "Xcode のライセンスへの同意、または初回起動の完了が必要です";
 "companion.fix_license" = "sudo xcodebuild -license accept を実行するか、Xcode を開いて Install を押してください";
@@ -411,7 +410,6 @@
 "companion.xcodegen_missing" = "XcodeGen はインストールされていません";
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "この Mac に {name} 用の署名証明書があります";
-"companion.account_missing" = "まだ Xcode に Apple アカウントがサインインされていません";
 "companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account を選び、Manage Certificates › + › Apple Development を選んでください";
 "companion.team_free" = "この Apple アカウントは無料の Personal Team です。署名の有効期間は 7 日間です";
 "companion.team_paid" = "この Apple アカウントは有料の開発者チームです。署名の有効期間は 1 年です";
@@ -436,7 +434,6 @@
 "companion.expiry_unknown" = "署名の終了日は、インストール後にわかります";
 "companion.expired" = "署名は {date} に終了しました。インストールし直してください";
 "companion.fix_renew" = "インストールをもう一度実行して、更新してください";
-"companion.expires" = "署名は {date} まで有効です（残り {days} 日）";
 
 "updates.rolled_back_hold" = "{version} からロールバックしました: 手動で更新するまで、AetherNXは自動では更新しません";
 
@@ -579,3 +576,12 @@
 "diagnose.do_quit_copy" = "もう一方のコピーを終了してから、ゲームを開き直してください。";
 "diagnose.do_saves" = "ゲームのセーブデータとバックアップを確認してください。";
 "diagnose.do_report" = "バグレポートを作成してください。ログはこのMacの中で集められ、共有するかどうかはあなたが決めます。";
+
+/* The Companion's install, after the audit of 2.2.0 */
+"companion.fix_xcode_selected_at" = "sudo xcode-select -s {path}";
+"companion.waits_for_xcode" = "Xcode を待っています";
+"companion.no_certificate" = "この Mac にはまだ Apple の開発用証明書がありません。Xcode がサインイン中の Apple アカウント用に作成します";
+"companion.install_unknown" = "{device} から、AetherNX Companion が入っているかどうかの返答がありませんでした";
+"companion.expires_today" = "署名は {date} に終了します（残り 1 日未満）";
+"companion.note_same_end" = "署名の終了日は {date} のままです。Xcode が手元のプロファイルを使いました。新しいものにするには、その日を過ぎてからもう一度インストールしてください";
+"companion.timed_out" = "{tool} は {minutes} 分たっても終わらなかったため、停止しました";

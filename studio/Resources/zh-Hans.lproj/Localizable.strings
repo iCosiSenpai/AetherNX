@@ -1758,3 +1758,7 @@
 "Works with problems" = "能运行但有问题";
 "Does not work" = "无法运行";
 "made with %@" = "用 %@ 制作";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode 还没有 iOS 平台，因此无法为设备构建。";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "在 Xcode › Settings › Components 中点按 iOS 旁边的 Get，然后再次安装。";

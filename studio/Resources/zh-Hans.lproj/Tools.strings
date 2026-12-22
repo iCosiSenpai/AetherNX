@@ -400,7 +400,6 @@
 "companion.fix_xcode" = "从 Mac App Store 安装 Xcode，并打开一次";
 "companion.xcode_selected" = "命令行工具使用的是 {path} 处的 Xcode";
 "companion.xcode_not_selected" = "命令行工具没有使用 Xcode：它们指向 {path}";
-"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
 "companion.license_ok" = "Xcode 已可以构建（许可协议已接受）";
 "companion.license_missing" = "Xcode 要求你接受许可协议，或完成首次启动";
 "companion.fix_license" = "sudo xcodebuild -license accept，或打开 Xcode 并点按 Install";
@@ -411,7 +410,6 @@
 "companion.xcodegen_missing" = "XcodeGen 未安装";
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "这台 Mac 上有 {name} 的签名证书";
-"companion.account_missing" = "Xcode 中还没有登录 Apple 账户";
 "companion.fix_account" = "Xcode › Settings › Accounts › + › Apple Account，然后 Manage Certificates › + › Apple Development";
 "companion.team_free" = "这个 Apple 账户是免费的 Personal Team：签名有效期为七天";
 "companion.team_paid" = "这个 Apple 账户是付费开发者团队：签名有效期为一年";
@@ -436,7 +434,6 @@
 "companion.expiry_unknown" = "签名何时结束，要在安装后才知道";
 "companion.expired" = "签名已于 {date} 结束：重新安装";
 "companion.fix_renew" = "重新安装即可续期";
-"companion.expires" = "签名有效至 {date}（还剩 {days} 天）";
 
 "updates.rolled_back_hold" = "已从 {version} 回退：在你手动更新之前，AetherNX 不会自动更新它";
 
@@ -579,3 +576,12 @@
 "diagnose.do_quit_copy" = "退出另一个副本，然后重新打开游戏。";
 "diagnose.do_saves" = "查看游戏的存档和备份。";
 "diagnose.do_report" = "生成一份错误报告：它在这台 Mac 上收集日志，是否分享只由你决定。";
+
+/* The Companion's install, after the audit of 2.2.0 */
+"companion.fix_xcode_selected_at" = "sudo xcode-select -s {path}";
+"companion.waits_for_xcode" = "等待 Xcode";
+"companion.no_certificate" = "这台 Mac 上还没有 Apple 开发证书：Xcode 会为在其中登录的 Apple 账户创建";
+"companion.install_unknown" = "{device} 没有告知是否已安装 AetherNX Companion";
+"companion.expires_today" = "签名将于 {date} 到期，剩余不到一天";
+"companion.note_same_end" = "签名仍于 {date} 到期：Xcode 使用了已有的描述文件。请在那天之后再次安装，以获得新的描述文件";
+"companion.timed_out" = "{tool} 在 {minutes} 分钟后仍未完成，已停止";

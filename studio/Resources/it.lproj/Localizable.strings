@@ -1776,3 +1776,7 @@
 "Works with problems" = "Funziona con problemi";
 "Does not work" = "Non funziona";
 "made with %@" = "fatto con %@";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode non ha ancora la piattaforma iOS, quindi non può compilare per un dispositivo.";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "In Xcode › Settings › Components premi Get accanto a iOS, poi installa di nuovo.";

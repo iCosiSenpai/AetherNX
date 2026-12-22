@@ -115,6 +115,12 @@ class Failures(unittest.TestCase):
             ('xcodebuild: error: Unable to find a destination matching the provided destination specifier:\n\t\t{ id:0000 }', 'destination'),
             ('error: Your account already has the maximum number of App IDs. (9120)', 'app_ids'),
             ('error: The maximum number of apps for free development profiles has been reached.', 'free_limit'),
+            ('error: Your development team has reached the maximum number of registered iPhone devices.', 'free_limit'),
+            ('error: This device has reached the maximum number of installed apps using a free developer profile', 'free_limit'),
+            # the missing destination is the consequence: no cable or unlocking helps while the platform is not there
+            ('xcodebuild: error: Unable to find a destination matching the provided destination specifier:\n\t\t{ id:0000 }\n\tIneligible destinations for the "A" scheme:\n'
+             '\t\t{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device, error:iOS 27.3 is not installed. Please download and install the platform '
+             'from Xcode > Settings > Components. }', 'platform'),
         ):
             with self.subTest(words=words[:60]): self.assertEqual(di.classify(words, BUNDLE)[0], kind)
         # words this does not know: the last error line, without the file it was in
@@ -482,6 +488,15 @@ class Stop(unittest.TestCase):
         finally:
             with contextlib.suppress(ProcessLookupError): os.killpg(tool, signal.SIGKILL)
             proc.stdout.close()
+
+    def test_a_tool_that_does_not_end_is_stopped_at_its_limit(self):
+        said = []
+        began = time.monotonic()
+        code, output = di.stream(['sh', '-c', 'echo $$; sleep 60 & wait'], said.append, limit=0.5)   # the sleep ignores SIGINT and holds the output open after its shell ended
+        self.assertEqual((code, output), (di.TIMED_OUT, said[0]))
+        self.assertLess(time.monotonic() - began, 20)
+        with self.assertRaises(ProcessLookupError): os.kill(int(said[0]), 0)
+        self.assertEqual(di.stream(['sh', '-c', 'exit 3'], said.append, limit=30)[0], 3)   # one that ends in time keeps its own code
 
     def test_a_stop_carries_its_signal(self):   # aethernx install exits 143, 129 or 130 by it, as the build script does
         for sig in (signal.SIGTERM, signal.SIGHUP):

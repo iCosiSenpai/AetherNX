@@ -1758,3 +1758,7 @@
 "Works with problems" = "문제가 있지만 돼요";
 "Does not work" = "안 돼요";
 "made with %@" = "%@(으)로 만듦";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode에 아직 iOS 플랫폼이 없어서 기기용으로 빌드할 수 없어요.";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components에서 iOS 옆의 Get을 누른 다음 다시 설치해 주세요.";

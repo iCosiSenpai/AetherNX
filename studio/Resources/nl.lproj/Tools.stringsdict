@@ -146,5 +146,21 @@
 			<string>{count} archieven uitgepakt naar {folder}, en daar staat geen gamepakket (.nsp, .xci, .nsz, .xcz, .nup) of dumpmap: de archieven worden bewaard</string>
 		</dict>
 	</dict>
+	<key>companion.expires_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>de handtekening werkt tot {date} (nog {count} dagen)</string>
+			<key>one</key>
+			<string>de handtekening werkt tot {date} (nog {count} dag)</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

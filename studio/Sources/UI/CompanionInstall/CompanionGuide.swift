@@ -123,6 +123,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
     case freeLimit = "free_limit"
     case account
     case agreement
+    case platform
     case destination
     case space
     case apiKey = "api_key"
@@ -141,6 +142,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
         case .freeLimit: String(localized: "Your free Apple Account already has three apps on this device, or the limit of devices is reached.")
         case .account: String(localized: "Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it.")
         case .agreement: String(localized: "Apple asks you to accept a new agreement before the team can sign.")
+        case .platform: String(localized: "Xcode does not have the iOS platform yet, so it cannot build for a device.")
         case .destination: String(localized: "Xcode cannot reach the iPhone or iPad.")
         case .space: String(localized: "The disk the build uses is full.")
         case .apiKey: String(localized: "The App Store Connect key was refused.")
@@ -159,6 +161,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
         case .freeLimit: String(localized: "Remove an app you installed with the free account from the device, then install again.")
         case .account: String(localized: "Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again.")
         case .agreement: String(localized: "Sign in at developer.apple.com/account and accept it, then install again.")
+        case .platform: String(localized: "In Xcode › Settings › Components, press Get next to iOS, then install again.")
         case .destination: String(localized: "Unlock it, keep it connected and trusted, with Developer Mode on, then install again.")
         case .space: String(localized: "Free some space on that disk, then install again.")
         case .apiKey: String(localized: "Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead.")

@@ -33,11 +33,12 @@ Studio's guide does this with you, step by step: Settings › Companion › Inst
 - A free account can register **10 App IDs** every seven days and **3 devices**, and it can have **3 apps** of its own on a device at once.
 - Without the App Group, the widgets show their neutral state. A free team may not carry the App Group; the install says so and goes on.
 
-Studio tells you the day the signature ends, and gives a single gentle notice two days before. The record of the last install (its device, its date, the version, the day it ends and whether the account is free or paid) is kept in the companion's build folder on this Mac, so the status can read it without asking Apple.
+Studio tells you the day the signature ends, and gives a single gentle notice two days before. The record of the last install on each device (its date, the version, the day it ends and whether the account is free or paid) is kept in the companion's build folder on this Mac, so the status can read it without asking Apple.
 
 **Something went wrong?** The install says what it stopped on, with the command's log, and the guide explains each kind:
 
 - *The App ID is taken, or the device limit is reached*: wait for the oldest one to expire (seven days), or use a paid team.
+- *Xcode has no iOS platform*: in Xcode, Settings › Components, press Get next to iOS (step 1).
 - *Xcode cannot reach the device*: unlock it, keep it connected and trusted, and turn Developer Mode on.
 - *Xcode has no Apple Account*: add it in Xcode › Settings › Accounts (step 2).
 - *Apple wants a new agreement accepted*: sign in at developer.apple.com/account and accept it, then install again.

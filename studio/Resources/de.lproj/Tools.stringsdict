@@ -146,5 +146,21 @@
 			<string>{count} Archive nach {folder} entpackt, und dort ist weder ein Spielpaket (.nsp, .xci, .nsz, .xcz, .nup) noch ein Dump-Ordner: die Archive werden behalten</string>
 		</dict>
 	</dict>
+	<key>companion.expires_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>die Signatur gilt bis {date} (noch {count} Tage)</string>
+			<key>one</key>
+			<string>die Signatur gilt bis {date} (noch {count} Tag)</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

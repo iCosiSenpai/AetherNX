@@ -128,5 +128,19 @@
 			<string>압축 파일 {count}개를 {folder}에 압축 해제했지만, 그곳에 게임 패키지(.nsp, .xci, .nsz, .xcz, .nup)나 덤프 폴더가 없어요. 압축 파일은 보관돼요</string>
 		</dict>
 	</dict>
+	<key>companion.expires_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>서명은 {date}까지 유효해요 (남은 기간 {count}일)</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
