@@ -39,14 +39,19 @@ def git_head(s):   # the commit HEAD of the official repository names (git ls-re
     return r.stdout.split()[0]
 
 
-def upstream_answer(engine_id):   # {version, error, at}: the newest version (a release's, or a git engine's HEAD commit), or why it is not known
+def upstream_answer(engine_id):   # {version, error, detail, at}: the newest version (a release's, or a git engine's HEAD commit), or why it is not known
     s = es.source(engine_id)
     now = time.time()
     try: version = git_head(s) if s['kind'] == 'git' else es.latest_version(s)
     except EngineError as e:
-        text = str(e)
-        return {'version': None, 'error': T('updates.rate_limited') if RATE_LIMIT.search(text) else T('updates.unreachable', detail=text), 'at': now}
-    return {'version': version, 'error': None, 'at': now}
+        detail = str(e)
+        return {'version': None, 'error': 'rate_limited' if RATE_LIMIT.search(detail) else 'unreachable', 'detail': detail, 'at': now}
+    return {'version': version, 'error': None, 'detail': None, 'at': now}
+
+
+def upstream_error(up):   # the reason the upstream is not known, as a message (a code and its arguments for a front end), or None
+    if not up.get('error'): return None
+    return T('updates.rate_limited') if up['error'] == 'rate_limited' else T('updates.unreachable', detail=up.get('detail') or '')
 
 
 def upstream(engine_id, refresh=False):   # upstream_answer, from the cache while it is fresh (unless refresh); the answer is stored there
@@ -84,7 +89,7 @@ def plan(engine_id, installed, up, rec=None):
     key: 'update' (target is what install takes), 'up-to-date', 'kept' (the installed version is newer than the one AetherNX would install), 'not-verified'
     (a newer version exists upstream, not verified by AetherNX yet), 'unknown' (it cannot be told: text says why)"""
     s = es.source(engine_id)
-    newest, error = up.get('version'), up.get('error')
+    newest, error = up.get('version'), upstream_error(up)
     if s['kind'] == 'git':
         pinned = s['revision']
         if installed != pinned[:12]:
@@ -121,7 +126,7 @@ def status(engine_id, refresh=False):   # one installed engine's row; None when 
     row = {'id': engine_id, 'installed': label, 'catalogued': s['revision'] if s['kind'] == 'git' else s['default'], 'upstream': up.get('version'),
            'checked_at': up.get('at'), 'cached': up['cached'], 'updatable': updatable, 'target': target if updatable else None, 'verify': s['verify'],
            'reason': None if updatable else text}
-    if up.get('error'): row['upstream_error'] = up['error']
+    if up.get('error'): row['upstream_error'] = upstream_error(up)
     return row
 
 
