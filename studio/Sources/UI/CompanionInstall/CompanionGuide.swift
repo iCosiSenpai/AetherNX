@@ -104,7 +104,7 @@ enum CompanionGuide {
 }
 
 /// How an install ended without a Companion on the device: the failure kinds of scripts/device_install.py FAILURES, and the App Group one of
-/// scripts/companion_install.py. Each has a reason and the action that fixes it, both in Localizable.strings under `companion.failure.<kind>`.
+/// scripts/companion_install.py. Each has a reason and the action that fixes it, written out here as Localizable.strings' keys.
 enum CompanionFailure: String, CaseIterable, Sendable {
     case appGroup = "app_group"
     case bundle
@@ -121,7 +121,39 @@ enum CompanionFailure: String, CaseIterable, Sendable {
 
     init(kind: String) { self = CompanionFailure(rawValue: kind) ?? .other }
 
-    /// The key of its explanation: `companion.failure.<kind>.why` and `.fix`.
-    var whyKey: String { "companion.failure.\(rawValue).why" }
-    var fixKey: String { "companion.failure.\(rawValue).fix" }
+    /// The explanation of this kind, in the person's language (Localizable.strings: the English text is the key).
+    var why: String {
+        switch self {
+        case .appGroup: String(localized: "This team cannot give the widgets their shared App Group, so the Companion was signed without it.")
+        case .bundle: String(localized: "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too.")
+        case .app_ids: String(localized: "Your free Apple Account has used its ten App IDs for this week.")
+        case .free_limit: String(localized: "Your free Apple Account already has three apps on this device, or the limit of devices is reached.")
+        case .account: String(localized: "Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it.")
+        case .agreement: String(localized: "Apple asks you to accept a new agreement before the team can sign.")
+        case .destination: String(localized: "Xcode cannot reach the iPhone or iPad.")
+        case .space: String(localized: "The disk the build uses is full.")
+        case .api_key: String(localized: "The App Store Connect key was refused.")
+        case .memory: String(localized: "The team's profile cannot carry the Increased Memory Limit.")
+        case .icloud: String(localized: "The team cannot use the iCloud container.")
+        case .other: String(localized: "Xcode stopped with an error this guide does not recognise.")
+        }
+    }
+
+    /// The explanation of this kind, in the person's language (Localizable.strings: the English text is the key).
+    var fix: String {
+        switch self {
+        case .appGroup: String(localized: "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group.")
+        case .bundle: String(localized: "Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA.")
+        case .app_ids: String(localized: "Wait until the oldest one expires (seven days after it was made), then install again.")
+        case .free_limit: String(localized: "Remove an app you installed with the free account from the device, then install again.")
+        case .account: String(localized: "Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again.")
+        case .agreement: String(localized: "Sign in at developer.apple.com/account and accept it, then install again.")
+        case .destination: String(localized: "Unlock it, keep it connected and trusted, with Developer Mode on, then install again.")
+        case .space: String(localized: "Free some space on that disk, then install again.")
+        case .api_key: String(localized: "Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead.")
+        case .memory: String(localized: "Install again: the guide leaves it out.")
+        case .icloud: String(localized: "Install again: the guide leaves it out.")
+        case .other: String(localized: "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA.")
+        }
+    }
 }

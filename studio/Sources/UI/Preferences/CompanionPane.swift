@@ -97,7 +97,7 @@ struct PreferencesCompanionPane: View {
                 Text(verbatim: installs.stage).foregroundStyle(.secondary)
             }
             if case .failed(let kind) = installs.phase {
-                PreferenceNote(.warning, text: Text(verbatim: NSLocalizedString(kind.whyKey, comment: "")))
+                PreferenceNote(.warning, text: Text(verbatim: kind.why))
             }
         } header: {
             Text("AetherNX Companion on your iPhone or iPad")

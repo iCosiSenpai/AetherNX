@@ -348,8 +348,8 @@ private struct FailureView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: NSLocalizedString(kind.whyKey, comment: "")).font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.problem)
-            Text(verbatim: NSLocalizedString(kind.fixKey, comment: "")).font(.system(size: 13)).foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: kind.why).font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.problem)
+            Text(verbatim: kind.fix).font(.system(size: 13)).foregroundStyle(palette.ink).fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

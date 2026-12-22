@@ -2196,8 +2196,8 @@ do {
 
     expect(CompanionFailure(kind: "app_ids") == .appIds && CompanionFailure(kind: "nonsense") == .other,
            "each failure kind of the install is explained, and an unknown one falls back to other")
-    expect(CompanionFailure.allCases.count == 12 && CompanionFailure(kind: "app_group").whyKey == "companion.failure.app_group.why",
-           "every failure kind has its reason and its fix under companion.failure.<kind>")
+    expect(CompanionFailure.allCases.allSatisfy { !$0.why.isEmpty && !$0.fix.isEmpty } && CompanionFailure.allCases.count == 12,
+           "every failure kind has its reason and its fix, written out for the person's language")
 
     let soonJSON = guideMissing.replacingOccurrences(of: ", \"companion\": null", with: "")
         .replacingOccurrences(of: "\"device\": {", with: "\"companion\": {\"version\": \"0.2.0\", \"expires\": \"2027-01-08T00:00:00Z\", \"days_left\": 1.5, \"team_kind\": \"free\", \"device_name\": \"iPhone\", \"warn\": true}, \"device\": {")
