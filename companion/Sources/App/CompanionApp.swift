@@ -165,6 +165,7 @@ private struct StackRoot: View {
 /// An iPad in a regular width: the places in a sidebar, and the place's own stack in the detail, where a game's page opens.
 private struct SplitRoot: View {
     @Environment(Navigator.self) private var navigator
+    @Environment(\.palette) private var palette
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -175,6 +176,8 @@ private struct SplitRoot: View {
                 Label("Settings", systemImage: "gearshape").tag(Place.settings)
             }
             .navigationTitle("AetherNX")
+            .scrollContentBackground(.hidden)
+            .background(palette.window)
         } detail: {
             NavigationStack(path: $navigator.path) {
                 detail

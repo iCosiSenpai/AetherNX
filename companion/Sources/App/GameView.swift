@@ -367,6 +367,7 @@ private struct SavesSection: View {
 private struct ModsSection: View {
     let game: GameFolder
     @Binding var editMode: EditMode
+    @Environment(\.palette) private var palette
     @Environment(LibraryStore.self) private var store
 
     var body: some View {
@@ -384,7 +385,7 @@ private struct ModsSection: View {
                         if !mod.usable {
                             Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
                                 .font(.footnote)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(palette.warning)
                         } else if mod.hasCode {
                             Text("Its file changes are used; its code patches are not.")
                                 .font(.footnote)
@@ -480,7 +481,7 @@ private struct CheatsSections: View {
                 Text(verbatim: entry.name)
                 Text("Its lines are not code: the engine skips it.")
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(palette.warning)
             }
         }
     }

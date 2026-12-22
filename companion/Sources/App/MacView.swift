@@ -94,7 +94,7 @@ struct MacPage: View {
             if let problem = link.problem {
                 Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(palette.warning)
                 if problem == .localNetworkDenied {
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -112,7 +112,7 @@ struct MacPage: View {
             if case .failed(let problem) = link.pairing, pairingWith == nil, !scanning {
                 Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(palette.warning)
             }
         }
     }
@@ -200,6 +200,7 @@ struct MacPage: View {
 
 /// Pairing with a Mac: the code of 16 symbols it shows, typed here.
 private struct PairView: View {
+    @Environment(\.palette) private var palette
     let mac: FoundMac
     @Environment(MacLink.self) private var link
     @Environment(\.dismiss) private var dismiss
@@ -235,14 +236,14 @@ private struct PairView: View {
                     Section {
                         Label(notice, systemImage: "exclamationmark.triangle.fill")
                             .font(.callout)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(palette.warning)
                     }
                 }
                 if case .failed(let problem) = link.pairing {
                     Section {
                         Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                             .font(.callout)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(palette.warning)
                     }
                 }
             }
