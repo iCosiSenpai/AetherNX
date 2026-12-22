@@ -305,29 +305,70 @@ struct FavoriteHeart: View {
 
 // MARK: Window-wide controls
 
-/// The destination (Mac, iPhone, iPad) as a menu whose button the theme draws; it says its name and value to VoiceOver.
+/// The destination (Mac, iPhone, iPad): the theme draws the button, which opens a panel in the theme's clothes (`DestinationPanel`). It says
+/// its name and value to VoiceOver.
 struct DestinationMenu<Label: View>: View {
     @Environment(StudioSelection.self) private var selection
     @ViewBuilder var label: (Destination) -> Label
 
     var body: some View {
+        PopoverButton(popover: .destination) { label(selection.destination) } panel: { DestinationPanel() }
+            .accessibilityLabel(Text("Destination"))
+            .accessibilityValue(Text(selection.destination.title))
+            .help(Text("Where you play: each game's button prepares and plays for this destination"))
+    }
+}
+
+/// The destination as items of a menu, for a bar too narrow to show it (Apple Premium's More menu).
+struct DestinationItems: View {
+    @Environment(StudioSelection.self) private var selection
+
+    var body: some View {
         @Bindable var selection = selection
-        Menu {
-            Picker(selection: $selection.destination) {
-                ForEach(Destination.allCases) { destination in SwiftUI.Label(destination.title, systemImage: destination.systemImage).tag(destination) }
-            } label: { Text("Destination") }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            label(selection.destination)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel(Text("Destination"))
-        .accessibilityValue(Text(selection.destination.title))
-        .help(Text("Where you play: each game's button prepares and plays for this destination"))
+        Picker(selection: $selection.destination) {
+            ForEach(Destination.allCases) { destination in SwiftUI.Label(destination.title, systemImage: destination.systemImage).tag(destination) }
+        } label: { Text("Destination") }
+        .pickerStyle(.inline)
+    }
+}
+
+/// The person at this Mac: the theme draws the disc (`ProfileAvatar`), which opens their panel (`ProfilePanel`).
+struct ProfileButton<Label: View>: View {
+    @Environment(StudioPresentation.self) private var presentation
+    @ViewBuilder var label: () -> Label
+
+    var body: some View {
+        PopoverButton(popover: .profile) { label() } panel: { ProfilePanel() }
+            .accessibilityLabel(Text("Your profile"))
+            .accessibilityValue(Text(verbatim: presentation.person.name))
+            .help(Text("Your profile: play time, the last games, saves and accounts"))
+    }
+}
+
+/// A button of the bar with a panel hanging from it, in the clothes of the theme on screen.
+private struct PopoverButton<Label: View, Panel: View>: View {
+    @Environment(AppModel.self) private var model
+    @Environment(StudioSelection.self) private var selection
+    @Environment(StudioPresentation.self) private var presentation
+    @Environment(MotionGate.self) private var gate
+    @Environment(\.studioPalette) private var palette
+    let popover: StudioPopover
+    @ViewBuilder var label: () -> Label
+    @ViewBuilder var panel: () -> Panel
+
+    var body: some View {
+        Button { presentation.popover = presentation.popover == popover ? nil : popover } label: { label() }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .popover(isPresented: Binding(get: { presentation.popover == popover },
+                                          set: { if !$0, presentation.popover == popover { presentation.popover = nil } }), arrowEdge: .bottom) {
+                panel()
+                    .environment(model)
+                    .environment(selection)
+                    .environment(presentation)
+                    .environment(gate)
+                    .studioSheet(palette)
+            }
     }
 }
 

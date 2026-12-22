@@ -16,6 +16,7 @@ The screen, the Mac window and the in-game menu follow the system language: Engl
 - [The Mac settings window](#the-mac-settings-window): [Display mode](#display-mode), [The Mac Controllers menu](#the-mac-controllers-menu), [Pause when the game window loses focus](#pause-when-the-game-window-loses-focus), [Keep the game window on top](#keep-the-game-window-on-top), [User](#user), [Cloud saves folder](#cloud-saves-folder)
 - [TV](#tv)
 - [Cloud saves](#cloud-saves), [Add-on content bought later](#add-on-content-bought-later), [Support the project](#support-the-project)
+- [Engines: automatic updates](#engines-automatic-updates)
 - [Settings in a file](#settings-in-a-file)
 
 ## Tested defaults
@@ -443,6 +444,10 @@ Apps packed with a contribution inbox (none by default: an app built here sends 
 ## TV
 
 Connect a TV or monitor by cable, or start Screen Mirroring to an Apple TV or AirPlay TV. The game fills it in 16:9 at up to 1080p and switches to **Docked**; the iPhone or iPad keeps the controls. Disconnect to bring the game back to the device in its earlier mode. AirPlay adds some delay; a cable has almost none.
+
+## Engines: automatic updates
+
+Settings › Engines has **Update engines automatically** (`engineAutoUpdate`, on by default). Once a day, when no job runs, no build is queued and no game plays, AetherNX reads `aethernx engines updates --json` and installs an update by itself only when the engine's publisher signature is pinned and the update holds no game requirement (see [Updates](engines.md#updates)). Everything else stays as **Update available**, with the reason, until you click **Update to …**. **Roll Back** appears when an engine has a previous version; **Check Now** reads the engines at once. The line under the setting says what was updated last, and when. The setting is stored without a dot in its name, as the other Studio keys are.
 
 ## Settings in a file
 

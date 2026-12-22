@@ -149,6 +149,10 @@ struct StudioRootView: View {
             CapturesSheet().modifier(SheetAlerts(model: model))
         case .search:
             SearchPalette().modifier(SheetAlerts(model: model))
+        case .prepare(let id, _):
+            if let game = model.games.first(where: { $0.id == id }), let draft = presentation.draft {
+                PrepareSheet(draft: draft, game: game).modifier(SheetAlerts(model: model))
+            } else { MissingGameSheet() }
         case .resolve(let id, let blocker), .unavailable(let id, let blocker):
             if let game = model.games.first(where: { $0.id == id }) { ResolveSheet(game: game, blocker: blocker).modifier(SheetAlerts(model: model)) } else { MissingGameSheet() }
         }
@@ -170,7 +174,7 @@ struct StudioRootView: View {
     private func closeSheetOfMissingGame(_ ids: Set<Game.ID>) {
         guard model.hasScanned, !model.isScanning, let sheet = presentation.sheet else { return }
         switch sheet {
-        case .details(let id), .detailsSection(let id, _), .resolve(let id, _), .unavailable(let id, _):
+        case .details(let id), .detailsSection(let id, _), .prepare(let id, _), .resolve(let id, _), .unavailable(let id, _):
             if !ids.contains(id) { presentation.close() }
         case .activity, .search, .statistics, .captures:
             break
@@ -210,6 +214,7 @@ struct StudioRootView: View {
     /// clear, then back to Home.
     private func back() -> Bool {
         if presentation.sheet != nil { return false }
+        if presentation.popover != nil { presentation.popover = nil; return true }
         if presentation.navigate(.back) { return true }
         if selection.route == .settings { selection.leaveSettings(); return true }
         if !selection.query.isEmpty { selection.query = ""; return true }
@@ -227,7 +232,7 @@ struct StudioRootView: View {
             gate.noteInput()   // a press wakes the theme's ambient motion, as a key or a click does
             guard NSApp.isActive, let main = FullScreen.mainWindow, let key = NSApp.keyWindow, !(key is NSSavePanel) else { return }
             let ownSheet = key !== main && key.sheetParent === main
-            guard key === main || ownSheet else { return }
+            guard key === main || ownSheet || (presentation.popover != nil && key.parent === main) else { return }
             // A message on screen: A or B closes it (a person with only a controller is never stuck behind it)
             if model.errorMessage != nil, event == .primary || event == .back { model.errorMessage = nil; return }
             // The setup on screen takes the controller: the whole walk can be done with a pad. Nothing behind an alert or a plan to accept
@@ -246,6 +251,17 @@ struct StudioRootView: View {
             }
             if let sheet = presentation.sheet {
                 sheetInput(event, sheet)
+                return
+            }
+            // A panel of the bar (where to play, the profile): up and down along its rows, A chooses, B closes
+            if presentation.popover != nil {
+                switch event {
+                case .up: presentation.movePopover(-1)
+                case .down: presentation.movePopover(1)
+                case .primary: presentation.choosePopover()
+                case .back: presentation.popover = nil
+                default: break
+                }
                 return
             }
             // A sheet a page opened (pairing a phone, a removal plan): it answers its own keys, the controller leaves it alone
@@ -281,7 +297,7 @@ struct StudioRootView: View {
     }
 
     /// A controller over one of the window's sheets: B closes it; in Details up and down change the section; in Search up and down move
-    /// along the results and A chooses one.
+    /// along the results and A chooses one; in Prepare up and down move along the choices, left and right change one, A starts.
     private func sheetInput(_ event: Gamepad.Event, _ sheet: StudioSheet) {
         switch (event, sheet) {
         case (.back, _):
@@ -294,6 +310,12 @@ struct StudioRootView: View {
             // Details › Engine: left and right change the engine for the window's destination
             guard presentation.detailsSection == .engine, let game = model.games.first(where: { $0.id == id }) else { return }
             presentation.stepEngine(for: game, by: event == .right ? 1 : -1)
+        case (.up, .prepare), (.down, .prepare):
+            presentation.draft?.moveRow(event == .down ? 1 : -1)
+        case (.left, .prepare), (.right, .prepare):
+            presentation.draft?.change(by: event == .right ? 1 : -1)
+        case (.primary, .prepare):
+            presentation.draft?.start()
         case (.up, .search), (.down, .search):
             presentation.moveSearchHighlight(event == .down ? 1 : -1)
         case (.primary, .search):

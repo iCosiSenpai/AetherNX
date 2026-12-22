@@ -302,9 +302,7 @@ struct StudioCommands: Commands {
             Menu("Build") {
                 ForEach(BuildTarget.menuOrder) { target in
                     Button(target.commandTitle) {
-                        guard let game else { return }
-                        let engine = presentation.engine(for: game, at: target == .mac ? .mac : .iPhone).buildEngine
-                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine) }
+                        if let game { presentation.prepare(game, target: target) }
                     }
                         .keyboardShortcut(target.shortcut.key, modifiers: target.shortcut.modifiers)
                         .disabled(game?.isBuildable != true || !model.canQueueBuild

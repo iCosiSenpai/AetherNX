@@ -26,6 +26,12 @@ enum Pref {
     static let setupArtwork = "setupArtwork"
     static let downloadArtwork = "downloadArtwork"
     static let notifyBuilds = "notifyBuilds"
+    /// Prepare shows what it will make, and with which options, before it starts (Settings › Building).
+    static let asksBeforeBuild = "asksBeforeBuild"
+    /// The build options kept for single games (BuildOptions), as JSON by title ID.
+    static let gameBuildOptions = "gameBuildOptions"
+    /// The Mac does not go to sleep while a job runs (Settings › Building).
+    static let keepsAwake = "keepsAwake"
     static let checkUpdatesAtLaunch = "checkUpdatesAtLaunch"
     static let showsMenuBarItem = "showsMenuBarItem"
     static let seenUpdates = "seenUpdates"
@@ -54,8 +60,11 @@ enum Pref {
             showFPS: false,
             downloadArtwork: true,
             notifyBuilds: true,
+            asksBeforeBuild: true,
+            keepsAwake: true,
             checkUpdatesAtLaunch: true,
             showsMenuBarItem: true,
+            EngineAutoUpdate.settingKey: true,
         ])
     }
 }
@@ -245,6 +254,8 @@ final class AppModel {
     let nextendo = NextendoAccount()
     /// The engines this Mac can build with (`aethernx engines --json`), read with the engine folder.
     let engines = EngineCatalog()
+    /// The engines' updates and the automatic path (State/EngineAutoUpdate.swift).
+    let engineUpdates = EngineUpdates()
     /// What each game takes on disk, by kind, for its Danger Zone; measured when its page opens, forgotten at each scan.
     private(set) var removalPlans: [Game.ID: RemovalPlan] = [:]
     @ObservationIgnored private var measuring: Set<Game.ID> = []
@@ -268,6 +279,7 @@ final class AppModel {
         }
         gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
+        engineUpdates.start(host: self)
         updates.isJobRunning = { [weak self] in (self?.isJobBusy ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
     }
 
@@ -304,6 +316,8 @@ final class AppModel {
         var engine: String?
         /// Its question (a large engine download) was answered yes while a job ran: it is not asked again when it starts.
         var confirmed = false
+        /// Its options, as they were chosen when it was queued.
+        var options: BuildOptions?
     }
     private(set) var buildQueue: [QueuedBuild] = []
     private var pendingDeviceBuild: Game.ID?
@@ -332,7 +346,7 @@ final class AppModel {
                 continue
             }
             let before = errorMessage
-            build(game, target: next.target, onDevice: next.device, engine: next.engine, confirmed: next.confirmed)
+            build(game, target: next.target, onDevice: next.device, engine: next.engine, confirmed: next.confirmed, options: next.options)
             if let refused = errorMessage, refused != before { log(refused, kind: .error) }
         }
     }
@@ -344,12 +358,12 @@ final class AppModel {
 
     /// A build the person said yes to: it starts now, or, when a job started meanwhile, it waits at the head of the queue and is not asked
     /// again. Before, a yes given while a job ran was lost without a word.
-    private func startConfirmed(_ game: Game, target: BuildTarget, onDevice udid: String?, engine engineID: String?) {
+    private func startConfirmed(_ game: Game, target: BuildTarget, onDevice udid: String?, engine engineID: String?, options: BuildOptions?) {
         if canStartJob {
-            startBuild(game, target: target, onDevice: udid, engine: engineID)
+            startBuild(game, target: target, onDevice: udid, engine: engineID, options: options)
         } else {
             buildQueue.removeAll { $0.gameID == game.id && $0.target == target }
-            buildQueue.insert(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: true), at: 0)
+            buildQueue.insert(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: true, options: options), at: 0)
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
         }
     }
@@ -424,6 +438,30 @@ final class AppModel {
                     log(String(localized: "\(engines.shortName(id)) passed every check."), kind: .info)
                 }
             }
+        }
+    }
+
+    /// Brings an installed engine to the newer version its update check names (`aethernx engines update <id>`, docs/engines.md, Updates): the
+    /// version it replaces stays installed for Roll Back. `then` runs once it ended, with whether it installed.
+    func startEngineUpdate(_ id: String, then: (@MainActor (Bool) -> Void)? = nil) {
+        guard let engine, canStartJob else { then?(false); return }
+        let job = Job(title: String(localized: "Updating \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "update", id, "--progress", "json"], directory: engine) { [weak self] ok in
+            guard let self else { return }
+            engines.load(engine: self.engine) { then?(ok) }
+        }
+    }
+
+    /// Returns an engine to its previous version (`aethernx engines rollback <id>`), when that is whole and passes its check.
+    func startEngineRollBack(_ id: String) {
+        guard let engine, canStartJob else { return }
+        let job = Job(title: String(localized: "Roll Back \(engines.shortName(id))"), gameID: nil, target: nil)
+        job.engineID = id
+        job.keepsOutput = true
+        startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "rollback", id], directory: engine) { [weak self] _ in
+            guard let self else { return }
+            engines.load(engine: self.engine) { Task { await self.engineUpdates.check(engine: self.engine, refresh: false) } }
         }
     }
 
@@ -578,6 +616,8 @@ final class AppModel {
             return
         }
         isScanning = true
+        let toPlay = playAfterScan   // this scan is the one that finds the app; a scan that fails opens nothing later
+        playAfterScan = nil
         let folders = libraryFolders
         Task {
             let result = await CommandRunner.capture(executable: engine.appending(path: "aethernx"), arguments: ["scan", "--json"] + folders, directory: engine,
@@ -609,6 +649,7 @@ final class AppModel {
                 playLog.setKnownApps(apps)
                 applyCloudSavesFolder()   // a game built since the last scan takes the library's cloud folder
                 if let id = selectedGameID, !games.contains(where: { $0.id == id }) { selectedGameID = nil }   // the game went away
+                if let toPlay, let game = games.first(where: { $0.id == toPlay }) { playReady?(game) }
             } catch {
                 scanFailure = String(localized: "Could not read the scan result: \(error.localizedDescription)")
             }
@@ -838,7 +879,9 @@ final class AppModel {
     /// which installs it first when it is missing); else another engine (`--engine <id>`, docs/engines.md), installed first when it is not.
     /// `afterInstall`: the engine was just installed for this build; it is not installed again.
     /// `confirmed`: its question was answered yes already (a queued build that asked while a job ran).
-    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false, confirmed: Bool = false) {
+    /// `options`: what Prepare's sheet chose; nil: the choices kept for the game, else Settings'.
+    func build(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false, confirmed: Bool = false,
+               options: BuildOptions? = nil) {
         guard let engine, game.isBuildable, removingGameID != game.id else { return }
         if let engineID, engineID != EngineResolver.followRecommendation, target != .mac, let record = engines.record(engineID), !record.isBuiltIn {
             if target == .device, !record.installsOnDevices {
@@ -858,7 +901,7 @@ final class AppModel {
         if target == .device && pendingDeviceBuild == game.id { return }
         if job?.isRunning == true || pendingDeviceBuild != nil {
             guard !buildQueue.contains(where: { $0.gameID == game.id && $0.target == target }) else { return }
-            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed))
+            buildQueue.append(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed, options: options))
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
             return
         }
@@ -867,7 +910,7 @@ final class AppModel {
             devices.refresh(engine: engine) { [weak self] in
                 guard let self else { return }
                 pendingDeviceBuild = nil
-                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid, engine: engineID, confirmed: confirmed) }
+                if let current = games.first(where: { $0.id == game.id }) { build(current, target: target, onDevice: udid, engine: engineID, confirmed: confirmed, options: options) }
                 startNextQueued()
             }
             return
@@ -900,7 +943,7 @@ final class AppModel {
                         let ok = await Storage.thinLocalSnapshots()
                         let after = Storage.space(at: game.workDir ?? game.folder)?.free ?? 0
                         self.log(String(localized: "\(after.fileSize) free now."), kind: ok ? .info : .error)
-                        if after >= game.firstBuildSpace { self.startConfirmed(game, target: target, onDevice: udid, engine: engineID) } else {
+                        if after >= game.firstBuildSpace { self.startConfirmed(game, target: target, onDevice: udid, engine: engineID, options: options) } else {
                             self.errorMessage = String(localized: "There is still not enough room: \(after.fileSize) free of about \(need) needed.")
                         }
                     }
@@ -916,15 +959,17 @@ final class AppModel {
                 title: String(localized: "Download \(plan.name) first?"),
                 message: String(localized: "Building \(game.name) with \(plan.name) first downloads about \(EngineWords.size(size)) from \(EngineWords.repository(download)). AetherNX checks it before installing it, then builds the game."),
                 actionTitle: String(localized: "Download and Build")) { [weak self] in
-                self?.startConfirmed(game, target: target, onDevice: udid, engine: engineID)
+                self?.startConfirmed(game, target: target, onDevice: udid, engine: engineID, options: options)
             }
             return
         }
-        startBuild(game, target: target, onDevice: udid, engine: engineID, afterInstall: afterInstall)
+        startBuild(game, target: target, onDevice: udid, engine: engineID, afterInstall: afterInstall, options: options)
     }
 
-    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false) {
+    private func startBuild(_ game: Game, target: BuildTarget, onDevice udid: String? = nil, engine engineID: String? = nil, afterInstall: Bool = false,
+                            options chosen: BuildOptions? = nil) {
         guard canStartJob, let engine else { return }
+        let options = chosen ?? BuildOptions.of(game)
         let defaults = UserDefaults.standard
         var install: InstallOptions?
         var deviceName = ""
@@ -958,20 +1003,20 @@ final class AppModel {
         if let plan, engineID != EngineResolver.followRecommendation {
             installEngine(plan.engine, for: game, target: target) { [weak self] ok in
                 guard ok, let self, let current = self.games.first(where: { $0.id == game.id }) else { return }
-                self.build(current, target: target, onDevice: udid, engine: engineID, afterInstall: true)
+                self.build(current, target: target, onDevice: udid, engine: engineID, afterInstall: true, options: options)
             }
             return
         }
         guard let args = Self.buildArguments(folder: game.folder, target: target, keys: game.requiresKeys && keys.isUsable ? keys.path : nil,
-                                             keepExtracted: defaults.bool(forKey: Pref.keepExtracted), language: defaults.string(forKey: Pref.language),
-                                             pipelineArchive: defaults.bool(forKey: Pref.pipelineArchive), showFPS: defaults.bool(forKey: Pref.showFPS),
+                                             keepExtracted: options.keepExtracted, language: options.language,
+                                             pipelineArchive: options.pipelineArchive, showFPS: options.showFPS,
                                              macSigningIdentity: defaults.string(forKey: Pref.macSigningIdentity), extra: defaults.string(forKey: Pref.extraArguments) ?? "",
                                              install: install, engine: engineID) else {
             fail(String(localized: "The extra build options in Settings › Building have a quote that is not closed."), settings: .building)
             return
         }
         let job = Job(title: target == .device ? String(localized: "Installing on \(deviceName)") : target.jobTitle, gameID: game.id, target: target)
-        job.retry = { [weak self] in self?.build(game, target: target, onDevice: udid, engine: engineID) }
+        job.retry = { [weak self] in self?.build(game, target: target, onDevice: udid, engine: engineID, options: options) }
         if let plan {   // the recommended engine, installed first in the same run: its stages, then the build's
             job.engineID = plan.engine
             job.phaseCount = 2
@@ -982,6 +1027,7 @@ final class AppModel {
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: args, directory: engine, environment: environment) { [weak self] ok in
             guard let self else { return }
             if ok, target == .mac { self.log(String(localized: "\(game.name) is ready: press Play."), kind: .info) }
+            if ok, target == .mac, options.playWhenReady { self.playAfterScan = game.id }   // the scan after this job finds the new app
             if ok, target == .device { self.log(String(localized: "\(game.name) is on \(deviceName)."), kind: .info) }
             if defaults.bool(forKey: Pref.notifyBuilds) && !NSApp.isActive {
                 let ready = target == .device ? String(localized: "\(game.name) is on \(deviceName)") : String(localized: "\(game.name) is ready")
@@ -1138,6 +1184,11 @@ final class AppModel {
                  executable: engine.appending(path: "aethernx"), arguments: ["lift", game.folder], directory: engine)
     }
 
+    /// A game to open once the scan has found the app its build just made (BuildOptions.playWhenReady), and what opens it: the window's
+    /// presentation, which knows the engine whose app it is.
+    @ObservationIgnored private var playAfterScan: Game.ID?
+    @ObservationIgnored var playReady: (@MainActor (Game) -> Void)?
+
     private func startJob(_ job: Job, executable: URL, arguments: [String], directory: URL?, environment: [String: String] = [:],
                           completion: (@MainActor (Bool) -> Void)? = nil) {
         guard self.job?.isRunning != true else { return }
@@ -1145,12 +1196,16 @@ final class AppModel {
         log("$ \(([executable.lastPathComponent] + arguments).map(Self.quoted).joined(separator: " "))", kind: .command)
         let runner = CommandRunner(executable: executable, arguments: arguments, directory: directory, environment: environment.merging(toolEnvironment) { own, _ in own })
         job.runner = runner
+        // A job is work the person asked for: App Nap does not slow it down, and the Mac stays awake until it ends unless Settings › Building says no
+        let awake = ProcessInfo.processInfo.beginActivity(options: UserDefaults.standard.bool(forKey: Pref.keepsAwake) ? .userInitiated : .userInitiatedAllowingIdleSystemSleep,
+                                                          reason: "AetherNX job")
         do {
             try runner.start(onLine: { [weak self, weak job] line, isError in
                 guard let self, let job else { return }
                 if !isError { self.companion.forward(line, of: job) }   // a paired phone follows the same events (docs/companion.md)
                 if let text = job.handle(line: line, isError: isError) { self.log(text, kind: isError ? .error : .output) }
             }, onExit: { [weak self, weak job] status in
+                ProcessInfo.processInfo.endActivity(awake)
                 guard let self, let job else { return }
                 job.finish(status: status)
                 self.companion.jobEnded(job)
@@ -1180,6 +1235,7 @@ final class AppModel {
             })
             companion.jobStarted(job)
         } catch {
+            ProcessInfo.processInfo.endActivity(awake)
             job.state = .failed
             job.failureMessage = error.localizedDescription
             log(error.localizedDescription, kind: .error)

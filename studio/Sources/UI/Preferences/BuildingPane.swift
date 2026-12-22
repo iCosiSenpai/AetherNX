@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Building: what a build keeps, the pipeline archive, the Mac apps' signing identity and the extra options every build gets.
+/// Building: what Prepare asks first, what a build keeps, the pipeline archive, the Mac apps' signing identity and the extra options every build gets.
 /// What a game's main button builds is the destination of the main window's top bar, not a setting here.
 struct PreferencesBuildingPane: View {
+    @AppStorage(Pref.asksBeforeBuild) private var asksBeforeBuild = true
+    @AppStorage(Pref.keepsAwake) private var keepsAwake = true
     @AppStorage(Pref.keepExtracted) private var keepExtracted = true
     @AppStorage(Pref.pipelineArchive) private var pipelineArchive = true
     @AppStorage(Pref.macSigningIdentity) private var signingIdentity = ""
@@ -10,6 +12,19 @@ struct PreferencesBuildingPane: View {
 
     var body: some View {
         Form {
+            Section {
+                Toggle(isOn: $asksBeforeBuild) {
+                    Text("Ask before preparing a game")
+                    Text("Shows the engine, the options and the space it needs first. Off: the button prepares at once.")
+                }
+                Toggle(isOn: $keepsAwake) {
+                    Text("Keep the Mac awake while a job runs")
+                    Text("The display can still turn off. Closing a MacBook's lid still puts it to sleep.")
+                }
+            } header: {
+                Text("Preparing Games")
+            }
+
             Section {
                 Toggle(isOn: $keepExtracted) {
                     Text("Keep extracted game files")
@@ -22,7 +37,7 @@ struct PreferencesBuildingPane: View {
             } header: {
                 Text("Speed and Disk Space")
             } footer: {
-                Text("Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them.")
+                Text("Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those.")
             }
 
             Section {

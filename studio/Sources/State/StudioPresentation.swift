@@ -13,6 +13,9 @@ enum StudioSheet: Identifiable, Equatable {
     case statistics
     /// The captures of every game (one game's are in its Details).
     case captures
+||||||| cfd4f0566
+    /// What a build will make and how, before it starts (`StudioPresentation.draft`).
+    case prepare(Game.ID, BuildTarget)
     case resolve(Game.ID, ActionBlocker)
     case unavailable(Game.ID, ActionBlocker)
 
@@ -24,10 +27,17 @@ enum StudioSheet: Identifiable, Equatable {
         case .search: "search"
         case .statistics: "statistics"
         case .captures: "captures"
+||||||| cfd4f0566
+        case .prepare(let id, _): "prepare:\(id)"
         case .resolve(let id, _): "resolve:\(id)"
         case .unavailable(let id, _): "unavailable:\(id)"
         }
     }
+}
+
+/// A panel hanging from the theme's bar: where to play, or the person's own panel.
+enum StudioPopover: Equatable {
+    case destination, profile
 }
 
 /// The window's presentation state and the primary actions, apart from the views that draw them: the views ask this what a
@@ -36,6 +46,20 @@ enum StudioSheet: Identifiable, Equatable {
 @Observable
 final class StudioPresentation {
     var sheet: StudioSheet?
+    /// The panel open from the theme's bar, and the row of it the arrow keys or a controller are on.
+    var popover: StudioPopover? {
+        didSet {
+            guard popover != oldValue else { return }
+            destinationHighlight = nil
+            profileHighlight = nil
+        }
+    }
+    var destinationHighlight: Destination?
+    var profileHighlight: ProfileItem?
+    /// The build being set up in Prepare's sheet, while it is open.
+    private(set) var draft: PrepareDraft?
+    /// The picture of the person's profile, when they chose one.
+    let picture = ProfilePicture()
     /// The section Details shows: set when Details opens (Overview, or the section a theme's button asked for), then the sheet's own list
     /// and a controller's up and down move it.
     var detailsSection: DetailsSection = .overview
@@ -64,6 +88,7 @@ final class StudioPresentation {
     init(model: AppModel, selection: StudioSelection) {
         self.model = model
         self.selection = selection
+        model.playReady = { [weak self] game in self?.playPrepared(game) }
     }
 
     // MARK: The theme on screen
@@ -169,7 +194,12 @@ final class StudioPresentation {
 
     func open(_ sheet: StudioSheet) {
         if sheet == .search, self.sheet != .search { searchText = ""; searchHighlight = nil }
+        popover = nil
+        draft = nil
         switch sheet {
+        case .prepare(let id, let target):
+            guard let game = model.games.first(where: { $0.id == id }) else { return }
+            draft = PrepareDraft(game: game, target: target, presentation: self)
         case .details: detailsSection = .overview
         case .detailsSection(_, let section): detailsSection = section
         default: break
@@ -185,6 +215,7 @@ final class StudioPresentation {
         guard canOpenSettings else { return }
         if model.setup != nil { model.closeSetup() }
         if sheet != nil { close() }
+        popover = nil
         if let pane { selection.settingsPane = pane }
         selection.route = .settings
     }
@@ -194,6 +225,7 @@ final class StudioPresentation {
 
     func close() {
         sheet = nil
+        draft = nil
         focusReturn &+= 1
     }
 
@@ -258,8 +290,7 @@ final class StudioPresentation {
             if action == .play, !model.playLog.isRunning(game) { launch = LaunchMoment(gameID: game.id, serial: (launch?.serial ?? 0) + 1) }
             model.play(game, app: engine(for: game).app)
         case .prepare(let target):
-            let engine = engine(for: game).buildEngine
-            startJob(for: game) { model.build(game, target: target, engine: engine) }
+            prepare(game, target: target)
         case .exportIPA(let path):
             exportIPA(at: path, of: game)
         case .showProgress:
@@ -269,6 +300,25 @@ final class StudioPresentation {
         case .unavailable(let blocker):
             open(.unavailable(game.id, blocker))
         }
+    }
+
+    /// A build asked for with a button or a menu: Prepare's sheet first, with what it will make and how; at once, with the choices kept for
+    /// the game, when the person turned the sheet off (Settings › Building).
+    func prepare(_ game: Game, target: BuildTarget) {
+        guard UserDefaults.standard.bool(forKey: Pref.asksBeforeBuild) else {
+            let engine = engine(for: game, at: PrepareDraft.destination(target)).buildEngine
+            startJob(for: game) { model.build(game, target: target, engine: engine) }
+            return
+        }
+        open(.prepare(game.id, target))
+    }
+
+    /// The Mac app of `game` was just made and the person asked to play as soon as it is: it starts as Play does.
+    private func playPrepared(_ game: Game) {
+        guard case .play = GameAction.derive(for: game, at: .mac, context: context(for: game, at: .mac)) else { return }
+        if sheet == .activity { close() }
+        launch = LaunchMoment(gameID: game.id, serial: (launch?.serial ?? 0) + 1)
+        model.play(game, app: engine(for: game, at: .mac).app)
     }
 
     /// Runs `start` (a build, an unpack, a move) and opens Activity only when a job of this game really started or joined the queue: a
