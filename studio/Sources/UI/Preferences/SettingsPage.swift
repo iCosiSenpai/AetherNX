@@ -178,6 +178,7 @@ extension PreferencesPane {
         case .companion: PreferencesCompanionPane()
         case .updates: PreferencesUpdatesPane()
         case .requirements: PreferencesRequirementsPane()
+        case .space: PreferencesSpacePane()
         }
     }
 }

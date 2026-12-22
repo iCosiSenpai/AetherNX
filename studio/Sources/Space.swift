@@ -162,9 +162,10 @@ final class SpaceStore {
     private(set) var isComputing = false
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    /// Computes the report off the main thread, unless one is current for these inputs (`refresh` with `force` computes anyway).
+    /// Computes the report off the main thread. Without `force`, a report less than five minutes old, or one being computed, is kept.
     func refresh(games: [Game], running: Set<Game.ID>, engines: URL, downloads: URL?, artwork: URL?, downloading: Bool, force: Bool = false) {
-        guard force || report == nil || isComputing == false && report.map({ Date.now.timeIntervalSince($0.computedAt) > 300 }) == true else { return }
+        if isComputing && !force { return }
+        if !force, let report, Date.now.timeIntervalSince(report.computedAt) < 300 { return }
         task?.cancel()
         isComputing = true
         task = Task.detached(priority: .utility) {

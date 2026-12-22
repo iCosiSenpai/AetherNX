@@ -14,6 +14,8 @@ enum Pref {
     static let keepExtracted = "keepExtracted"
     static let pipelineArchive = "pipelineArchive"
     static let showFPS = "showFPS"
+    /// Games ready to play are offered in Spotlight (on unless switched off in Settings › Library). A key with no dot.
+    static let spotlightGames = "spotlightGames"
     static let macSigningIdentity = "macSigningIdentity"
     static let extraArguments = "extraArguments"
     static let setupCompleted = "setupCompleted"
@@ -234,6 +236,8 @@ final class AppModel {
     let artwork = ArtworkStore()
     let updates = UpdateCenter()
     let playLog = PlayLog()
+    /// What takes space for the library (Settings › Disk Space), computed on a background task and kept for a few minutes.
+    let space = SpaceStore()
     let devices = DeviceCenter()
     /// The live link with AetherNX Companion on the local network (CompanionLink.swift); off until the person turns it on.
     let companion = CompanionHost()

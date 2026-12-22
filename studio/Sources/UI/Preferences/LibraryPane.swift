@@ -6,6 +6,7 @@ import SwiftUI
 struct PreferencesLibraryPane: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
+    @AppStorage(Pref.spotlightGames) private var spotlightGames = true
     @State private var disk: BuildsDisk?
     /// Bumped when a disk comes or goes, or the app comes to the front: the builds disk is read again.
     @State private var diskEvents = 0
@@ -24,7 +25,9 @@ struct PreferencesLibraryPane: View {
             buildsSection
             keysSection
             engineSection
+            spotlightSection
         }
+        .onChange(of: spotlightGames) { _, _ in model.syncSpotlight() }
         .task(id: "\(model.buildsFolder)|\(diskEvents)") { await readDisk() }
         .task { await readKeys() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in diskEvents += 1 }
@@ -220,6 +223,19 @@ struct PreferencesLibraryPane: View {
             PreferenceNote(.warning, "The file cannot be read.")
         case .invalid:
             PreferenceNote(.warning, "This does not look like prod.keys: it has no header_key.")
+        }
+    }
+
+    // MARK: Spotlight
+
+    private var spotlightSection: some View {
+        Section {
+            Toggle(isOn: $spotlightGames) {
+                Text("Show games ready to play in Spotlight")
+                Text("Their names and icons are kept in Spotlight, and removed when a game stops being ready or leaves the library.")
+            }
+        } header: {
+            Text("Spotlight")
         }
     }
 

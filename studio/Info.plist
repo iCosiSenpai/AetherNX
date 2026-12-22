@@ -65,6 +65,19 @@
     </dict>
     <key>AetherNXNextendoClientID</key>
     <string>nxc_XEj73NH3AFMF</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>AetherNX Studio link</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>aethernx-studio</string>
+            </array>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+        </dict>
+    </array>
     <key>NSSupportsAutomaticTermination</key>
     <false/>
 </dict>

@@ -60,6 +60,7 @@ struct StudioRootView: View {
         .onChange(of: selection.selectedID) { _, id in if model.selectedGameID != id { model.selectedGameID = id } }
         .onChange(of: model.selectedGameID) { _, id in if let id, selection.selectedID != id { selection.selectedID = id } }
         .onChange(of: presentation.focusReturn) { _, _ in windowFocused = true }
+        .modifier(StudioSystemHooks(model: model, presentation: presentation, selection: selection))
         .onChange(of: storedTheme) { _, _ in if model.setup == nil { windowFocused = true } }   // the new structure takes the keys where the old one had them
         .sheet(item: sheetBinding) { sheet in
             sheetContent(sheet)
@@ -142,6 +143,10 @@ struct StudioRootView: View {
             if let game = model.games.first(where: { $0.id == id }) { GameDetailsSheet(game: game) } else { MissingGameSheet() }
         case .activity:
             ActivitySheet().modifier(SheetAlerts(model: model))
+        case .statistics:
+            StatisticsSheet().modifier(SheetAlerts(model: model))
+        case .captures:
+            CapturesSheet().modifier(SheetAlerts(model: model))
         case .search:
             SearchPalette().modifier(SheetAlerts(model: model))
         case .resolve(let id, let blocker), .unavailable(let id, let blocker):
@@ -167,7 +172,7 @@ struct StudioRootView: View {
         switch sheet {
         case .details(let id), .detailsSection(let id, _), .resolve(let id, _), .unavailable(let id, _):
             if !ids.contains(id) { presentation.close() }
-        case .activity, .search:
+        case .activity, .search, .statistics, .captures:
             break
         }
     }

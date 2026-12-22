@@ -9,6 +9,10 @@ enum StudioSheet: Identifiable, Equatable {
     case detailsSection(Game.ID, DetailsSection)
     case activity
     case search
+    /// The play statistics of the whole library (a game's are in its Details).
+    case statistics
+    /// The captures of every game (one game's are in its Details).
+    case captures
     case resolve(Game.ID, ActionBlocker)
     case unavailable(Game.ID, ActionBlocker)
 
@@ -18,6 +22,8 @@ enum StudioSheet: Identifiable, Equatable {
         case .detailsSection(let id, let section): "details:\(id):\(section.rawValue)"
         case .activity: "activity"
         case .search: "search"
+        case .statistics: "statistics"
+        case .captures: "captures"
         case .resolve(let id, _): "resolve:\(id)"
         case .unavailable(let id, _): "unavailable:\(id)"
         }

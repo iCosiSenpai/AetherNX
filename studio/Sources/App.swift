@@ -1,4 +1,5 @@
 import AppKit
+import CoreSpotlight
 import SwiftUI
 
 @main
@@ -9,6 +10,7 @@ struct AetherNXApp: App {
     @State private var presentation: StudioPresentation
     @State private var motion: MotionGate
     @AppStorage(Pref.showsMenuBarItem) private var showsMenuBarItem = true
+    @Environment(\.openWindow) private var openWindow
 
     init() {
         let model = AppModel()
@@ -26,7 +28,14 @@ struct AetherNXApp: App {
                 .environment(selection)
                 .environment(presentation)
                 .environment(motion)
-                .onAppear { appDelegate.model = model }
+                .onAppear {
+                    appDelegate.model = model
+                    appDelegate.presentation = presentation
+                    appDelegate.selection = selection
+                    appDelegate.openMainWindow = { openWindow(id: "main") }
+                    if appDelegate.dockProgress == nil { appDelegate.dockProgress = DockTileProgress() }
+                    appDelegate.dockProgress?.start(model)
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 860)
@@ -46,12 +55,57 @@ struct AetherNXApp: App {
     }
 }
 
-/// Asks before quitting while a job runs: quitting stops it, and waits for the tools to close their stage.
+/// Asks before quitting while a job runs: quitting stops it, and waits for the tools to close their stage. Also the Dock menu, the Dock
+/// tile's progress, the studio:// links and Spotlight's results (SystemIntegration.swift).
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
+    weak var presentation: StudioPresentation?
+    weak var selection: StudioSelection?
+    /// Opens the main window, closed or not (the App's openWindow).
+    var openMainWindow: (() -> Void)?
+    /// The Dock tile's progress, made on the main actor when the window appears.
+    var dockProgress: DockTileProgress?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         StudioPanel.forgetStoredSize()   // once: the 1313-point panel size an older Add Games panel stored (G01)
+    }
+
+    /// Shows the main window in front, reopened when it was closed.
+    @MainActor func showMainWindow() {
+        openMainWindow?()
+        NSApp.activate()
+    }
+
+    @MainActor func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let link = StudioLink.parse(url), let model, let presentation, let selection else { continue }
+            StudioLinks.handle(link, model: model, presentation: presentation, selection: selection) { showMainWindow() }
+        }
+    }
+
+    /// A Spotlight result, chosen by the person in Spotlight.
+    @MainActor func application(_ application: NSApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard userActivity.activityType == CSSearchableItemActionType,
+              let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+              let titleID = SpotlightGames.titleID(fromIdentifier: identifier), let model, let presentation, let selection else { return false }
+        StudioLinks.openFromSpotlight(titleID: titleID, model: model, presentation: presentation, selection: selection) { showMainWindow() }
+        return true
+    }
+
+    @MainActor func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        guard let model else { return nil }
+        return StudioLinks.dockMenu(model: model, target: self, action: #selector(dockItemChosen(_:))) { [weak self] in self?.showMainWindow() }
+    }
+
+    @MainActor @objc private func dockItemChosen(_ sender: NSMenuItem) {
+        guard let model, let presentation, let selection else { return }
+        guard let gameID = sender.representedObject as? Game.ID, let game = model.games.first(where: { $0.id == gameID }) else {
+            showMainWindow()
+            return
+        }
+        showMainWindow()
+        selection.selectedID = game.id
+        if presentation.action(for: game) == .play { presentation.perform(.play, for: game) } else { presentation.open(.details(game.id)) }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -269,6 +323,15 @@ struct StudioCommands: Commands {
                 .disabled(game == nil)
             Button("Read Library Again") { model.rescan() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+            Divider()
+            Button("Play Statistics…") { openWindow(id: "main"); presentation.open(.statistics) }
+            Button("Captures…") { openWindow(id: "main"); presentation.open(.captures) }
+                .disabled(model.games.isEmpty)
+        }
+
+        CommandGroup(after: .windowList) {
+            Button("Disk Space…") { showSettings(.space) }
+                .disabled(isFirstRun)
         }
 
         CommandGroup(replacing: .help) {

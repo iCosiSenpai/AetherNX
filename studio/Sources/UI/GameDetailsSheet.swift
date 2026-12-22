@@ -34,6 +34,8 @@ struct GameDetailsSheet: View {
                         VStack(alignment: .leading, spacing: 18) {
                             switch section {
                             case .overview: OverviewSection(game: game)
+                            case .statistics: PlayStatisticsDetails(game: game)
+                            case .captures: CapturesDetails(game: game)
                             case .builds: BuildsSection(game: game)
                             case .engine: EngineDetails(game: game)
                             case .playOptions: PlayOptionsDetails(game: game)
@@ -113,12 +115,14 @@ private struct DetailsSectionList: View {
 }
 
 enum DetailsSection: String, CaseIterable, Identifiable {
-    case overview, builds, engine, playOptions, saves, extras, online, storage, advanced
+    case overview, statistics, builds, engine, playOptions, saves, captures, extras, online, storage, advanced
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
         case .overview: "Overview"
+        case .statistics: "Play Statistics"
+        case .captures: "Captures"
         case .builds: "Builds"
         case .engine: "Engine"
         case .playOptions: "Play Options"
@@ -133,6 +137,8 @@ enum DetailsSection: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .overview: "info.circle"
+        case .statistics: "chart.bar"
+        case .captures: "photo.on.rectangle"
         case .builds: "hammer"
         case .engine: "cube"
         case .playOptions: "slider.horizontal.3"
