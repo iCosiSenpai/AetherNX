@@ -3,10 +3,33 @@ import Foundation
 import Observation
 
 /// How long and when each game was played: its Mac app's runs while AetherNX is open, from AetherNX, Finder or the Dock.
+/// `seconds` is every second counted, as before this version. `days` splits the seconds counted since then by the local day they were
+/// played on (`PlayDays.key`); the rest of `seconds` is the time before the day log ("before" in PlayStatistics): nothing is given a day it
+/// does not have.
 struct PlayRecord: Codable, Equatable {
     var seconds: Double = 0
     var sessions = 0
     var lastPlayed: Date?
+    var days: [String: Double] = [:]
+
+    init(seconds: Double = 0, sessions: Int = 0, lastPlayed: Date? = nil, days: [String: Double] = [:]) {
+        self.seconds = seconds
+        self.sessions = sessions
+        self.lastPlayed = lastPlayed
+        self.days = days
+    }
+
+    /// A record written before the day log has no `days`: it decodes with none, so its whole time is "before".
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        seconds = try c.decodeIfPresent(Double.self, forKey: .seconds) ?? 0
+        sessions = try c.decodeIfPresent(Int.self, forKey: .sessions) ?? 0
+        lastPlayed = try c.decodeIfPresent(Date.self, forKey: .lastPlayed)
+        days = try c.decodeIfPresent([String: Double].self, forKey: .days) ?? [:]
+    }
+
+    /// The seconds counted before the day log existed: the total less what the days hold (never negative).
+    var beforeSeconds: Double { max(0, seconds - days.values.reduce(0, +)) }
 }
 
 @MainActor
@@ -68,13 +91,19 @@ final class PlayLog {
 
     private func ended(pid: pid_t) {
         guard let run = running.removeValue(forKey: pid) else { return }
-        add(Date().timeIntervalSince(run.start), to: run.key)
+        add(from: run.start, to: .now, key: run.key)
     }
 
     /// AetherNX quits while games run: their time so far is kept.
     func flush() {
-        for (_, run) in running { add(Date().timeIntervalSince(run.start), to: run.key) }
+        for (_, run) in running { add(from: run.start, to: .now, key: run.key) }
         running.removeAll()
+    }
+
+    /// The statistics as of now, the time of the games running now included (nothing is counted again: the running ones are only read).
+    func statistics(now: Date = .now, calendar: Calendar = .current, game: Game? = nil) -> PlayStatistics {
+        let live = running.values.map { (key: $0.key, start: $0.start) }
+        return PlayStatistics.make(records: records, running: live, now: now, calendar: calendar, only: game.map(Self.key(for:)))
     }
 
     func isRunning(_ game: Game) -> Bool { running.values.contains { $0.key == Self.key(for: game) } }
@@ -84,11 +113,14 @@ final class PlayLog {
         save()
     }
 
-    private func add(_ seconds: TimeInterval, to key: String) {
+    /// Counts the time from `start` to `end` for `key`: the total, and each local day's share of it (a session over midnight is two days).
+    private func add(from start: Date, to end: Date, key: String, calendar: Calendar = .current) {
+        let seconds = end.timeIntervalSince(start)
         guard seconds > 0 else { return }
         var record = records[key] ?? PlayRecord()
         record.seconds += seconds
-        record.lastPlayed = .now
+        for (day, part) in PlayDays.split(from: start, to: end, calendar: calendar) { record.days[day, default: 0] += part }
+        record.lastPlayed = end
         records[key] = record
         save()
     }
