@@ -159,7 +159,7 @@ struct MacPage: View {
                 if link.macs.isEmpty {
                     Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
                 }
-                Text("On the Mac, open AetherNX → Settings → Companion and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
+                Text("In AetherNX on the Mac, open Settings › Companion and turn on the live link. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
             }
         }
     }
@@ -223,7 +223,7 @@ private struct PairView: View {
                 } header: {
                     Text("The code on the Mac")
                 } footer: {
-                    Text("On \(mac.name), open AetherNX → Settings → Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
+                    Text("In AetherNX on \(mac.name), open Settings › Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
                 }
                 Section {
                     Button { scanning = true } label: {

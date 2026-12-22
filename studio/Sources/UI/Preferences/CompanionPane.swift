@@ -99,7 +99,7 @@ struct PreferencesCompanionPane: View {
         } header: {
             Text("AetherNX Companion on your iPhone or iPad")
         } footer: {
-            Text("The guide takes a free Apple Account through the first install, one step at a time. Renewing installs the same app again, with no steps.")
+            Text("The guide walks you through the first install with a free Apple Account, one step at a time. Renew installs the same app again, with no steps.")
         }
     }
 

@@ -128,19 +128,5 @@
 			<string>已将 {count} 个压缩包解压到 {folder}，但其中没有游戏包（.nsp、.xci、.nsz、.xcz、.nup）或转储文件夹：压缩包已保留</string>
 		</dict>
 	</dict>
-	<key>companion.expires_in</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>签名有效至 {date}（还剩 {count} 天）</string>
-		</dict>
-	</dict>
 </dict>
 </plist>

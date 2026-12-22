@@ -55,7 +55,7 @@ struct EngineGamesList: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(games.count) games").font(.headline)
-                Text(verbatim: String(localized: "Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced."))
+                Text(verbatim: String(localized: "Each row says who checked it: AetherNX itself, or the engine's own project, whose result AetherNX has not reproduced."))
                     .font(.caption).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if games.count > 12 {

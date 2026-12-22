@@ -178,7 +178,7 @@ class Status(unittest.TestCase):
         rep = run_status(ready(), record={'device': UDID, 'device_name': 'Fixture iPhone', 'version': '0.2.0', 'expires': soon, 'team_kind': 'free'})
         self.assertTrue(rep['companion']['warn'])
         self.assertEqual(by_key(rep)['team_kind']['code'], 'companion.team_free')
-        self.assertEqual((by_key(rep)['expiry']['code'], by_key(rep)['expiry']['reason']), ('companion.expires_in', 'The signature works until 2027-01-11 (1 day left)'))
+        self.assertEqual((by_key(rep)['expiry']['code'], by_key(rep)['expiry']['reason']), ('companion.expires', 'The signature works until 2027-01-11 (days left: 1)'))
         ended = (NOW - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
         rep = run_status(ready(), record={'device': UDID, 'expires': ended, 'team_kind': 'free'})
         self.assertEqual(by_key(rep)['expiry']['state'], 'missing')
@@ -200,7 +200,7 @@ class Status(unittest.TestCase):
             record = ci.read_record(Path(tmp))
         self.assertEqual([r['device_name'] for r in ci.records(record)], ['Fixture iPad', 'Fixture iPhone', 'Old iPad'])
         rep = run_status(ready(), record=record)   # the iPhone is connected: the iPad's later end is not its own
-        self.assertEqual((rep['companion']['device_name'], by_key(rep)['expiry']['reason']), ('Fixture iPhone', 'The signature works until 2027-01-11 (1 day left)'))
+        self.assertEqual((rep['companion']['device_name'], by_key(rep)['expiry']['reason']), ('Fixture iPhone', 'The signature works until 2027-01-11 (days left: 1)'))
         rep = run_status(ready(devices=[]), record=record)   # none connected: the one that ends first is the one to warn of
         self.assertEqual((rep['companion']['device_name'], rep['companion']['warn']), ('Fixture iPhone', True))
         other = {**device(), 'udid': 'NEW'}

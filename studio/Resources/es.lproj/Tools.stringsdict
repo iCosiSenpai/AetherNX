@@ -164,23 +164,5 @@
 			<string>{count} archivos comprimidos extraídos en {folder}, y ahí no hay ningún paquete de juego (.nsp, .xci, .nsz, .xcz, .nup) ni carpeta de volcado: se conservan los archivos comprimidos</string>
 		</dict>
 	</dict>
-	<key>companion.expires_in</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>la firma funciona hasta el {date} (quedan {count} días)</string>
-			<key>one</key>
-			<string>la firma funciona hasta el {date} (queda {count} día)</string>
-			<key>many</key>
-			<string>la firma funciona hasta el {date} (quedan {count} días)</string>
-		</dict>
-	</dict>
 </dict>
 </plist>

@@ -847,7 +847,7 @@ def cmd_devices(args):
     if not devices: print('No paired iPhone or iPad. Connect one with a cable, unlock it and choose Trust.')
     print()
     for t in teams: print(f"team {t['id']}: {t['name']} ({t['identity']})")
-    if not teams: print('No Apple development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts, then Manage Certificates › + › Apple Development.')
+    if not teams: print('No Apple development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts, then Manage Certificates › + › Apple Development.')
     return 0
 
 

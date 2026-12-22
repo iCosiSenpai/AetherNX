@@ -199,7 +199,7 @@ FAILURES = (
      "the App Store Connect API key was refused: it must be a team key with the Admin or App Manager role (a key made for notarization only cannot manage profiles)"),
     ('account', r"No Accounts?:|No Account for Team|Add a new account in Accounts settings|doesn't have any .*accounts|Unable to log in with account|"
                 r'Authentication failed|authentication credentials are missing or invalid',
-     'Xcode has no Apple account for this team: add your Apple ID in Xcode › Settings › Accounts (or pass an App Store Connect API key: --api-key, --api-issuer), then run this again'),
+     'Xcode has no Apple account for this team: add your Apple ID in Xcode › Settings › Apple Accounts (or pass an App Store Connect API key: --api-key, --api-issuer), then run this again'),
     ('memory', r"doesn't include the Increased Memory Limit capability|doesn't include the com\.apple\.developer\.kernel\.increased-memory-limit entitlement", None),
     ('icloud', r"doesn't (?:include|support) the iCloud capability|doesn't include the com\.apple\.developer\.(?:icloud-container-identifiers|icloud-services|ubiquity-container-identifiers) entitlement|"
                r"doesn't match the entitlements file's value for the com\.apple\.developer\.(?:icloud|ubiquity)-container-identifiers entitlement|iCloud container .* (?:is not available|cannot be)", None),

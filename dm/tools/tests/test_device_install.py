@@ -468,7 +468,7 @@ class Stop(unittest.TestCase):
             self.assertIn('stopped', proc.stdout.read())
             with self.assertRaises(ProcessLookupError): os.kill(tool, 0)
         finally:
-            with contextlib.suppress(ProcessLookupError): os.killpg(tool, signal.SIGKILL)
+            with contextlib.suppress(ProcessLookupError, PermissionError): os.killpg(tool, signal.SIGKILL)   # EPERM: only children ended and not reaped yet are left
             proc.stdout.close()
 
 
@@ -486,7 +486,7 @@ class Stop(unittest.TestCase):
             self.assertIn(f'stopped {int(signal.SIGHUP)}', proc.stdout.read())
             with self.assertRaises(ProcessLookupError): os.kill(tool, 0)
         finally:
-            with contextlib.suppress(ProcessLookupError): os.killpg(tool, signal.SIGKILL)
+            with contextlib.suppress(ProcessLookupError, PermissionError): os.killpg(tool, signal.SIGKILL)   # EPERM: only children ended and not reaped yet are left
             proc.stdout.close()
 
     def test_a_tool_that_does_not_end_is_stopped_at_its_limit(self):

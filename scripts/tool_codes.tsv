@@ -568,7 +568,9 @@ companion.fix_xcode_selected_at	-	path
 companion.waits_for_xcode	-	-
 companion.no_certificate	-	-
 companion.install_unknown	-	device
-companion.expires_in	plural	count,date
+companion.expires	-	date,days
 companion.expires_today	-	date
 companion.note_same_end	-	date
 companion.timed_out	-	minutes,tool
+diagnose.cause_agreement	-	-
+diagnose.do_agreement	-	-

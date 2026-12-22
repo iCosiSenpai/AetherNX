@@ -326,7 +326,7 @@ def status(devices=None, teams=None, now=None):
     if left is None: items.append(item('expiry', 'unknown', 'companion.expiry_unknown', None, 'companion.fix_install'))
     elif left <= 0: items.append(item('expiry', 'missing', 'companion.expired', {'date': expires[:10]}, 'companion.fix_renew'))
     elif left < 1: items.append(item('expiry', 'ok', 'companion.expires_today', {'date': expires[:10]}))
-    else: items.append(item('expiry', 'ok', 'companion.expires_in', {'date': expires[:10], 'count': int(left)}))
+    else: items.append(item('expiry', 'ok', 'companion.expires', {'date': expires[:10], 'days': str(int(left))}))
     told = mine or record_for(record, None, now)
     left = days_left((told or {}).get('expires'), now)
 

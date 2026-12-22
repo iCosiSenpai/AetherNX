@@ -1009,7 +1009,7 @@ final class AppModel {
             }
             guard let team = devices.selectedTeam else {
                 fail(devices.teams.isEmpty
-                     ? String(localized: "No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID in Settings › iPhone & iPad.")
+                     ? String(localized: "No Apple team to sign with: sign in with your Apple ID in Xcode › Settings › Apple Accounts, or type your team ID in Settings › iPhone & iPad.")
                      : String(localized: "Choose the team that signs the app in Settings › iPhone & iPad."), settings: .devices)
                 return
             }

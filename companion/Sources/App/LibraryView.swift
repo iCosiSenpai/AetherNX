@@ -84,7 +84,7 @@ struct LibraryView: View {
         ContentUnavailableView {
             Label("No Games Here Yet", systemImage: "gamecontroller")
         } description: {
-            Text("A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → Saves, Mods & Cheats → Cloud Saves, then build or install the game.")
+            Text("A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings › Saves, Mods & Cheats › Cloud Saves, then build or install the game.")
         } actions: {
             Button("Choose Another Folder…") { picking = true }
                 .buttonStyle(ThemedButtonStyle(role: .primary))

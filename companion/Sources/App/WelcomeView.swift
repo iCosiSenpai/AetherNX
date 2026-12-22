@@ -295,9 +295,9 @@ private struct LookPage: View {
 
     var body: some View {
         PageScaffold {
-            PageTitle(text: "Choose a look", page: 1, heading: heading)
+            PageTitle(text: "Choose a theme", page: 1, heading: heading)
                 .arrives(0)
-            Text("Four looks, as in AetherNX on the Mac. You can change them any time in Settings.")
+            Text("Four themes, as in AetherNX on the Mac. You can change the theme at any time in Settings.")
                 .font(.body)
                 .foregroundStyle(palette.secondary)
                 .multilineTextAlignment(.center)
@@ -344,7 +344,7 @@ private struct PairPage: View {
         PageScaffold {
             PageTitle(text: "Pair with the Mac", page: 2, heading: heading)
                 .arrives(0)
-            Text("On the Mac, open AetherNX → Settings → Companion and choose Pair an iPhone or iPad. Scan the QR code it shows: it is good for two minutes.")
+            Text("On the Mac, in AetherNX, open Settings › Companion, turn on the live link and choose Pair an iPhone or iPad. Scan the QR code it shows: a code works only while the Mac shows it.")
                 .font(.body)
                 .foregroundStyle(palette.secondary)
                 .multilineTextAlignment(.center)
@@ -465,7 +465,7 @@ private struct LibraryPage: View {
                 .arrives(0)
             if mode == .firstRun {
                 VStack(alignment: .leading, spacing: 14) {
-                    Step(number: 1, text: "On the Mac, in AetherNX: Settings → Saves, Mods & Cheats → Cloud Saves → iCloud Drive › AetherNX.")
+                    Step(number: 1, text: "On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX.")
                         .arrives(2)
                     Step(number: 2, text: "Here, choose iCloud Drive › AetherNX. Each game you built or installed from the Mac has a folder there.")
                         .arrives(4)
