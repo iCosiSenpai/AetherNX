@@ -36,7 +36,11 @@ struct SnapshotProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        completion(Timeline(entries: [entry()], policy: .after(.now.addingTimeInterval(30 * 60))))
+        // One entry now, and one at each moment the Mac's state goes stale by itself (MacHeadline.changes)
+        let snapshot = SnapshotStore.shared().read()
+        let now = Date.now
+        let entries = ([now] + MacHeadline.changes(snapshot, after: now)).map { SnapshotEntry(date: $0, content: WidgetContent.of(snapshot)) }
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
     }
 
     private func entry() -> SnapshotEntry {

@@ -42,8 +42,8 @@ struct JobActivityState: Codable, Hashable, Sendable {
 enum JobFreshness {
     /// A running job with no word from the Mac for this long is shown as last seen: its stage, no progress bar, and the time of its last word.
     static let staleAfter: TimeInterval = 120
-    /// A finished job stays on the Lock Screen this long before the system removes it.
-    static let lingerAfterEnd: TimeInterval = 8
+    /// A finished job stays on the Lock Screen this long before the system removes it: long enough to be seen by a person who was away.
+    static let lingerAfterEnd: TimeInterval = 900
     /// A finished job stays in the library's banner this long: an older one is only on the Mac's page, as the last job.
     static let bannerAfterEnd: TimeInterval = 900
 
@@ -185,14 +185,31 @@ enum MacHeadline: Equatable, Sendable {
     case ready(name: String)
     /// A job the Mac is running, live: stage and progress.
     case running(name: String, JobActivityState)
-    /// A job whose last word is older than the stale window: shown as last seen, no progress.
-    case lastSeen(name: String, JobActivityState)
+    /// The phone last heard of the Mac before the stale window (the app is closed, or the link is quiet): when, and nothing claimed as current.
+    case lastSeen(name: String, at: Date)
 
     static func of(_ snapshot: CompanionSnapshot?, now: Date) -> MacHeadline {
         guard let mac = snapshot?.mac else { return .notPaired }
-        guard mac.connected else { return .notConnected(name: mac.name) }
+        guard mac.connected, let heard = heard(snapshot), now.timeIntervalSince(heard) <= forgottenAfter else { return .notConnected(name: mac.name) }
+        guard !JobFreshness.isStale(updatedAt: heard, now: now) else { return .lastSeen(name: mac.name, at: heard) }
         guard let job = mac.job, job.outcome == .running else { return .ready(name: mac.name) }
-        return JobFreshness.isLive(job, now: now) ? .running(name: mac.name, job) : .lastSeen(name: mac.name, job)
+        return .running(name: mac.name, job)
+    }
+
+    /// A Mac last heard of longer ago than this is just not connected: a time with no day would mislead.
+    static let forgottenAfter: TimeInterval = 12 * 3600
+
+    /// When the phone last knew the Mac to be there: the running job's last word, or the snapshot itself. An app that iOS suspends writes
+    /// nothing more, so a snapshot that says "connected" is believed only for the stale window.
+    private static func heard(_ snapshot: CompanionSnapshot?) -> Date? {
+        guard let snapshot, let mac = snapshot.mac else { return nil }
+        return mac.job.flatMap { $0.outcome == .running ? $0.updatedAt : nil } ?? snapshot.written
+    }
+
+    /// The moments after `now` at which the headline changes by itself: a widget's timeline has an entry at each.
+    static func changes(_ snapshot: CompanionSnapshot?, after now: Date) -> [Date] {
+        guard snapshot?.mac?.connected == true, let heard = heard(snapshot) else { return [] }
+        return [JobFreshness.staleAfter, forgottenAfter].map { heard.addingTimeInterval($0 + 1) }.filter { $0 > now }
     }
 }
 

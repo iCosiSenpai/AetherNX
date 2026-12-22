@@ -103,7 +103,7 @@ enum JobCopy {
         case .running:
             state.stageIndex > 0 ? String(localized: "Step \(state.stageIndex) of \(state.stageCount): \(state.stage)") : String(localized: "Starting…")
         case .succeeded:
-            state.kind == .install ? String(localized: "The install is done.") : String(localized: "The build is done.")
+            ""   // the headline says it all
         case .failed:
             state.detail.isEmpty ? String(localized: "It stopped with an error: AetherNX on the Mac says why.") : state.detail
         case .cancelled:
@@ -120,9 +120,12 @@ struct JobDetail: View {
     var body: some View {
         let palette = Palette.widget(SnapshotStore.shared().read()?.theme)
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: JobCopy.line(state, stale: stale))
-                .font(.caption)
-                .lineLimit(2)
+            let line = JobCopy.line(state, stale: stale)
+            if !line.isEmpty {
+                Text(verbatim: line)
+                    .font(.caption)
+                    .lineLimit(2)
+            }
             if state.outcome == .running, !stale, let progress = state.progress {
                 ProgressView(value: progress)
                     .tint(palette.accent)

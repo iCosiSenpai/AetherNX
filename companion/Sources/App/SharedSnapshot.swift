@@ -11,7 +11,7 @@ final class SharedSnapshot {
 
     init(store: SnapshotStore = .shared()) { self.store = store }
 
-    func publish(games: [GameFolder], link: MacLink, theme: CompanionTheme) {
+    func publish(games: [GameFolder], link: MacLink, theme: CompanionTheme, leaving: Bool = false) {
         guard store.isAvailable else { return }
         let paired = link.pairings.first { $0.mac == link.connectedMac } ?? link.pairings.first
         let mac = paired.map { pairing in
@@ -31,7 +31,8 @@ final class SharedSnapshot {
         }
         let snapshot = CompanionSnapshot(written: Date(), theme: theme.rawValue, mac: mac, games: entries)
         store.write(snapshot)
-        if snapshot.shape != shown?.shape { WidgetCenter.shared.reloadAllTimelines() }
+        // The app is leaving the front: the widgets are seen from now on, and what they say of the Mac counts from this snapshot
+        if leaving || snapshot.shape != shown?.shape { WidgetCenter.shared.reloadAllTimelines() }
         shown = snapshot
     }
 }

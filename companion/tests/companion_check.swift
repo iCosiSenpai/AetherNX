@@ -717,14 +717,19 @@ MainActor.assumeIsolated {
     liveSnapshot.mac?.job = freshJob
     expect(MacHeadline.of(liveSnapshot, now: t0.addingTimeInterval(10)) == .running(name: "Studio Mac", freshJob),
            "a connected Mac with a job heard of within the window is running, with its stage and progress")
-    expect(MacHeadline.of(liveSnapshot, now: t0.addingTimeInterval(200)) == .lastSeen(name: "Studio Mac", freshJob),
+    expect(MacHeadline.of(liveSnapshot, now: t0.addingTimeInterval(200)) == .lastSeen(name: "Studio Mac", at: freshJob.updatedAt),
            "the same job past the window is last seen: no progress is claimed")
+    expect(MacHeadline.of(liveSnapshot, now: t0.addingTimeInterval(13 * 3600)) == .notConnected(name: "Studio Mac"), "after half a day it is just not connected")
+    expect(MacHeadline.changes(liveSnapshot, after: t0.addingTimeInterval(10)).count == 2 && MacHeadline.changes(liveSnapshot, after: t0.addingTimeInterval(200)).count == 1,
+           "the widget's timeline has an entry at each moment the headline changes by itself")
     var offSnapshot = liveSnapshot
     offSnapshot.mac?.connected = false
     expect(MacHeadline.of(offSnapshot, now: t0.addingTimeInterval(10)) == .notConnected(name: "Studio Mac"), "a Mac not connected says so")
     var idleSnapshot = snapshot0
     idleSnapshot.mac?.job = nil
     expect(MacHeadline.of(idleSnapshot, now: t0) == .ready(name: "Studio Mac"), "a connected Mac with no job is ready")
+    expect(MacHeadline.of(idleSnapshot, now: t0.addingTimeInterval(600)) == .lastSeen(name: "Studio Mac", at: t0),
+           "an app iOS suspended writes nothing more: connected is believed only for the stale window")
 
     // The shared snapshot, the App Group store and the neutral state (SnapshotStore): without a group nothing is written or read
     let noGroup = SnapshotStore(root: nil)

@@ -3,7 +3,7 @@ import WidgetKit
 
 // "Mac": whether the Mac is connected and the job it runs, from the snapshot. Small shows the words; the lock screen's rectangular and circular
 // families show the same in less room. A tap opens the Mac's page (aethernx-companion://mac). A job is shown live only while its last word is
-// within the stale window; an older one is shown as last seen, with no progress (Core/LiveActivity.swift, MacHeadline).
+// within the stale window; after it the Mac is shown as last seen, with no progress (Core/LiveActivity.swift, MacHeadline).
 
 struct MacStateWidget: Widget {
     let kind = "io.github.icosisenpai.aethernx.companion.mac"
@@ -114,8 +114,8 @@ struct MacStateView: View {
             String(localized: "Connected")
         case .running(_, let job):
             JobCopy.line(job, stale: false)
-        case .lastSeen(_, let job):
-            String(localized: "Last seen at \(job.updatedAt.formatted(date: .omitted, time: .shortened))")
+        case .lastSeen(_, let heard):
+            String(localized: "Last seen at \(heard.formatted(date: .omitted, time: .shortened))")
         }
     }
 }

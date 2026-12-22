@@ -65,7 +65,8 @@ struct GameProvider: AppIntentTimelineProvider {
 
     private func entry(for configuration: GameChoiceIntent) -> GameEntry {
         let snapshot = SnapshotStore.shared().read()
-        let chosen = configuration.game.flatMap { choice in snapshot?.game(titleId: choice.id) }
+        // Until a game is chosen, the one saved last
+        let chosen = configuration.game.map { choice in snapshot?.game(titleId: choice.id) } ?? snapshot?.recentGames.first
         return GameEntry(date: .now, content: WidgetContent.of(snapshot), game: chosen)
     }
 }
@@ -125,15 +126,14 @@ struct GameWidgetView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(palette.ink)
                     .lineLimit(2)
-                Link(destination: play) {
-                    Label("Play", systemImage: "play.fill")
-                        .font(.caption.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                }
-                .accessibilityLabel(Text("Play \(game.name)"))
+                Label("Play", systemImage: "play.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(palette.accent)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .widgetURL(open)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Play \(game.name)"))
+            .widgetURL(play)   // a small widget has one tap (it takes no Link), and it says Play
         } else {
             HStack(alignment: .center, spacing: 12) {
                 CoverView(titleId: game.titleId, palette: palette)

@@ -80,6 +80,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await store.reload() } }   // iCloud may have brought changes from the Mac meanwhile
+            if phase == .background { publishSnapshot(leaving: true) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.phaseChanged(to: phase) }
         .onChange(of: sizeClass, initial: true) { _, size in navigator.split = size == .regular }
@@ -107,8 +108,8 @@ struct RootView: View {
 
 extension RootView {
     /// The widgets' snapshot, from what the app has now.
-    fileprivate func publishSnapshot() {
-        shared.publish(games: store.games, link: link, theme: look.effective(paired: !link.pairings.isEmpty))
+    fileprivate func publishSnapshot(leaving: Bool = false) {
+        shared.publish(games: store.games, link: link, theme: look.effective(paired: !link.pairings.isEmpty), leaving: leaving)
     }
 
     /// A link from outside: a pairing code asks first (the alert above); the companion's own links (a widget's tap) open their page; anything
