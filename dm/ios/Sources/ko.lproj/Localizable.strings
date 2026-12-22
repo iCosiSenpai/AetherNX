@@ -300,3 +300,7 @@
 "mods.json is not on this iPhone yet: no mod is used until iCloud brings it." = "mods.json이 아직 이 iPhone에 없어요. iCloud가 가져올 때까지 모드를 사용하지 않아요.";
 "program %d" = "프로그램 %d";
 "the launch environment" = "실행 환경";
+"The save of this game is not on this Mac yet" = "이 게임의 세이브는 아직 이 Mac에 없어요";
+"It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "아직 클라우드에 있고 다운로드를 요청했어요. 지금 시작하면 그것 없이 시작되고, 새 세이브가 옛 세이브 옆에 생겨요. 그래도 시작하거나, 기다렸다가 다시 시작하세요.";
+"Start Anyway" = "그래도 시작";
+"Wait" = "기다리기";

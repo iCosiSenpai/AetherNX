@@ -124,6 +124,29 @@ enum CloudSaves {
         return ""
     }
 
+    /// The title-ID folders of an AetherNX folder whose game is not in the library: `<root>/<game>/<ID>`, and the older `<root>/<ID>`.
+    /// They are never moved or deleted; the Saves pane only says how many there are.
+    static func unlistedTitleFolders(root: String, libraryIDs: Set<String>, fileManager fm: FileManager = .default) -> [String] {
+        let known = Set(libraryIDs.map { $0.uppercased() })
+        func isDirectory(_ path: String) -> Bool {
+            var isFolder: ObjCBool = false
+            return fm.fileExists(atPath: path, isDirectory: &isFolder) && isFolder.boolValue
+        }
+        var found: [String] = []
+        for name in ((try? fm.contentsOfDirectory(atPath: root)) ?? []).sorted() where !name.hasPrefix(".") {
+            let folder = root + "/" + name
+            if CloudFolders.isTitleID(name.uppercased()) {
+                if !known.contains(name.uppercased()), isDirectory(folder) { found.append(folder) }
+                continue
+            }
+            for child in ((try? fm.contentsOfDirectory(atPath: folder)) ?? []).sorted()
+            where CloudFolders.isTitleID(child.uppercased()) && !known.contains(child.uppercased()) && isDirectory(folder + "/" + child) {
+                found.append(folder + "/" + child)
+            }
+        }
+        return found
+    }
+
     static func supportsManagedFolders(_ game: Game) -> Bool {
         guard let path = game.macApp, let info = NSDictionary(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("Contents/Info.plist")) else { return false }
         return (info["DMManagedCloudFolders"] as? Bool) == true
@@ -386,8 +409,9 @@ enum CloudSaves {
 
     static func settlementNote(_ settled: CloudFolders.Settlement, folder: String, home: String = NSHomeDirectory()) -> String {
         if !settled.failed.isEmpty { return String(localized: "A save of this game could not be moved to the new layout: it stays where it was.") }
-        if !settled.kept.isEmpty {
-            return String(localized: "A save of this game is in both its old place and \(displayName(folder, home: home)), so both are kept: compare them in the Finder.")
+        if !settled.kept.isEmpty { return String(localized: "A save of this game is in both places. Choose which one to keep.") }
+        if !settled.refused.isEmpty {
+            return String(localized: "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing.")
         }
         if !settled.waiting.isEmpty { return String(localized: "A save of this game is still downloading from the cloud: it moves to the new layout once it is here.") }
         if settled.changed { return String(localized: "Moved to the new layout: \(displayName(folder, home: home)).") }

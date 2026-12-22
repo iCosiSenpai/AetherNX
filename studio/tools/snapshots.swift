@@ -346,5 +346,17 @@ MainActor.assumeIsolated {
         sheet(ProfilePanel(), "profile", NSSize(width: 380, height: 760))
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
+        // The chooser of two saves that differ, on a synthetic AetherNX folder under the snapshot home (two fictional saves, one in each place)
+        if let game = model.games.first(where: { $0.id == selection.selectedID }) ?? model.games.first {
+            let titleID = "0100000000990000"
+            let choiceRoot = URL(fileURLWithPath: NSHomeDirectory() + "/choice-fixture/AetherNX", isDirectory: true)
+            let gameFolder = choiceRoot.appendingPathComponent("Starfall Tactics", isDirectory: true)
+            try? FileManager.default.removeItem(at: choiceRoot.deletingLastPathComponent())
+            for (folder, text) in [(gameFolder.appendingPathComponent(titleID), "fictional save A"), (choiceRoot.appendingPathComponent(titleID), "fictional save B")] {
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try? Data(text.utf8).write(to: folder.appendingPathComponent("save.dmsync"))
+            }
+            sheet(SaveChoiceSheet(game: game, titleID: titleID, gameFolder: gameFolder), "save-choice", NSSize(width: 640, height: 420))
+        }
     }
 }

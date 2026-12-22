@@ -1995,5 +1995,82 @@ let restored = EngineUpdates(defaults: autoDefaults)
 expect(restored.checkedAt != nil && restored.lastUpdate?.contains("bowshot") == true, "the time of the last check and the quiet line are kept across a restart")
 autoDefaults.removePersistentDomain(forName: autoDomain)
 
+// 16. The chooser: two saves that differ, either side chosen, an identical pair, a failed copy, the device a header names, the requests for a
+//     waiting save, and the title folders of games not in the library
+do {
+    let fm = FileManager.default
+    func choiceFixture(_ name: String, title: String, other: String) throws -> (root: URL, game: URL) {
+        let root = layoutFolder(name)
+        let game = root.appendingPathComponent("Quest", isDirectory: true)
+        try putFile(game.appendingPathComponent(layoutID + "/save.dmsync"), title)
+        try putFile(root.appendingPathComponent(layoutID + "/save.dmsync"), other)
+        return (root, game)
+    }
+    func backupsHold(_ game: URL, prefix: String, text: String) -> Bool {
+        let names = (try? fm.contentsOfDirectory(atPath: game.appendingPathComponent("Backups").path)) ?? []
+        return names.contains { $0.hasPrefix(prefix) && fileText(game.appendingPathComponent("Backups/" + $0)) == text }
+    }
+
+    // a. the other place's save is chosen: it takes the game's place, the replaced one goes to Backups, the other's original leaves its place
+    let a = try choiceFixture("choose-other", title: "T-saved", other: "X-saved")
+    let placesA = CloudFolders.conflictPlaces(game: a.game, titleID: layoutID)
+    expect(placesA.count == 2 && placesA[0].url.path.hasPrefix(a.game.path) && placesA[1].url.path.hasPrefix(a.root.path),
+           "two saves that differ: the one the game reads first, then the other place")
+    expect(placesA.count == 2 && placesA[0].size == 7 && placesA[0].device == nil && placesA[0].modified != nil, "a save's size and time are read; no device is named")
+    do { try CloudFolders.choose(a.root.appendingPathComponent(layoutID + "/save.dmsync"), game: a.game, titleID: layoutID) } catch { expect(false, "choosing the other place's save failed: \(error)") }
+    expect(fileText(a.game.appendingPathComponent(layoutID + "/save.dmsync")) == "X-saved", "the chosen save ends in the game's title folder")
+    expect(backupsHold(a.game, prefix: "replaced ", text: "T-saved"), "the save it replaces goes to Backups, not deleted")
+    expect(!exists(a.root.appendingPathComponent(layoutID + "/save.dmsync")) && CloudFolders.conflictPlaces(game: a.game, titleID: layoutID).isEmpty,
+           "the other place's original leaves its place, and the places agree now")
+
+    // b. the game's own save is kept: the other goes to Backups as a copy, its original leaves its place
+    let b = try choiceFixture("choose-own", title: "T-own", other: "X-own")
+    do { try CloudFolders.choose(b.game.appendingPathComponent(layoutID + "/save.dmsync"), game: b.game, titleID: layoutID) } catch { expect(false, "keeping the game's save failed: \(error)") }
+    expect(fileText(b.game.appendingPathComponent(layoutID + "/save.dmsync")) == "T-own", "the game's own save stays in place")
+    expect(backupsHold(b.game, prefix: "other ", text: "X-own") && !exists(b.root.appendingPathComponent(layoutID + "/save.dmsync")),
+           "the other save is a backup, and its original is out of the place it was in")
+
+    // c. identical saves are not a choice at all
+    let c = try choiceFixture("identical", title: "same", other: "same")
+    expect(CloudFolders.conflictPlaces(game: c.game, titleID: layoutID).isEmpty, "identical saves in two places are not a conflict")
+    do { try CloudFolders.choose(c.root.appendingPathComponent(layoutID + "/save.dmsync"), game: c.game, titleID: layoutID); expect(false, "a choice between identical saves must say there is nothing to choose") }
+    catch { expect(error as? CloudFolders.SaveChoiceError == .gone, "a choice between identical saves says there is nothing to choose, and changes nothing") }
+
+    // d. a copy that fails: both saves stay where they were, and the failure says so
+    let d = try choiceFixture("copy-fails", title: "T-d", other: "X-d")
+    let otherD = d.root.appendingPathComponent(layoutID + "/save.dmsync").path
+    chmod(otherD, 0)
+    defer { chmod(otherD, 0o644) }
+    do { try CloudFolders.choose(URL(fileURLWithPath: otherD), game: d.game, titleID: layoutID); expect(false, "a save that cannot be read must not be chosen") }
+    catch { expect(error as? CloudFolders.SaveChoiceError == .copy, "a failed copy is reported as one, and nothing is changed") }
+    chmod(otherD, 0o644)
+    expect(fileText(d.game.appendingPathComponent(layoutID + "/save.dmsync")) == "T-d" && fileText(d.root.appendingPathComponent(layoutID + "/save.dmsync")) == "X-d",
+           "after a failed copy both saves are where they were")
+    expect(!fm.fileExists(atPath: d.game.appendingPathComponent(layoutID + "/choosing.save.dmsync").path)
+           && ((try? fm.contentsOfDirectory(atPath: d.game.appendingPathComponent(layoutID).path)) ?? []).allSatisfy { !$0.hasPrefix("choosing") },
+           "no half-made copy is left in the title folder")
+
+    // e. the device a header names
+    let header = layoutFolder("header").appendingPathComponent("header.dmsync")
+    var bytes = Data("DMSYNC1\n".utf8) + Data(count: 136 - 8)
+    let device = Data("Mac16,9".utf8)
+    bytes.replaceSubrange(80..<(80 + device.count), with: device)
+    try bytes.write(to: header)
+    expect(CloudFolders.savePlace(header).device == "Mac16,9", "the device the header names is shown")
+
+    // f. a waiting save the service does not fetch: not a download, and the scan says so
+    expect(!CloudFolders.requestDownload(URL(fileURLWithPath: "\(root)/cloud-layout/nowhere/save.dmsync")),
+           "a request for a save that is not there is refused, so the note says it is not downloading")
+
+    // g. title folders of games not in the library, counted and never moved
+    let g = layoutFolder("unlisted")
+    try putFile(g.appendingPathComponent("Known/0100BBBB00000000/save.dmsync"), "k")
+    try putFile(g.appendingPathComponent("Gone/0100AAAA00000000/save.dmsync"), "g")
+    try putFile(g.appendingPathComponent("0100CCCC00000000/save.dmsync"), "old")
+    let unlisted = CloudSaves.unlistedTitleFolders(root: g.path, libraryIDs: ["0100BBBB00000000"])
+    expect(unlisted.count == 2 && exists(g.appendingPathComponent("Gone/0100AAAA00000000/save.dmsync")),
+           "title folders of games not in the library are counted and stay where they are")
+}
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

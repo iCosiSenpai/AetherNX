@@ -7,6 +7,7 @@ import SwiftUI
 struct SavesDetails: View {
     @Environment(AppModel.self) private var model
     @Environment(StudioPresentation.self) private var presentation
+    @Environment(\.studioPalette) private var palette
     @AppStorage(Pref.cloudSavesFolder) private var libraryFolder = ""
     @AppStorage(Pref.cloudSavesGoogleDrive) private var googleDrive = ""
     let game: Game
@@ -34,6 +35,13 @@ struct SavesDetails: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reloads += 1 }
         .detailsAlerts(model)
+        .sheet(isPresented: Binding(get: { presentation.saveChoice == game.id }, set: { if !$0 { presentation.saveChoice = nil } })) {
+            if let folder = snapshot?.cloudSaveFolder, let id = snapshot?.titleID, !id.isEmpty {
+                SaveChoiceSheet(game: game, titleID: id, gameFolder: URL(fileURLWithPath: (folder as NSString).deletingLastPathComponent, isDirectory: true),
+                                onChanged: { reloads += 1 })
+                    .studioSheet(palette)
+            }
+        }
     }
 
     private struct ReloadKey: Equatable {
@@ -108,6 +116,12 @@ struct SavesDetails: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let note = CloudSaves.settlementNote(titleID: snapshot.titleID) {
                 Text(verbatim: note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if snapshot.conflicts.count > 1, let folder = snapshot.cloudSaveFolder {
+                Text("The game reads the save in \(CloudSaves.displayName(folder)) until you choose which one to keep.")
+                    .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
+                Button("Choose which save to keep…") { presentation.saveChoice = game.id }
+                    .buttonStyle(StudioControlButtonStyle())
             }
         }
         if let override = snapshot.envOverride {
@@ -381,6 +395,8 @@ private struct SavesSnapshot {
     var cloudSaveFolder: String?
     var providerStatus = CloudSaves.ProviderStatus.ready
     var saveWaiting = false
+    /// The saves of the game that differ, the one the game reads first (CloudFolders.conflictPlaces); more than one means a choice is due
+    var conflicts: [CloudFolders.SavePlace] = []
     var lastSync: CloudSaves.LogNote?
 
     static func read(game: Game, googleBase: String) async -> SavesSnapshot {
@@ -414,6 +430,9 @@ private struct SavesSnapshot {
                         snapshot.cloudSaveFolder = (file as NSString).deletingLastPathComponent
                         snapshot.providerStatus = CloudSaves.providerStatus(root: CloudSaves.providerRoot(of: folder))
                         snapshot.saveWaiting = CloudFolders.isWaiting(URL(fileURLWithPath: file))
+                        if let saveFolder = snapshot.cloudSaveFolder {
+                            snapshot.conflicts = CloudFolders.conflictPlaces(game: URL(fileURLWithPath: saveFolder, isDirectory: true).deletingLastPathComponent(), titleID: id)
+                        }
                     }
                     if let log = game.logFile, let text = CloudSaves.tail(ofFile: log) {
                         snapshot.lastSync = CloudSaves.lastNote(inLog: text)

@@ -300,3 +300,7 @@
 "mods.json is not on this iPhone yet: no mod is used until iCloud brings it." = "mods.json 尚未同步到这台 iPhone：在 iCloud 将其传送过来之前，不会使用任何模组。";
 "program %d" = "程序 %d";
 "the launch environment" = "启动环境";
+"The save of this game is not on this Mac yet" = "这款游戏的存档还不在这台 Mac 上";
+"It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "它仍在云端，已请求下载。现在开始会在没有它的情况下进行，新存档会和旧存档并存。仍然开始，或等待后重新开始。";
+"Start Anyway" = "仍然开始";
+"Wait" = "等待";

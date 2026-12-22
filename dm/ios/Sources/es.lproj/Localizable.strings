@@ -299,3 +299,7 @@
 "mods.json is not on this iPhone yet: no mod is used until iCloud brings it." = "mods.json aún no está en este iPhone: no se usa ningún mod hasta que iCloud lo traiga.";
 "program %d" = "programa %d";
 "the launch environment" = "entorno de inicio";
+"The save of this game is not on this Mac yet" = "El guardado de este juego todavía no está en este Mac";
+"It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "Sigue en la nube y se ha pedido su descarga. Empezar ahora lo haría sin él, y el nuevo guardado quedaría junto al antiguo. Empieza igualmente, o espera y vuelve a empezar.";
+"Start Anyway" = "Empezar igualmente";
+"Wait" = "Esperar";

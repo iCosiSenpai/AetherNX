@@ -141,10 +141,32 @@ enum CloudFolders {
         var moved: [Move] = []
         var kept: [String] = []
         var waiting: [String] = []
+        /// Waiting saves the cloud service refused to fetch: they are not downloading, so a note must say so
+        var refused: [String] = []
         var failed: [String] = []
 
         var changed: Bool { !moved.isEmpty }
-        var needsAttention: Bool { !kept.isEmpty || !waiting.isEmpty || !failed.isEmpty }
+        var needsAttention: Bool { !kept.isEmpty || !waiting.isEmpty || !refused.isEmpty || !failed.isEmpty }
+    }
+
+    /// Asks iCloud Drive or Google Drive for a save that is not on this Mac, and returns at once: a scan or a launch is never held for it.
+    /// iCloud's request is the system's (`startDownloadingUbiquitousItem`, on the real name of a placeholder). A dataless Google Drive file is
+    /// opened for reading in the background, which the File Provider answers by fetching it; the next scan finds it there or still waiting.
+    /// False when neither request can be made: the save is not on this Mac and is not downloading.
+    static func requestDownload(_ url: URL, fileManager fm: FileManager = .default) -> Bool {
+        var real = url
+        if url.pathExtension == "icloud", url.lastPathComponent.hasPrefix(".") {
+            real = url.deletingLastPathComponent().appendingPathComponent(realName(url.lastPathComponent))
+        }
+        if (try? fm.startDownloadingUbiquitousItem(at: real)) != nil { return true }
+        guard fm.fileExists(atPath: url.path) else { return false }
+        DispatchQueue.global(qos: .utility).async {
+            if let handle = try? FileHandle(forReadingFrom: url) {
+                _ = try? handle.read(upToCount: 1)
+                try? handle.close()
+            }
+        }
+        return true
     }
 
     /// Renames one file or folder in place, coordinated so iCloud Drive does not sync it half-renamed. `moveItem` never replaces: the caller
@@ -192,11 +214,16 @@ enum CloudFolders {
         }
         guard let x = try? FileHandle(forReadingFrom: a), let y = try? FileHandle(forReadingFrom: b) else { return false }
         defer { try? x.close(); try? y.close() }
-        while true {
-            let chunkA = (try? x.read(upToCount: 1 << 20)) ?? Data()
-            let chunkB = (try? y.read(upToCount: 1 << 20)) ?? Data()
-            if chunkA != chunkB { return false }
-            if chunkA.isEmpty { return true }
+        // A read that fails is not the end of a file: it is not the same
+        do {
+            while true {
+                let chunkA = try x.read(upToCount: 1 << 20) ?? Data()
+                let chunkB = try y.read(upToCount: 1 << 20) ?? Data()
+                if chunkA != chunkB { return false }
+                if chunkA.isEmpty { return true }
+            }
+        } catch {
+            return false
         }
     }
 
@@ -255,7 +282,11 @@ enum CloudFolders {
                             backups, "migrated \(stamp) \(id).dmsync"))
         }
         for entry in pending {
-            if isWaiting(entry.from) { result.waiting.append(entry.from.path); continue }
+            if isWaiting(entry.from) {
+                result.waiting.append(entry.from.path)
+                if !requestDownload(entry.from, fileManager: fm) { result.refused.append(entry.from.path) }
+                continue
+            }
             guard present(entry.from) else { continue }
             do {
                 if present(entry.to) {
@@ -340,6 +371,124 @@ enum CloudFolders {
     }
 
     /// The `<game folder>/<title ID>` folder the engine syncs through.
+    // MARK: Two saves that differ: the chooser
+
+    /// A save of a game as the chooser shows it: its file, when it was last changed, the device its header names and its size.
+    struct SavePlace: Equatable {
+        let url: URL
+        let modified: Date?
+        let device: String?
+        let size: Int64
+    }
+
+    /// Why a choice was not made. Every case leaves the saves where they were, except `move`, which names the one that stays in place.
+    enum SaveChoiceError: Error, Equatable {
+        case gone      // the saves no longer differ, or the chosen one is not one of them
+        case copy      // the chosen save could not be copied and checked: nothing changed
+        case replace   // the swap into the title folder failed: both saves are where they were
+        case move      // the choice is made, but an old copy could not be moved out of its place: it stays there
+    }
+
+    static func savePlace(_ url: URL, fileManager fm: FileManager = .default) -> SavePlace {
+        let attributes = (try? fm.attributesOfItem(atPath: url.path)) ?? [:]
+        var device: String?
+        // The header names the device in 56 bytes at 80 (SaveHeader in the companion): read the first 144 bytes only
+        if let handle = try? FileHandle(forReadingFrom: url) {
+            let head = (try? handle.read(upToCount: 144)) ?? Data()
+            try? handle.close()
+            let bytes = [UInt8](head)
+            if bytes.count >= 136, Array(bytes[0..<8]) == Array("DMSYNC1\n".utf8) {
+                device = String(decoding: bytes[80..<136].prefix { $0 != 0 }, as: UTF8.self)
+            }
+        }
+        return SavePlace(url: url, modified: attributes[.modificationDate] as? Date, device: device?.isEmpty == false ? device : nil,
+                         size: (attributes[.size] as? NSNumber)?.int64Value ?? 0)
+    }
+
+    /// The saves of a game that differ: the title folder's (the one the game reads now) first, then each other place's save that is not the
+    /// same as it: the title's own place of the root, a duplicate game folder, a managed game folder. Empty when the places agree or hold
+    /// one save. Nothing is picked here: the chooser asks the person.
+    static func conflictPlaces(game: URL, titleID: String, fileManager fm: FileManager = .default) -> [SavePlace] {
+        let id = titleID.uppercased()
+        guard isTitleID(id) else { return [] }
+        let gameFolder = game.standardizedFileURL
+        let target = gameFolder.appendingPathComponent(id, isDirectory: true).appendingPathComponent("save.dmsync")
+        guard present(target), !isWaiting(target) else { return [] }
+        let root = gameFolder.deletingLastPathComponent()
+        // Only in a provider's AetherNX folder: a folder the person picked by hand has no other places of its own
+        guard isRoot(root) else { return [] }
+        var candidates = [root.appendingPathComponent(id, isDirectory: true).appendingPathComponent("save.dmsync")]
+        for folder in knownGameFolders(in: root, titleID: id) + [gameFolder] {
+            candidates.append(folder.appendingPathComponent(id, isDirectory: true).appendingPathComponent("save.dmsync"))
+            candidates.append(folder.appendingPathComponent("save.dmsync"))
+        }
+        var seen: Set<String> = [target.path]
+        var places = [savePlace(target, fileManager: fm)]
+        for candidate in candidates {
+            let path = candidate.standardizedFileURL.path
+            guard seen.insert(path).inserted, present(candidate), !isWaiting(candidate), !identical(candidate, target, fm) else { continue }
+            places.append(savePlace(candidate, fileManager: fm))
+        }
+        return places.count > 1 ? places : []
+    }
+
+    /// Makes the save of one place the game's save. It ends in `<game>/<ID>/save.dmsync`: the save it replaces goes to `<game>/Backups/`
+    /// (`replaced <time> <ID>.dmsync`). When the other place's save is not the one chosen, it goes to `Backups` as `other <time> <ID>.dmsync`
+    /// (copied and checked first), and its original leaves its place for `<game>/Old copies/<ID>/`. Each step copies and checks, or moves
+    /// by renaming; nothing is deleted except a copy of this choice that did not check.
+    static func choose(_ chosen: URL, game: URL, titleID: String, fileManager fm: FileManager = .default) throws {
+        let id = titleID.uppercased()
+        let places = conflictPlaces(game: game, titleID: id, fileManager: fm)
+        let chosenPath = chosen.standardizedFileURL.path
+        guard let current = places.first, places.contains(where: { $0.url.standardizedFileURL.path == chosenPath }) else { throw SaveChoiceError.gone }
+        let gameFolder = game.standardizedFileURL
+        let target = current.url
+        let titleFolder = target.deletingLastPathComponent()
+        let backups = gameFolder.appendingPathComponent("Backups", isDirectory: true)
+        let oldCopies = gameFolder.appendingPathComponent("Old copies", isDirectory: true).appendingPathComponent(id, isDirectory: true)
+        let stamp = String(Int(Date().timeIntervalSince1970))
+        do {
+            try makeFolder(backups, fm)
+            try makeFolder(oldCopies, fm)
+        } catch { throw SaveChoiceError.copy }
+        if target.standardizedFileURL.path == chosenPath {
+            // The game keeps its save: each other one is copied to Backups, checked, and its original leaves its place
+            for other in places.dropFirst() {
+                do { try copy(other.url, to: freeName(in: backups, "other \(stamp) \(id).dmsync", fm), fm) } catch { throw SaveChoiceError.copy }
+                do { try move(other.url, to: freeName(in: oldCopies, "save.dmsync", fm), fm) } catch { throw SaveChoiceError.move }
+            }
+            return
+        }
+        // 1. The chosen save is copied beside the title's save, and checked
+        let stage = freeName(in: titleFolder, "choosing.save.dmsync", fm)
+        do { try copy(chosen, to: stage, fm) } catch { throw SaveChoiceError.copy }
+        // 2. The save it replaces moves to Backups, and the checked copy takes the title's place. Two renames, and the first is undone when the
+        //    second fails: the title folder never holds a half-made save, and nothing is deleted
+        let replaced = freeName(in: backups, "replaced \(stamp) \(id).dmsync", fm)
+        do {
+            try move(target, to: replaced, fm)
+        } catch {
+            try? fm.removeItem(at: stage)   // this choice's own copy, not a save the person had
+            throw SaveChoiceError.replace
+        }
+        do {
+            try move(stage, to: target, fm)
+        } catch {
+            try? move(replaced, to: target, fm)   // back where it was
+            throw SaveChoiceError.replace
+        }
+        guard identical(target, chosen, fm) else {
+            try? move(replaced, to: target, fm)
+            throw SaveChoiceError.replace
+        }
+        // 3. (the replaced save is already in Backups)
+        // 4. The chosen one's original leaves its place, once the title's copy is checked
+        for other in places.dropFirst() where other.url.standardizedFileURL.path == chosenPath {
+            guard identical(other.url, target, fm) else { throw SaveChoiceError.move }
+            do { try move(other.url, to: freeName(in: oldCopies, "save.dmsync", fm), fm) } catch { throw SaveChoiceError.move }
+        }
+    }
+
     static func saveFolder(gameFolder: URL, titleID: String) -> URL {
         gameFolder.appendingPathComponent(titleID.uppercased(), isDirectory: true)
     }

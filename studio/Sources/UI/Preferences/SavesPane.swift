@@ -10,6 +10,8 @@ struct PreferencesSavesPane: View {
     @AppStorage(Pref.cloudSavesFallback) private var fallback = false
     @State private var places: CloudPlaces?
     @State private var census: CloudCensus?
+    /// Title-ID folders in the library's AetherNX folder whose game is not in the library: they stay where they are
+    @State private var unlisted: Int?
     @State private var accounts: [CloudSaves.GoogleAccount] = []
 
     /// The cloud places on this Mac, read off the main thread (iCloud Drive and Google Drive can be slow to answer).
@@ -45,6 +47,7 @@ struct PreferencesSavesPane: View {
         }
         .task { await readPlaces() }
         .task(id: "\(libraryFolder)|\(google)|\(fallback)|\(model.games.map(\.id).joined(separator: ","))") { await count() }
+        .task(id: "\(libraryFolder)|\(model.games.map(\.id).joined(separator: ","))") { await countUnlisted() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task {
                 await readPlaces()
@@ -138,6 +141,10 @@ struct PreferencesSavesPane: View {
             }
         } else {
             PreferenceNote(.ok, text: Text("Cloud saves are on: games without a choice of their own sync through \(CloudSaves.displayName(libraryFolder))."))
+            if let unlisted, unlisted > 0 {
+                PreferenceNote(.info, text: Text("Saves of games that are not in your library: \(unlisted)"))
+                Button("Show in Finder") { Finder.reveal(libraryFolder) }
+            }
             if let census, census.built > 0 {
                 PreferenceNote(.info, text: Text("Built games: \(census.built). Following this setting: \(census.following). With a folder of their own: \(census.own). Off for themselves: \(census.off)."))
             }
@@ -192,6 +199,13 @@ struct PreferencesSavesPane: View {
                                iCloud: CloudSaves.preferredICloud(), detectedGoogle: CloudSaves.googleDrive())
         }.value
         accounts = await Task.detached(priority: .userInitiated) { CloudSaves.googleAccounts() }.value
+    }
+
+    private func countUnlisted() async {
+        let root = libraryFolder
+        let ids = Set(model.games.compactMap { $0.titleId?.uppercased() })
+        guard !root.isEmpty, CloudSaves.isProviderRoot(root) else { unlisted = nil; return }
+        unlisted = await Task.detached(priority: .utility) { CloudSaves.unlistedTitleFolders(root: root, libraryIDs: ids).count }.value
     }
 
     private func count() async {
