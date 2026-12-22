@@ -47,7 +47,7 @@ private struct UpdateNoticeModifier: ViewModifier {
         let text = notice(updates), expiring = windowIsFree && expiry?.ends != expiryDismissed ? expiry : nil
         content
             .overlay(alignment: .bottom) {
-                VStack(spacing: 12) {
+                VStack(spacing: RunNotice.spacing) {
                     if let expiring {
                         UpdateNoticeBanner(text: expiring.text(now: Date()), symbol: "iphone.gen3.badge.exclamationmark", primary: Text("Renew"),
                                            primaryHint: Text("Opens Settings at Companion"),
@@ -59,6 +59,7 @@ private struct UpdateNoticeModifier: ViewModifier {
                         UpdateNoticeBanner(text: text, details: details, later: later)
                             .transition(bannerTransition)
                     }
+                    RunNotice()   // a game that closed because of an error (UI/Trust/DiagnosisCard.swift)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)

@@ -11,6 +11,8 @@
   move-build <game folder> [--here]   move a game's build folder and Mac apps to the builds folder ($AETHERNX_BUILDS), or back beside the game
   decomp-init <game folder>           function and symbol tables of an extracted game, with a C++ starter project
   lift <game folder>                  translate an extracted module to C with nxrt (vendor/nxrt)
+  compatibility <folder|title ID>     what is known of a game: who recorded it running, with which version, engine and device (scripts/compatibility.py)
+  diagnose [folder|title ID]          why its last build or run failed, in plain words, and what to do (scripts/diagnosis.py)
   report <game folder|title ID>       a zip for a bug report: logs, versions and settings, never game data (scripts/bug_report.py)
   setup [--tools]                     create .venv and install the Python packages the build needs
   doctor [--json]                     check the tools and files a build needs
@@ -22,6 +24,7 @@ The build itself is scripts/build_ipa_from_nsp.py; this tool only finds games, p
 import argparse
 import contextlib
 import ctypes
+import datetime
 import errno
 import filecmp
 import json
@@ -47,6 +50,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dm' / 'tools'), str(ROOT / 'dm' / 'games')]
 import messages   # dm/tools: a message's code and arguments beside its English text (docs/frontends.md, Messages in the player's language)
 from tool_messages import T   # this tool's messages, by code
+import compatibility   # what is known of a game's version, and what this Mac has of it
+import diagnosis   # why a build or a run failed: the rules and their evidence
 import engine_adapters   # other engines: their records, nxkit's install and build, the scan's capabilities (small, standard library only)
 import proc_group   # a tool in a process group of its own, stopped whole (dm/tools)
 
@@ -441,6 +446,12 @@ def scan_game(folder, keys=None):
         'dlc': [dict(file_entry(p), title_id=f'{t:016X}', index=t - app - 0x1000) for t, _, p in sorted(fam['dlc'], key=lambda d: d[0])],
     }
     latest = max((u[0] or 0 for u in fam['updates']), default=0)   # the version a build packs
+    mac_apps = built_apps(folder, tid) + (built_apps(work.parent, tid) if work.parent != folder and online else [])   # a build elsewhere writes its app beside it
+    # What each installed engine can make of it (docs/engines.md): the generation, per engine mac, ios and why not, and the engine recommended for each platform
+    # (scripts/verified_games.tsv). The main build ID is read only when an installed variant or a verified game names this title's builds: from a dump's newest
+    # main module or an extraction's, else the profile's row of that version
+    def main_build(): return engine_adapters.main_build_of(tid, main_modules(work, fam, latest), latest)
+    capabilities = engine_adapters.capabilities(tid, kind, prof is not None, nup=bool(nup_fields), main_build=main_build, version=latest, display_version=display_version)
     return {
         'id': str(folder),
         'kind': kind,
@@ -458,7 +469,7 @@ def scan_game(folder, keys=None):
         'display_version': display_version,
         'nextendo_version': (prof.get('nextendo_version', '') or None) if prof else None,   # the version Nextendo's guide opens a game its catalog does not list at (dm/games/README.md)
         'icon': str(newest / 'icon.jpg') if newest and (newest / 'icon.jpg').is_file() else None,
-        'mac_apps': built_apps(folder, tid) + (built_apps(work.parent, tid) if work.parent != folder and online else []),   # a build elsewhere writes its app beside it
+        'mac_apps': mac_apps,
         'ipas': [str(p) for d in dict.fromkeys([folder, work.parent]) if d == folder or online for p in sorted(d.glob('*.ipa')) if p.is_file() and not p.name.startswith('._')],
         'device_install': device_install_record(work),   # the last ./aethernx install: the device, the team and the bundle ID it was signed with
         'save_dir': str(HORIZON_SUPPORT / tid),
@@ -466,12 +477,10 @@ def scan_game(folder, keys=None):
         'decomp_dir': str(decomp) if (decomp / 'manifest.json').is_file() else None,
         'lifted_files': len(list(lifted.rglob('*.c'))) if lifted.is_dir() else 0,
         'notes': notes,
-        # What each installed engine can make of it (docs/engines.md): the generation, per engine mac, ios and why not, and the engine recommended for each platform
-        # (scripts/verified_games.tsv). The main build ID is read only when an installed variant or a verified game names this title's builds: from a dump's newest
-        # main module or an extraction's, else the profile's row of that version
-        'capabilities': engine_adapters.capabilities(tid, kind, prof is not None, nup=bool(nup_fields),
-                                                     main_build=lambda: engine_adapters.main_build_of(tid, main_modules(work, fam, latest), latest),
-                                                     version=latest, display_version=display_version),
+        'capabilities': capabilities,
+        # Who recorded this version running, how far, on what, and what this Mac has of it (docs/frontends.md, What is known of a game)
+        'compatibility': compatibility.card(tid, kind, bool(nup_fields), latest, display_version, main_build()[0] if compatibility.names_builds(tid) else None,
+                                            prof is not None, mac_apps, capabilities['engines']),
     }
 
 
@@ -1584,6 +1593,58 @@ def cmd_report(args):
     os.execv(sys.executable, cmd)
 
 
+# ---- compatibility, diagnose ----
+
+def cmd_compatibility(args):
+    target = Path(args.target).expanduser()
+    if not target.is_dir() and re.fullmatch(r'(?i)[0-9a-f]{16}', args.target):
+        v = args.version or ''
+        number, display = (v.lstrip('v'), None) if re.fullmatch(r'v?\d+', v) else (None, v or None)
+        c, name = compatibility.card(args.target, version=number, display=display), None
+    else:
+        if not target.is_dir(): raise CliError(T('cli.no_such_folder', folder=target))
+        with contextlib.redirect_stdout(sys.stderr): g = scan_game(target.resolve(), keys_given(args))
+        if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game_archived' if g else 'cli.no_game', folder=target))
+        c, name = g['compatibility'], g['name']
+    print(json.dumps(messages.annotate(c), ensure_ascii=False, indent=1) if args.json else compatibility.plain(c, name))
+    return 0
+
+
+def cmd_diagnose(args):
+    """diagnose [<game folder>|<title ID>] [--run|--build] [--job FILE] [--json]: the answer for a front end's job, else for the newer of the game's last build and last run
+    that ended badly (the newer of the two when neither did). Exit code 0 whatever the answer is, 1 when the job or the game cannot be read"""
+    title_id, work, apps, unread = None, None, [], None
+    target = Path(args.target).expanduser() if args.target else None
+    if target and target.is_dir():
+        try:
+            with contextlib.redirect_stdout(sys.stderr): g = scan_game(target.resolve(), keys_given(args))
+            if g and g.get('title_id'): title_id, work, apps = g['title_id'], g['work_dir'], g['compatibility']['here']['apps']
+            elif g: unread = T('cli.no_game_archived', folder=target)
+            else: unread = T('cli.no_game', folder=target)
+        except CliError as e: unread = cli_text(e)   # what keeps the folder from being read keeps it from being built too: a cause of its own
+    elif args.target and re.fullmatch(r'(?i)[0-9a-f]{16}', args.target): title_id = args.target.upper()
+    elif args.target and not args.job: unread = T('cli.no_such_folder', folder=target)
+    elif not args.job: raise CliError(T('diagnose.no_target'))
+    older = diagnosis.app_is_older(apps)
+    if args.job:
+        try:
+            raw = sys.stdin.read() if args.job == '-' else Path(args.job).expanduser().read_text(encoding='utf-8')
+            evidence = diagnosis.tool_log(diagnosis.job_evidence(json.loads(raw)), work)
+        except (OSError, ValueError) as e: raise CliError(T('diagnose.no_job', file=args.job, reason=e)) from e
+        good = max((datetime.datetime.fromisoformat(a['made'].replace('Z', '+00:00')).timestamp() for a in apps if a['engine'] == evidence['engine']), default=None)
+        a = diagnosis.answer(diagnosis.engine_facts(evidence, good), title_id)
+    elif unread:
+        a = diagnosis.answer(diagnosis.job_evidence({'what': 'build', 'failure': {'msg': str(unread), 'msg_i18n': messages.i18n(unread)}}), title_id)
+    else:
+        run = diagnosis.run_evidence(title_id) if title_id and not args.build else None
+        build = diagnosis.last_build(work) if work and not args.run else None
+        found = [run, diagnosis.tool_log(build, work) if build else None]
+        answers = sorted((diagnosis.answer(e, title_id, older) for e in found if e), key=lambda x: (x['state'] == 'problem', x['ended'] or ''), reverse=True)
+        a = answers[0] if answers else diagnosis.nothing(title_id)
+    print(json.dumps(messages.annotate(a), ensure_ascii=False, indent=1) if args.json else diagnosis.plain(a))
+    return 0
+
+
 # ---- setup ----
 
 def make_venv(venv):
@@ -1887,6 +1948,8 @@ def main(argv=None):
     p.add_argument('--module', default='main', help='the ExeFS module (default: main)')
     p.add_argument('--limit', type=int, default=0, help='at most this many functions (for a quick test)')
     p.add_argument('--json', action='store_true')
+    compatibility.add_parser(sub)
+    diagnosis.add_parser(sub)
     p = sub.add_parser('report', help='a zip for a bug report: logs, versions and settings, never game data', allow_abbrev=False)
     p.add_argument('target', help="the game's folder, its title ID or its Mac app")
     p.add_argument('--ios-log', metavar='FILE', help='log.txt from the iPhone or iPad (Files app)')
@@ -1908,7 +1971,7 @@ def main(argv=None):
     try:
         if args.cmd == 'build': return cmd_build(args, rest)
         if args.cmd == 'install': return cmd_install(args, rest)
-        return {'devices': cmd_devices, 'report': cmd_report, 'scan': cmd_scan, 'unpack': cmd_unpack, 'decomp-init': cmd_decomp_init, 'lift': cmd_lift, 'setup': cmd_setup,
+        return {'devices': cmd_devices, 'report': cmd_report, 'compatibility': cmd_compatibility, 'diagnose': cmd_diagnose, 'scan': cmd_scan, 'unpack': cmd_unpack, 'decomp-init': cmd_decomp_init, 'lift': cmd_lift, 'setup': cmd_setup,
                 'doctor': cmd_doctor, 'studio': cmd_studio, 'move-build': cmd_move_build, 'gather': cmd_gather, 'engines': engine_adapters.cmd_engines}[args.cmd](args)
     except (CliError, OSError) as e:   # an OSError no command turned into a sentence (a disk that went away, a folder it may not read): its text, not a traceback, on every channel
         msg = cli_text(e)

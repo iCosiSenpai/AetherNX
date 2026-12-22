@@ -84,6 +84,13 @@ final class Job: Identifiable {
     private(set) var warnings: [String] = []
     private var cancelRequested = false
     @ObservationIgnored var runner: CommandRunner?
+    /// What the job was, for the diagnosis of one that fails (State/Diagnosis.swift): set when it starts, with the engine it runs.
+    @ObservationIgnored var kind = JobKind.other
+    @ObservationIgnored var usesEngine: String?
+    /// The exit status, once it ended.
+    @ObservationIgnored private(set) var status: Int32?
+    /// The last lines it wrote for the log, for the same diagnosis.
+    @ObservationIgnored private(set) var lastLines: [String] = []
     @ObservationIgnored private var lastErrorLines: [String] = []
 
     init(title: String, gameID: Game.ID?, target: BuildTarget?) {
@@ -107,6 +114,12 @@ final class Job: Identifiable {
         guard isRunning else { return }
         cancelRequested = true
         runner?.interrupt()
+    }
+
+    /// Keeps a text of the activity log among the job's last lines (a message can hold several: a tool's own last lines).
+    func keep(_ text: String) {
+        lastLines += text.split(separator: "\n").map(String.init)
+        if lastLines.count > 200 { lastLines.removeFirst(lastLines.count - 200) }
     }
 
     /// Reads one output line; returns the text for the activity log, or nil for a progress event.
@@ -207,6 +220,7 @@ final class Job: Identifiable {
 
     func finish(status: Int32) {
         runner = nil
+        self.status = status
         ended = Date()
         if cancelRequested || status == 130 {
             state = .cancelled

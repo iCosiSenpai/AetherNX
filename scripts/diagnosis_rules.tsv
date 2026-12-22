@@ -1,0 +1,96 @@
+# Why a build, an install, another job or a run of a game failed, and what to do: the rules of `aethernx diagnose` (scripts/diagnosis.py; docs/frontends.md, Why it failed).
+# One row per way to recognize a cause; rows are tried in order, the first that matches is the answer, and a cause may have several rows. Every condition of a row must hold:
+#   what      where it applies: run (the game ran), job (anything but a run), or a comma-separated list of build, install, engine, unpack, move, gather, setup, aethernx, other
+#   codes     the message codes that say it (scripts/tool_codes.tsv, dm/i18n/engine_codes.tsv; a trailing * takes every code that starts so): one of them, also inside another message
+#   exit      how it ended: exit codes, sig<N> for a signal; of a run also crash, cut (closed by force, or its log has no end) and froze (it had stopped drawing, then closed by force); one of them
+#   pattern   a regular expression found in a line of the output or the log
+#   facts     what else must be known (mods_on, cheats_on, engine_updated): all of them, separated by spaces
+# certainty   certain: the evidence says it itself; likely: the usual reason for this evidence
+# says        own: the cause is diagnose.cause_<rule>; said: the tool's own message is the cause already
+# clean       yes: worth telling after a game that ended normally too; only: no reason for a crash, so after one it is told beside the cause, never as it
+# do          the remedies, in order (REMEDIES in scripts/diagnosis.py; their texts are diagnose.do_<remedy>); - for none
+rule	what	codes	exit	pattern	facts	certainty	says	clean	do
+# ---- what a build, an install or another job says by its code: the tools' own reasons, certain ----
+keys_missing	job	cli.keys_not_a_file engines.keys	-	-	-	certain	own	-	keys
+keys_missing	job	build.not_given build.not_given_json	-	prod\.keys	-	certain	own	-	keys
+keys_incomplete	job	keys.too_old keys.too_old_more engines.nxb_exit_6	-	-	-	certain	own	-	keys_new
+keys_incomplete	job	-	-	prod\.keys has no \w+ \(master key	-	certain	own	-	keys_new
+no_ticket	job	keys.no_title_key keys.no_title_key_more	-	-	-	certain	own	-	good_copy
+no_ticket	job	-	-	is not a common ticket|the package has no common ticket	-	certain	own	-	good_copy
+no_base	job	build.no_base	-	-	-	certain	own	-	base
+no_update	job	build.no_update_nsp build.version_missing build.dump_version_missing	-	-	-	certain	own	-	update
+several_games	job	build.several_games build.several_nups gather.not_in_place gather.mixed	-	-	-	certain	own	-	one_game
+archived	job	cli.no_game_archived engines.archived scan.archived	-	-	-	certain	own	-	unpack
+not_found	job	cli.no_game cli.no_such_folder cli.no_such_path engines.no_game build.not_a_folder build.not_a_folder_or_nup build.no_such_file	-	-	-	certain	own	-	find_files
+damaged	job	build.damaged nup.truncated nup.lz4b_* engines.nxb_exit_3	-	-	-	certain	own	-	good_copy
+damaged	job	-	-	\[RED\] the NSP is damaged|\[RED\] hash check failed|fail the NCA's hash check|truncated PFS0 header|ResultFsNonRealDataVerificationFailed	-	certain	own	-	good_copy
+unreadable	job	build.no_readable_meta	-	-	-	likely	own	-	good_copy keys_new
+unsupported_file	job	nup.unsupported_header nup.unsupported_codec	-	-	-	certain	own	-	other_engine report
+disk_full	job	build.disk_full move.no_room gather.no_room	-	-	-	certain	own	-	free_space other_builds_folder
+disk_full	job	-	-	No space left on device|\[Errno 28\]|ENOSPC	-	certain	own	-	free_space other_builds_folder
+disk_gone	job	cli.build_disk_not_connected cli.not_connected move.not_connected move.disk_not_connected build.no_such_option_folder	-	-	-	certain	own	-	connect_disk other_builds_folder
+no_links	job	move.no_links	-	-	-	certain	said	-	other_builds_folder
+missing_piece	job	build.nsz_missing build.nsz_missing_checked build.python_modules build.python_modules_short build.tools_missing build.capstone build.glslang_missing nup.lz4_module unpack.failed_rar5 setup.* decomp.no_unicorn	-	-	-	certain	own	-	requirements
+metal	job	build.metal_missing engines.metal_toolchain	-	-	-	certain	own	-	requirements
+metal	job	-	-	missing Metal Toolchain|cannot execute tool 'metal'	-	certain	own	-	requirements
+xcode	job	build.no_ios_sdk build.command_line_tools install.no_devicectl	-	-	-	certain	own	-	xcode requirements
+xcode	job	-	-	have not agreed to the Xcode license|xcode-select: error: tool 'xcodebuild' requires Xcode|xcrun: error: (invalid active developer path|unable to find utility)	-	certain	own	-	xcode requirements
+intel	job	build.intel_mac engines.apple_silicon engines.nxkit_apple_silicon	-	-	-	certain	said	-	-
+in_use	job	build.in_use engines.busy	-	-	-	certain	said	-	wait
+game_open	move	move.app_open	-	-	-	certain	said	-	quit_game
+language	build,install	build.no_language	-	-	-	certain	said	-	language
+password	unpack	unpack.failed_encrypted	-	-	-	certain	said	-	find_files
+github_limit	job	updates.rate_limited	-	-	-	certain	own	-	wait_github
+github_limit	engine,aethernx	-	-	API rate limit exceeded|the server answered (403|429)	-	certain	own	-	wait_github
+check_failed	engine	updates.check_failed updates.rollback_check_failed	-	-	-	certain	own	-	retry
+check_failed	engine	-	-	does not match .*SHA-256|is not signed (by|with)|is not a signature of|does not hash to|gives .* another SHA-256|not the image the appcast	-	certain	own	-	retry
+engine_macos	job	engines.needs_macos engines.release_needs_macos engines.variant_needs_macos	-	-	-	certain	said	-	update_macos other_engine
+engine_missing	build,install	cli.engine_not_installed cli.engine_recommended_missing engines.nxkit_not_installed engines.linked_missing engines.no_listing engines.not_of_commit	-	-	-	certain	own	-	install_engine other_engine
+engine_unfit	job	engines.nxb_exit_4 engines.no_mac_app engines.no_ios_app engines.no_nup engines.no_dump engines.no_packages engines.devices_only engines.ports_only engines.titles_only engines.builds_only engines.folder_build engines.build_unknown engines.no_build_named engines.nxkit_no_dumps engines.nxkit_switch2_nup engines.switch2_mac_only cli.engine_no_xcode_project	-	-	-	certain	said	-	other_engine
+no_device	install	install.no_device install.not_reachable install.no_device_named	-	-	-	certain	said	-	device
+choose_device	install	install.several_devices install.devices_named install.several_teams install.bad_team_id	-	-	-	certain	said	-	choose_device
+developer_mode	install	install.developer_mode_off	-	-	-	certain	said	-	retry
+signing	install	install.no_certificate	-	-	-	certain	own	-	apple_account choose_device
+signing	install	-	-	No Account for Team|No Accounts|No signing certificate|[Cc]ertificate .*(has expired|has been revoked)|Your session has expired	-	certain	own	-	apple_account choose_device
+mac_locked	install	install.screen_locked	-	-	-	certain	said	-	retry
+app_limit	install	-	-	maximum number of (installed )?apps|maximum App ID limit|maximum number of App IDs	-	certain	own	-	app_limit
+device_locked	install	-	-	device (is|was) (passcode )?locked|DeviceLocked|passcode protected	-	certain	own	-	unlock_device
+device_old	install	-	-	requires a newer version of iOS|lower than the minimum (OS|iOS) version|DeviceOSVersionTooLow	-	certain	own	-	update_device
+device_full	install	-	-	[Nn]ot enough (free )?(storage|space|disk space)|[Ii]nsufficient (storage|space)|InsufficientStorage	-	certain	own	-	device_space
+device_not_ready	install	-	-	developer disk image|Unable to prepare|is not available because|preparing the device	-	likely	own	-	device xcode
+device_lost	install	-	-	connection (to the device )?was (interrupted|lost|invalidated)|[Ll]ost connection|device (was )?disconnected	-	likely	own	-	device
+files_not_copied	install	install.files_failed	-	-	-	certain	said	-	device retry
+# ---- what the output of a tool says: the operating system's own words ----
+disk_failed	job	-	-	Device not configured|\[Errno 6\]|Input/output error|\[Errno 5\]	-	likely	own	-	connect_disk
+read_only	job	-	-	Read-only file system|\[Errno 30\]	-	certain	own	-	other_builds_folder
+not_allowed	job	cli.cannot_make_folder scan.cannot_read	-	Operation not permitted|Permission denied	-	likely	own	-	privacy other_builds_folder
+not_allowed	job	-	-	Operation not permitted|\[Errno 1\]|Permission denied|\[Errno 13\]	-	likely	own	-	privacy other_builds_folder
+metal_service	build,install	-	-	XPC_ERROR_CONNECTION_INTERRUPTED|Compiler encountered an internal error|MTLCompilerService.*(crash|interrupted)	-	likely	own	-	retry update_macos
+offline	job	updates.unreachable engines.git_refs_failed	-	-	-	likely	own	-	check_network
+offline	job	-	-	Could not resolve (host|proxy)|nodename nor servname|Network is unreachable|[Cc]onnection (refused|reset|timed out)|The Internet connection appears to be offline|Couldn't connect to server|the download of .* (failed|stopped at)	-	likely	own	-	check_network
+engine_updated	build,install	engines.build_exit engines.build_exit_said engines.nxb_failed engines.nxb_failed_with engines.no_app engines.no_app_at engines.not_an_app	-	-	engine_updated	likely	own	-	rollback other_engine
+bad_options	build,install	cli.work_dir_needs_folder	-	-	-	certain	own	-	options
+bad_options	build,install	-	2	unrecognized arguments|invalid choice|expected one argument|the following arguments are required	-	certain	own	-	options
+out_of_memory	job	-	137,sig9	-	-	likely	own	-	close_apps
+# ---- a run of the game on this Mac: its log, how the host ended (dm/mac/launcher.c, dm/host), and what was on ----
+run_memory	run	-	86	-	-	certain	own	-	resolution close_apps
+run_memory	run	-	-	\[RED\] memory watchdog: resident	-	certain	own	-	resolution close_apps
+run_disk	run	-	87	-	-	certain	own	-	free_space
+run_disk	run	-	-	\[RED\] \[mem\] guest file: .*stopping the game	-	certain	own	-	free_space
+run_gpu	run	-	70	-	-	certain	own	-	play_again resolution update_macos
+run_gpu	run	-	-	\[RED\] GPU access revoked	-	certain	own	-	play_again resolution update_macos
+run_app_broken	run	-	-	The game data inside this app is missing or incomplete|This app has no title ID in its Info\.plist|\[RED\] launcher: cannot start 	-	certain	own	-	prepare_again
+run_mac_too_old	run	-	-	the Metal device .* has no (Metal 4|BC texture formats)	-	certain	own	-	update_macos
+run_macos_old	run	-	-	^dyld\[\d+\]: (Symbol not found|Library not loaded)	-	likely	own	-	update_macos prepare_again
+run_addon_old	run	-	-	its upgrade add-on content is older than this program needs	-	certain	own	yes	update
+run_save_busy	run	-	-	\[RED\] (fs .*|)save .* is in use by another process	-	certain	own	only	quit_copy
+run_save_full	run	-	-	\[RED\] save (commit|transaction).*errno=28	-	certain	own	only	free_space
+run_save_failed	run	-	-	\[RED\] save (commit refused|commit: (atomic swap|clonefile) .*failed|transaction: .*saves cannot be written this session)	-	certain	own	only	saves
+run_shaders_old	run	-	-	\[RED\] shader .* has translation chain version .*, but this host expects|\[RED\] shader library .* does not exist: translation chain	-	certain	own	yes	prepare_again
+run_damaged	run	-	crash	\[RED\] fs RomFS image .*: damaged files \d+	-	likely	own	-	good_copy
+run_module	run	-	crash	\[RED\] ro::LoadModule: no rewritten NRO	-	likely	own	-	prepare_again
+run_gpu_stuck	run	-	crash,cut,froze	\[RED\] the host has waited \d+ s for GPU work	-	likely	own	-	play_again resolution update_macos
+run_mods	run	-	crash	-	mods_on	likely	own	-	mods_off
+run_cheats	run	-	crash	-	cheats_on	likely	own	-	cheats_off
+run_mod_missing	run	-	-	\[RED\] launcher: mod folder .* left out: it is not there	-	certain	own	only	mod_folder
+run_forced	run	-	cut	-	-	likely	own	-	close_apps

@@ -43,6 +43,8 @@ final class PlayLog {
     }
     /// A game of the library is running now (motion pauses: MotionGate).
     private(set) var isPlaying = false
+    /// A game closed (its key), once none of its processes runs any more: its last run can be looked at (DiagnosisCenter).
+    @ObservationIgnored var onEnd: (@MainActor (String) -> Void)?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     private static let defaultsKey = "playLog"
 
@@ -92,6 +94,7 @@ final class PlayLog {
     private func ended(pid: pid_t) {
         guard let run = running.removeValue(forKey: pid) else { return }
         add(from: run.start, to: .now, key: run.key)
+        if !running.values.contains(where: { $0.key == run.key }) { onEnd?(run.key) }
     }
 
     /// AetherNX quits while games run: their time so far is kept.

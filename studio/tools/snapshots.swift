@@ -20,6 +20,8 @@ import SwiftUI
 // The sheets (Details, Prepare, Activity, Search) and the bar's panels (destination, profile) are drawn in each theme's clothes, on the theme's ground (SNAPSHOT_SHEETS=0: none); Details once per
 // section of SNAPSHOT_DETAILS (overview,engine by default), named <theme>-details[-<section>]. SNAPSHOT_ENGINES names an `aethernx engines --json`
 // file the engines list is read from in place of the command's own answer (a catalog with engines installed, say).
+// SNAPSHOT_TRUST names a JSON file with the answers of `aethernx diagnose --json` to show: `job` (the job of SNAPSHOT_JOB then failed), `run` (the
+// selected game's last run), `notice` (the notice over the window) and `verdict` (`word`, `note`: the player's own word on it).
 // The statistics and captures sheets are drawn too (captures: the synthetic home folder, so none unless a picture is put there). The
 // Details sections of SNAPSHOT_DETAILS can name statistics and captures; the played titles of SNAPSHOT_PLAYED get a 28-day log.
 //
@@ -239,6 +241,24 @@ MainActor.assumeIsolated {
         _ = job.handle(line: line, isError: false)
     }
     model.loadSnapshot(scan, job: fixture?.job == false && env["SNAPSHOT_SWITCH_CHECK"] != "1" ? nil : job)
+    if let path = env["SNAPSHOT_TRUST"] {
+        struct Trust: Decodable {
+            struct Verdict: Decodable { var word: String; var note: String? }
+            var job: Diagnosis?
+            var run: Diagnosis?
+            var notice: Bool?
+            var verdict: Verdict?
+        }
+        guard let data = try? Data(contentsOf: URL(filePath: path)), let trust = try? JSONDecoder.snakeCase.decode(Trust.self, from: data) else { print("cannot read \(path)"); exit(1) }
+        let game = model.games.first { $0.titleId == fixture?.selected } ?? model.games.first
+        if trust.job != nil, let current = model.job { current.finish(status: 1) }
+        if let game {
+            model.diagnoses.loadSnapshot(job: model.job, game: game, jobAnswer: trust.job, runAnswer: trust.run, notice: trust.notice ?? false)
+            if let said = trust.verdict, let word = PlayerVerdict.Word(rawValue: said.word) {
+                model.verdicts.set(.about(game, card: game.compatibility, app: game.macApp, word: word, note: said.note ?? "", now: date(fixture?.now) ?? .now), for: game)
+            }
+        }
+    }
     if let folders = env["SNAPSHOT_LIBRARY_FOLDERS"] { model.libraryFolders = folders.split(separator: ",").map(String.init) }
     let selectionDefaults = UserDefaults(suiteName: "\(NSHomeDirectory())/snapshots-selection") ?? defaults   // every run starts from the same selection
     let selection = StudioSelection(defaults: selectionDefaults)
@@ -382,6 +402,11 @@ MainActor.assumeIsolated {
                 sheet(GameDetailsSheet(game: game), section == .overview ? "details" : "details-\(section.rawValue)", NSSize(width: 880, height: 600))
             }
             presentation.detailsSection = .overview
+            // The whole Compatibility section, taller than its sheet
+            if env["SNAPSHOT_TRUST"] != nil {
+                sheet(VStack(alignment: .leading, spacing: 18) { CompatibilityDetails(game: game) }.buttonStyle(StudioControlButtonStyle()).padding(24)
+                    .frame(maxHeight: .infinity, alignment: .top), "compatibility", NSSize(width: 650, height: 1500))
+            }
         }
         // Prepare for the Mac and for an iPhone, and the panels of the bar
         if let game = model.games.first(where: { $0.id == selection.selectedID }) {

@@ -218,6 +218,7 @@ struct StudioRootView: View {
     private func back() -> Bool {
         if presentation.sheet != nil { return false }
         if presentation.popover != nil { presentation.popover = nil; return true }
+        if model.diagnoses.notice != nil { model.diagnoses.dismissNotice(); return true }   // the notice of a run that ended badly (RunNotice)
         if presentation.navigate(.back) { return true }
         if selection.route == .settings { selection.leaveSettings(); return true }
         if !selection.query.isEmpty { selection.query = ""; return true }

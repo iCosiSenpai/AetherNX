@@ -247,6 +247,9 @@ final class AppModel {
     let artwork = ArtworkStore()
     let updates = UpdateCenter()
     let playLog = PlayLog()
+    /// Why a job or a run failed, in plain words (State/Diagnosis.swift), and what the player says of each game (State/PlayerVerdict.swift).
+    let diagnoses = DiagnosisCenter()
+    let verdicts = PlayerVerdicts()
     /// What takes space for the library (Settings › Disk Space), computed on a background task and kept for a few minutes.
     let space = SpaceStore()
     let devices = DeviceCenter()
@@ -292,6 +295,7 @@ final class AppModel {
         gamepad.onEvent = { [weak self] event in self?.consoleHandler?(event) }   // the main window installs the handler (StudioRootView)
         companion.attach(self)
         engineUpdates.start(host: self)
+        diagnoses.attach(self)
         updates.isJobRunning = { [weak self] in (self?.isJobBusy ?? false) || (self?.isFileWorkBusy ?? false) }   // an update found during a job or a removal waits for it
     }
 
@@ -1224,6 +1228,7 @@ final class AppModel {
                           completion: (@MainActor (Bool) -> Void)? = nil) {
         guard self.job?.isRunning != true else { completion?(false); return }
         self.job = job
+        (job.kind, job.usesEngine) = JobKind.of(executable: executable, arguments: arguments, engineID: job.engineID)
         log("$ \(([executable.lastPathComponent] + arguments).map(Self.quoted).joined(separator: " "))", kind: .command)
         let runner = CommandRunner(executable: executable, arguments: arguments, directory: directory, environment: environment.merging(toolEnvironment) { own, _ in own })
         job.runner = runner
@@ -1234,7 +1239,7 @@ final class AppModel {
             try runner.start(onLine: { [weak self, weak job] line, isError in
                 guard let self, let job else { return }
                 if !isError { self.companion.forward(line, of: job) }   // a paired phone follows the same events (docs/companion.md)
-                if let text = job.handle(line: line, isError: isError) { self.log(text, kind: isError ? .error : .output) }
+                if let text = job.handle(line: line, isError: isError) { job.keep(text); self.log(text, kind: isError ? .error : .output) }
             }, onExit: { [weak self, weak job] status in
                 ProcessInfo.processInfo.endActivity(awake)
                 guard let self, let job else { return }
@@ -1246,6 +1251,7 @@ final class AppModel {
                     self.outcomes[gameID] = job.state == .failed ? JobOutcome(title: job.title, succeeded: false, message: job.failureMessage ?? "", date: .now) : nil
                     if ok { self.lastSuccess[gameID] = JobOutcome(title: job.title, succeeded: true, message: job.lastMessage, date: .now) }
                 }
+                if job.state == .failed { self.diagnoses.jobFailed(job) }
                 if job.state == .cancelled, !self.buildQueue.isEmpty { self.queuePaused = true }
                 defer { Task { @MainActor [weak self] in self?.startNextQueued() } }   // after this job's own completion and its rescan request
                 switch job.state {
@@ -1490,6 +1496,7 @@ final class AppModel {
                 }
                 if failures.isEmpty {
                     playLog.forget(game)
+                    verdicts.set(nil, for: game)
                     lastSuccess[game.id] = nil
                     outcomes[game.id] = nil
                     buildQueue.removeAll { $0.gameID == game.id }
