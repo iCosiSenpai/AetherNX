@@ -539,25 +539,16 @@ private struct Step: View {
     }
 }
 
-/// The app's mark, drawn: no picture file to ship.
+/// The app's mark: the picture its icon has (Resources/Assets.xcassets).
 struct AppMark: View {
-    /// The side it is drawn at: its symbols have the sizes of this one, so another side is a scale of it.
+    /// The side it is drawn at; another side is a scale of it.
     static let drawn: CGFloat = 112
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.24, green: 0.18, blue: 0.62), Color(red: 0.93, green: 0.42, blue: 0.52)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-            Image(systemName: "gamecontroller.fill")
-                .font(.system(size: 46, weight: .semibold))
-                .foregroundStyle(.white)
-            Image(systemName: "icloud.fill")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white.opacity(0.9))
-                .offset(x: 30, y: -30)
-        }
-        .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
-        .accessibilityHidden(true)
+        Image("Mark")   // the app's icon, without the system's mask
+            .resizable()
+            .clipShape(RoundedRectangle(cornerRadius: Self.drawn * 0.225, style: .continuous))
+            .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
+            .accessibilityHidden(true)
     }
 }

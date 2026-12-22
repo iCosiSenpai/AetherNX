@@ -83,7 +83,7 @@ targets:
       CODE_SIGN_STYLE: Automatic
       DEVELOPMENT_TEAM: ""                    # set to sign for a device; Simulator builds need none
       ENABLE_USER_SCRIPT_SANDBOXING: YES
-      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon   # Resources/Assets.xcassets: Studio's mark on its ground, square and opaque as iOS wants it
       LOCALIZATION_PREFERS_STRING_CATALOGS: NO
       SWIFT_EMIT_LOC_STRINGS: NO
   # The widgets and the job's Live Activity (companion/Widgets). They read the shared snapshot the app writes (Core/LiveActivity.swift): the
@@ -99,7 +99,7 @@ targets:
       - path: Sources/App/Theme/Look.swift
       - path: Resources
         buildPhase: resources
-        excludes: []
+        excludes: [Assets.xcassets]   # the app's icon and mark: the widgets draw neither
     info:
       path: Gen/Widgets-Info.plist
       properties:
