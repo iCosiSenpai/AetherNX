@@ -36,7 +36,7 @@ final class JobActivityController {
     }
 
     private func start(_ job: BuildProgress, state: JobActivityState) {
-        let attributes = JobActivityAttributes(titleId: job.titleId ?? "", gameName: job.game ?? job.title)
+        let attributes = JobActivityAttributes(titleId: job.titleId ?? "", gameName: job.game ?? LinkText.jobTitle(job))
         do {
             activity = try Activity.request(attributes: attributes, content: content(state), pushType: nil)
             jobID = job.id

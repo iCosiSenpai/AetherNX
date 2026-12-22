@@ -224,3 +224,8 @@
 "No games yet" = "まだゲームがありません";
 "Open %@" = "%@ を開く";
 "Play %@" = "%@ をプレイ";
+
+"Installing on iPhone or iPad" = "iPhoneまたはiPadにインストール中";
+"Building Mac app" = "Mac Appをビルド中";
+"Building for iPhone & iPad" = "iPhoneとiPad用にビルド中";
+"Preparing Xcode project" = "Xcodeプロジェクトを準備中";

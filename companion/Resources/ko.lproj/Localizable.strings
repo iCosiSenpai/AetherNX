@@ -224,3 +224,8 @@
 "No games yet" = "아직 게임이 없습니다";
 "Open %@" = "%@ 열기";
 "Play %@" = "%@ 플레이";
+
+"Installing on iPhone or iPad" = "iPhone 또는 iPad에 설치 중";
+"Building Mac app" = "Mac 앱 빌드 중";
+"Building for iPhone & iPad" = "iPhone 및 iPad용으로 빌드 중";
+"Preparing Xcode project" = "Xcode 프로젝트 준비 중";

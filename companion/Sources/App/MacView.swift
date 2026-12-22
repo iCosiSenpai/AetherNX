@@ -300,10 +300,10 @@ struct JobProgressView: View {
                 .foregroundStyle(tint)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: job.game ?? job.title)
+                Text(verbatim: job.game ?? LinkText.jobTitle(job))
                     .font(.body.weight(.medium))
-                if job.game != nil, !job.title.isEmpty {
-                    Text(verbatim: job.title)
+                if job.game != nil {
+                    Text(verbatim: LinkText.jobTitle(job))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

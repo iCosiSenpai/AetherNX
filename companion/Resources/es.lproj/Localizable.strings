@@ -224,3 +224,8 @@
 "No games yet" = "Aún no hay juegos";
 "Open %@" = "Abrir %@";
 "Play %@" = "Jugar %@";
+
+"Installing on iPhone or iPad" = "Instalando en iPhone o iPad";
+"Building Mac app" = "Compilando la app para Mac";
+"Building for iPhone & iPad" = "Compilando para iPhone y iPad";
+"Preparing Xcode project" = "Preparando proyecto de Xcode";

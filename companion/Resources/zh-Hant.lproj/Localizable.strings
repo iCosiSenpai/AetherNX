@@ -224,3 +224,8 @@
 "No games yet" = "還沒有遊戲";
 "Open %@" = "打開 %@";
 "Play %@" = "播放 %@";
+
+"Installing on iPhone or iPad" = "正在安裝到 iPhone 或 iPad";
+"Building Mac app" = "正在建置 Mac App";
+"Building for iPhone & iPad" = "正在為 iPhone 與 iPad 建置";
+"Preparing Xcode project" = "正在準備 Xcode 專案";

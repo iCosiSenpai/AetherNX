@@ -97,7 +97,7 @@ enum DemoLink {
     static let macName = "Demo Mac"
     static let lines = [
         #"{"link": "hello", "format": 1, "mac": "demo", "name": "Demo Mac", "app": "1.1.0"}"#,
-        #"{"link": "job", "id": "demo-job", "state": "running", "kind": "install", "target": "device", "titleId": "0100A1B2C3D40000", "game": "Starfall Tactics", "title": "Installing on iPhone"}"#,
+        #"{"link": "job", "id": "demo-job", "state": "running", "kind": "install", "target": "device", "titleId": "0100A1B2C3D40000", "game": "Starfall Tactics"}"#,
         #"{"ev": "stage_end", "k": 1, "name": "rewrite", "ok": true, "summary": "9 modules", "elapsed": 14.2}"#,
         #"{"ev": "stage_end", "k": 2, "name": "iOS shaders", "ok": true, "summary": "cached", "elapsed": 3.1}"#,
         #"{"ev": "stage", "k": 3, "n": 7, "name": "sign for the device", "step": ""}"#,
@@ -181,7 +181,7 @@ enum JobNotice {
 
     static func post(_ job: BuildProgress) {
         let content = UNMutableNotificationContent()
-        content.title = job.game ?? job.title
+        content.title = job.game ?? LinkText.jobTitle(job)
         content.body = LinkText.result(job)
         content.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "job-\(job.id)", content: content, trigger: nil))
@@ -292,6 +292,18 @@ enum LinkText {
     static func lastSeen(_ job: BuildProgress) -> String {
         let time = job.seen.formatted(date: .omitted, time: .shortened)
         return String(localized: "Last seen at \(time). The Mac has not answered since: it may be asleep, quit or off the network.")
+    }
+
+    /// A job's title in this app's language, from what the job is and where it goes. The Mac's own `title` is in the Mac's language, so it is
+    /// not shown: a Mac that writes English would put English on an Italian phone. The words are Studio's own (its JobProgress and Models).
+    static func jobTitle(_ job: BuildProgress) -> String {
+        switch job.target {
+        case "device": String(localized: "Installing on iPhone or iPad")
+        case "mac": String(localized: "Building Mac app")
+        case "ios", "ios-slim": String(localized: "Building for iPhone & iPad")
+        case "xcode": String(localized: "Preparing Xcode project")
+        default: job.isInstall ? String(localized: "Installing on the device") : String(localized: "Building")
+        }
     }
 
     /// "Step 3 of 7: Signing for your device"
