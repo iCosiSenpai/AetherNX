@@ -128,6 +128,45 @@ phone.look(at: [mac(pairing: false)])
 expect(await wait { phone.isConnected }, "the paired phone connects with the link's key and is greeted \(phone.status) \(String(describing: phone.problem))")
 expect(phone.status == .connected("Test Mac") && phone.connectedMac == identity.id && server.connectedPhones == ["PHONE-1"], "each end knows the other")
 
+// The look the Mac shows, in its hello (`theme`, format 2, optional): read by the phone on each hello, and an older Mac sends none
+var hellos: [CompanionTheme?] = []
+phone.onMacTheme = { hellos.append($0) }
+server.theme = { "neoJapanese" }
+phone.stop()
+phone.look(at: [mac(pairing: false)])
+expect(await wait { hellos.count == 1 } && hellos == [.neoJapanese], "the Mac's hello carries its look, which the phone reads \(hellos)")
+server.theme = { nil }   // an older Studio: its hello has no theme key
+phone.stop()
+phone.look(at: [mac(pairing: false)])
+expect(await wait { hellos.count == 2 } && hellos.last == .some(nil), "an older Mac's hello has no look: the phone keeps its own choice \(hellos)")
+server.theme = { "studioSomething" }   // a look this phone does not know
+phone.stop()
+phone.look(at: [mac(pairing: false)])
+expect(await wait { hellos.count == 3 } && hellos.last == .some(nil), "a look the phone does not know is taken for none")
+server.theme = { "luxuryGaming" }
+phone.stop()
+phone.look(at: [mac(pairing: false)])
+expect(await wait { hellos.count == 4 } && hellos.last == .some(.luxuryGaming), "the Mac's look is read again at each connection")
+phone.onMacTheme = nil
+var helloLine = LinkLine.mac("hello")
+helloLine.format = LinkWire.format
+helloLine.name = "Test Mac"
+helloLine.theme = "nextGenConsole"
+let themed = LinkMessage.parse(helloLine.encoded())
+if case .line(let back)? = themed {
+    expect(back.theme == "nextGenConsole" && back.link == "hello" && back.format == LinkWire.format && back.name == "Test Mac", "the hello line round-trips with its theme key")
+} else {
+    expect(false, "a hello with a theme parses as a line")
+}
+let oldHello = LinkMessage.parse("{\"format\":2,\"link\":\"hello\",\"mac\":\"MAC\",\"name\":\"Old Mac\"}")
+if case .line(let old)? = oldHello {
+    expect(old.theme == nil && old.link == "hello" && old.name == "Old Mac", "an older Mac's hello, with no theme key, reads with none")
+} else {
+    expect(false, "an older Mac's hello parses")
+}
+expect(helloLine.encoded().contains("\"theme\":\"nextGenConsole\"") && !LinkLine.mac("hello").encoded().contains("theme"),
+       "a line with no look leaves the key out, so the format's other lines are the same bytes")
+
 var job = LinkLine.mac("job")
 job.id = "JOB-1"
 job.state = "running"

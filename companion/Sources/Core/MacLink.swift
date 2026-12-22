@@ -117,6 +117,8 @@ final class MacLink {
 
     /// A job that was running here ended: for a notification.
     @ObservationIgnored var onJobEnded: ((BuildProgress) -> Void)?
+    /// Each hello of a Mac: the look it shows, nil for one that shows none the phone knows (Appearance.swift keeps it for the phone to follow).
+    @ObservationIgnored var onMacTheme: ((CompanionTheme?) -> Void)?
     let phoneID: String
     @ObservationIgnored var deviceName: String
     @ObservationIgnored var deviceKind: String
@@ -371,6 +373,7 @@ final class MacLink {
                 problem = nil
                 forgetPendingAnswers()   // a new connection: what waited on the old one is not waited for any more
                 let name = line.name ?? pairing.name
+                onMacTheme?(line.theme.flatMap(CompanionTheme.init(rawValue:)))
                 connectedMac = pairing.mac
                 connectingMac = nil
                 status = .connected(name)

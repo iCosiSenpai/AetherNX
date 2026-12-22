@@ -145,6 +145,9 @@ struct LinkLine: Codable, Equatable, Sendable {
     /// `install`: the asking device's name and kind (iPhone or iPad), for the Mac to find it among the devices it installs on.
     var device: String?
     var deviceKind: String?
+    /// `hello` from the Mac: the look it shows, as Studio's theme names it (`applePremium`, `nextGenConsole`, `luxuryGaming`, `neoJapanese`). Optional:
+    /// a Mac that sends none is one whose look the phone does not follow (Appearance.swift).
+    var theme: String?
 
     static func mac(_ link: String) -> LinkLine {
         var line = LinkLine()
