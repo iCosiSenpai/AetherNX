@@ -13,7 +13,6 @@ enum StudioSheet: Identifiable, Equatable {
     case statistics
     /// The captures of every game (one game's are in its Details).
     case captures
-||||||| cfd4f0566
     /// What a build will make and how, before it starts (`StudioPresentation.draft`).
     case prepare(Game.ID, BuildTarget)
     case resolve(Game.ID, ActionBlocker)
@@ -27,7 +26,6 @@ enum StudioSheet: Identifiable, Equatable {
         case .search: "search"
         case .statistics: "statistics"
         case .captures: "captures"
-||||||| cfd4f0566
         case .prepare(let id, _): "prepare:\(id)"
         case .resolve(let id, _): "resolve:\(id)"
         case .unavailable(let id, _): "unavailable:\(id)"

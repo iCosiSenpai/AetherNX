@@ -1510,3 +1510,4 @@
 "The engine updates could not be read." = "No se pudieron leer las actualizaciones de los motores.";
 "Updating %@" = "Actualizando %@";
 "Roll Back %@" = "Revertir %@";
+"Opens your play statistics" = "Abre tus estadísticas de juego";

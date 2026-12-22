@@ -3,7 +3,7 @@ import Foundation
 /// A row of the person's panel that does something, in the panel's order: the arrow keys and a controller move along these.
 enum ProfileItem: Hashable {
     case game(Game.ID)
-    case saves, online, companion
+    case statistics, saves, online, companion
     case place(StudioRoute)
     case addGames
 
@@ -38,7 +38,7 @@ extension StudioPresentation {
             .prefix(3).map(\.0)
     }
 
-    var profileItems: [ProfileItem] { lastPlayed.map { .game($0.id) } + [.saves, .online, .companion] + ProfileItem.places.map { .place($0) } + [.addGames] }
+    var profileItems: [ProfileItem] { lastPlayed.map { .game($0.id) } + [.statistics, .saves, .online, .companion] + ProfileItem.places.map { .place($0) } + [.addGames] }
 
     /// How many of the library's games have something to play or install at a destination now.
     func readyCount(at destination: Destination) -> (ready: Int, all: Int) {
@@ -89,6 +89,7 @@ extension StudioPresentation {
             guard let game = model.games.first(where: { $0.id == id }) else { return }
             selection.selectedID = id
             perform(action(for: game), for: game)
+        case .statistics: open(.statistics)   // the play statistics of the whole library (PlayStatsView)
         case .saves: openSettings(.saves)
         case .online: openSettings(.online)
         case .companion: openSettings(.companion)

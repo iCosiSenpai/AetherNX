@@ -1533,3 +1533,4 @@
 "The engine updates could not be read." = "엔진 업데이트 정보를 읽을 수 없습니다.";
 "Updating %@" = "%@ 업데이트 중";
 "Roll Back %@" = "%@ 되돌리기";
+"Opens your play statistics" = "플레이 통계를 엽니다";

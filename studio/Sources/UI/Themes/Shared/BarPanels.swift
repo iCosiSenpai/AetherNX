@@ -210,6 +210,7 @@ struct ProfilePanel: View {
                 service(.companion, title: "Companion", image: "iphone.radiowaves.left.and.right", isOn: companionIsOn, value: companionState)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
+                place(.statistics, title: "Play Statistics", image: "chart.bar")
                 ForEach(ProfileItem.places) { route in place(.place(route), title: route.title, image: route.systemImage) }
                 place(.addGames, title: "Add Games…", image: "plus").disabled(model.engine == nil)
             }
@@ -223,12 +224,17 @@ struct ProfilePanel: View {
 
     private var numbers: some View {
         let facts = ProfileFacts(model.playLog.records)
-        return HStack(spacing: 8) {
-            number(Text(verbatim: facts.time), "Played")
-            number(Text(facts.gamesPlayed, format: .number), "Games")
-            number(Text(facts.sessions, format: .number), "Sessions")
+        // The three numbers lead to the play statistics: a day log, streaks and the last four weeks
+        return Button { presentation.activate(.statistics) } label: {
+            HStack(spacing: 8) {
+                number(Text(verbatim: facts.time), "Played")
+                number(Text(facts.gamesPlayed, format: .number), "Games")
+                number(Text(facts.sessions, format: .number), "Sessions")
+            }
         }
+        .buttonStyle(.plain)
         .padding(.horizontal, 10)
+        .accessibilityHint(Text("Opens your play statistics"))
     }
 
     private func number(_ value: Text, _ label: LocalizedStringKey) -> some View {

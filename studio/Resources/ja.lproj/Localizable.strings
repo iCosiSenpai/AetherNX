@@ -1533,3 +1533,4 @@
 "The engine updates could not be read." = "エンジンの更新情報を読み取れませんでした。";
 "Updating %@" = "%@ を更新中";
 "Roll Back %@" = "%@ を元に戻す";
+"Opens your play statistics" = "プレイ統計を開きます";

@@ -1533,3 +1533,4 @@
 "The engine updates could not be read." = "無法讀取引擎更新資訊。";
 "Updating %@" = "正在更新 %@";
 "Roll Back %@" = "回復 %@";
+"Opens your play statistics" = "開啟你的遊玩統計";
