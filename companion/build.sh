@@ -10,9 +10,15 @@ out="${COMPANION_BUILD:-$here/../build/companion}"
 command -v xcodegen >/dev/null || { echo "[RED] xcodegen is missing: brew install xcodegen" >&2; exit 1; }
 
 (cd "$here" && xcodegen generate --quiet)
+# COMPANION_TEAM=<team ID> gives both targets the App Group entitlement (Entitlements/AppGroup.entitlements) and the team: only a team-signed build has
+# the group, so the widgets read the shared snapshot. Without it, the build is unsigned and the widgets show their neutral state.
+signing=(CODE_SIGNING_ALLOWED=NO)
+if [ -n "${COMPANION_TEAM:-}" ]; then
+  signing=(DEVELOPMENT_TEAM="$COMPANION_TEAM" CODE_SIGN_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements")
+fi
 xcodebuild -project "$here/AetherNXCompanion.xcodeproj" -scheme AetherNXCompanion -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$out" \
-  CODE_SIGNING_ALLOWED=NO -quiet build
+  "${signing[@]}" -quiet build
 app="$out/Build/Products/Debug-iphonesimulator/AetherNXCompanion.app"
 echo "Built $app"
 

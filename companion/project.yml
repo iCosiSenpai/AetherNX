@@ -13,6 +13,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: Shared           # the Live Activity's attributes, shared with the widget extension (JobActivityAttributes.swift)
       - path: Resources
         buildPhase: resources
         # The languages not shipped yet (drafts, dm/tools/l10n_check.py): a language leaves this list when it joins CFBundleLocalizations below
@@ -54,11 +55,19 @@ targets:
           - _aethernx._tcp
         # Pairing by QR (docs/companion.md): the code the Mac shows beside its QR code is read by the camera, only while the scanner is open
         NSCameraUsageDescription: Reads the QR code AetherNX on your Mac shows, to pair this device with it. Typing the code works too.
+        # The job's Live Activity on the Lock Screen and in the Dynamic Island (docs/companion.md, Live Activities and widgets)
+        NSSupportsLiveActivities: true
+        # The App Group of the app and its widgets: a container only where the team signs with it (build.sh, COMPANION_TEAM); without one the
+        # widgets show their neutral state and nothing is written to a shared container
+        AetherNXAppGroup: group.io.github.icosisenpai.aethernx
         # aethernx-companion://pair?… : the system Camera opens this app with the Mac's code, and the app asks before it pairs
         CFBundleURLTypes:
           - CFBundleURLName: io.github.icosisenpai.aethernx.companion
             CFBundleURLSchemes:
               - aethernx-companion
+    dependencies:
+      - target: AetherNXCompanionWidgets   # the widget extension, embedded in the app (PlugIns)
+        embed: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: io.github.icosisenpai.aethernx.companion
       PRODUCT_NAME: AetherNXCompanion
@@ -70,6 +79,45 @@ targets:
       DEVELOPMENT_TEAM: ""                    # set to sign for a device; Simulator builds need none
       ENABLE_USER_SCRIPT_SANDBOXING: YES
       ASSETCATALOG_COMPILER_APPICON_NAME: ""
+      LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+      SWIFT_EMIT_LOC_STRINGS: NO
+  # The widgets and the job's Live Activity (companion/Widgets). They read the shared snapshot the app writes (Core/LiveActivity.swift): the
+  # Core files they need are listed here as sources, not copied.
+  AetherNXCompanionWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+      - path: Sources/Core/LiveActivity.swift
+      - path: Sources/Core/Appearance.swift
+      - path: Sources/App/Theme/Look.swift
+      - path: Resources
+        buildPhase: resources
+        excludes: []
+    info:
+      path: Gen/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: AetherNX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, it, fr, de, nl, es, pt-BR, pt-PT, ja, zh-Hans, zh-Hant, ko]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        # The same App Group as the app: its container holds the snapshot, the icons and nothing else
+        AetherNXAppGroup: group.io.github.icosisenpai.aethernx
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.icosisenpai.aethernx.companion.widgets
+      PRODUCT_NAME: AetherNXCompanionWidgets
+      MARKETING_VERSION: "0.2.0"
+      CURRENT_PROJECT_VERSION: "1"
+      TARGETED_DEVICE_FAMILY: "1,2"
+      SWIFT_VERSION: "5.0"
+      CODE_SIGN_STYLE: Automatic
+      DEVELOPMENT_TEAM: ""                    # set with the app's: build.sh (COMPANION_TEAM)
+      APPLICATION_EXTENSION_API_ONLY: YES
+      SKIP_INSTALL: YES
       LOCALIZATION_PREFERS_STRING_CATALOGS: NO
       SWIFT_EMIT_LOC_STRINGS: NO
 schemes:
