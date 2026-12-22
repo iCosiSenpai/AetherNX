@@ -33,7 +33,8 @@ def record(engine='nxnative', version='1.2.1', level='gameplay', platform='mac',
 @contextlib.contextmanager
 def records(*rows, profile=None):   # these records only, and this profile of the title: None (none), else its build rows
     with mock.patch.object(vg, 'rows', return_value=list(rows)), mock.patch.object(vg, 'has_profile', return_value=profile is not None), \
-         mock.patch.object(vg, 'profile_builds', return_value=profile or []), mock.patch.object(compatibility, 'here', return_value={'mac': {}, 'apps': [], 'last_run': None}):
+         mock.patch.object(vg, 'profile_builds', return_value=profile or []), mock.patch.object(compatibility, 'here', return_value={'mac': {}, 'apps': [], 'last_run': None}), \
+         mock.patch.object(compatibility.ea, 'apple_silicon', return_value=True), mock.patch.object(compatibility.ea, 'this_macos', return_value=(27, 0)):   # a Mac that runs every engine, whatever runs the tests
         yield
 
 
