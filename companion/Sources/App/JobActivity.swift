@@ -13,6 +13,14 @@ final class JobActivityController {
     /// behind the scene when the app launches, so it is not asked.
     var inForeground = false
 
+    /// An activity of an earlier run of the app (iOS quit it while the job ran) is not followed by this one: it goes, and the job gets a new one
+    /// once the Mac speaks. One that ended by itself keeps its time on the Lock Screen.
+    init() {
+        let left = Activity<JobActivityAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+        guard !left.isEmpty else { return }
+        Task { for activity in left { await activity.end(nil, dismissalPolicy: .immediate) } }
+    }
+
     /// The link's job changed (nil: it was dropped). A person with Live Activities off gets none, and no word about it.
     func jobChanged(_ job: BuildProgress?, device: String) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }

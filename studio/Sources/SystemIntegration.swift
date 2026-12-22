@@ -232,7 +232,7 @@ enum StudioLinks {
         pending = []
         for (entry, since) in entries {
             var entry = entry
-            if case .spotlight(let titleID) = entry, Date().timeIntervalSince(since) > freshPick { entry = .link(.game(titleID)) }
+            if case .spotlight(let titleID) = entry, Date().timeIntervalSince(since) > freshPick { entry = .link(.game(titleID: titleID)) }
             perform(entry, model: model, presentation: presentation, selection: selection, showWindow: showWindow)
         }
     }

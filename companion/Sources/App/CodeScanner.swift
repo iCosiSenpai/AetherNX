@@ -10,8 +10,10 @@ import VisionKit
 struct CodeScanner: UIViewControllerRepresentable {
     let onCode: (String) -> Void
 
-    /// Whether this device can scan at all (the Simulator cannot). Permission is checked apart, by `ScanSheet`.
-    static var isSupported: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
+    /// Whether this device can scan at all (the Simulator cannot). `isAvailable` is about the person's permission and Screen Time, not the
+    /// device: `ScanSheet` asks for it after the permission, so a refused camera is not told as a missing one.
+    static var isSupported: Bool { DataScannerViewController.isSupported }
+    static var isAllowed: Bool { DataScannerViewController.isAvailable }
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])], qualityLevel: .balanced,
@@ -136,10 +138,10 @@ struct ScanSheet: View {
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            access = .ready
+            access = CodeScanner.isAllowed ? .ready : .refused
         case .notDetermined:
             let granted = await AVCaptureDevice.requestAccess(for: .video)
-            access = granted ? .ready : .refused
+            access = granted && CodeScanner.isAllowed ? .ready : .refused
         default:
             access = .refused
         }
