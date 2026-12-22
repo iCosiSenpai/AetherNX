@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **No picture of a game in the repository or on the website.** The README's gallery lists the games by name with their notes, and the website's shelf draws a spine and a case for each with its name: captures belong to the games' publishers.
+
 ## 2.2.0
 
 A guided install of the Companion for a free Apple Account, honest answers about what works and why something failed, and light on the Home of every theme.

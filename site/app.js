@@ -4,7 +4,7 @@ const REPO = 'https://github.com/iCosiSenpai/AetherNX/blob/main/dm/games/';
 function setup(shelf) {
   const box = document.getElementById(shelf.dataset.case);
   if (!box) return;
-  const shot = box.querySelector('.case-shot');
+  const art = box.querySelector('.case-art');
   const name = box.querySelector('.case-name');
   const note = box.querySelector('.case-note');
   const link = box.querySelector('.case-link');
@@ -22,17 +22,13 @@ function setup(shelf) {
     if (focus) button.focus();
     clearTimeout(timer);
     box.classList.add('is-swapping');
-    const next = new Image();
-    next.src = spine.dataset.shot;
-    const show = () => {
-      shot.src = spine.dataset.shot;
-      shot.alt = `${spine.dataset.name}, captured running in HorizonNative`;
+    timer = setTimeout(() => {
+      art.style.cssText = spine.style.cssText;   // the case takes the spine's colour
       name.textContent = spine.dataset.name;
       note.textContent = spine.dataset.note;
       if (link && spine.dataset.tid) link.href = `${REPO}${spine.dataset.tid}/README.md`;
-      timer = setTimeout(() => box.classList.remove('is-swapping'), 30);
-    };
-    next.decode ? next.decode().then(show, show) : (next.onload = show);
+      box.classList.remove('is-swapping');
+    }, 140);
   }
 
   // one tab stop per shelf; the arrows walk it

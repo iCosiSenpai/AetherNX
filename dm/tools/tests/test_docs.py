@@ -164,15 +164,14 @@ class Gallery(unittest.TestCase):
         self.assertEqual(docs_gallery.OUT.read_text(encoding='utf-8'), docs_gallery.readme(), 'README.md: the gallery is out of date: run dm/tools/docs_gallery.py')
 
     def test_plain_text_captions_and_no_remark(self):
-        image, tid = docs_gallery.rows()[0][::3]
+        tid = docs_gallery.rows()[0][2]
         with tempfile.TemporaryDirectory() as folder:
             table = Path(folder) / 'gallery.tsv'
-            table.write_text(f'{image}\tA & B: "Adventure" <2>\t\t{tid}\n', encoding='utf-8')
+            table.write_text(f'A & B: "Adventure" <2>\t\t{tid}\n', encoding='utf-8')
             with patch.object(docs_gallery, 'TABLE', table):
                 text = docs_gallery.gallery()
-                self.assertIn('alt="A &amp; B: &quot;Adventure&quot; &lt;2&gt;"', text)
-                self.assertIn(f'<br><small><b><a href="dm/games/{tid}/README.md">A &amp; B: &quot;Adventure&quot; &lt;2&gt;</a></b></small></td>', text)
-            self.assertIn('Game</a></b><br>60 fps &amp; more</small></td>', docs_gallery.cell(image, 'Game', '60 fps & more', tid))
+                self.assertIn(f'<small><b><a href="dm/games/{tid}/README.md">A &amp; B: "Adventure" &lt;2&gt;</a></b></small></td>', text)
+            self.assertIn('Game</a></b><br>60 fps &amp; more</small></td>', docs_gallery.cell('Game', '60 fps & more', tid))
 
     def test_reversed_markers_fail_before_writing(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -219,18 +218,17 @@ class Gallery(unittest.TestCase):
             self.assertNotIn('<<<<<<<', text)
             self.assertTrue(text.startswith(f'Before\n{docs_gallery.BEGIN}\n'))
             self.assertTrue(text.endswith(f'\n{docs_gallery.END}\nAfter\n'))
-            self.assertEqual(text.count('<img '), len(games))
+            self.assertEqual(text.count('/README.md">'), len(games))
 
     def test_union_merge_rejects_conflicting_game_rows(self):
         first, second = docs_gallery.rows()[:2]
-        # Concurrent caption/screenshot and remark edits must require a manual resolution even when the names differ.
-        for field, changes in (('image', {1: 'Corrected caption'}), ('name', {0: second[0]}),
-                               ('title ID', {0: second[0], 1: 'Corrected caption'})):
+        # Concurrent caption and remark edits must require a manual resolution even when the names differ.
+        for field, changes in (('name', {2: second[2]}), ('title ID', {0: 'Corrected caption'})):
             with self.subTest(field=field), tempfile.TemporaryDirectory() as folder:
                 base = list(first)
                 ours, theirs = base.copy(), base.copy()
                 for i, value in changes.items(): ours[i] = value
-                theirs[2] = 'controller only'
+                theirs[1] = 'controller only'
                 paths = [Path(folder) / f'{side}.tsv' for side in ('ours', 'base', 'theirs')]
                 for path, row in zip(paths, (ours, base, theirs)): path.write_text('\t'.join(row) + '\n', encoding='utf-8')
                 result = subprocess.run(['git', 'merge-file', '--union', '-p', *map(str, paths)], check=True, capture_output=True, text=True)
@@ -238,6 +236,20 @@ class Gallery(unittest.TestCase):
                 merged.write_text(result.stdout, encoding='utf-8')
                 with patch.object(docs_gallery, 'TABLE', merged), self.assertRaisesRegex(SystemExit, f'duplicate {field}'):
                     docs_gallery.readme()
+
+
+class Pictures(unittest.TestCase):
+    # a game's captures, covers and art belong to its publisher: the repository's pictures are the apps' own (their libraries hold invented games) and the logo
+    OURS = ('assets/', 'companion/Resources/', 'docs/images/companion/', 'docs/images/studio/', 'site/icon.png', 'site/social-preview.png', 'studio/Installer.tiff', 'studio/Resources/')
+    KINDS = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic', '.avif', '.tiff', '.bmp', '.mp4', '.mov', '.webm')
+
+    def test_no_picture_of_a_game(self):
+        try:
+            files = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard'], cwd=REPO, capture_output=True, text=True, check=True).stdout.split('\n')
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest('needs git')
+        found = [f for f in files if f.lower().endswith(self.KINDS) and not f.startswith((*self.OURS, 'vendor/')) and (REPO / f).is_file()]
+        self.assertEqual(found, [], "a game's pictures belong to its publisher and stay out of the repository; a picture of the apps goes in docs/images/studio or docs/images/companion")
 
 
 class Length(unittest.TestCase):

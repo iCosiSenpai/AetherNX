@@ -151,24 +151,34 @@ p { margin: 0 0 1em; }
 .ghost:hover { background: var(--panel); }
 .fine { color: var(--ink-3); font-size: 0.9rem; margin: 0; }
 
-/* the open case: a game pulled from the shelf, its capture as its cover */
+/* the open case: a game pulled from the shelf, its name as its cover (no picture of a game: those belong to its publisher) */
+.spine, .case-art { --c: oklch(var(--tone, 0.42) 0.105 var(--hue, 285)); }   /* build.py gives each game its hue and tone */
 .case { margin: 0; }
 .hero .case { grid-area: case; perspective: 1600px; padding-bottom: 18px; }
 .case-art {
   position: relative; border-radius: var(--radius); overflow: hidden;
-  aspect-ratio: 16 / 9; background: var(--shelf-face);
+  aspect-ratio: 16 / 9; container-type: inline-size;
+  background: radial-gradient(90% 120% at 88% 0%, rgba(255, 255, 255, 0.2), transparent 60%), linear-gradient(200deg, transparent 30%, rgba(11, 10, 28, 0.55)) var(--c);
   box-shadow: var(--shadow), 0 0 0 1px var(--panel-line);
-  transition: transform 700ms var(--ease);
+  transition: transform 700ms var(--ease), background-color 360ms var(--ease);
 }
 .hero .case-art { transform: rotateY(-11deg) rotateX(3deg) translateZ(0); transform-origin: 100% 50%; }
+.case-art::before {   /* the case's own spine, along the hinge */
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 5.5%;
+  background: color-mix(in oklab, var(--c) 62%, #0b0a1c); box-shadow: 1px 0 0 rgba(255, 255, 255, 0.1);
+}
 .case-art::after {   /* the case's edge and the light along it */
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(100deg, rgba(255, 255, 255, 0.16), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.28));
 }
-.case-shot { width: 100%; height: 100%; object-fit: cover; transition: opacity 360ms var(--ease), filter 360ms var(--ease); }
-.case.is-swapping .case-shot { opacity: 0; filter: blur(8px); }
+.case-name {
+  position: absolute; left: 11%; right: 7%; bottom: 9%;
+  font-weight: 850; font-stretch: 118%; font-size: clamp(1rem, 7.4cqw, 3.2rem); line-height: 1.04; letter-spacing: -0.01em;
+  text-wrap: balance; overflow-wrap: break-word; color: #f7f6ff;
+  transition: opacity 240ms var(--ease), filter 240ms var(--ease);
+}
+.case.is-swapping .case-name { opacity: 0; filter: blur(6px); transition-duration: 120ms; }
 .case figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 16px; }
-.case-name { font-weight: 760; font-stretch: 112%; font-size: 1.1rem; }
 .case-note { color: var(--ink-3); font-size: 0.94rem; }
 .case-link { font-size: 0.94rem; color: var(--ink-2); }
 
@@ -185,22 +195,21 @@ p { margin: 0 0 1em; }
 .spine button {
   position: relative; display: block; padding: 0; border: 0; cursor: pointer;
   width: var(--spine-w); height: calc(var(--spine-h) * var(--h, 1));
-  border-radius: 4px 4px 2px 2px; overflow: hidden; background: var(--c, #333);
+  border-radius: 4px 4px 2px 2px; overflow: hidden; background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 30%, rgba(11, 10, 28, 0.35)) var(--c);
   box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.14), inset -3px 0 0 rgba(0, 0, 0, 0.32), 0 1px 0 rgba(0, 0, 0, 0.4);
   transform: translateY(0); transition: transform 520ms var(--ease), box-shadow 520ms var(--ease);
   color: #fff;
 }
-.spine img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.08); }
 .spine button::before {   /* the spine's roundness: light along one edge, shade along the other */
   content: ""; position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.02) 18%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.42) 100%);
 }
 .spine span {   /* the title band, in the game's own colour */
-  position: absolute; z-index: 2; left: 6px; right: 6px; top: 34px; bottom: 30px;
-  display: flex; align-items: center; justify-content: flex-start;
+  position: absolute; z-index: 2; left: 6px; right: 6px; top: 14px; bottom: 12px;
+  display: block; align-content: center;   /* a block, so a long name ends in an ellipsis */
   writing-mode: vertical-rl;
   padding: 10px 0;
-  background: color-mix(in oklab, var(--c, #333) 62%, #0b0a1c);
+  background: color-mix(in oklab, var(--c) 62%, #0b0a1c);
   border-radius: 3px;
   font-size: 11.5px; font-weight: 760; font-stretch: 75%; letter-spacing: 0.02em; line-height: 1;
   text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -278,7 +287,7 @@ p { margin: 0 0 1em; }
   padding: 0 2px; border-bottom: 10px solid var(--shelf);
   box-shadow: 0 12px 18px -14px rgba(0, 0, 0, 0.7);
 }
-.shelf-wall .spine span { font-size: 10px; top: 26px; bottom: 22px; left: 5px; right: 5px; }
+.shelf-wall .spine span { font-size: 10px; top: 12px; bottom: 10px; left: 5px; right: 5px; }
 .shelf-wall[data-filter="switch2"] .spine:not([data-switch2]),
 .shelf-wall[data-filter="switch"] .spine[data-switch2] { display: none; }
 .games-fine { color: var(--ink-3); font-size: 0.92rem; margin-top: 28px; max-width: var(--measure); }
@@ -335,7 +344,6 @@ p { margin: 0 0 1em; }
   .shelf-hero .spine { scroll-snap-align: start; }
   .start-steps, .notes { grid-template-columns: minmax(0, 1fr); }
   .shelf-wall .spines { --spine-w: 34px; --spine-h: 190px; gap: 30px 3px; }
-  .case-wall .case-name { font-size: 0.98rem; }
   .case-wall .case-note, .case-wall .case-link { font-size: 0.84rem; }
 }
 @media (prefers-reduced-motion: reduce) {

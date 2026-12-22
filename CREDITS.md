@@ -16,7 +16,7 @@ Two parts follow **[NX2Apple](https://github.com/LNPANDY/NX2Apple)** by LNPANDY 
 
 ## The website (`site/`)
 
-The website is part of AetherNX, under the PolyForm Strict License 1.0.0 ([LICENSE](LICENSE), section 1). It is set in **[Mona Sans and Mona Sans Mono](https://github.com/github/mona-sans)** by GitHub, under the SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)). Its game pictures are the captures of the README's gallery; `site/tools/build.py` makes them with **[Pillow](https://python-pillow.org)** (MIT-CMU), which is not shipped.
+The website is part of AetherNX, under the PolyForm Strict License 1.0.0 ([LICENSE](LICENSE), section 1). It is set in **[Mona Sans and Mona Sans Mono](https://github.com/github/mona-sans)** by GitHub, under the SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)). It shows no picture of any game: its shelf is drawn from the games' names. `site/tools/build.py` converts Studio's pages with **[Pillow](https://python-pillow.org)** (MIT-CMU), which is not shipped.
 
 ## Tools the app uses (not shipped)
 

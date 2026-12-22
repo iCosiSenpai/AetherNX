@@ -17,7 +17,7 @@ git log --oneline upstream/main
 
 Read `import_commit` and `last_reviewed_commit` from the local metadata to select the revision range. Inspect a proposed change with `git show <sha>` and compare it with the current HorizonNative implementation. Independent project history means an external patch must be reviewed and adapted; do not merge unrelated histories to restore the original ancestry.
 
-Preserve the project identity, namespaces, local issue links, required notices and local fixes. Run the checks relevant to the changed subsystem. Shader-chain changes follow [AGENTS.md](../AGENTS.md). Record the technical behavior and test evidence without copying personal source-machine paths or contacts into versioned files.
+Leave out every picture of a game (nxnative's README gallery and game notes carry captures): it belongs to the game's publisher, and `dm/tools/tests/test_docs.py` fails on one. Take the row of the gallery's table without its image column. Preserve the project identity, namespaces, local issue links, required notices and local fixes. Run the checks relevant to the changed subsystem. Shader-chain changes follow [AGENTS.md](../AGENTS.md). Record the technical behavior and test evidence without copying personal source-machine paths or contacts into versioned files.
 
 ## Review issues and pull requests
 

@@ -40,7 +40,7 @@ Product name HorizonNative (maintainer iCosiSenpai). No logo or brand palette ex
 
 ## Evidence on Hand
 
-No screenshots of the current launcher are committed. Game gallery images in `docs/images/` belong to the README and are not shipped in apps.
+No screenshots of the current launcher are committed, and no picture of any game: captures, covers and art belong to its publisher. The pictures in `docs/images/` are of AetherNX's own apps, with invented games.
 
 ## Product Principles
 

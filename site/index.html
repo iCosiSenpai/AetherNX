@@ -53,15 +53,13 @@
     <p class="fine">macOS 26 on Apple silicon · free, source available · bring your own games and keys</p>
   </div>
 
-  <figure class="case" id="hero-case" aria-live="polite">
-    <div class="case-art">
-      <img class="case-shot" src="{{LEAD_SHOT}}" alt="{{LEAD_NAME}}, captured running in HorizonNative" width="960" height="540" fetchpriority="high">
-    </div>
-    <figcaption><strong class="case-name">{{LEAD_NAME}}</strong><span class="case-note">{{LEAD_NOTE}}</span></figcaption>
+  <figure class="case" id="hero-case" aria-labelledby="hero-name hero-note" aria-live="polite">
+    <div class="case-art" style="{{LEAD_STYLE}}"><strong class="case-name" id="hero-name">{{LEAD_NAME}}</strong></div>
+    <figcaption><span class="case-note" id="hero-note">{{LEAD_NOTE}}</span></figcaption>
   </figure>
 
   <div class="shelf shelf-hero" data-case="hero-case">
-    <ul class="spines" aria-label="Games captured running in HorizonNative: pull one out">
+    <ul class="spines" aria-label="Games reported working: pull one out">
 <!--SHELF-HERO-->
     </ul>
     <div class="ledge" aria-hidden="true"></div>
@@ -161,7 +159,7 @@
 <section class="games" id="games" aria-labelledby="games-title">
   <div class="games-head">
     <h2 id="games-title">{{GAMES}} games on the shelf.</h2>
-    <p class="section-lede">Every one of them captured running in HorizonNative, {{SWITCH2}} of them for Switch 2. Pull a spine to see it. Each game has a profile with the settings and patches it was tested with, and a note on how far it runs.</p>
+    <p class="section-lede">Every one of them reported working by the nxnative project and its contributors, {{SWITCH2}} of them for Switch 2. Pull a spine to open its case. Each game has a profile with the settings and patches it was tested with, and a note on how far it runs.</p>
     <div class="filter" role="group" aria-label="Show">
       <button type="button" data-filter="all" aria-pressed="true">All</button>
       <button type="button" data-filter="switch2" aria-pressed="false">Switch 2</button>
@@ -169,19 +167,17 @@
     </div>
   </div>
   <div class="wall">
-    <figure class="case case-wall" id="wall-case" aria-live="polite">
-      <div class="case-art">
-        <img class="case-shot" src="{{LEAD_SHOT}}" alt="{{LEAD_NAME}}, captured running in HorizonNative" width="960" height="540" loading="lazy">
-      </div>
-      <figcaption><strong class="case-name">{{LEAD_NAME}}</strong><span class="case-note">{{LEAD_NOTE}}</span><a class="case-link" href="https://github.com/iCosiSenpai/AetherNX/blob/main/dm/games/04007EF01F8AE000/README.md">Its note on GitHub</a></figcaption>
+    <figure class="case case-wall" id="wall-case" aria-labelledby="wall-name wall-note" aria-live="polite">
+      <div class="case-art" style="{{LEAD_STYLE}}"><strong class="case-name" id="wall-name">{{LEAD_NAME}}</strong></div>
+      <figcaption><span class="case-note" id="wall-note">{{LEAD_NOTE}}</span><a class="case-link" href="https://github.com/iCosiSenpai/AetherNX/blob/main/dm/games/{{LEAD_TID}}/README.md">Its note on GitHub</a></figcaption>
     </figure>
     <div class="shelf shelf-wall" data-case="wall-case">
-      <ul class="spines" aria-label="Every game captured running in HorizonNative">
+      <ul class="spines" aria-label="Every game reported working">
 <!--SHELF-ALL-->
       </ul>
     </div>
   </div>
-  <p class="games-fine">Captures from the project's own test runs. You need the game, its update and the keys from your own Switch; nothing from any game is in AetherNX.</p>
+  <p class="games-fine">The names belong to the games' publishers, and so do their pictures, which is why there are none here. You need the game, its update and the keys from your own Switch; nothing from any game is in AetherNX.</p>
 </section>
 
 <section class="start" id="start" aria-labelledby="start-title">
