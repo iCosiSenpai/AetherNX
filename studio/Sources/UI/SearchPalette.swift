@@ -47,7 +47,7 @@ struct SearchPalette: View {
                                             Text(verbatim: game.name).lineLimit(1)
                                             Text(verbatim: [game.generationName, homonyms[game.id], presentation.status(for: game)].compactMap { $0 }.joined(separator: " · "))
                                                 .font(.system(size: 11)).lineLimit(1)
-                                                .foregroundStyle(highlighted == game.id ? palette.selectionInk.opacity(0.78) : palette.secondary)
+                                                .foregroundStyle(highlighted == game.id ? selectedSecondary : palette.secondary)
                                         }
                                         Spacer()
                                     }
@@ -79,6 +79,7 @@ struct SearchPalette: View {
                 }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(text.isEmpty)
+                .fixedSize()   // the hint beside it wraps, the button's name is never cut
                 Button("Cancel") { presentation.close() }.keyboardShortcut(.cancelAction)
             }
         }
@@ -89,6 +90,11 @@ struct SearchPalette: View {
             presentation.searchHighlight = results.first?.id
         }
         .onChange(of: text) { _, _ in presentation.searchHighlight = matches.first?.id }
+    }
+
+    /// The second line on the selection's ground: Next-Gen Console's is white, where the theme's own secondary (white) would not show.
+    private var selectedSecondary: Color {
+        palette.theme == .nextGenConsole ? palette.selectionInk.opacity(0.78) : palette.secondary
     }
 
     private var matches: [Game] { presentation.searchResults }
