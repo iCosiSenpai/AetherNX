@@ -283,6 +283,26 @@ class Answers(unittest.TestCase):
         ev = diagnosis.job_evidence({'what': 'install', 'status': 1, 'failure': {'msg': str(said), 'msg_i18n': said.wire()}, 'lines': [f'aethernx: {said}']})
         self.assertNotIn('Marco', json.dumps(messages.annotate(diagnosis.answer(ev, TID))))
 
+    def test_a_device_and_a_team_are_not_named_by_the_tools_own_lines(self):
+        """The failure names neither, an earlier line of the job names both, and with no line that speaks of an error the last lines are shown as they are"""
+        T = tool_messages.T
+        said = [str(T('install.installing_cable', device='Fixture’s iPhone', model='iPhone 17 Pro', os='27.2', team='A1B2C3D4E5')), 'Fixture’s iPhone: 3 stages', 'the last word']
+        e = diagnosis.job_evidence({'what': 'install', 'status': 1, 'failure': {'msg': 'it stopped'}, 'lines': said})
+        shown = '\n'.join(diagnosis.answer(e, TID, home='/Users/fixture', person='')['lines'])
+        self.assertIn('iPhone 17 Pro', shown)
+        for name in ('Fixture', 'A1B2C3D4E5'): self.assertNotIn(name, shown)
+
+    def test_a_locked_mac_is_not_an_account_that_is_missing(self):
+        """Xcode cannot read its account while the screen is locked, and says "No Accounts": the lock is the cause, and signing in again would change nothing"""
+        T = tool_messages.T
+        msg = T('install.sign_failed', device='x', reason=T('install.screen_locked'), log='/b/logs/device_build.log')
+        lines = ['error: No Accounts: Add a new account in Accounts settings.']
+        a = diagnosis.answer(diagnosis.job_evidence({'what': 'install', 'status': 1, 'failure': {'msg': str(msg), 'msg_i18n': messages.i18n(msg)}, 'lines': lines}), TID, person='')
+        self.assertEqual((a['rule'], a['certainty'], a['remedies'][0]['remedy']), ('mac_locked', 'certain', 'retry'))
+        msg = T('install.sign_failed', device='x', reason='no account', log='/b/logs/device_build.log')
+        a = diagnosis.answer(diagnosis.job_evidence({'what': 'install', 'status': 1, 'failure': {'msg': str(msg), 'msg_i18n': messages.i18n(msg)}, 'lines': lines}), TID, person='')
+        self.assertEqual(a['rule'], 'signing')
+
     def test_the_last_lines_that_mean_something(self):
         lines = [f'compiling shader {i}' for i in range(50)] + ['x.metal:3: error: no member', 'File "x.py", line 3', *(f'error: retry {i}' for i in range(20))]
         self.assertEqual(diagnosis.telling_lines(lines), ['x.metal:3: error: no member', 'error: retry 19'], 'the same line with another number is said once')

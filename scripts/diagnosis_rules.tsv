@@ -50,9 +50,9 @@ engine_unfit	job	engines.nxb_exit_4 engines.no_mac_app engines.no_ios_app engine
 no_device	install	install.no_device install.not_reachable install.no_device_named	-	-	-	certain	said	-	device
 choose_device	install	install.several_devices install.devices_named install.several_teams install.bad_team_id	-	-	-	certain	said	-	choose_device
 developer_mode	install	install.developer_mode_off	-	-	-	certain	said	-	retry
+mac_locked	install	install.screen_locked	-	-	-	certain	said	-	retry
 signing	install	install.no_certificate	-	-	-	certain	own	-	apple_account choose_device
 signing	install	-	-	No Account for Team|No Accounts|No signing certificate|[Cc]ertificate .*(has expired|has been revoked)|Your session has expired	-	certain	own	-	apple_account choose_device
-mac_locked	install	install.screen_locked	-	-	-	certain	said	-	retry
 app_limit	install	-	-	maximum number of (installed )?apps|maximum App ID limit|maximum number of App IDs	-	certain	own	-	app_limit
 device_locked	install	-	-	device (is|was) (passcode )?locked|DeviceLocked|passcode protected	-	certain	own	-	unlock_device
 device_old	install	-	-	requires a newer version of iOS|lower than the minimum (OS|iOS) version|DeviceOSVersionTooLow	-	certain	own	-	update_device
