@@ -165,7 +165,7 @@
 "Scan the Code" = "Code scannen";
 "Type the Code Instead" = "Code intypen";
 "Scan the Code on the Mac" = "Code op de Mac scannen";
-"Looking for %@ on this network…" = "%@ zoeken op dit netwerk…";
+"Looking for %@ on this network…" = "Zoeken naar %@ op dit netwerk…";
 "Stop Looking" = "Zoeken stoppen";
 "Pair Again" = "Opnieuw koppelen";
 "The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "De QR-code naast de code op de Mac koppelt dit apparaat aan de Mac die hij noemt, net als typen.";
@@ -183,7 +183,7 @@
 "Each theme has one appearance: Next-Gen Console and Luxury Gaming are dark, Apple Premium and Neo Japanese light, as they are in AetherNX Studio." = "Elk thema heeft één uitstraling: Next-Gen Console en Luxury Gaming zijn donker, Apple Premium en Neo Japanese licht, zoals in AetherNX Studio.";
 "Follow the Mac's Theme" = "Thema van de Mac volgen";
 "Full" = "Volledig";
-"Full plays the theme's motion. Reduced only fades, with nothing that travels or springs. Off plays none of the app's own animations; iOS still moves its own pages. Reduce Motion in iOS's Accessibility settings makes Full reduced." = "Volledig speelt de beweging van het thema af. Verminderd alleen vervagen, niets dat beweegt of veert. Uit speelt geen eigen animaties van de app af; iOS verplaatst nog wel zijn eigen pagina's. Bewegingsreductie in de toegankelijkheidsinstellingen van iOS maakt Volledig verminderd.";
+"Full plays the theme's motion. Reduced only fades, with nothing that travels or springs. Off plays none of the app's own animations; iOS still moves its own pages. Reduce Motion in iOS's Accessibility settings makes Full reduced." = "Volledig speelt de beweging van het thema af. Verminderd alleen vervagen, niets dat beweegt of veert. Uit speelt geen eigen animaties van de app af; iOS verplaatst nog wel zijn eigen pagina's. Beweging verminderen in de toegankelijkheidsinstellingen van iOS maakt Volledig verminderd.";
 "Light paper: vermilion, numbered rules" = "Licht papier: vermiljoen, genummerde lijnen";
 "Light: white cards on grey, a blue accent" = "Licht: witte kaarten op grijs, een blauwe accentkleur";
 "Motion" = "Beweging";
@@ -208,12 +208,12 @@
 "The last games you saved, from the library in the app. Tap one to open it." = "De laatst opgeslagen spellen, uit de bibliotheek van de app. Tik op een spel om het te openen.";
 "Whether your Mac is connected, and the job it runs. Tap to open the Mac's page." = "Laat zien of je Mac verbonden is en welke taak hij uitvoert. Tik om de Mac-pagina te openen.";
 "A game" = "Een spel";
-"A game's last save, and Play. Choose the game in the widget's settings." = "De laatste opslag van een spel, en Spelen. Kies het spel in de instellingen van de widget.";
+"A game's last save, and Play. Choose the game in the widget's settings." = "De laatste savegame van een game, en Spelen. Kies de game in de instellingen van de widget.";
 "Game" = "Spel";
 "Choose the game this widget shows." = "Kies het spel dat deze widget laat zien.";
 "Choose a game" = "Kies een spel";
-"No save yet" = "Nog geen opslag";
-"Last save %@" = "Laatste opslag %@";
+"No save yet" = "Nog geen savegame";
+"Last save %@" = "Laatste savegame %@";
 "Pair a Mac in the app" = "Koppel een Mac in de app";
 "Last seen at %@" = "Laatst gezien om %@";
 "Installing on %@" = "Installeren op %@";

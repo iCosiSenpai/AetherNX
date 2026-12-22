@@ -174,7 +174,7 @@
 "This code has expired. Show a new code on the Mac and scan it again." = "這個代碼已過期。請在 Mac 上顯示新代碼，然後重新掃描。";
 "This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "這個代碼屬於另一個版本的 AetherNX。請更新本 App 和 Mac 上的 AetherNX，使兩者使用相同的連線協定。";
 "This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "這不是 AetherNX 的配對代碼。請掃描 Mac 上 AetherNX 顯示的代碼。";
-"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "要將本裝置與 %@ 配對嗎？請只與您自己的 Mac 配對，並且只使用它螢幕上目前顯示的代碼。";
+"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "要將本裝置與 %@ 配對嗎？請只與你自己的 Mac 配對，並且只使用它螢幕上目前顯示的代碼。";
 "Not Now" = "暫不";
 "About" = "關於";
 "Dark: a large picture for the game, and a row of covers" = "深色：遊戲的大圖，以及一排封面";

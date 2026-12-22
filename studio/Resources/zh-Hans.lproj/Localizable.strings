@@ -1420,7 +1420,7 @@
 "Remove Picture" = "移除图片";
 "Choose a picture for your profile." = "为你的个人资料选择一张图片。";
 "AetherNX keeps a square copy on this Mac and never sends it." = "AetherNX 会在这台 Mac 上保留一份方形副本，绝不会发送出去。";
-"Choose" = "选取";
+"Choose" = "选择";
 "Ask before preparing a game" = "准备游戏前先询问";
 "Shows the engine, the options and the space it needs first. Off: the button prepares at once." = "先显示引擎、选项和所需空间。关闭后，按下按钮会立即开始准备。";
 "Keep the Mac awake while a job runs" = "任务运行时让 Mac 保持唤醒";

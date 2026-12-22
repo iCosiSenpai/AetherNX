@@ -340,7 +340,7 @@
 "install.no_reason" = "sin motivo indicado";
 "install.done" = "listo: {game} está en {device} como {bundle_id}. La primera vez, confía en el desarrollador en el dispositivo, en Ajustes › General › VPN y gestión de dispositivos";
 "install.prewarm_url" = "{app} indica una URL de subida del prewarm ({url}) aunque DM_PREWARM_UPLOAD_URL estaba definida vacía: se ha eliminado y no se instala nada, porque la app enviaría datos";
-"updates.none_installed" = "no hay ninguna engine descargada por AetherNX instalada";
+"updates.none_installed" = "no hay ningún motor descargado por AetherNX instalado";
 "updates.up_to_date" = "al día";
 "updates.update_available" = "actualización disponible";
 "updates.newer_not_verified" = "en GitHub hay una versión más nueva ({version}) que AetherNX todavía no ha verificado: AetherNX no la instala por sí sola";
@@ -358,6 +358,6 @@
 "updates.kept" = "{installed} es más nuevo que {other}: se conserva";
 "updates.diverged" = "{installed} y {other} están en líneas distintas del proyecto y ninguna es más nueva que la otra: se conserva la instalada";
 "updates.kept_said" = "{engine}: {reason}";
-"updates.cannot_compare" = "no se puede saber si {other} es más nuevo que {installed}: falta un commit en el almacén de engines";
+"updates.cannot_compare" = "no se puede saber si {other} es más nuevo que {installed}: falta un commit en el almacén de motores";
 "updates.game_hold" = "la versión {version} necesita el juego en {need}, y el registro verificado cubre {verified}: AetherNX no la instala por sí solo";
 "updates.game_hold_unknown" = "la versión {version} no tiene una versión de juego registrada: AetherNX no la instala por sí solo";

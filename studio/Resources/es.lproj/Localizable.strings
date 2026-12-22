@@ -409,7 +409,7 @@
 "iCloud saves" = "Partidas guardadas en iCloud";
 "Identifying the game version" = "Identificando la versión del juego";
 "In a folder on another disk" = "En una carpeta de otro disco";
-"Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose %@ and type it. The device and this Mac must be on the same network." = "Apunta la cámara del iPhone o iPad a este código. O abre Mac en AetherNX Companion, elige %@ y escríbelo. El dispositivo y este Mac tienen que estar en la misma red.";
+"Point the camera of the iPhone or iPad at this code. Or open Mac in AetherNX Companion, choose %@ and type it. The device and this Mac must be on the same network." = "Apunta la cámara del iPhone o iPad a este código. O abre el Mac en AetherNX Companion, elige %@ y escríbelo. El dispositivo y este Mac tienen que estar en la misma red.";
 "In iPhone and iPad builds and installs." = "En las compilaciones e instalaciones para iPhone y iPad.";
 "In Progress" = "En curso";
 "In progress, the remaining time is not known" = "En curso, se desconoce el tiempo restante";
@@ -1371,7 +1371,7 @@
 "verified by %@" = "verificado por %@";
 "version %@" = "versión %@";
 "wrong revision" = "revisión incorrecta";
-"QR code for pairing. A device's camera reads it; the code beside it works too." = "Código QR para emparejar. La cámara de un dispositivo lo lee; el código de al lado también funciona.";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "Código QR para enlazar. La cámara de un dispositivo lo lee; el código de al lado también funciona.";
 "Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Los proyectos de Xcode, las instalaciones en un dispositivo y las compilaciones para iPhone con los archivos del juego aparte siempre conservan los archivos extraídos: se crean a partir de ellos. Un juego preparado con opciones propias las conserva.";
 "Where you play" = "Dónde juegas";
 "Ready here: %lld of %lld" = "Listos aquí: %lld de %lld";
@@ -1445,8 +1445,8 @@
 "Language" = "Idioma";
 "AetherNX looks for newer engines only when you choose Check Now, and never installs one by itself." = "AetherNX solo busca motores más nuevos cuando eliges Comprobar ahora, y nunca instala uno por sí solo.";
 "The picture could not be saved on this Mac." = "No se ha podido guardar la imagen en este Mac.";
-"%@ could be freed. Each move goes to the Trash, so it can be put back until the Trash is emptied." = "Se podrían liberar %@. Cada traslado va a la Papelera, así que puedes deshacerlo hasta que la vacíes.";
-"%@ goes to the Trash. You can put it back until the Trash is emptied." = "%@ va a la Papelera. Puedes devolverlo hasta que vacíes la Papelera.";
+"%@ could be freed. Each move goes to the Trash, so it can be put back until the Trash is emptied." = "Se podrían liberar %@. Cada traslado va a la papelera, así que puedes deshacerlo hasta que la vacíes.";
+"%@ goes to the Trash. You can put it back until the Trash is emptied." = "%@ va a la papelera. Puedes devolverlo hasta que vacíes la papelera.";
 "%@ in all" = "%@ en total";
 "A link from outside AetherNX asks to start this game. Nothing else is started." = "Un enlace desde fuera de AetherNX pide iniciar este juego. No se inicia nada más.";
 "AetherNX game, ready to play on this Mac" = "Juego de AetherNX, listo para jugar en este Mac";
@@ -1474,8 +1474,8 @@
 "Measure Again" = "Volver a medir";
 "Measured for the whole library: the games' packages and saves, their builds and extracted files, the engines, downloads, artwork and logs." = "Medido para toda la biblioteca: paquetes y partidas de los juegos, sus compilaciones y archivos extraídos, los motores, las descargas, las ilustraciones y los registros.";
 "Most played: %@ (%@)" = "Más jugado: %@ (%@)";
-"Move the capture to the Trash?" = "¿Mover la captura a la Papelera?";
-"Move “%@” to the Trash?" = "¿Mover «%@» a la Papelera?";
+"Move the capture to the Trash?" = "¿Mover la captura a la papelera?";
+"Move “%@” to the Trash?" = "¿Mover “%@” a la papelera?";
 "No captures of %@ yet." = "Todavía no hay capturas de %@.";
 "No captures yet." = "Todavía no hay capturas.";
 "Nothing here can be made again: there is nothing to remove." = "Aquí no hay nada que se pueda volver a crear: no hay nada que quitar.";
@@ -1484,8 +1484,8 @@
 "Nothing: the build no longer uses them." = "Nada: la compilación ya no las usa.";
 "Nothing: the download starts again from the beginning." = "Nada: la descarga empieza otra vez desde el principio.";
 "Nothing: these are parts that never finished." = "Nada: son partes que nunca terminaron.";
-"Open in Quick Look" = "Abrir con Vista rápida";
-"Opens it in Quick Look" = "La abre en Vista rápida";
+"Open in Quick Look" = "Abrir con Vista Rápida";
+"Opens it in Quick Look" = "La abre en Vista Rápida";
 "Play Statistics" = "Estadísticas de juego";
 "Play Statistics…" = "Estadísticas de juego…";
 "Play time of %@, last four weeks" = "Tiempo de juego de %@, últimas cuatro semanas";
@@ -1546,6 +1546,6 @@
 "The game reads the save in %@ until you choose which one to keep." = "El juego lee el guardado en %@ hasta que elijas cuál quedarte.";
 "Choose which save to keep…" = "Elegir qué guardado quedarse…";
 "A save of this game is in both places. Choose which one to keep." = "Un guardado de este juego está en dos sitios. Elige cuál quedarte.";
-"A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un guardado de este juego todavía no está en este Mac, y no se está descargando: el servicio en la nube no aceptó la solicitud. Comprueba que esté conectado y sincronizando.";
+"A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un guardado de este juego todavía no está en este Mac, y no se está descargando: el servicio en la nube no aceptó la solicitud. Comprueba que tenga la sesión iniciada y esté sincronizando.";
 "Saves of games that are not in your library: %lld" = "Guardados de juegos que no están en tu biblioteca: %lld";
 "Quit %@, then choose the save to keep." = "Cierra %@ y luego elige la partida guardada que quieres conservar.";

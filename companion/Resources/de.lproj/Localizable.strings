@@ -165,7 +165,7 @@
 "Scan the Code" = "Code scannen";
 "Type the Code Instead" = "Stattdessen Code eintippen";
 "Scan the Code on the Mac" = "Code am Mac scannen";
-"Looking for %@ on this network…" = "Suche %@ in diesem Netzwerk…";
+"Looking for %@ on this network…" = "Suche %@ in diesem Netzwerk …";
 "Stop Looking" = "Suche beenden";
 "Pair Again" = "Erneut koppeln";
 "The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "Der QR-Code neben dem Code am Mac koppelt dieses Gerät mit dem Mac, den er nennt, genau wie die Eingabe.";
@@ -208,7 +208,7 @@
 "The last games you saved, from the library in the app. Tap one to open it." = "Die zuletzt gespeicherten Spiele aus der Bibliothek der App. Tippe auf ein Spiel, um es zu öffnen.";
 "Whether your Mac is connected, and the job it runs. Tap to open the Mac's page." = "Zeigt, ob dein Mac verbunden ist und welchen Auftrag er ausführt. Tippe, um die Mac-Seite zu öffnen.";
 "A game" = "Ein Spiel";
-"A game's last save, and Play. Choose the game in the widget's settings." = "Der letzte Spielstand eines Spiels und Spielen. Wähle das Spiel in den Einstellungen des Widgets.";
+"A game's last save, and Play. Choose the game in the widget's settings." = "Der letzte Spielstand eines Spiels und eine Taste zum Spielen. Wähle das Spiel in den Einstellungen des Widgets.";
 "Game" = "Spiel";
 "Choose the game this widget shows." = "Wähle das Spiel, das dieses Widget zeigt.";
 "Choose a game" = "Wähle ein Spiel";

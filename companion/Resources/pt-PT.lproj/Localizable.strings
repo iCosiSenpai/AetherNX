@@ -159,9 +159,9 @@
 "On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Em %@, abre AetherNX → Dispositivos e escolhe Emparelhar um iPhone ou iPad. Escreve o código que aparece: é válido durante dois minutos.";
 "That code did not work. Check the code on the Mac and type it again." = "Esse código não funcionou. Verifica o código no Mac e escreve-o novamente.";
 
-"Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "O acesso à câmara está desligado para o AetherNX, por isso o código não pode ser lido. Ative-o nas Definições ou escreva o código que o Mac mostra.";
-"This device has no camera that reads codes here. Type the code the Mac shows: it is on the Mac's screen beside the QR code." = "Este aparelho não tem uma câmara que leia códigos aqui. Escreva o código que o Mac mostra: está no ecrã do Mac, ao lado do código QR.";
-"Point the camera at the QR code on the Mac." = "Aponte a câmara para o código QR do Mac.";
+"Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "O acesso à câmara está desligado para o AetherNX, por isso o código não pode ser lido. Ativa-o nas Definições ou escreve o código que o Mac mostra.";
+"This device has no camera that reads codes here. Type the code the Mac shows: it is on the Mac's screen beside the QR code." = "Este aparelho não tem uma câmara que leia códigos aqui. Escreve o código que o Mac mostra: está no ecrã do Mac, ao lado do código QR.";
+"Point the camera at the QR code on the Mac." = "Aponta a câmara para o código QR do Mac.";
 "Scan the Code" = "Ler o código";
 "Type the Code Instead" = "Escrever o código";
 "Scan the Code on the Mac" = "Ler o código do Mac";
@@ -169,12 +169,12 @@
 "Stop Looking" = "Parar de procurar";
 "Pair Again" = "Voltar a emparelhar";
 "The QR code beside the code on the Mac pairs this device with the Mac it names, as typing does." = "O código QR ao lado do código no Mac emparelha este aparelho com o Mac que indica, como escrever.";
-"The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again." = "O Mac não aceitou este código. Pode ter expirado, ou o Mac mostra agora outro: mostre um código novo no Mac e leia-o outra vez.";
-"The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again." = "O Mac deste código não está nesta rede. Abra o AetherNX no Mac, ative o AetherNX Companion e leia outra vez.";
-"This code has expired. Show a new code on the Mac and scan it again." = "Este código expirou. Mostre um código novo no Mac e leia-o outra vez.";
-"This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "Este código é de outra versão do AetherNX. Atualize esta app e o AetherNX no Mac para que usem a mesma ligação.";
-"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "Este não é um código de emparelhamento do AetherNX. Leia o código que o AetherNX mostra no Mac.";
-"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "Emparelhar este aparelho com %@? Emparelhe só com um Mac seu, e só com um código que o ecrã dele mostra agora.";
+"The Mac did not take this code. It may have expired, or the Mac shows another one now: show a new code on the Mac and scan it again." = "O Mac não aceitou este código. Pode ter expirado, ou o Mac mostra agora outro: mostra um código novo no Mac e lê-o outra vez.";
+"The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again." = "O Mac deste código não está nesta rede. Abre o AetherNX no Mac, ativa o AetherNX Companion e lê outra vez.";
+"This code has expired. Show a new code on the Mac and scan it again." = "Este código expirou. Mostra um código novo no Mac e lê-o outra vez.";
+"This code is for another version of AetherNX. Update this app and AetherNX on the Mac, so both speak the same link." = "Este código é de outra versão do AetherNX. Atualiza esta aplicação e o AetherNX no Mac para que usem a mesma ligação.";
+"This is not an AetherNX pairing code. Scan the code that AetherNX shows on the Mac." = "Este não é um código de emparelhamento do AetherNX. Lê o código que o AetherNX mostra no Mac.";
+"Pair this device with %@? Pair only with a Mac you own, and only with a code its screen shows now." = "Emparelhar este aparelho com %@? Emparelha só com um Mac teu, e só com um código que o ecrã dele mostra agora.";
 "Not Now" = "Agora não";
 "About" = "Sobre";
 "Dark: a large picture for the game, and a row of covers" = "Escuro: uma imagem grande do jogo e uma fila de capas";
@@ -202,7 +202,7 @@
 "Last seen at %@. The Mac has not answered since: it may be asleep, quit or off the network." = "Visto pela última vez às %@. O Mac não responde desde então: pode estar em suspensão, fechado ou fora da rede.";
 "The Mac has not answered for four minutes. Ask again when someone is at the Mac." = "O Mac não responde há quatro minutos. Volta a pedir quando alguém estiver em frente ao Mac.";
 "This game is not in your library." = "Este jogo não está na tua biblioteca.";
-"The game's app is not on this device, so it cannot start." = "A app do jogo não está neste dispositivo, por isso não pode iniciar.";
+"The game's app is not on this device, so it cannot start." = "A aplicação do jogo não está neste dispositivo, por isso não pode iniciar.";
 "Open AetherNX Companion to share your library" = "Abre o AetherNX Companion para partilhar a tua biblioteca";
 "Recent games" = "Jogos recentes";
 "The last games you saved, from the library in the app. Tap one to open it." = "Os últimos jogos guardados, da biblioteca da app. Toca num para o abrir.";
@@ -214,7 +214,7 @@
 "Choose a game" = "Escolhe um jogo";
 "No save yet" = "Ainda sem guardados";
 "Last save %@" = "Último guardado %@";
-"Pair a Mac in the app" = "Emparelha um Mac na app";
+"Pair a Mac in the app" = "Emparelha um Mac na aplicação";
 "Last seen at %@" = "Visto às %@";
 "Installing on %@" = "A instalar em %@";
 "Building" = "A compilar";

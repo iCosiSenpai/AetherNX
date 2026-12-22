@@ -359,7 +359,7 @@
 "updates.up_to_date" = "aggiornato";
 "updates.update_available" = "aggiornamento disponibile";
 "updates.newer_not_verified" = "su GitHub c'è una versione più recente ({version}) che AetherNX non ha ancora verificato: AetherNX non la installa da sola";
-"updates.rate_limited" = "GitHub sta limitando le richieste per ora: si richiede più tardi, o con --refresh quando il limite sarà passato";
+"updates.rate_limited" = "GitHub sta limitando le richieste per ora: riprova più tardi, oppure con --refresh quando il limite sarà passato";
 "updates.unreachable" = "impossibile interrogare GitHub ({detail})";
 "updates.bad_version" = "{version} non è una versione che AetherNX può installare";
 "updates.engine_not_installed" = "{engine} non è installato: ./aethernx engines install {engine}";
@@ -373,6 +373,6 @@
 "updates.kept" = "{installed} è più recente di {other}: viene mantenuto";
 "updates.diverged" = "{installed} e {other} sono su linee diverse del progetto, nessuna più recente dell'altra: resta quella installata";
 "updates.kept_said" = "{engine}: {reason}";
-"updates.cannot_compare" = "non si può dire se {other} sia più recente di {installed}: nel deposito dei motori manca un commit";
-"updates.game_hold" = "la versione {version} richiede il gioco in {need}, e il registro verificato copre {verified}: AetherNX non la installa da sola";
+"updates.cannot_compare" = "non si può dire se {other} sia più recente di {installed}: nel repository dei motori manca un commit";
+"updates.game_hold" = "la versione {version} richiede il gioco alla versione {need}, e il registro verificato copre {verified}: AetherNX non la installa da sola";
 "updates.game_hold_unknown" = "per la versione {version} non c'è una versione di gioco registrata: AetherNX non la installa da sola";
