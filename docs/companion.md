@@ -2,6 +2,7 @@
 
 AetherNX Companion is an iPhone and iPad app that shows the games you installed from your Macs. From it you manage their saves, mods and cheats, and you open each game. It is a library and a control centre, not a player: the engine stays in each game's own app. This page covers what iOS allows, what the companion does, the files it shares with Studio and the game apps, and what it needs to be signed. The prototype is in [`companion/`](../companion): phase 1, and a first version of phase 2's live link. Nothing in it is signed or installed on a device.
 
+- [Install it on your iPhone or iPad](#install-it-on-your-iphone-or-ipad)
 - [What iOS allows](#what-ios-allows)
 - [What the companion does](#what-the-companion-does)
 - [The game folder](#the-game-folder)
@@ -11,6 +12,42 @@ AetherNX Companion is an iPhone and iPad app that shows the games you installed 
 - [Live Activities and widgets](#live-activities-and-widgets)
 - [What the game apps read](#what-the-game-apps-read)
 - [The prototype](#the-prototype)
+
+## Install it on your iPhone or iPad
+
+Studio's guide does this with you, step by step: Settings › Companion › Install AetherNX Companion…, or the Companion step of the first setup. The same steps are here, for a person with a **free Apple Account** who has never used Xcode. A developer with a paid team needs fewer of them: the guide skips the steps that are already done.
+
+**What you need:** a Mac with Xcode 26 or later (free from the Mac App Store, opened once so it finishes its first start), an iPhone or iPad with iOS 26 or later, its cable, and internet on both for the first install.
+
+1. **Xcode and its iOS platform.** Open Xcode once and accept its license. Then in Xcode, Settings › Components, press Get next to iOS if it is not listed. `./aethernx companion status` says which of these is missing.
+2. **Your Apple Account in Xcode.** Xcode › Settings › Accounts › `+` › Apple Account, and sign in with your Apple ID. Two-factor sign-in asks for the code on your other devices. Then select the account and press Manage Certificates › `+` › Apple Development. Xcode shows the account as **Personal Team**: that is the free account, and it is enough.
+3. **Connect the iPhone or iPad** with the cable, unlock it and choose Trust on the device. `./aethernx devices` lists it once it is paired.
+4. **Developer Mode.** On the device: Settings › Privacy & Security, then scroll to the bottom to Developer Mode and turn it on. The device restarts; after it starts again, unlock it and confirm Turn On with its passcode. The row only appears once the device has been connected to Xcode.
+5. **Install.** `./aethernx companion install` (or Install in Studio's guide) builds the Companion, signs it with your Personal Team and installs it on the device. It asks Xcode to make the signing profile by itself, so the first run can take a few minutes.
+6. **Trust the developer on the device.** Open Settings › General › VPN & Device Management, choose your Apple Account under Developer App, and press Trust, then Trust again. The device must be online: Apple checks the developer when you trust it. Opening the Companion before this shows "Untrusted Developer", which is expected.
+7. **Open AetherNX Companion, allow Local Network when it asks,** then pair it with your Mac: Studio shows a code and a QR code (Settings › Companion › Pair an iPhone or iPad), and the Companion reads the QR code with the camera or takes the typed code.
+
+**The limits of a free account.** Apple sets them, and they apply to every free-account app, not only this one:
+
+- An app signed with a free account works for **seven days**. After that it does not open until it is signed again: the same install, `./aethernx companion install`, or Renew in Studio's Settings › Companion. Your data is kept, since the install replaces the app and keeps its Documents.
+- A free account can register **10 App IDs** every seven days and **3 devices**, and it can have **3 apps** of its own on a device at once.
+- Without the App Group, the widgets show their neutral state. A free team may not carry the App Group; the install says so and goes on.
+
+Studio tells you the day the signature ends, and gives a single gentle notice two days before. The record of the last install (its device, its date, the version, the day it ends and whether the account is free or paid) is kept in the companion's build folder on this Mac, so the status can read it without asking Apple.
+
+**Something went wrong?** The install says what it stopped on, with the command's log, and the guide explains each kind:
+
+- *The App ID is taken, or the device limit is reached*: wait for the oldest one to expire (seven days), or use a paid team.
+- *Xcode cannot reach the device*: unlock it, keep it connected and trusted, and turn Developer Mode on.
+- *Xcode has no Apple Account*: add it in Xcode › Settings › Accounts (step 2).
+- *Apple wants a new agreement accepted*: sign in at developer.apple.com/account and accept it, then install again.
+- *The screen of this Mac is locked*: Xcode reads its Apple Account only in an unlocked session.
+
+**No signing on this Mac? Use the IPA.** `./aethernx companion ipa` makes an unsigned IPA (`build/AetherNXCompanion-…-unsigned.ipa`), which a sideloading tool signs with the Apple Account of the person who uses it, on a Mac or from the device itself: [SideStore](https://docs.sidestore.io/docs/installation/prerequisites) (its own setup and its LocalDevVPN for every install and refresh) or [AltStore](https://altstore.io) (AltServer on a computer, its own setup). Apple's limits of a free account apply to them as well, and those tools renew the signature while they can reach their server.
+
+Apple's pages: the limits of a free account are in [Apple's comparison of memberships](https://developer.apple.com/support/compare-memberships/), and the trust step and its need for internet are in [Apple's support article on VPN & Device Management](https://support.apple.com/en-us/118254) (that article names enterprise apps: a free account's developer is listed under Developer App).
+
+The command line has the same steps for a script or a terminal: `./aethernx companion status [--json]` (one item per step, with its state, reason and fix), `./aethernx companion install [--device <UDID or name>] [--team <ID>] [--progress json]`, and `./aethernx companion ipa [--out <file>]`. The JSON contracts are in [Front ends](frontends.md#installing-on-a-device).
 
 ## What iOS allows
 

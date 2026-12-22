@@ -2144,5 +2144,68 @@ do {
            "title folders of games not in the library are counted and stay where they are")
 }
 
+// MARK: The guided install of AetherNX Companion (UI/CompanionInstall/CompanionGuide.swift): the steps a person still has, from a status
+
+func guideReport(_ json: String) throws -> CompanionStatusReport {
+    try JSONDecoder.snakeCase.decode(CompanionStatusReport.self, from: Data(json.utf8))
+}
+
+// A status of a Mac with everything in place but the Companion, as `./aethernx companion status --json` writes it (synthetic values)
+let guideMissing = """
+{"version": 1, "ok": false, "items": [
+ {"key": "xcode", "state": "ok", "ok": true, "code": "companion.xcode_ok", "reason": "Xcode 27.3", "reason_i18n": {"code": "companion.xcode_ok", "args": {"version": "Xcode 27.3"}}},
+ {"key": "xcode_selected", "state": "ok", "ok": true, "code": "companion.xcode_selected", "reason": "the command-line tools use Xcode"},
+ {"key": "xcode_license", "state": "ok", "ok": true, "code": "companion.license_ok", "reason": "Xcode is ready"},
+ {"key": "ios_platform", "state": "ok", "ok": true, "code": "companion.platform_ok", "reason": "the iOS platform is installed"},
+ {"key": "xcodegen", "state": "ok", "ok": true, "code": "companion.xcodegen_ok", "reason": "XcodeGen is installed"},
+ {"key": "account", "state": "ok", "ok": true, "code": "companion.account_ok", "reason": "a signing certificate is on this Mac"},
+ {"key": "team_kind", "state": "unknown", "ok": false, "code": "companion.team_unknown", "reason": "known after the first install"},
+ {"key": "device", "state": "ok", "ok": true, "code": "companion.device_ok", "reason": "iPhone is connected"},
+ {"key": "os", "state": "ok", "ok": true, "code": "companion.os_ok", "reason": "iPhone runs iOS 27.2"},
+ {"key": "developer_mode", "state": "ok", "ok": true, "code": "companion.developer_mode_on", "reason": "Developer Mode is on"},
+ {"key": "companion", "state": "missing", "ok": false, "code": "companion.not_installed", "reason": "AetherNX Companion is not on iPhone yet", "fix": "run the install", "fix_i18n": {"code": "companion.fix_install", "args": {}}},
+ {"key": "expiry", "state": "unknown", "ok": false, "code": "companion.expiry_unknown", "reason": "known after an install"}
+], "device": {"udid": "00000000-0000000000000000", "name": "iPhone", "os": "27.2"}, "companion": null}
+"""
+
+do {
+    let report = try guideReport(guideMissing)
+    expect(report.version == 1 && report.items.count == 12, "the status of the CLI decodes: its version and its items")
+    expect(report.check("companion")?.reasonI18N?.code == nil && report.check("xcode")?.reasonI18N?.code == "companion.xcode_ok",
+           "a reason's code and arguments decode with it (reason_i18n)")
+    let plan = CompanionGuide.plan(report, pairedPhone: false, trustConfirmed: false)
+    expect(plan.current == .install, "with the Companion missing, the guide is on the install step")
+    expect(plan.skipped == [.xcode, .account, .connect, .developerMode], "the steps already done are skipped: a developer sees fewer")
+    expect(plan.steps == [.install, .trust, .pair, .done], "the steps shown are the ones still to do, and done comes last")
+    expect(plan.blockers.map(\.key) == ["companion"], "what is missing on the step is its own status item, with its fix")
+    expect(plan.blockers.first?.fixLine?.text == "run the install", "the fix is the one the CLI gives")
+
+    let trusted = CompanionGuide.plan(report, pairedPhone: false, trustConfirmed: true)
+    expect(trusted.current == .install, "trust confirmed does not skip the install while the Companion is missing")
+
+    let installed = try guideReport(guideMissing.replacingOccurrences(of: "\"key\": \"companion\", \"state\": \"missing\", \"ok\": false",
+                                                                  with: "\"key\": \"companion\", \"state\": \"ok\", \"ok\": true"))
+    let afterInstall = CompanionGuide.plan(installed, pairedPhone: false, trustConfirmed: false)
+    expect(afterInstall.current == .trust, "with the Companion on the device, the guide waits for the person's trust")
+    expect(afterInstall.blockers.isEmpty, "the trust step names no status item: no command can read it")
+    let trustedAndPaired = CompanionGuide.plan(installed, pairedPhone: true, trustConfirmed: true)
+    expect(trustedAndPaired.isFinished && trustedAndPaired.steps == [.done], "trusted and paired, the guide is finished")
+
+    let none = CompanionGuide.plan(nil, pairedPhone: false, trustConfirmed: false)
+    expect(none.current == .xcode && none.blockers.isEmpty, "before any status, the guide starts at Xcode with nothing to list")
+
+    expect(CompanionFailure(kind: "app_ids") == .appIds && CompanionFailure(kind: "nonsense") == .other,
+           "each failure kind of the install is explained, and an unknown one falls back to other")
+    expect(CompanionFailure.allCases.count == 12 && CompanionFailure(kind: "app_group").whyKey == "companion.failure.app_group.why",
+           "every failure kind has its reason and its fix under companion.failure.<kind>")
+
+    let soonJSON = guideMissing.replacingOccurrences(of: ", \"companion\": null", with: "")
+        .replacingOccurrences(of: "\"device\": {", with: "\"companion\": {\"version\": \"0.2.0\", \"expires\": \"2027-01-08T00:00:00Z\", \"days_left\": 1.5, \"team_kind\": \"free\", \"device_name\": \"iPhone\", \"warn\": true}, \"device\": {")
+    let soon = try guideReport(soonJSON)
+    expect(CompanionGuide.shouldWarn(soon) && soon.companion?.daysLeft == 1.5, "the notice shows from two days before the end, from the record")
+} catch {
+    expect(false, "the guide's status decodes (\(error))")
+}
+
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

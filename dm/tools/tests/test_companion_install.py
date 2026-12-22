@@ -5,7 +5,6 @@ import contextlib
 import importlib.util
 import io
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -19,13 +18,13 @@ sys.path.insert(0, str(REPO / 'scripts'))
 spec = importlib.util.spec_from_file_location('companion_install', REPO / 'scripts/companion_install.py')
 assert spec is not None and spec.loader is not None
 ci = importlib.util.module_from_spec(spec); spec.loader.exec_module(ci)
-import device_install as di   # noqa: E402
+di = ci.di   # the game install's module, loaded by companion_install
 
 TEAM, UDID = 'A1B2C3D4E5', '00008150-0000000000000001'
 NOW = datetime(2027, 1, 10, 12, 0, tzinfo=timezone.utc)
 
 
-def device(name='Fixture iPhone', os_version='27.2', mode=True, transport='wired'):
+def device(name='Fixture iPhone', os_version='27.2', mode: bool | None = True, transport='wired'):
     return {'udid': UDID, 'identifier': 'CORE-0001', 'name': name, 'model': 'iPhone 17 Pro', 'kind': 'iPhone', 'os': os_version,
             'connection': transport, 'paired': True, 'developer_mode': mode}
 

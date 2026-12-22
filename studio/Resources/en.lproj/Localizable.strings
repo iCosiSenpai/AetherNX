@@ -1,1 +1,29 @@
 /* AetherNX Studio, English: the keys are the English text. */
+
+/* Companion: the guided install (studio/Sources/UI/CompanionInstall, docs/companion.md, Install it on your iPhone or iPad) */
+"companion.failure.app_group.why" = "This team cannot give the widgets their shared App Group, so the Companion was signed without it.";
+"companion.failure.app_group.fix" = "Nothing to do: the widgets show their neutral state until the Companion is signed by a team that has the App Group.";
+"companion.failure.bundle.why" = "The Companion's identifier belongs to another Apple team, and the retry with your team's own identifier was refused too.";
+"companion.failure.bundle.fix" = "Install again. If it keeps failing, use the IPA route: No signing on this Mac? Use the IPA.";
+"companion.failure.app_ids.why" = "Your free Apple Account has used its ten App IDs for this week.";
+"companion.failure.app_ids.fix" = "Wait until the oldest one expires (seven days after it was made), then install again.";
+"companion.failure.free_limit.why" = "Your free Apple Account already has three apps on this device, or the limit of devices is reached.";
+"companion.failure.free_limit.fix" = "Remove an app you installed with the free account from the device, then install again.";
+"companion.failure.account.why" = "Xcode has no Apple Account for this team, or this Mac's screen is locked, so Xcode cannot read it.";
+"companion.failure.account.fix" = "Unlock this Mac, sign in to Xcode with your Apple Account (Xcode › Settings › Accounts), then install again.";
+"companion.failure.agreement.why" = "Apple asks you to accept a new agreement before the team can sign.";
+"companion.failure.agreement.fix" = "Sign in at developer.apple.com/account and accept it, then install again.";
+"companion.failure.destination.why" = "Xcode cannot reach the iPhone or iPad.";
+"companion.failure.destination.fix" = "Unlock it, keep it connected and trusted, with Developer Mode on, then install again.";
+"companion.failure.space.why" = "The disk the build uses is full.";
+"companion.failure.space.fix" = "Free some space on that disk, then install again.";
+"companion.failure.api_key.why" = "The App Store Connect key was refused.";
+"companion.failure.api_key.fix" = "Use a team key with the Admin or App Manager role, or sign in with your Apple Account instead.";
+"companion.failure.memory.why" = "The team's profile cannot carry the Increased Memory Limit.";
+"companion.failure.memory.fix" = "Install again: the guide leaves it out.";
+"companion.failure.icloud.why" = "The team cannot use the iCloud container.";
+"companion.failure.icloud.fix" = "Install again: the guide leaves it out.";
+"companion.failure.other.why" = "Xcode stopped with an error this guide does not recognise.";
+"companion.failure.other.fix" = "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA.";
+"%lld paired" = "%lld paired";
+"The status could not be read (exit code %d)." = "The status could not be read (exit code %d).";
