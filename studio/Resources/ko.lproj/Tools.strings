@@ -400,7 +400,6 @@
 "companion.fix_xcode" = "Mac App Store에서 Xcode를 설치하고 한 번 여세요";
 "companion.xcode_selected" = "명령줄 도구가 {path}의 Xcode를 사용하고 있어요";
 "companion.xcode_not_selected" = "명령줄 도구가 Xcode를 사용하지 않아요. 현재 가리키는 위치: {path}";
-"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
 "companion.license_ok" = "Xcode로 빌드할 준비가 됐어요(라이선스에 동의함)";
 "companion.license_missing" = "Xcode에서 라이선스에 동의하거나 첫 실행을 마쳐야 해요";
 "companion.fix_license" = "sudo xcodebuild -license accept를 실행하거나, Xcode를 열고 Install을 클릭하세요";
@@ -411,7 +410,6 @@
 "companion.xcodegen_missing" = "XcodeGen이 설치되어 있지 않아요";
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "이 Mac에 {name}용 서명 인증서가 있어요";
-"companion.account_missing" = "아직 Xcode에 로그인한 Apple 계정이 없어요";
 "companion.fix_account" = "Xcode › Settings › Apple Accounts › Sign In…를 선택한 다음, Manage Certificates › + › Apple Development를 선택하세요";
 "companion.team_free" = "이 Apple 계정은 무료 Personal Team이에요. 서명은 7일 동안 유효해요";
 "companion.team_paid" = "이 Apple 계정은 유료 개발자 팀이에요. 서명은 1년 동안 유효해요";
@@ -435,8 +433,8 @@
 "companion.waits_for_device" = "기기를 기다리는 중";
 "companion.expiry_unknown" = "서명이 끝나는 날은 설치한 뒤에 알 수 있어요";
 "companion.expired" = "서명이 {date}에 끝났어요. 설치를 갱신하세요";
-"companion.fix_renew" = "같은 설치를 다시 실행해서 갱신하세요";
 "companion.expires" = "서명은 {date}까지 유효해요(남은 일수: {days})";
+"companion.fix_renew" = "같은 설치를 다시 실행해서 갱신하세요";
 
 "updates.rolled_back_hold" = "{version}에서 이전 버전으로 되돌렸기 때문에, 직접 업데이트할 때까지 AetherNX가 자동으로 업데이트하지 않아요";
 
@@ -581,3 +579,12 @@
 "diagnose.do_quit_copy" = "다른 복사본을 종료한 다음 게임을 다시 여세요.";
 "diagnose.do_saves" = "게임의 세이브 데이터와 백업을 확인하세요.";
 "diagnose.do_report" = "버그 리포트를 만드세요. 로그는 이 Mac에서만 모이고, 공유할지는 직접 정해요.";
+
+/* The Companion's install, after the audit of 2.2.0 */
+"companion.fix_xcode_selected_at" = "sudo xcode-select -s {path}";
+"companion.waits_for_xcode" = "Xcode를 기다리는 중이에요";
+"companion.no_certificate" = "아직 이 Mac에 Apple 개발 인증서가 없어요. Xcode가 로그인된 Apple 계정용으로 만들어요";
+"companion.install_unknown" = "{device}에 AetherNX Companion이 있는지 기기가 알려 주지 않았어요";
+"companion.expires_today" = "서명이 {date}에 끝나요. 하루도 남지 않았어요";
+"companion.note_same_end" = "서명은 여전히 {date}에 끝나요. Xcode가 이미 있던 프로파일을 사용했어요. 새 프로파일을 받으려면 그날이 지난 뒤에 다시 설치해 주세요";
+"companion.timed_out" = "{tool}이(가) {minutes}분이 지나도 끝나지 않아 중지했어요";

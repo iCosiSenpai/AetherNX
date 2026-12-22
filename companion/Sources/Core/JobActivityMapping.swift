@@ -17,10 +17,10 @@ extension JobActivityState {
             kind: job.isInstall ? .install : .build,
             stageIndex: job.stageIndex,
             stageCount: job.stageCount,
-            stage: job.stageIndex > 0 ? stageText(job.stage) : "",
+            stage: job.stageIndex > 0 ? JobActivityState.short(stageText(job.stage)) : "",
             progress: outcome == .succeeded ? 1 : job.fraction,
             minutesLeft: outcome == .running ? minutes : nil,
-            detail: outcome == .failed ? (job.failureText ?? "") : "",
+            detail: outcome == .failed ? JobActivityState.short(job.failureText ?? "") : "",
             device: job.isInstall ? device : nil,
             updatedAt: job.seen)
     }

@@ -1757,3 +1757,7 @@
 "Does not work" = "Werkt niet";
 "made with %@" = "gemaakt met %@";
 "Open Apple's Site" = "Open de site van Apple";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode heeft het iOS-platform nog niet en kan daarom niet voor een apparaat bouwen.";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "Klik in Xcode › Settings › Components naast iOS op Get en installeer dan opnieuw.";

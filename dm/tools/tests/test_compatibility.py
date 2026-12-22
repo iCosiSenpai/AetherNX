@@ -63,6 +63,12 @@ class Card(unittest.TestCase):
         self.assertEqual(c['mac']['records'][0]['platforms'], [])
         self.assertEqual(card(record(version=''))['mac']['headline'].code, 'card.no_version')
 
+    def test_an_unknown_version_of_the_players_is_not_a_record_that_names_none(self):   # it said "the record does not say with which version" of records that name 1.4.3
+        c = card(record(version='1.0.0', date='2026-12-20'), record(version='1.4.3'), record(version='1.5.0', level='launched'), display=None)
+        self.assertEqual((c['mac']['state'], c['mac']['headline']), ('other_version', 'Verified with 1.4.3; which version you have is not known'))
+        self.assertEqual({r['match'] for r in c['mac']['records']}, {'other version'})
+        self.assertEqual(card(record(version=''), display=None)['mac']['headline'].code, 'card.no_version')
+
     def test_an_iphone_is_not_a_macs_device(self):
         c = card(record(platform='mac+ios', device='iPhone 14; iPad A16'))
         self.assertIsNone(c['mac']['records'][0]['device'])

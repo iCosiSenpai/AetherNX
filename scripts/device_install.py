@@ -206,10 +206,12 @@ FAILURES = (
     ('bundle', r'cannot be registered to your development team', None),
     ('app_ids', r'(?i)maximum number of app ids|maximum App ID limit|you have reached the limit of \d+ app ids|\b9120\b.*app id',
      'your Apple ID has no free App ID left: a free account registers ten in seven days. Wait for the oldest to expire, or use a paid team'),
-    ('free_limit', r'(?i)maximum number of (?:provisioning profiles|installed apps|apps for free development profiles|provisioned iOS devices)|code -36607',
+    ('free_limit', r'(?i)maximum number of (?:provisioning profiles|installed apps|apps for free development profiles|provisioned iOS devices|registered (?:iPhone|iPad|iOS) devices)|code -36607',
      'the limit of a free Apple ID is reached (three apps on a device, a few devices): remove an app you sideloaded from the device, or use a paid team'),
     ('agreement', r'(?i)(?:program license agreement|PLA Update available|agreement.*(?:must be|has not been|needs to be) accepted)',
      'Apple wants a new agreement accepted first: sign in at developer.apple.com/account and accept it, then run this again'),
+    ('platform', r'error: ?iOS [\d.]+ is not installed',   # said beside the missing destination, and the reason of it
+     "Xcode has no iOS platform to build with: in Xcode › Settings › Components press Get next to iOS, then run this again"),
     ('destination', r'Unable to find a destination matching the provided destination specifier',
      'Xcode cannot reach the device: unlock it, keep it connected and trusted (and Developer Mode on), then run this again'),
     ('space', r'No space left on device', 'the disk with the build folder is full: the first device build copies the whole game into the app'),
@@ -300,11 +302,19 @@ class Report:
         elif summary: print(f'      {summary}', flush=True)
 
 
-def stream(cmd, on_line, log=None, env=None):
-    """Run a tool, hand each output line over and return (exit code, whole output). Ctrl-C and a front end's Stop (SIGINT, then SIGTERM) end the tool too"""
+TIMED_OUT = 124   # stream's exit code for a tool it ended at its limit, as timeout(1)'s
+
+
+def stream(cmd, on_line, log=None, env=None, limit=None):
+    """Run a tool, hand each output line over and return (exit code, whole output). Ctrl-C and a front end's Stop (SIGINT, then SIGTERM) end the tool too, and so does
+    limit, a number of seconds: the exit code is then TIMED_OUT"""
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors='replace', env=env, start_new_session=True)
     lines, out = [], open(log, 'w') if log else None   # noqa: SIM115 (closed below, after the tool has ended)
     assert proc.stdout is not None
+    late = threading.Event()
+    def give_up(): late.set(); stop_group(proc)
+    clock = threading.Timer(limit, give_up) if limit else None
+    if clock: clock.daemon = True; clock.start()
     previous = hold_stops(interrupt)   # a SIGTERM or SIGHUP stops the tool as Ctrl-C does, instead of ending this process and leaving the tool running (its own session)
     try:
         for raw in proc.stdout:
@@ -312,11 +322,13 @@ def stream(cmd, on_line, log=None, env=None):
                 lines.append(line)
                 if out: out.write(line + '\n')
                 on_line(line)
-        return proc.wait(), '\n'.join(lines)
+        code = proc.wait()
+        return TIMED_OUT if late.is_set() else code, '\n'.join(lines)
     except KeyboardInterrupt:
         stop_group(proc)
         raise
     finally:
+        if clock: clock.cancel()
         restore_stops(previous)
         proc.stdout.close()
         if out: out.close()
@@ -350,8 +362,12 @@ def stop_group(proc):
         for sig, wait in ((signal.SIGINT, 8), (signal.SIGTERM, 4), (signal.SIGKILL, 2)):
             try: os.killpg(proc.pid, sig)
             except (ProcessLookupError, PermissionError): return
-            try: proc.wait(timeout=wait); return
+            try: proc.wait(timeout=wait); break
             except subprocess.TimeoutExpired: continue
+        for sig in (signal.SIGTERM, signal.SIGKILL):   # what the tool leaves behind: a shell's background child ignores SIGINT, outlives it and keeps the output open
+            try: os.killpg(proc.pid, sig)
+            except (ProcessLookupError, PermissionError): return
+            time.sleep(0.3)
     finally:
         restore_stops(previous)
 

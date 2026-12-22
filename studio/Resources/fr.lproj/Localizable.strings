@@ -1758,3 +1758,7 @@
 "made with %@" = "créé avec %@";
 
 "Open Apple's Site" = "Ouvrir le site d'Apple";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode n'a pas encore la plateforme iOS : il ne peut pas compiler pour un appareil.";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "Dans Xcode › Settings › Components, cliquez sur Get à côté d'iOS, puis installez de nouveau.";

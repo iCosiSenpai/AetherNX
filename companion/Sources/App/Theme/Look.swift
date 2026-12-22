@@ -91,7 +91,8 @@ struct Palette {
 /// How the look's changes play: the curve of each kind of change, and how a page opens. The level is the person's motion setting with Reduce
 /// Motion applied (Appearance.resolved): `full` as drawn, `reduced` a cross-fade with nothing that travels or springs, `off` nothing of the app's own.
 struct Motion: Equatable {
-    enum Kind { case press, select, page }
+    /// `arrive` is a part of a page coming in, or the introduction's wheel going to a page: slower than a page's own change, in the look's character.
+    enum Kind { case press, select, page, arrive }
 
     var level: MotionLevel
     var theme: CompanionTheme
@@ -100,14 +101,23 @@ struct Motion: Equatable {
     func animation(_ kind: Kind) -> Animation? {
         switch level {
         case .off: nil
-        case .reduced: .easeInOut(duration: kind == .press ? 0.12 : 0.18)
+        case .reduced: .easeInOut(duration: kind == .press ? 0.12 : kind == .arrive ? 0.25 : 0.18)
         case .full:
             switch theme {
-            case .applePremium: .timingCurve(0.2, 0.85, 0.3, 1, duration: kind == .press ? 0.15 : kind == .select ? 0.25 : 0.3)
-            case .nextGenConsole: .timingCurve(0.3, 1.22, 0.55, 1, duration: kind == .press ? 0.12 : kind == .select ? 0.28 : 0.32)
-            case .luxuryGaming: .timingCurve(0.22, 1, 0.36, 1, duration: kind == .press ? 0.2 : kind == .select ? 0.35 : 0.45)
-            case .neoJapanese: .easeOut(duration: kind == .press ? 0.15 : kind == .select ? 0.22 : 0.28)
+            case .applePremium: .timingCurve(0.2, 0.85, 0.3, 1, duration: seconds(kind, 0.15, 0.25, 0.3, 0.55))
+            case .nextGenConsole: .timingCurve(0.3, 1.22, 0.55, 1, duration: seconds(kind, 0.12, 0.28, 0.32, 0.5))
+            case .luxuryGaming: .timingCurve(0.22, 1, 0.36, 1, duration: seconds(kind, 0.2, 0.35, 0.45, 0.8))
+            case .neoJapanese: .easeOut(duration: seconds(kind, 0.15, 0.22, 0.28, 0.45))
             }
+        }
+    }
+
+    private func seconds(_ kind: Kind, _ press: Double, _ select: Double, _ page: Double, _ arrive: Double) -> Double {
+        switch kind {
+        case .press: press
+        case .select: select
+        case .page: page
+        case .arrive: arrive
         }
     }
 
@@ -125,6 +135,8 @@ extension EnvironmentValues {
     /// The look on screen: its colours, type and shapes (the window's root sets it, and each sheet gets it again).
     @Entry var palette = Palette.of(.applePremium)
     @Entry var motion = Motion(level: .full, theme: .applePremium)
+    /// The page this part is on has come in (`arrives`).
+    @Entry var pageArrived = true
     /// The namespace the covers and the pages share for the zoom (RootView makes it).
     @Entry var zoomSpace: Namespace.ID? = nil
 }

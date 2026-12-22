@@ -89,6 +89,26 @@ struct FadeIn: ViewModifier {
     }
 }
 
+/// A part of a page coming in after the ones before it, once, when its page has arrived (`pageArrived`, set by the page's owner): a fade and a
+/// short rise in full motion, a fade alone and all together when reduced, there at once when off.
+private struct Arrives: ViewModifier {
+    let order: Int
+    @Environment(\.motion) private var motion
+    @Environment(\.pageArrived) private var arrived
+
+    func body(content: Content) -> some View {
+        let isFull = motion.level == .full
+        content
+            .opacity(arrived ? 1 : 0)
+            .offset(y: arrived || !isFull ? 0 : 18)
+            .animation(motion.animation(.arrive)?.delay(isFull ? Double(order) * 0.07 : 0), value: arrived)
+    }
+}
+
+extension View {
+    func arrives(_ order: Int) -> some View { modifier(Arrives(order: order)) }
+}
+
 struct ZoomSource: ViewModifier {
     let id: String
     @Environment(\.zoomSpace) private var space

@@ -400,7 +400,6 @@
 "companion.fix_xcode" = "Installeer Xcode uit de Mac App Store en open het één keer";
 "companion.xcode_selected" = "De opdrachtregelprogramma's gebruiken Xcode op {path}";
 "companion.xcode_not_selected" = "De opdrachtregelprogramma's gebruiken Xcode niet: ze wijzen naar {path}";
-"companion.fix_xcode_selected" = "sudo xcode-select -s /Applications/Xcode.app";
 "companion.license_ok" = "Xcode is klaar om te bouwen (de licentie is geaccepteerd)";
 "companion.license_missing" = "Xcode vraagt je de licentie te accepteren of de eerste start af te ronden";
 "companion.fix_license" = "sudo xcodebuild -license accept, of open Xcode en klik op Install";
@@ -411,7 +410,6 @@
 "companion.xcodegen_missing" = "XcodeGen is niet geïnstalleerd";
 "companion.fix_xcodegen" = "brew install xcodegen";
 "companion.account_ok" = "Op deze Mac staat een ondertekeningscertificaat voor {name}";
-"companion.account_missing" = "Er is nog geen Apple Account aangemeld in Xcode";
 "companion.fix_account" = "Xcode › Settings › Apple Accounts › Sign In…, dan Manage Certificates › + › Apple Development";
 "companion.team_free" = "Het Apple Account is een gratis Personal Team: de handtekening geldt zeven dagen";
 "companion.team_paid" = "Het Apple Account is een betaald ontwikkelteam: de handtekening geldt een jaar";
@@ -435,8 +433,8 @@
 "companion.waits_for_device" = "Wacht op het apparaat";
 "companion.expiry_unknown" = "De dag waarop de handtekening verloopt, is bekend na een installatie";
 "companion.expired" = "De handtekening is op {date} verlopen: vernieuw de installatie";
-"companion.fix_renew" = "Vernieuw hem: dezelfde installatie nog een keer";
 "companion.expires" = "De handtekening geldt tot {date} (resterende dagen: {days})";
+"companion.fix_renew" = "Vernieuw hem: dezelfde installatie nog een keer";
 
 "updates.rolled_back_hold" = "je bent teruggegaan vanaf versie {version}: AetherNX werkt hem niet zelf bij totdat jij dat doet";
 
@@ -583,3 +581,12 @@
 "diagnose.do_quit_copy" = "Stop de andere kopie en open de game daarna opnieuw.";
 "diagnose.do_saves" = "Bekijk de savegames van de game en de reservekopieën.";
 "diagnose.do_report" = "Maak een bugrapport: dat verzamelt de logboeken op deze Mac, en alleen jij beslist of je het deelt.";
+
+/* The Companion's install, after the audit of 2.2.0 */
+"companion.fix_xcode_selected_at" = "sudo xcode-select -s {path}";
+"companion.waits_for_xcode" = "Wacht op Xcode";
+"companion.no_certificate" = "Er staat nog geen Apple-ontwikkelcertificaat op deze Mac: Xcode maakt het voor het Apple Account dat daar is aangemeld";
+"companion.install_unknown" = "{device} heeft niet laten weten of AetherNX Companion erop staat";
+"companion.expires_today" = "De handtekening eindigt op {date}, over minder dan een dag";
+"companion.note_same_end" = "De handtekening eindigt nog steeds op {date}: Xcode gebruikte het profiel dat het al had. Installeer na die dag opnieuw voor een nieuw profiel";
+"companion.timed_out" = "{tool} was na {minutes} minuten niet klaar en is gestopt";

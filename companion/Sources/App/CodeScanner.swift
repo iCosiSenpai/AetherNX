@@ -66,6 +66,8 @@ struct CodeScanner: UIViewControllerRepresentable {
 /// as the QR code holds it; the caller reads it (LinkPairingLink.read) and says what it means.
 struct ScanSheet: View {
     let onCode: (String) -> Void
+    /// The person would rather type the code: the caller takes them where it is typed, once this sheet is gone (the Mac page is already there).
+    var onType: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var access: Access = .checking
@@ -124,7 +126,10 @@ struct ScanSheet: View {
                 Button("Open Settings") { openURL(url) }
                     .buttonStyle(ThemedButtonStyle())
             }
-            Button("Type the Code Instead") { dismiss() }
+            Button("Type the Code Instead") {
+                onType()
+                dismiss()
+            }
                 .buttonStyle(ThemedButtonStyle(role: .primary))
         }
         .padding(28)

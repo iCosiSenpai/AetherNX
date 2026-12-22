@@ -24,7 +24,7 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
     var target: String?
     var titleId: String?
     var game: String?
-    /// The job's title in the Mac's own words ("Installing on Alessio's iPhone").
+    /// The job's title in the Mac's own words ("Installing on Someone's iPhone").
     var title: String
     private(set) var stageIndex = 0
     private(set) var stageCount = 0

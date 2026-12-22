@@ -292,7 +292,7 @@ private struct SavesSection: View {
                 Image(systemName: game.save == nil ? "icloud.slash" : "icloud")
                     .font(.title3)
                     .foregroundStyle(.tint)
-                    .frame(width: 28)
+                    .frame(minWidth: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("In iCloud")
                         .font(.body.weight(.medium))

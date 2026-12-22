@@ -108,6 +108,42 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(sorted(k for k in keys if ('Localizable', k) not in used), [], 'Italian strings no source uses')
 
 
+class Project(unittest.TestCase):
+    """The iOS the Companion asks for. project.yml said 26.0 in a place XcodeGen does not read, so the build took the SDK's own version (27.3) and no older iPhone could
+    install it: what is checked is what Xcode is given, not what the file seems to say"""
+    MIN_IOS = '26.0'
+
+    def test_the_deployment_target_is_an_option_of_the_project(self):   # no tool needed: project.yml's own nesting
+        parents, found = [], []
+        for line in (COMPANION / 'project.yml').read_text(encoding='utf-8').splitlines():
+            m = re.match(r'^( *)([\w.-]+):(.*)$', line.split('#')[0].rstrip())
+            if not m: continue
+            parents = [(n, k) for n, k in parents if n < len(m[1])] + [(len(m[1]), m[2])]
+            if m[2] == 'iOS': found.append(('.'.join(k for _, k in parents), m[3].strip().strip('"')))
+        self.assertEqual(found, [('options.deploymentTarget.iOS', self.MIN_IOS)])
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('xcodegen') and simulator_sdk(), 'needs XcodeGen and Xcode')
+    def test_the_generated_project_builds_the_app_and_the_widgets_for_it(self):
+        with tempfile.TemporaryDirectory(prefix='aethernx-companion-project-') as tmp:
+            made = subprocess.run(['xcodegen', 'generate', '--quiet', '--spec', str(COMPANION / 'project.yml'), '--project', tmp], capture_output=True, text=True, timeout=120)
+            self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+            for target in ('AetherNXCompanion', 'AetherNXCompanionWidgets'):
+                shown = subprocess.run(['xcodebuild', '-project', str(Path(tmp) / 'AetherNXCompanion.xcodeproj'), '-target', target, '-configuration', 'Release',
+                                        '-sdk', 'iphoneos', '-showBuildSettings', '-json'], capture_output=True, text=True, timeout=300)
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                settings = {x['target']: x['buildSettings'] for x in json.loads(shown.stdout)}[target]
+                self.assertEqual(settings['IPHONEOS_DEPLOYMENT_TARGET'], self.MIN_IOS, target)   # the built Info.plist's MinimumOSVersion
+
+
+class Introduction(unittest.TestCase):
+    def test_nothing_in_the_introduction_runs_at_rest(self):
+        """Its scenes are played once, by a trigger: a repeating animation, a timeline or a timer would draw for a person who is only reading"""
+        for name in ('WelcomeView.swift', 'IntroWheel.swift', 'WhatsNew/WhatsNew.swift'):
+            code = re.sub(r'//.*', '', (COMPANION / 'Sources/App' / name).read_text(encoding='utf-8'))
+            self.assertEqual(re.findall(r'repeatForever|repeatCount|TimelineView|Timer\b|repeating: true|\.phaseAnimator\(\[', code), [], name)
+            for m in re.finditer(r'\.keyframeAnimator\(([^)]*\)?[^)]*)\)', code): self.assertIn('trigger:', m[1], name)
+
+
 class StringTables(unittest.TestCase):
     """Every language's tables of the app (dm/tools/l10n_check.py): a language it ships (project.yml CFBundleLocalizations) has every key the Italian
     table has, with the same arguments and complete plural forms; a draft language has only correct entries"""

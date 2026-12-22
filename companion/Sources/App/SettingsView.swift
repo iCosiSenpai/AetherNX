@@ -33,7 +33,7 @@ struct SettingsPage: View {
             }
 
             Section {
-                MotionPicker()
+                MotionPicker(inList: true)
             } header: {
                 ThemedHeading("Motion")
             } footer: {

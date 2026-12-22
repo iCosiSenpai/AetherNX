@@ -1627,7 +1627,6 @@
 "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "전체 출력(메시지에 나온 로그 파일)을 열거나, 대신 IPA를 사용하세요. ‘이 Mac에서 서명할 수 없나요? IPA 사용’을 여세요.";
 "%lld paired" = "페어링된 기기: %lld대";
 
-
 /* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
 "What's New" = "새로운 기능";
 "Steps" = "단계";
@@ -1758,3 +1757,7 @@
 "Does not work" = "안 돼요";
 "made with %@" = "%@(으)로 만듦";
 "Open Apple's Site" = "Apple 사이트 열기";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode에 아직 iOS 플랫폼이 없어서 기기용으로 빌드할 수 없어요.";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components에서 iOS 옆의 Get을 누른 다음 다시 설치해 주세요.";

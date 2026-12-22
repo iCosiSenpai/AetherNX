@@ -1,6 +1,5 @@
 /* AetherNX Companion, Traditional Chinese. Keys are the English text in the Swift sources. */
 
-"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "當 Mac 上的 AetherNX 在這裡建立遊戲的檔案夾後，遊戲就會出現：在其「設定」→「一般」→「雲端存檔」中選擇 iCloud Drive › AetherNX，然後建置或安裝遊戲。";
 "A scripted Mac, for the demo: nothing here is on the network." = "用於示範的模擬 Mac：這裡的內容都不經過網路。";
 "Adapting the game code" = "正在調整遊戲程式碼";
 "Add-on content" = "追加內容";
@@ -82,8 +81,6 @@
 "Not on iPhone or iPad yet" = "尚未安裝在 iPhone 或 iPad 上";
 "OK" = "好";
 "On its way from iCloud: read again in a moment." = "正在從 iCloud 下載：請稍後重新讀取。";
-"On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "在 Mac 上的 AetherNX 中：「設定」→「一般」→「雲端存檔」→ iCloud Drive › AetherNX。";
-"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "在 Mac 上打開 AetherNX →「裝置」，並開啟 AetherNX Companion。Mac 和此裝置必須在同一個網路上。在已配對的 Mac 上滑動即可忘記它。";
 "On this network" = "在此網路上";
 "Open Settings" = "打開「設定」";
 "Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "請從主畫面打開。由較新版 AetherNX 建置的遊戲 App 可從這裡打開：它們會認得連結 aethernx-%@://。";
@@ -138,7 +135,6 @@
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "無法先將 iCloud 中的存檔拷貝到 Backups（它可能還不在此裝置上）：未做任何變更。";
 "The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "iCloud 中的存檔會被這份於 %@ 儲存的存檔取代。被取代存檔的複本會保留在 Backups 中。每部裝置會在遊戲下次啟動時取用回復的存檔，並將自己的存檔保留在其備份中；有尚未傳送進度的裝置會詢問要使用哪一份。";
 "This Game Is Gone" = "這款遊戲已不存在";
-"This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "此 Mac 目前沒有顯示代碼。請在 Mac 上打開 AetherNX →「裝置」，然後選擇「配對 iPhone 或 iPad」。";
 "This device is no longer paired with the Mac. Pair it again." = "此裝置已不再與 Mac 配對。請重新配對。";
 "This game's app does not answer yet" = "此遊戲的 App 尚未回應";
 "This backup is not a whole save of this game: nothing was changed." = "此備份不是這款遊戲的完整存檔：未做任何變更。";
@@ -155,7 +151,6 @@
 "iOS did not let the app remember this folder. Choose it again, or another one." = "iOS 不允許 App 記住此檔案夾。請再次選擇，或選擇其他檔案夾。";
 "iOS does not let AetherNX use the local network. Turn it on in Settings › Privacy & Security › Local Network." = "iOS 不允許 AetherNX 使用區域網路。請在「設定」›「隱私權與安全性」›「區域網路」中開啟。";
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync 存在，但它不是引擎寫入的存檔。";
-"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "在 %@ 上打開 AetherNX →「裝置」，然後選擇「配對 iPhone 或 iPad」。輸入它顯示的代碼：代碼的有效時間為兩分鐘。";
 "That code did not work. Check the code on the Mac and type it again." = "該代碼無效。請檢查 Mac 上的代碼並重新輸入。";
 
 "Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "AetherNX 沒有相機權限，無法掃描代碼。請在「設定」中開啟，或輸入 Mac 上顯示的代碼。";
@@ -271,3 +266,12 @@
 "Pair with the Mac to follow its theme." = "與 Mac 配對後即可跟隨它的主題。";
 "Help" = "說明";
 "The introduction is shown again without changing the library or the pairing." = "會再次顯示簡介，不會改變資料庫或配對。";
+
+/* The introduction and the pairing, after the audit of 2.2.0: where the Mac's settings are now */
+"In AetherNX on the Mac, open Settings › Companion and turn on the live link. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "在 Mac 上的 AetherNX 中開啟「設定」›「Companion」，然後開啟即時連線。Mac 和此裝置必須在同一個網路上。在已配對的 Mac 上滑動即可忘記它。";
+"This Mac shows no code now. In AetherNX on the Mac, open Settings › Companion and choose Pair an iPhone or iPad." = "此 Mac 目前沒有顯示代碼。請在 Mac 上的 AetherNX 中開啟「設定」›「Companion」，然後選擇「配對 iPhone 或 iPad」。";
+"In AetherNX on %@, open Settings › Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "在 %@ 上的 AetherNX 中開啟「設定」›「Companion」，然後選擇「配對 iPhone 或 iPad」。輸入它顯示的代碼：代碼的有效時間為兩分鐘。";
+"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings › Saves, Mods & Cheats › Cloud Saves, then build or install the game." = "當 Mac 上的 AetherNX 在這裡建立遊戲的檔案夾後，遊戲就會出現：在其「設定」›「存檔、模組與金手指」›「雲端存檔」中選擇 iCloud Drive › AetherNX，然後建置或安裝遊戲。";
+"On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "在 Mac 上的 AetherNX 中：「設定」›「存檔、模組與金手指」›「雲端存檔」，然後選擇 iCloud Drive › AetherNX。";
+"Pairing…" = "正在配對…";
+"Paired with %@" = "已與 %@ 配對";

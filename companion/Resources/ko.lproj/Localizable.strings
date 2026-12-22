@@ -1,6 +1,5 @@
 /* AetherNX Companion, Korean. Keys are the English text in the Swift sources. */
 
-"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Mac의 AetherNX가 여기에 게임 폴더를 만들면 게임이 나타나요. AetherNX의 설정 → 일반 → 클라우드 세이브에서 iCloud Drive › AetherNX를 선택한 다음, 게임을 빌드하거나 설치하세요.";
 "A scripted Mac, for the demo: nothing here is on the network." = "데모용으로 시뮬레이션한 Mac이에요. 여기서는 아무것도 네트워크를 거치지 않아요.";
 "Adapting the game code" = "게임 코드 조정 중";
 "Add-on content" = "추가 콘텐츠";
@@ -82,8 +81,6 @@
 "Not on iPhone or iPad yet" = "아직 iPhone 또는 iPad에 없음";
 "OK" = "확인";
 "On its way from iCloud: read again in a moment." = "iCloud에서 받는 중이에요. 잠시 후 다시 읽으세요.";
-"On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "Mac의 AetherNX에서: 설정 → 일반 → 클라우드 세이브 → iCloud Drive › AetherNX.";
-"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "Mac에서 AetherNX → 기기를 열고 AetherNX Companion을 켜세요. Mac과 이 기기는 같은 네트워크에 있어야 해요. 페어링된 Mac을 쓸어넘기면 등록 해제할 수 있어요.";
 "On this network" = "이 네트워크";
 "Open Settings" = "설정 열기";
 "Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "홈 화면에서 여세요. 이후 버전의 AetherNX로 빌드한 게임 앱은 여기에서 열려요. 게임 앱이 aethernx-%@:// 링크를 인식해요.";
@@ -138,7 +135,6 @@
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "iCloud의 세이브 데이터를 먼저 Backups에 복사할 수 없었어요(아직 이 기기에 없을 수 있어요). 아무것도 변경되지 않았어요.";
 "The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "iCloud의 세이브 데이터가 %@에 저장된 이 세이브 데이터로 대체돼요. 대체되는 세이브 데이터의 사본은 Backups에 보관돼요. 각 기기는 다음에 게임을 시작할 때 복원된 세이브 데이터를 가져오고 자체 세이브 데이터는 백업에 보관해요. 보내지 않은 진행 상황이 있는 기기에서는 어느 쪽으로 플레이할지 물어봐요.";
 "This Game Is Gone" = "이 게임이 사라졌어요";
-"This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "지금 이 Mac에 코드가 표시되어 있지 않아요. Mac에서 AetherNX → 기기를 열고 ‘iPhone 또는 iPad 페어링’을 선택하세요.";
 "This device is no longer paired with the Mac. Pair it again." = "이 기기는 더 이상 Mac과 페어링되어 있지 않아요. 다시 페어링하세요.";
 "This game's app does not answer yet" = "이 게임의 앱이 아직 응답하지 않음";
 "This backup is not a whole save of this game: nothing was changed." = "이 백업은 이 게임의 완전한 세이브 데이터가 아니에요. 아무것도 변경되지 않았어요.";
@@ -155,7 +151,6 @@
 "iOS did not let the app remember this folder. Choose it again, or another one." = "iOS가 앱에서 이 폴더를 기억하도록 허용하지 않았어요. 이 폴더나 다른 폴더를 다시 선택하세요.";
 "iOS does not let AetherNX use the local network. Turn it on in Settings › Privacy & Security › Local Network." = "iOS에서 AetherNX의 로컬 네트워크 사용을 허용하지 않아요. ‘설정’ › 개인정보 보호 및 보안 › 로컬 네트워크에서 켜세요.";
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync가 있지만, 엔진이 작성한 세이브 데이터가 아니에요.";
-"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "%@에서 AetherNX → 기기를 열고 ‘iPhone 또는 iPad 페어링’을 선택하세요. 표시되는 코드를 입력하세요. 코드는 2분 동안 유효해요.";
 "That code did not work. Check the code on the Mac and type it again." = "코드가 맞지 않아요. Mac에 표시된 코드를 확인하고 다시 입력하세요.";
 
 "Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "AetherNX의 카메라 접근이 꺼져 있어 코드를 스캔할 수 없어요. 설정에서 켜거나, Mac에 표시된 코드를 입력하세요.";
@@ -271,3 +266,12 @@
 "Pair with the Mac to follow its theme." = "Mac과 페어링하면 Mac의 테마를 따를 수 있어요.";
 "Help" = "도움말";
 "The introduction is shown again without changing the library or the pairing." = "보관함이나 페어링을 바꾸지 않고 소개를 다시 보여 줘요.";
+
+/* The introduction and the pairing, after the audit of 2.2.0: where the Mac's settings are now */
+"In AetherNX on the Mac, open Settings › Companion and turn on the live link. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "Mac의 AetherNX에서 설정 › Companion을 열고 실시간 연결을 켜세요. Mac과 이 기기는 같은 네트워크에 있어야 해요. 페어링된 Mac을 쓸어넘기면 등록 해제할 수 있어요.";
+"This Mac shows no code now. In AetherNX on the Mac, open Settings › Companion and choose Pair an iPhone or iPad." = "지금 이 Mac에 코드가 표시되어 있지 않아요. Mac의 AetherNX에서 설정 › Companion을 열고 ‘iPhone 또는 iPad 페어링’을 선택하세요.";
+"In AetherNX on %@, open Settings › Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "%@의 AetherNX에서 설정 › Companion을 열고 ‘iPhone 또는 iPad 페어링’을 선택하세요. 표시되는 코드를 입력하세요. 코드는 2분 동안 유효해요.";
+"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings › Saves, Mods & Cheats › Cloud Saves, then build or install the game." = "Mac의 AetherNX가 여기에 게임 폴더를 만들면 게임이 나타나요. AetherNX의 설정 › 세이브 데이터, 모드 및 치트 › 클라우드 세이브에서 iCloud Drive › AetherNX를 선택한 다음, 게임을 빌드하거나 설치하세요.";
+"On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "Mac의 AetherNX에서: 설정 › 세이브 데이터, 모드 및 치트 › 클라우드 세이브에서 iCloud Drive › AetherNX를 선택하세요.";
+"Pairing…" = "페어링 중…";
+"Paired with %@" = "%@와(과) 페어링됨";

@@ -1758,3 +1758,7 @@
 "Does not work" = "動かない";
 "made with %@" = "%@で作成";
 "Open Apple's Site" = "Appleのサイトを開く";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode にまだ iOS プラットフォームがないため、デバイス用にビルドできません。";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components で iOS の横の Get を押してから、もう一度インストールしてください。";

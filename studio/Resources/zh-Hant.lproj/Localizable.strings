@@ -1757,3 +1757,7 @@
 "Does not work" = "無法執行";
 "made with %@" = "以 %@ 製作";
 "Open Apple's Site" = "打開 Apple 網站";
+
+/* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
+"Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode 還沒有 iOS 平台，因此無法為裝置建置。";
+"In Xcode › Settings › Components, press Get next to iOS, then install again." = "在 Xcode › Settings › Components 中按 iOS 旁邊的 Get，然後再次安裝。";
