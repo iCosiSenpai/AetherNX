@@ -131,6 +131,13 @@ struct SetupStage: View {
             }
             backdrop(skin)
             Color.clear.matchedGeometryEffect(id: "stageFrame", in: space, isSource: true)
+            GeometryReader { proxy in
+                if let wheel = SetupOrbit.place(in: proxy.size) {
+                    SetupOrbit(step: flow.step, skin: skin, side: wheel.side)
+                        .position(wheel.center)
+                }
+            }
+            .opacity(flow.isHandingOff ? 0 : appeared ? 1 : 0)
             VStack(spacing: 0) {
                 SetupHeader(flow: flow, skin: skin, space: space, jump: go, close: requestClose)
                 content(skin)

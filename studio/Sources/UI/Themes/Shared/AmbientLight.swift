@@ -57,7 +57,7 @@ enum AmbientLight: String, CaseIterable, Identifiable, Sendable {
 /// Its preview is the light of the theme on screen, drawn over a picture of the featured game, and runs only while the control is shown.
 struct AmbientLightControl: View {
     @AppStorage(AmbientLight.preferenceKey) private var stored = AmbientLight.standard.rawValue
-    @AppStorage(StudioTheme.key) private var theme: String?
+    @Environment(\.studioPalette) private var palette
     @Environment(MotionGate.self) private var gate
 
     private var light: Binding<AmbientLight> {
@@ -67,7 +67,7 @@ struct AmbientLightControl: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker(selection: light) {
-                Text("Off").tag(AmbientLight.off)
+                Text("Light off").tag(AmbientLight.off)
                 Text("Subtle").tag(AmbientLight.subtle)
                 Text("Bright").tag(AmbientLight.full)
             } label: {
@@ -75,31 +75,35 @@ struct AmbientLightControl: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            AmbientLightPreview(kind: StudioTheme.effective(theme).ambientKind, light: light.wrappedValue, running: gate.ambientRuns)
-                .frame(height: 96)
+            AmbientStage(theme: palette.theme, gain: light.wrappedValue.gain, running: gate.ambientRuns && light.wrappedValue != .off)
+                .frame(height: 110)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityHidden(true)
         }
     }
 }
 
-/// A small window of the theme's light over a sample picture, with the picture's colours taken from the sample itself.
-private struct AmbientLightPreview: View {
-    let kind: ThemeMotion.Ambient
-    let light: AmbientLight
+/// A theme's light on its own ground, with no game's picture: the setting's preview and the opening of What's New. Paper in Neo Japanese, a
+/// dusk elsewhere.
+struct AmbientStage: View {
+    let theme: StudioTheme
+    let gain: CGFloat
     let running: Bool
 
     var body: some View {
         ZStack {
-            // The ground the theme lights: paper in Neo Japanese, a dusk elsewhere
-            if kind == .dappledLight {
+            if theme == .neoJapanese {
                 NeoPalette.paper
             } else {
                 LinearGradient(colors: [Color(red: 0.10, green: 0.16, blue: 0.26), Color(red: 0.03, green: 0.05, blue: 0.09)], startPoint: .top, endPoint: .bottom)
             }
-            AmbientBackdrop(kind: kind, gain: light.gain, tint: nil, running: running && light != .off)
+            AmbientBackdrop(kind: theme.ambientKind, gain: gain, tint: nil, running: running)
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
+
+    /// Words over it.
+    static func ink(_ theme: StudioTheme) -> Color { theme == .neoJapanese ? NeoPalette.ink : .white }
 }
 
 extension StudioTheme {

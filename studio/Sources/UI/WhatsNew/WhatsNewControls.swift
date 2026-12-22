@@ -74,7 +74,7 @@ enum WhatsNewControl {
         case .keepsAwake: Form { KeepsAwakeSwitch() }
         case .spotlightGames: Form { SpotlightSwitch() }
         case .cloudSavesFolder: PreferencesSavesPane(cloudOnly: true)
-        case .ambientLight: AmbientLightControl()
+        case .ambientLight: Form { AmbientLightControl() }
         }
     }
 

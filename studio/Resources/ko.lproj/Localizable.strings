@@ -1589,13 +1589,8 @@
 "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 이전에는 세이브 구조마다 폴더가 따로 있었습니다. 그 세이브는 복사하고 확인한 뒤 백업으로 옮겼습니다.";
 "Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0부터 QR 코드로 페어링합니다. 켜기 전까지는 꺼져 있습니다.";
 "Install the Companion step by step" = "Companion을 단계별로 설치";
-"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "설정 › Companion에서 무료 Apple 계정으로 iPhone이나 iPad에 설치하는 과정을 단계별로 안내합니다.";
 "Engines name their games" = "엔진이 지원하는 게임을 표시";
-"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "각 엔진이 지원하는 게임을 나열합니다. 여러 개인 게임은 스크롤할 수 있는 목록으로 보여 줍니다.";
-"Ambient light on the Home banner" = "홈 배너의 주변 조명";
-"The Home banner has light and motion in all four themes." = "홈 배너가 네 가지 테마 모두에서 빛과 움직임을 보여 줍니다.";
 "Ambient light and motion" = "주변 조명과 움직임";
-"One setting for the Home banner in every theme." = "모든 테마의 홈 배너에 대한 설정 하나입니다.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 이전에는 '배너 빛'과 '골드 더스트' 두 스위치였습니다.";
 /* Ambient light (Settings, Appearance) */
 "Bright" = "밝게";
@@ -1620,10 +1615,18 @@
 
 /* Studio: What's New 2.2.0 (WhatsNewCatalog). */
 "A compatibility card for each game" = "게임마다 호환성 카드";
-"A game's Details show an honest card of what runs and what does not, and a note of your own." = "게임의 상세 정보에는 실행되는 것과 되지 않는 것을 솔직하게 보여 주는 카드와 직접 쓴 메모가 표시됩니다.";
 "Failures explained in plain words" = "실패 원인을 쉬운 말로 설명";
-"A failed step says what went wrong and what to do next, in plain words." = "실패한 단계는 무엇이 잘못되었고 다음에 무엇을 해야 하는지 쉬운 말로 알려 줍니다.";
 "A profile button with progress" = "진행 상황이 보이는 프로필 버튼";
-"The profile button shows the progress of a job and the devices connected." = "프로필 버튼에 작업의 진행 상황과 연결된 기기가 표시됩니다.";
 "Engine automatic updates" = "엔진 자동 업데이트";
 "A rolled-back engine stays where it is until you update it." = "롤백된 엔진은 업데이트할 때까지 그대로 유지됩니다.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "모든 테마의 배너에 빛을";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "추천 게임을 그 게임의 색으로 비추고, 빛이 움직입니다. 빛줄기, 금가루, 나뭇잎 사이의 햇살. 포인터도 따라갑니다.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "무료 Apple 계정으로 iPhone이나 iPad에 AetherNX Companion을 설치하는 안내입니다. 단계마다 확인하고 갱신할 때를 알려 줍니다.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "엔진마다 어떤 게임용인지 알려 주거나 게임 목록을 엽니다. 되돌린 버전은 그대로 유지됩니다.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "이 버전의 게임을 누가, 어떤 기기에서, 어디까지 해 봤는지 보여 줍니다. 아무도 해 보지 않았으면 그렇게 알리고, 직접 메모를 남길 수 있습니다.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "빌드나 게임이 멈추면 무슨 일이 있었는지, 가능한 원인과 할 일을 모두 이 Mac에서 알려 줍니다.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "막대의 내 사진이 진행 중인 작업의 진행률과 페어링된 기기의 연결 여부를 보여 줍니다.";
+"Light off" = "끔";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "이제 모든 테마에서 빛이 작동하며 켜져 있습니다. 세기를 고르거나 끌 수 있습니다.";

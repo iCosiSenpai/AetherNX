@@ -363,7 +363,10 @@ MainActor.assumeIsolated {
         sheet(CapturesSheet(), "captures", NSSize(width: 760, height: 560))
         // What's New as an update shows it: the 2.2.0 page, and the 2.1.0 one (SNAPSHOT_WHATSNEW=2.1.0 picks the older)
         sheet(WhatsNewSheet(releases: WhatsNewCatalog.releases(for: [ReleaseVersion(env["SNAPSHOT_WHATSNEW"] ?? "2.2.0") ?? ReleaseVersion("2.2.0")!])),
-              "whatsnew", NSSize(width: 680, height: 1600))   // tall: the settings the update touched are below the highlights
+              "whatsnew", NSSize(width: 680, height: 960))   // tall: all the highlights
+        for (name, page) in [("ambient", WhatsNewSheet.Page.setting(.ambientLight)), ("engines", .setting(.engineAutoUpdate)), ("notes", .notes)] {
+            sheet(WhatsNewSheet(releases: WhatsNewCatalog.releases(for: [ReleaseVersion("2.2.0")!]), page: page), "whatsnew-\(name)", NSSize(width: 680, height: 660))
+        }
         // The chooser of two saves that differ, on a synthetic AetherNX folder in the temporary folder (two fictional saves, one in each place)
         if let game = model.games.first(where: { $0.id == selection.selectedID }) ?? model.games.first {
             let titleID = "0100000000990000"

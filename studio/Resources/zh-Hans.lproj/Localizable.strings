@@ -1589,13 +1589,8 @@
 "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 之前，每种存档布局都有自己的文件夹。这些存档已被复制并检查，然后移到备份中。";
 "Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 起通过二维码配对。开启前处于关闭状态。";
 "Install the Companion step by step" = "逐步安装 Companion";
-"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "“设置”›“Companion”会用免费的 Apple 账户引导你在 iPhone 或 iPad 上安装。";
 "Engines name their games" = "引擎会列出它们的游戏";
-"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "每个引擎都会列出它支持的游戏。若某游戏有多个，会以可滚动的列表显示。";
-"Ambient light on the Home banner" = "主页横幅的环境光";
-"The Home banner has light and motion in all four themes." = "主页横幅在四种主题中都有光线和动态效果。";
 "Ambient light and motion" = "环境光和动态效果";
-"One setting for the Home banner in every theme." = "所有主题中首页横幅的单一设置。";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 之前：两个开关，“横幅光线”和“金色尘埃”。";
 /* Ambient light (Settings, Appearance) */
 "Bright" = "明亮";
@@ -1620,10 +1615,18 @@
 
 /* Studio: What's New 2.2.0 (WhatsNewCatalog). */
 "A compatibility card for each game" = "每款游戏的兼容性卡片";
-"A game's Details show an honest card of what runs and what does not, and a note of your own." = "游戏详情会显示一张如实的卡片，说明哪些可以运行、哪些不能，还有你自己的备注。";
 "Failures explained in plain words" = "用简单的语言解释失败原因";
-"A failed step says what went wrong and what to do next, in plain words." = "失败的步骤会用简单的语言说明出了什么问题以及接下来该怎么做。";
 "A profile button with progress" = "带进度显示的个人资料按钮";
-"The profile button shows the progress of a job and the devices connected." = "个人资料按钮显示任务的进度和已连接的设备。";
 "Engine automatic updates" = "引擎自动更新";
 "A rolled-back engine stays where it is until you update it." = "回滚的引擎会保持原样，直到你更新它。";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "每个主题的横幅都有光";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "精选游戏以自己的色彩被照亮，光会移动：光束、金粉、叶间阳光。它也会跟随指针。";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "引导你用免费的 Apple 账户把 AetherNX Companion 装到 iPhone 或 iPad：逐步检查，并提醒你何时续期。";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "每个引擎都会写明适用的游戏，或打开它的游戏列表。你退回的版本会保持不变。";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "谁试过这个版本的游戏、在哪台设备上、进行到哪里。没人试过的会如实写明，你也可以加上自己的备注。";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "构建或游戏停止时，AetherNX 会说明发生了什么、可能的原因和该怎么做，全部在这台 Mac 上完成。";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "栏上的头像会显示当前任务的进度，以及已配对的设备是否连接。";
+"Light off" = "关闭";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "现在每个主题都有光，并且已开启。选择强度，或将它关闭。";

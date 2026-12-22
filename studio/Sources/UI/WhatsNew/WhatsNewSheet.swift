@@ -9,11 +9,17 @@ struct WhatsNewSheet: View {
     @Environment(StudioPresentation.self) private var presentation
     @Environment(MotionGate.self) private var gate
     @Environment(\.studioPalette) private var palette
-    @State private var page: Page = .highlights
+    @State private var page: Page
     @State private var returnPage: Page = .highlights
     @State private var forward = true
     /// The opening: the mark and the cards arrive once, then stay at rest (MotionGate: nothing runs after this).
     @State private var arrived = false
+
+    /// `page`: where it opens (studio/tools/snapshots.swift draws each page).
+    init(releases: [WhatsNewRelease], page: Page = .highlights) {
+        self.releases = releases
+        _page = State(initialValue: page)
+    }
 
     enum Page: Hashable {
         case highlights
@@ -175,27 +181,43 @@ struct WhatsNewSheet: View {
         .scrollIndicators(.automatic)
     }
 
-    /// The brand mark and the version: the glyph draws in and turns once; the words follow it.
+    /// The opening: the theme's own light on its ground, the mark drawing itself, then the version and the words after it. The light goes on
+    /// while the page is seen; the rest happens once.
     private var opening: some View {
-        HStack(spacing: 14) {
-            BrandGlyph()
-                .fill(palette.accent)
-                .frame(width: 44, height: 42)
-                .scaleEffect(arrived || gate.level != .full ? 1 : 0.6)
-                .opacity(arrived ? 1 : 0)
+        let theme = palette.theme, ink = AmbientStage.ink(theme), full = gate.level == .full
+        return ZStack(alignment: .leading) {
+            AmbientStage(theme: theme, gain: gate.level == .full ? 1 : 0, running: gate.ambientRuns)
+            HStack(spacing: 20) {
+                ZStack {
+                    BrandGlyph().trim(from: 0, to: arrived || !full ? 1 : 0)
+                        .stroke(ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                        .animation(full ? .easeInOut(duration: 1.1) : nil, value: arrived)
+                    BrandGlyph().fill(theme == .neoJapanese ? NeoPalette.vermilion : theme == .luxuryGaming ? Luxury.gold : ink)
+                        .opacity(arrived ? 1 : 0)
+                        .animation(gate.animation(.easeOut(duration: 0.5).delay(0.75), reduced: .easeOut(duration: 0.2)), value: arrived)
+                }
+                .frame(width: 66, height: 64)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("AetherNX \(newest)")
-                    .font(palette.titleFont)
-                    .foregroundStyle(palette.ink)
-                Text("Here is what changed, and what you may want to review.")
-                    .font(.callout)
-                    .foregroundStyle(palette.secondary)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(verbatim: "AetherNX \(newest)")
+                        .font(.system(size: 30, weight: .bold))
+                        .tracking(-0.8)
+                    Text("Here is what changed, and what you may want to review.")
+                        .font(.callout)
+                        .opacity(0.86)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(ink)
+                .opacity(arrived ? 1 : 0)
+                .offset(x: arrived || !full ? 0 : -18)
+                .animation(gate.animation(.smooth(duration: 0.6).delay(0.35), reduced: .easeOut(duration: 0.2)), value: arrived)
             }
-            .opacity(arrived ? 1 : 0)
-            .offset(x: arrived || gate.level != .full ? 0 : -10)
+            .padding(.horizontal, 26)
         }
-        .padding(.bottom, 6)
+        .frame(height: 150)
+        .clipShape(RoundedRectangle(cornerRadius: palette.radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: palette.radius, style: .continuous).strokeBorder(palette.surfaceStroke, lineWidth: 1))
+        .padding(.bottom, 4)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -231,7 +253,7 @@ struct WhatsNewSheet: View {
         .overlay(RoundedRectangle(cornerRadius: palette.radius, style: .continuous).strokeBorder(palette.surfaceStroke, lineWidth: 1))
         .opacity(arrived ? 1 : 0)
         .offset(y: arrived || gate.level != .full ? 0 : 12)
-        .animation(gate.animation(.smooth(duration: 0.45).delay(0.06 * Double(index + 1)), reduced: .easeOut(duration: 0.2)), value: arrived)
+        .animation(gate.animation(.smooth(duration: 0.45).delay(0.55 + 0.07 * Double(min(index, 6))), reduced: .easeOut(duration: 0.2)), value: arrived)
     }
 
     /// One setting: what changed and what it was before, then its own control, as Settings draws it.

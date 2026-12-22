@@ -37,7 +37,7 @@ The NSO rewriter adapts AArch64 game modules to Apple's process and memory rules
 
 ## What's New and the first run (binding)
 
-- Every release has a What's New entry: a `WhatsNewRelease(version: "x.y.z", …)` in `studio/Sources/State/WhatsNewCatalog.swift` (Studio) and in `companion/Sources/App/WhatsNewCatalog.swift` (the Companion), with its highlights and the settings it touched. `studio/release.sh` refuses a VERSION without one.
+- Every release has a What's New entry: a `WhatsNewRelease(version: "x.y.z", …)` in `studio/Sources/State/WhatsNewCatalog.swift` (Studio) and in `companion/Sources/App/WhatsNew/WhatsNew.swift` (the Companion), with its highlights and the settings it touched. `studio/release.sh` refuses a VERSION without one.
 - A release that adds, removes or changes the default or the meaning of a setting lists it for review in its What's New, and updates `studio/settings_ledger.tsv` (`companion` rows too). `studio/tests/test_settings_ledger.py` fails when a key is missing from the ledger, or a row changed in the release is neither reviewed nor explained.
 - An update never shows the first-run setup. It shows What's New once, with the real controls of the settings it touched. The first-run setup covers every setting a new person must decide.
 - This applies to AetherNX Studio and to the Companion alike. Settings in the What's New controls keep the same keys and side effects as in Settings.

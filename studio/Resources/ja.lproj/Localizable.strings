@@ -1589,13 +1589,8 @@
 "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 より前は、セーブデータの配置ごとに専用のフォルダがありました。それらはコピーして確認し、バックアップに移しました。";
 "Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 から QR コードでペアリング。オンにするまで無効です。";
 "Install the Companion step by step" = "Companion を手順どおりインストール";
-"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "設定 › Companion で、無料の Apple アカウントを使った iPhone や iPad へのインストールを手順ごとに案内します。";
 "Engines name their games" = "エンジンが対応ゲームを表示";
-"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "各エンジンが対応するゲームを一覧にします。複数ある場合はスクロールできるリストで表示します。";
-"Ambient light on the Home banner" = "ホームのバナーの環境光";
-"The Home banner has light and motion in all four themes." = "ホームのバナーは 4 つのテーマすべてで光と動きがあります。";
 "Ambient light and motion" = "環境光とモーション";
-"One setting for the Home banner in every theme." = "すべてのテーマのホームバナーに対する設定が 1 つ。";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 より前は、「バナーの光」と「ゴールドダスト」の 2 つのスイッチでした。";
 /* Ambient light (Settings, Appearance) */
 "Bright" = "明るめ";
@@ -1620,10 +1615,18 @@
 
 /* Studio: What's New 2.2.0 (WhatsNewCatalog). */
 "A compatibility card for each game" = "ゲームごとの互換性カード";
-"A game's Details show an honest card of what runs and what does not, and a note of your own." = "ゲームの詳細には、動くものと動かないものを正直に示すカードと、あなた自身のメモが表示されます。";
 "Failures explained in plain words" = "失敗を平易な言葉で説明";
-"A failed step says what went wrong and what to do next, in plain words." = "失敗した手順は、何が問題だったか、次に何をすべきかを平易な言葉で伝えます。";
 "A profile button with progress" = "進捗を示すプロフィールボタン";
-"The profile button shows the progress of a job and the devices connected." = "プロフィールボタンには、実行中の処理の進捗と接続中のデバイスが表示されます。";
 "Engine automatic updates" = "エンジンの自動アップデート";
 "A rolled-back engine stays where it is until you update it." = "ロールバックされたエンジンは、更新するまでそのままです。";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "どのテーマでもバナーに光を";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "注目のゲームをそのゲームの色で照らし、光が動きます。光の筋、金の粉、木漏れ日。ポインタも追いかけます。";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "無料のApple AccountでAetherNX CompanionをiPhoneやiPadに入れるガイドです。各ステップを確認し、更新の時期も知らせます。";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "エンジンごとに対象のゲームを表示し、複数あるときは一覧を開けます。前のバージョンに戻したエンジンは、そのまま保たれます。";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "このバージョンのゲームを誰が、どのデバイスで、どこまで試したかがわかります。誰も試していなければそう書き、自分のメモも残せます。";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "ビルドやゲームが止まったとき、何が起きたか、考えられる原因、どうすればよいかを、すべてこのMacの中で説明します。";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "バーの自分の画像に、実行中のジョブの進み具合と、ペアリングしたデバイスの接続が表示されます。";
+"Light off" = "オフ";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "光がすべてのテーマで動くようになり、オンになっています。強さを選ぶか、オフにできます。";

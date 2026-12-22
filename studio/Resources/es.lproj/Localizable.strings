@@ -1566,13 +1566,8 @@
 "Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Antes de la 2.1.0, cada formato de guardados tenía su propia carpeta. Esos guardados se copiaron y comprobaron, y luego se apartaron en Copias de seguridad.";
 "Pairs by QR code in 2.1.0. Off until you turn it on." = "Se empareja con un código QR desde la 2.1.0. Desactivado hasta que lo actives.";
 "Install the Companion step by step" = "Instalar el Companion paso a paso";
-"Settings › Companion guides you through the install on your iPhone or iPad, with a free Apple account." = "Ajustes › Companion te guía en la instalación en iPhone o iPad, con una cuenta de Apple gratuita.";
 "Engines name their games" = "Los motores nombran sus juegos";
-"Each engine lists the games it covers. A game with several shows them in a list you can scroll." = "Cada motor enumera los juegos que cubre. Un juego con varios los muestra en una lista que puedes desplazar.";
-"Ambient light on the Home banner" = "Luz ambiental en el banner de Inicio";
-"The Home banner has light and motion in all four themes." = "El banner de Inicio tiene luz y movimiento en los cuatro temas.";
 "Ambient light and motion" = "Luz y movimiento ambientales";
-"One setting for the Home banner in every theme." = "Un solo ajuste para el banner de Inicio en cada tema.";
 "Before 2.2.0: two switches, Banner light and Gold dust." = "Antes de la 2.2.0: dos interruptores, Luz del banner y Polvo dorado.";
 /* Ambient light (Settings, Appearance) */
 "Bright" = "Intensa";
@@ -1597,10 +1592,18 @@
 
 /* Studio: What's New 2.2.0 (WhatsNewCatalog). */
 "A compatibility card for each game" = "Una tarjeta de compatibilidad para cada juego";
-"A game's Details show an honest card of what runs and what does not, and a note of your own." = "Los detalles de un juego muestran una tarjeta honesta de lo que funciona y lo que no, y una nota tuya.";
 "Failures explained in plain words" = "Fallos explicados con palabras sencillas";
-"A failed step says what went wrong and what to do next, in plain words." = "Un paso fallido dice, con palabras sencillas, qué salió mal y qué hacer después.";
 "A profile button with progress" = "Un botón de perfil con progreso";
-"The profile button shows the progress of a job and the devices connected." = "El botón de perfil muestra el progreso de un trabajo y los dispositivos conectados.";
 "Engine automatic updates" = "Actualizaciones automáticas del motor";
 "A rolled-back engine stays where it is until you update it." = "Un motor revertido se queda como está hasta que lo actualices.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "Luz en el banner, en todos los temas";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "El juego destacado se ilumina con sus propios colores y la luz se mueve: haces, polvo de oro, sol entre las hojas. También sigue al puntero.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "Una guía instala AetherNX Companion en tu iPhone o iPad con una cuenta de Apple gratuita: comprueba cada paso y te avisa cuándo renovar.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "Cada motor dice para qué juego es, o abre la lista de sus juegos. Una versión a la que volviste se queda donde la dejaste.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Quién probó esta versión del juego, en qué dispositivo y hasta dónde llegó. Si nadie lo probó, lo dice, y puedes añadir tu propia nota.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "Cuando una compilación o un juego se detiene, AetherNX dice qué pasó, la causa probable y qué hacer, todo en este Mac.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "Tu imagen en la barra muestra el avance de la tarea en curso y si hay un dispositivo enlazado conectado.";
+"Light off" = "Apagada";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "La luz ahora funciona en todos los temas y está encendida. Elige su intensidad o apágala.";
