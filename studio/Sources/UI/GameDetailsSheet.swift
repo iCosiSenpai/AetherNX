@@ -38,6 +38,7 @@ struct GameDetailsSheet: View {
                             case .captures: CapturesDetails(game: game)
                             case .builds: BuildsSection(game: game)
                             case .engine: EngineDetails(game: game)
+                            case .compatibility: CompatibilityDetails(game: game)
                             case .playOptions: PlayOptionsDetails(game: game)
                             case .saves: SavesDetails(game: game)
                             case .extras: ExtrasDetails(game: game)
@@ -115,12 +116,13 @@ private struct DetailsSectionList: View {
 }
 
 enum DetailsSection: String, CaseIterable, Identifiable {
-    case overview, statistics, builds, engine, playOptions, saves, captures, extras, online, storage, advanced
+    case overview, compatibility, statistics, builds, engine, playOptions, saves, captures, extras, online, storage, advanced
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
         case .overview: "Overview"
+        case .compatibility: "Compatibility"
         case .statistics: "Play Statistics"
         case .captures: "Captures"
         case .builds: "Builds"
@@ -137,6 +139,7 @@ enum DetailsSection: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .overview: "info.circle"
+        case .compatibility: "checkmark.seal"
         case .statistics: "chart.bar"
         case .captures: "photo.on.rectangle"
         case .builds: "hammer"
@@ -217,10 +220,14 @@ private struct OverviewSection: View {
         }
         if let failed = model.outcomes[game.id], !failed.succeeded {
             DetailsGroup(title: "Last job") {
-                Label { Text(verbatim: Redaction.redact("\(failed.title): \(failed.message)")).fixedSize(horizontal: false, vertical: true) } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.paletteWarning)
+                if let diagnosis = model.diagnoses.gameJobs[game.id] {
+                    DiagnosisCard(diagnosis: diagnosis, game: game, retry: model.jobFor(game)?.retry)
+                } else {
+                    Label { Text(verbatim: Redaction.redact("\(failed.title): \(failed.message)")).fixedSize(horizontal: false, vertical: true) } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.paletteWarning)
+                    }
+                    .font(.system(size: 13))
                 }
-                .font(.system(size: 13))
                 HStack {
                     Button("Show Activity") { presentation.open(.activity) }
                     Button("Dismiss") { model.dismissOutcome(game.id) }
@@ -237,6 +244,10 @@ private struct OverviewSection: View {
                         if case .unavailable(let blocker) = action { Text(verbatim: blocker.explanation).font(.caption).foregroundStyle(.secondary) }
                         if case .resolve(let blocker) = action { Text(verbatim: blocker.explanation).font(.caption).foregroundStyle(.secondary) }
                         if let line = engineLine(destination) { Text(verbatim: line).font(.caption).foregroundStyle(.secondary) }
+                        // What is known of this version there, in one line; Details › Compatibility has the records
+                        if let card = model.diagnoses.card(for: game), !game.isSwitch2 || destination == .mac {
+                            CompatibilityHeadline(platform: card.platform(for: destination), size: 11).foregroundStyle(.secondary)
+                        }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     Spacer()
@@ -249,6 +260,10 @@ private struct OverviewSection: View {
                     }
                 }
                 .font(.system(size: 13))
+            }
+            HStack {
+                Spacer()
+                Button("Compatibility…") { presentation.detailsSection = .compatibility }.controlSize(.small)
             }
         }
         DetailsGroup(title: "Game") {

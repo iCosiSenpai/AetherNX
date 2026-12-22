@@ -297,6 +297,8 @@ struct Game: Decodable, Hashable, Identifiable {
     var liftedFiles: Int
     var notes: [String]
     var capabilities: GameCapabilities?
+    /// What is known of this version (GameCompatibility.swift); nil from an engine folder older than it.
+    var compatibility: GameCompatibility?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -336,11 +338,12 @@ struct Game: Decodable, Hashable, Identifiable {
         let coded = ((try? c.decodeIfPresent([ToolMessage?].self, forKey: .notesI18N)) ?? nil) ?? []
         notes = (try c.decodeIfPresent([String].self, forKey: .notes) ?? []).enumerated().map { i, note in ToolText.render(note, i < coded.count ? coded[i] : nil) }
         capabilities = try? c.decodeIfPresent(GameCapabilities.self, forKey: .capabilities)   // an engine folder older than it has none
+        compatibility = try? c.decodeIfPresent(GameCompatibility.self, forKey: .compatibility)
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, titleId, name, folder, profile, base, container, buildInputSize, updates, dlc, compressed, archives, workDir, workReachable, workMovesTo, extractedVersions
-        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, notesI18N, capabilities
+        case displayVersion, nextendoVersion, icon, macApps, ipas, deviceInstall, saveDir, logFile, decompDir, liftedFiles, notes, notesI18N, capabilities, compatibility
     }
 
     /// 16 hex digits, the way a scan writes a title ID: nothing that could leave the folder it names a file or a folder in.

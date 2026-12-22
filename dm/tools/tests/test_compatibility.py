@@ -37,7 +37,7 @@ def records(*rows, profile=None):   # these records only, and this profile of th
         yield
 
 
-def card(*rows, profile=None, display='1.2.1', tid=TID, **more):
+def card(*rows, profile=None, display: str | None = '1.2.1', tid=TID, **more):
     with records(*rows, profile=profile): return compatibility.card(tid, display=display, **more)
 
 

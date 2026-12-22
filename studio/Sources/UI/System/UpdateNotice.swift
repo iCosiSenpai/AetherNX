@@ -58,6 +58,7 @@ private struct UpdateNoticeModifier: ViewModifier {
                         UpdateNoticeBanner(text: text, details: details, later: later)
                             .transition(bannerTransition)
                     }
+                    RunNotice()   // a game that closed because of an error (UI/Trust/DiagnosisCard.swift)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)

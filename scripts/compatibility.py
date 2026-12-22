@@ -132,7 +132,7 @@ def platform_card(tid, platform, gen, number, display, build, kind, nup, covered
     built = next((r for r in usable if r['match'] != 'other version'), None)   # compiled or declared, never run
     if built: detail = T('card.only_built' if built['level'] == 'compiled' else 'card.only_declared', engine=ea_short(built['name']))
     elif not builtin[0]: detail = builtin[1]
-    else: detail = T({'version': 'card.has_profile', 'title': 'card.other_profile'}.get(covered, 'card.provisional'))
+    else: detail = T('card.has_profile' if covered == 'version' else 'card.other_profile' if covered else 'card.provisional')
     return {**out, 'detail': detail}
 
 
@@ -187,7 +187,7 @@ def card(tid, kind=None, nup=False, version=None, display=None, build=None, has_
     gen = ea.generation_of(tid, vg.has_profile(tid) if has_profile is None else has_profile)[0]
     covered = coverage(tid, number, display or '', build)
     out = {'schema': 1, 'title_id': tid, 'version': display or None, 'version_number': number or None, 'main_build': build or None,
-           'profile': {'version': 'registered', 'title': 'other_version'}.get(covered, 'none')}
+           'profile': 'registered' if covered == 'version' else 'other_version' if covered else 'none'}
     for platform in ('mac', 'ios'): out[platform] = platform_card(tid, platform, gen, number, display or '', build, kind, nup, covered)
     points = open_points(tid)
     out.update(notes=list(points), note_source=NOTE_URL.format(tid=tid) if points else None, here=here(tid, mac_apps, engines, logs))

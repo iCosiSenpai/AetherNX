@@ -117,13 +117,17 @@ private struct JobPanel: View {
             case .cancelled:
                 Label("Stopped. The next build picks up the finished steps.", systemImage: "stop.circle")
             case .failed:
-                VStack(alignment: .leading, spacing: 8) {
-                    Label { Text(verbatim: Redaction.redact(job.failureMessage ?? String(localized: "The job stopped with an error."))) } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.warning)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    if let retry = job.retry {
-                        Button("Try Again") { retry() }.disabled(!model.canStartJob)
+                if let diagnosis = model.diagnoses.jobs[job.id] {
+                    DiagnosisCard(diagnosis: diagnosis, game: job.gameID.flatMap { id in model.games.first { $0.id == id } }, retry: job.retry)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label { Text(verbatim: Redaction.redact(job.failureMessage ?? String(localized: "The job stopped with an error."))) } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.warning)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        if let retry = job.retry {
+                            Button("Try Again") { retry() }.disabled(!model.canStartJob)
+                        }
                     }
                 }
             }

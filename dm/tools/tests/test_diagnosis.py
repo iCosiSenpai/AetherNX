@@ -114,7 +114,7 @@ CASES = {
     'run_cheats': [(run(facts=['cheats_on']), run('quit', facts=['cheats_on']))],
     'run_mod_missing': [(run('quit', lines=['[RED] launcher: mod folder /x/Mods/HD left out: it is not there (not downloaded from iCloud yet?)']),
                          run('quit', lines=['launcher: 1 mod(s) on: /x/Mods/HD']))],
-    'run_forced': [(run('cut', signal=9), run('crash', signal=11)), (run('cut'), run('quit'))],
+    'run_forced': [(run('cut', signal=9), run('crash', signal=11)), (run('cut'), run('froze', signal=9))],
 }
 
 
@@ -162,7 +162,7 @@ class Rules(unittest.TestCase):
             self.assertEqual(diagnosis.evaluate(run(status=70), diagnosis.load_rules())[0]['rule'], 'run_gpu')
 
 
-def log(*lines, end='launcher: the host exited with 0', started=True):
+def log(*lines, end: str | None = 'launcher: the host exited with 0', started=True):
     return '\n'.join([f'launcher: Stray ({TID}), host {HOST}', *(['[dm] build: commit abc, shader chain 00aa'] if started else []), *lines, *([end] if end else [])]) + '\n'
 
 

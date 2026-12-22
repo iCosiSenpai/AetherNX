@@ -73,7 +73,7 @@ def check_rules(rules=None):
         where = f'row {n} ({r["rule"]})'
         if not r['what'] or not set(r['what']) <= {'run', 'job', *JOBS}: problems.append(f'{where}: what {r["what"]}')
         if not (r['codes'] or r['exit'] or r['pattern'] or r['facts']): problems.append(f'{where}: no evidence')
-        if any(not re.fullmatch(r'\d{1,3}|sig\d{1,2}|crash|none', x) for x in r['exit']): problems.append(f'{where}: exit {r["exit"]}')
+        if any(not re.fullmatch(r'\d{1,3}|sig\d{1,2}|crash|cut|froze', x) for x in r['exit']): problems.append(f'{where}: exit {r["exit"]}')
         if not set(r['facts']) <= set(FACTS): problems.append(f'{where}: facts {r["facts"]}')
         if r['certainty'] not in ('certain', 'likely'): problems.append(f'{where}: certainty {r["certainty"]}')
         if r['clean'] not in ('-', 'yes', 'only'): problems.append(f'{where}: clean {r["clean"]}')
@@ -97,8 +97,7 @@ def ending(evidence):
     out = set()
     if evidence.get('status') is not None: out.add(str(evidence['status']))
     if evidence.get('signal') is not None: out.add(f'sig{evidence["signal"]}')
-    if evidence.get('outcome') == 'crash': out.add('crash')
-    if evidence.get('outcome') == 'cut': out.add('none')
+    if evidence.get('outcome') in ('crash', 'cut', 'froze'): out.add(evidence['outcome'])
     return out
 
 
@@ -230,12 +229,12 @@ def ended(text):
     return ('cut' if re.search(r'^\[dm\] ', text, re.M) else 'quit'), None, None   # no line of the host: the settings window was closed
 
 
-def host_running(text):   # whether the host this log is of runs now: its log has no end yet
+def host_running(text):   # whether the app this log is of runs now (its host, or its launcher still sending the save to the cloud): its log has no end yet
     m = START.match(text)
     if not m or END_EXIT.search(text) or END_SIGNAL.search(text): return False
     try: out = subprocess.run(['ps', '-axo', 'command='], capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError): return False
-    return any(line.startswith(m[3]) for line in out.splitlines())
+    return any(line.startswith(os.path.dirname(m[3]) + '/') for line in out.splitlines())
 
 
 def run_log(title_id, logs=None):   # the newest log of a game's Mac app, or None
@@ -267,17 +266,18 @@ def last_run(title_id, logs=None):
 def run_evidence(title_id, logs=None):
     """The evidence of a game's last run on this Mac, or None (no log, or the game is open)"""
     path = run_log(title_id, logs)
-    text = read_log(path) if path else None
+    if path is None: return None
+    text = read_log(path)
     if text is None or host_running(text): return None
     outcome, status, sig = ended(text)
+    if outcome == 'cut' and FROZE.search(text): outcome = 'froze'
     facts = set()
     if (m := next(iter(reversed(list(MODS.finditer(text)))), None)):
         if int(m[1]) or int(m[2]) or int(m[3]): facts.add('mods_on')
         if int(m[4]): facts.add('cheats_on')
     elif re.search(r'^launcher: \d+ mod\(s\) on: ', text, re.M): facts.add('mods_on')   # it ended before the host's own list
     lines = text.splitlines()
-    return {'what': 'run', 'outcome': outcome, 'status': status, 'signal': sig, 'codes': [], 'lines': lines, 'facts': sorted(facts), 'froze': bool(FROZE.search(text)),
-            'drew': any(x.startswith('[dm] ') for x in lines), 'ended': iso(path.stat().st_mtime), 'log': path}
+    return {'what': 'run', 'outcome': outcome, 'status': status, 'signal': sig, 'codes': [], 'lines': lines, 'facts': sorted(facts), 'drew': any(x.startswith('[dm] ') for x in lines), 'ended': iso(path.stat().st_mtime), 'log': path}
 
 
 # ---- the evidence of a job ----
@@ -285,9 +285,11 @@ def run_evidence(title_id, logs=None):
 def job_evidence(job):
     """The evidence of a job from what a front end saw of it: {what, status, failure: {msg, msg_i18n}, lines, engine, started}; raises ValueError when it is not that"""
     if not isinstance(job, dict): raise ValueError('not a JSON object')
-    failure = job.get('failure') if isinstance(job.get('failure'), dict) else {}
+    given = job.get('failure')
+    failure = given if isinstance(given, dict) else {}
     lines = [str(x) for x in job.get('lines') or [] if isinstance(x, str)]
-    text = failure.get('msg') if isinstance(failure.get('msg'), str) else ''
+    said = failure.get('msg')
+    text = said if isinstance(said, str) else ''
     status = job.get('status') if isinstance(job.get('status'), int) else None
     ended_well = status == 0 or status is not None and status - 128 in ASKED_SIGNALS   # done, or stopped by the person
     return {'what': job.get('what') if job.get('what') in JOBS else 'other', 'outcome': 'quit' if ended_well else 'failed', 'status': status,
@@ -336,7 +338,7 @@ def engine_facts(evidence, last_good=None):
 def what_happened(evidence):
     if evidence['what'] != 'run': return T(f'diagnose.what_{evidence["what"]}')
     if evidence['outcome'] == 'quit': return T('diagnose.what_run_quit')
-    if evidence['outcome'] == 'cut': return T('diagnose.what_run_froze' if evidence.get('froze') else 'diagnose.what_run_cut')
+    if evidence['outcome'] in ('cut', 'froze'): return T('diagnose.what_run_froze' if evidence['outcome'] == 'froze' else 'diagnose.what_run_cut')
     return T('diagnose.what_run_crash' if evidence.get('drew') else 'diagnose.what_run_boot')
 
 
