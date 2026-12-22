@@ -17,10 +17,11 @@ struct MacPage: View {
             statusSection
             if let job = link.job {
                 Section {
-                    JobProgressView(job: job)
+                    JobProgressView(job: job, live: link.isConnected)
                         .padding(.vertical, 2)
                 } header: {
-                    ThemedHeading(job.isRunning ? "Running on the Mac" : "Last on the Mac")
+                    // a job the Mac still reports as running, while the link is gone, is the last one seen: not a job running now
+                    ThemedHeading(job.isRunning && link.isConnected ? "Running on the Mac" : "Last on the Mac")
                 }
             }
             foundSection
@@ -93,7 +94,7 @@ struct MacPage: View {
             if let problem = link.problem {
                 Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(palette.warning)
                 if problem == .localNetworkDenied {
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -111,7 +112,7 @@ struct MacPage: View {
             if case .failed(let problem) = link.pairing, pairingWith == nil, !scanning {
                 Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(palette.warning)
             }
         }
     }
@@ -120,10 +121,6 @@ struct MacPage: View {
         Section {
             Button { scanning = true } label: {
                 Label("Scan the Code on the Mac", systemImage: "qrcode.viewfinder")
-            }
-            if link.macs.isEmpty {
-                Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
-                    .foregroundStyle(.secondary)
             }
             ForEach(link.macs) { mac in
                 let known = link.known(mac) != nil
@@ -157,7 +154,13 @@ struct MacPage: View {
         } header: {
             ThemedHeading("On this network")
         } footer: {
-            Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
+            // the empty note is a footnote, not a row: it says why the list is empty, and what to do about it
+            VStack(alignment: .leading, spacing: 6) {
+                if link.macs.isEmpty {
+                    Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
+                }
+                Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
+            }
         }
     }
 
@@ -197,6 +200,7 @@ struct MacPage: View {
 
 /// Pairing with a Mac: the code of 16 symbols it shows, typed here.
 private struct PairView: View {
+    @Environment(\.palette) private var palette
     let mac: FoundMac
     @Environment(MacLink.self) private var link
     @Environment(\.dismiss) private var dismiss
@@ -232,14 +236,14 @@ private struct PairView: View {
                     Section {
                         Label(notice, systemImage: "exclamationmark.triangle.fill")
                             .font(.callout)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(palette.warning)
                     }
                 }
                 if case .failed(let problem) = link.pairing {
                     Section {
                         Label(LinkText.problem(problem), systemImage: "exclamationmark.triangle.fill")
                             .font(.callout)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(palette.warning)
                     }
                 }
             }
@@ -289,6 +293,8 @@ private struct PairView: View {
 /// A job of the Mac as the phone follows it: the game, the step it is at and how far, or how it ended.
 struct JobProgressView: View {
     let job: BuildProgress
+    /// Whether the Mac is connected now. A running job with no link shows its last stage and when the Mac was last heard, with no progress bar.
+    var live = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -297,14 +303,21 @@ struct JobProgressView: View {
                 .foregroundStyle(tint)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: job.game ?? job.title)
+                Text(verbatim: job.game ?? LinkText.jobTitle(job))
                     .font(.body.weight(.medium))
-                if job.game != nil, !job.title.isEmpty {
-                    Text(verbatim: job.title)
+                if job.game != nil {
+                    Text(verbatim: LinkText.jobTitle(job))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                if job.isRunning {
+                if job.isRunning, !live {
+                    Text(LinkText.progress(job))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Text(LinkText.lastSeen(job))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if job.isRunning {
                     ProgressView(value: job.fraction ?? 0)
                         .padding(.vertical, 3)
                     Text(LinkText.progress(job))
@@ -353,7 +366,7 @@ struct JobBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            JobProgressView(job: job)
+            JobProgressView(job: job, live: link.isConnected)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
                 .onTapGesture(perform: open)
@@ -381,29 +394,34 @@ struct InstallFromMac: View {
     @Environment(MacLink.self) private var link
 
     var body: some View {
-        let answer = link.answers[titleId.uppercased()]
-        let job = link.job.flatMap { $0.titleId == titleId.uppercased() && $0.isRunning ? $0 : nil }
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                JobNotice.askPermission()
-                link.requestInstall(titleId: titleId)
-            } label: {
-                Label("Install from the Mac", systemImage: "macbook.and.iphone")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
+        // the wait of a request is counted from the clock, so the view looks again each minute
+        TimelineView(.everyMinute) { timeline in
+            let answer = link.answers[titleId.uppercased()]
+            let job = link.job.flatMap { $0.titleId == titleId.uppercased() && $0.isRunning ? $0 : nil }
+            let waiting = answer.map { MacLink.isPending($0) && timeline.date.timeIntervalSince($0.at) < MacLink.answerWait } ?? false
+            VStack(alignment: .leading, spacing: 6) {
+                Button {
+                    JobNotice.askPermission()
+                    link.requestInstall(titleId: titleId)
+                } label: {
+                    Label("Install from the Mac", systemImage: "macbook.and.iphone")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ThemedButtonStyle())
+                .disabled(!link.isConnected || job != nil || waiting)
+                Text(caption(answer: answer, job: job, waiting: waiting))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(ThemedButtonStyle())
-            .disabled(!link.isConnected || job != nil || answer?.state == "sent" || answer?.state == "asked")
-            Text(caption(answer: answer, job: job))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func caption(answer: MacLink.Answer?, job: BuildProgress?) -> String {
+    private func caption(answer: MacLink.Answer?, job: BuildProgress?, waiting: Bool) -> String {
         if let job { return LinkText.progress(job) }
         guard link.isConnected else { return String(localized: "Your Mac is not connected: open AetherNX on it, on the same network as this device.") }
+        if let answer, MacLink.isPending(answer), !waiting { return String(localized: "The Mac has not answered for four minutes. Ask again when someone is at the Mac.") }
         if let answer { return LinkText.answer(answer) }
         return String(localized: "The Mac builds the game if it has to and installs it on this device. It asks for your OK there the first time.")
     }

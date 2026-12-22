@@ -77,6 +77,8 @@ struct GameView: View {
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+        // the hero and the install action are one block: no rule between them (a List draws one at half width)
+        .listRowSeparator(.hidden)
     }
 
     /// The state of the game on this device, as a line with its symbol.
@@ -128,7 +130,7 @@ struct GameView: View {
     private func consoleHeader(_ game: GameFolder) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             ZStack(alignment: .bottomLeading) {
-                GameIcon(game: game, cornerScale: 0)
+                GameIcon(game: game, cornerScale: 0, initialsAt: .topLeading, initialsScale: 0.14)
                     .frame(maxWidth: .infinity)
                     .aspectRatio(1.35, contentMode: .fit)
                     .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))
@@ -365,6 +367,7 @@ private struct SavesSection: View {
 private struct ModsSection: View {
     let game: GameFolder
     @Binding var editMode: EditMode
+    @Environment(\.palette) private var palette
     @Environment(LibraryStore.self) private var store
 
     var body: some View {
@@ -382,7 +385,7 @@ private struct ModsSection: View {
                         if !mod.usable {
                             Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
                                 .font(.footnote)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(palette.warning)
                         } else if mod.hasCode {
                             Text("Its file changes are used; its code patches are not.")
                                 .font(.footnote)
@@ -478,7 +481,7 @@ private struct CheatsSections: View {
                 Text(verbatim: entry.name)
                 Text("Its lines are not code: the engine skips it.")
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(palette.warning)
             }
         }
     }

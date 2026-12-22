@@ -58,6 +58,7 @@ struct LibraryView: View {
     private var content: some View {
         if store.hasLoaded && store.games.isEmpty {
             ScrollView { empty.padding(.top, 80) }
+                .background(palette.window.ignoresSafeArea())
         } else {
             switch palette.theme {
             case .applePremium: AppleLibrary(games: store.games, open: open)
@@ -113,7 +114,8 @@ private struct JobLine: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if let job = link.job {
+        // a job that ended long ago is not news: it stays on the Mac's page as the last one, not in the library's banner
+        if let job = link.job, job.isRunning || Date().timeIntervalSince(job.seen) <= JobFreshness.bannerAfterEnd {
             JobBanner(job: job) { navigator.openMac() }
         }
     }
@@ -145,6 +147,7 @@ private struct AppleLibrary: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .background(palette.window)
     }
 }
 
@@ -188,6 +191,7 @@ private struct ConsoleLibrary: View {
             .padding(.vertical, 20)
         }
         .safeAreaInset(edge: .bottom) { ConsoleFooter(title: store.title) }
+        .background(palette.window)
     }
 }
 
@@ -201,7 +205,7 @@ private struct ConsoleHero: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            GameIcon(game: game, cornerScale: 0)
+            GameIcon(game: game, cornerScale: 0, initialsAt: .topLeading, initialsScale: 0.14)
                 .frame(maxWidth: .infinity)
                 .aspectRatio(1.35, contentMode: .fit)
                 .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))
@@ -302,7 +306,7 @@ private struct ConsoleFooter: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(palette.surface)
+        .background(palette.window)
         .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1) }
     }
 }
@@ -345,6 +349,7 @@ private struct LuxuryLibrary: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .background(palette.window)
     }
 }
 
@@ -381,6 +386,7 @@ private struct NeoLibrary: View {
             .padding(.vertical, 16)
         }
         .safeAreaInset(edge: .bottom) { LibrarySummary().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8) }
+        .background(palette.window)
     }
 }
 

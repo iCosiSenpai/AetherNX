@@ -8,6 +8,7 @@ AetherNX Companion is an iPhone and iPad app that shows the games you installed 
 - [How it talks to the Mac](#how-it-talks-to-the-mac)
 - [The look](#the-look)
 - [Signing, entitlements and containers](#signing-entitlements-and-containers)
+- [Live Activities and widgets](#live-activities-and-widgets)
 - [What the game apps read](#what-the-game-apps-read)
 - [The prototype](#the-prototype)
 
@@ -142,13 +143,30 @@ Text uses Dynamic Type styles up to the accessibility sizes. At those sizes a li
 
 The preferences are in the app's UserDefaults under keys without dots: `companionTheme`, `companionMotion`, `companionFollowMac` and `companionMacTheme` (the last Mac theme received).
 
-**Pictures.** Taken in the Simulator (iOS 27.3, iPhone 17 and iPad Pro 11-inch (M5)) with the demo library, which is invented, not Nintendo art:
+**Pictures.** Taken in the Simulator with the demo library, which is invented, not Nintendo art: iOS 27.3, an iPhone 17 and an iPad Pro 11-inch (M5). The pictures are in English, so one set reads the same, except the one whose name ends in `-italian`, which shows the Italian library. Each is a JPEG under about 200 KB: 1206 px wide for iPhone, 1640 px for iPad.
 
 | | | |
 |---|---|---|
-| ![Next-Gen Console library on an iPhone](images/companion/companion-library-nextgen-iphone.jpg) | ![Luxury Gaming game page on an iPhone](images/companion/companion-game-luxury-iphone.jpg) | ![Neo Japanese library on an iPhone](images/companion/companion-library-neo-iphone.jpg) |
-| ![Neo Japanese game page in Italian](images/companion/companion-game-neo-italian.jpg) | ![Luxury Gaming library at an accessibility text size](images/companion/companion-library-luxury-accessibility.jpg) | ![Luxury Gaming Settings on an iPhone](images/companion/companion-settings-luxury-iphone.jpg) |
-| ![Next-Gen Console library on an iPad with its sidebar](images/companion/companion-library-ipad-nextgen.jpg) | ![Neo Japanese Mac page on an iPhone](images/companion/companion-mac-neo-iphone.jpg) | |
+| ![Apple Premium library on an iPhone](images/companion/companion-library-applepremium-iphone.jpg) | ![Next-Gen Console library on an iPhone](images/companion/companion-library-nextgen-iphone.jpg) | ![Luxury Gaming game page on an iPhone](images/companion/companion-game-luxury-iphone.jpg) |
+| ![Neo Japanese library on an iPhone](images/companion/companion-library-neo-iphone.jpg) | ![Neo Japanese Mac page on an iPhone](images/companion/companion-mac-neo-iphone.jpg) | ![Luxury Gaming Settings on an iPhone](images/companion/companion-settings-luxury-iphone.jpg) |
+| ![Neo Japanese welcome on an iPhone](images/companion/companion-welcome-neo-iphone.jpg) | ![Luxury Gaming library at an accessibility text size](images/companion/companion-library-luxury-accessibility.jpg) | ![Neo Japanese library in Italian](images/companion/companion-library-neo-italian.jpg) |
+| ![Next-Gen Console library on an iPad with its sidebar](images/companion/companion-library-ipad-nextgen.jpg) | ![Neo Japanese game page on an iPad](images/companion/companion-game-ipad-neo.jpg) | |
+
+What each picture shows (device, language, theme):
+
+- `companion-library-applepremium-iphone.jpg`: the library, iPhone, English, Apple Premium.
+- `companion-library-nextgen-iphone.jpg`: the library with the hero of a game that has no picture (its initials at the top), and the status bar at the foot; iPhone, English, Next-Gen Console.
+- `companion-game-luxury-iphone.jpg`: a game's page with Play and "Install from the Mac" under it, with no rule between them; iPhone, English, Luxury Gaming.
+- `companion-library-neo-iphone.jpg`: the library on the paper ground, numbered rules; iPhone, English, Neo Japanese.
+- `companion-mac-neo-iphone.jpg`: the Mac's page, with the demo's note as a footnote (no row); iPhone, English, Neo Japanese.
+- `companion-settings-luxury-iphone.jpg`: Settings, with Motion as a section and no label row of its own; iPhone, English, Luxury Gaming.
+- `companion-welcome-neo-iphone.jpg`: the first screen, before a library is chosen; iPhone, English, Neo Japanese.
+- `companion-library-luxury-accessibility.jpg`: the library at the accessibility-extra-large text size, the art stacked above each game's text; iPhone, English, Luxury Gaming.
+- `companion-library-neo-italian.jpg`: the library in Italian, with the job line translated; iPhone, Italian, Neo Japanese.
+- `companion-library-ipad-nextgen.jpg`: the library in the split view, with the sidebar on the look's ground; iPad Pro 11-inch (M5), English, Next-Gen Console.
+- `companion-game-ipad-neo.jpg`: a game's page in the split view, with the warning in the look's colour; iPad Pro 11-inch (M5), English, Neo Japanese.
+
+**English-only rule:** the pictures in this folder are English, except the one named with `-italian`. A picture in another language is named with its language, so the set's language is visible from its name.
 
 **Not tested on a device or in these runs:** iPhone Duo and foldable sizes, Stage Manager and free resizing of the iPad window, iPhone landscape (the Simulator could not be rotated from the command line; the layouts use size classes, but no landscape picture was taken), the zoom transition's feel on hardware, VoiceOver with a spoken pass, and the Follow the Mac's Theme switch with a real Mac (the link test covers the line, not the screen).
 
@@ -160,9 +178,26 @@ The preferences are in the app's UserDefaults under keys without dots: `companio
 | Read the saves of game apps that use automatic iCloud (iCloud Drive › HorizonNative) | The iCloud container `iCloud.io.github.icosisenpai.horizonnative`, owned by the maintainer's team: entitlements `com.apple.developer.icloud-services = [CloudDocuments]`, `com.apple.developer.icloud-container-identifiers` and `com.apple.developer.ubiquity-container-identifiers` naming it, and the same `NSUbiquitousContainers` entry the game apps have ([project.yml](../dm/ios/project.yml)). Only a build signed by that team gets it. | 1, optional |
 | The live link | `NSLocalNetworkUsageDescription`, `NSBonjourServices`, in the companion's Info.plist and in Studio's. No entitlement: browsing Bonjour needs none. The person allows the local network once on each side. | 2 |
 | Results and requests away from home | The same container, with `CloudKit` added to `com.apple.developer.icloud-services`. | later |
+| The widgets and the job's Live Activity | An App Group (`group.io.github.icosisenpai.aethernx`) on the app and on the widget extension (`io.github.icosisenpai.aethernx.companion.widgets`), with `com.apple.security.application-groups` in [AppGroup.entitlements](../companion/Entitlements/AppGroup.entitlements). `companion/build.sh` passes that file and the team only when `COMPANION_TEAM` is set. Without the group, the app writes and reads no shared file and every widget shows its neutral state. Live Activities need no entitlement, only `NSSupportsLiveActivities` and the person's permission in Settings. | 2 |
 | A handoff on the device without iCloud | An App Group (`group.io.github.icosisenpai.aethernx`) in the companion and in every game app. `./aethernx install` would have to add it to the entitlements it signs with, under the person's team. Not needed while iCloud carries everything. | later |
 
 The proposed bundle ID is `io.github.icosisenpai.aethernx.companion`, with the same team suffix rule as the game apps (`device_install.team_variant`). The prototype builds for the Simulator without signing. No App ID or container is registered for it.
+
+## Live Activities and widgets
+
+The app keeps a small snapshot of the library and the link in its App Group container, for the widgets to read (`companion/Sources/Core/LiveActivity.swift`). It holds the games' names, title IDs and last save times, the Mac's name and state, the look, and the job's words. Nothing secret is in it.
+
+- **Widgets** (`companion/Widgets/`): *Recent games* (small, medium, large), *Mac* (small, and the lock screen's rectangular and circular), and *A game* (small and medium, with a picker of the snapshot's games and a Play). Each tap opens the companion's own link: `aethernx-companion://game/<title ID>`, `…/game/<title ID>/play`, or `…://mac`. The app opens the game's page, or starts the game's app as the game's page does. Widgets reload from a 30-minute timeline and when the app writes a new snapshot that changes what they show; no timer runs in them.
+- **Live Activity**: a job the Mac runs while the link is up. It starts while the app is in front and is updated with each word of the Mac. Lock Screen, and the Dynamic Island compact, minimal and expanded views, show the game, the step and its progress, and the time left. A finished job shows its result (with the device name for an install) and goes after fifteen minutes. Without the Mac's words, a job shows as "Last seen at …" with no progress bar: see the stale rule below.
+- **The stale rule**: a running job whose last word is more than 120 seconds old is stale. The activity's stale date is set to that time, and the Lock Screen view reads the system's stale flag from it. The Mac page and the widgets apply the same window to a job while the link is gone. The *Mac* widget also believes "Connected" only for that window after the app last wrote its snapshot (it writes one as it leaves the front): then it says when the Mac was last seen, and after twelve hours that it is not connected.
+- **The limit**: there is no push server. The phone learns of the Mac's progress only while the app runs or in the short grace time iOS gives an app that leaves the front. After that the activity is stale until the Mac is heard again. A step that is silent for two minutes also shows as stale, even while connected.
+- **If Live Activities are off** in Settings, the app starts none and says nothing about it.
+- **Without the App Group** (an unsigned build, an unsigned IPA, or an App Group the team did not sign with): the widgets show the app's name and "Open AetherNX Companion to share your library", and a tap opens the app. The Live Activity still works, with a neutral tile in place of the game's icon.
+- **Languages**: every string is in the twelve languages of the companion's table (`Resources/*.lproj/Localizable.strings`), the widgets' included.
+- **Reduce Motion**: the widgets do not animate. The activity follows the system's own presentation.
+- **VoiceOver**: each widget and the activity have a single label built from their words.
+
+What was checked here: the Simulator build with the extension, its embedding, the link and job logic and the snapshot store in the Swift check, and the Mac page's stale states (see the notes in the review). Not checked: a device, the Lock Screen, a widget tap, and the Dynamic Island in a capture (the activity is created and active in the Simulator's log, but its island was not captured).
 
 ## What the game apps read
 

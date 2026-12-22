@@ -24,6 +24,7 @@ struct RootView: View {
     @Environment(LookStore.self) private var look
     @Environment(MacLink.self) private var link
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var navigator = Navigator()
@@ -31,6 +32,8 @@ struct RootView: View {
     @Namespace private var zoom
     /// A pairing code a link opened from outside (the system Camera, a message) holds: the person says yes before it pairs.
     @State private var offer: LinkPairingLink.Offer?
+    /// Keeps the widgets' snapshot in step with the library, the link and the look (SharedSnapshot.swift).
+    @State private var shared = SharedSnapshot()
 
     var body: some View {
         @Bindable var store = store
@@ -77,9 +80,16 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await store.reload() } }   // iCloud may have brought changes from the Mac meanwhile
+            if phase == .background { publishSnapshot(leaving: true) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.phaseChanged(to: phase) }
         .onChange(of: sizeClass, initial: true) { _, size in navigator.split = size == .regular }
+        .onChange(of: store.games, initial: true) { _, _ in publishSnapshot() }
+        .onChange(of: link.isConnected) { _, _ in publishSnapshot() }
+        .onChange(of: link.connectedMac) { _, _ in publishSnapshot() }
+        .onChange(of: link.pairings) { _, _ in publishSnapshot() }
+        .onChange(of: link.job) { _, _ in publishSnapshot() }
+        .onChange(of: look.effective(paired: !link.pairings.isEmpty)) { _, _ in publishSnapshot() }
         .onChange(of: link.showsPage, initial: true) { _, wanted in
             if wanted {
                 navigator.openMac()
@@ -97,13 +107,45 @@ struct RootView: View {
 }
 
 extension RootView {
-    /// A link from outside: a pairing code asks first (the alert above); anything else of ours says why it cannot pair.
+    /// The widgets' snapshot, from what the app has now.
+    fileprivate func publishSnapshot(leaving: Bool = false) {
+        shared.publish(games: store.games, link: link, theme: look.effective(paired: !link.pairings.isEmpty), leaving: leaving)
+    }
+
+    /// A link from outside: a pairing code asks first (the alert above); the companion's own links (a widget's tap) open their page; anything
+    /// else of ours says why it cannot pair.
     fileprivate func open(_ url: URL) {
+        if let route = CompanionRoute.read(url) {
+            go(route)
+            return
+        }
         let reading = LinkPairingLink.read(url.absoluteString)
         if case .offer(let found) = reading {
             offer = found
         } else {
             store.message = LinkText.reading(reading) ?? ""
+        }
+    }
+
+    /// A game's page, or its play (the game app's own link, as the game's page does it), or the Mac's page.
+    private func go(_ route: CompanionRoute) {
+        switch route {
+        case .mac:
+            navigator.openMac()
+        case .game(let titleId), .play(let titleId):
+            guard let game = store.games.first(where: { $0.titleId?.uppercased() == titleId }) else {
+                store.message = String(localized: "This game is not in your library.")
+                return
+            }
+            if case .play = route {
+                guard let url = URL(string: "aethernx-\(titleId.lowercased())://play") else { return }
+                openURL(url) { accepted in
+                    if !accepted { store.message = String(localized: "The game's app is not on this device, so it cannot start.") }
+                }
+            } else {
+                navigator.place = .library   // a page opens in the library's stack (on an iPad, the sidebar's library)
+                navigator.path = [GameRoute(id: game.id, source: .feature)]
+            }
         }
     }
 }
@@ -124,6 +166,7 @@ private struct StackRoot: View {
 /// An iPad in a regular width: the places in a sidebar, and the place's own stack in the detail, where a game's page opens.
 private struct SplitRoot: View {
     @Environment(Navigator.self) private var navigator
+    @Environment(\.palette) private var palette
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -134,6 +177,8 @@ private struct SplitRoot: View {
                 Label("Settings", systemImage: "gearshape").tag(Place.settings)
             }
             .navigationTitle("AetherNX")
+            .scrollContentBackground(.hidden)
+            .background(palette.window)
         } detail: {
             NavigationStack(path: $navigator.path) {
                 detail

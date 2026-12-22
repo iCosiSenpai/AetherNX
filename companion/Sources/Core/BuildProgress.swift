@@ -41,6 +41,8 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
     /// Why it stopped: the Mac's own words when the job line has them, else the script's last `[RED] ` message.
     private(set) var failure: String?
     private(set) var finished: [Stage] = []
+    /// When the Mac last said anything about this job, on the phone's clock: the job line or the last event (the stale rule: LiveActivity.swift).
+    private(set) var seen = Date()
 
     /// nil for a line that is no job, or one in a state this build does not know.
     init?(_ line: LinkLine) {
@@ -75,6 +77,7 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
     mutating func update(_ line: LinkLine) {
         guard line.link == "job", line.id == id, let state = line.state.flatMap(State.init(rawValue:)) else { return }
         self.state = state
+        seen = Date()
         if let title = line.title, !title.isEmpty { self.title = title }
         if let message = line.message, !message.isEmpty {
             failure = message
@@ -89,6 +92,7 @@ struct BuildProgress: Equatable, Identifiable, Sendable {
 
     /// One event of the script. One this build does not know changes nothing.
     mutating func apply(_ event: [String: Any]) {
+        seen = Date()
         func number(_ key: String) -> Double? { (event[key] as? NSNumber)?.doubleValue }
         switch event["ev"] as? String {
         case "stage":
