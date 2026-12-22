@@ -1004,7 +1004,6 @@
 "Writes the project that Xcode signs for your device: the engine, the shaders, the icon and the game's own settings." = "Xcodeがお使いのデバイス用に署名するプロジェクトを書き出します：エンジン、シェーダ、アイコン、ゲーム独自の設定。";
 "Xcode does nothing from the command line until its license is accepted and its first-launch components are installed." = "使用許諾契約に同意し、初回起動時のコンポーネントをインストールするまで、Xcodeはコマンドラインから何も実行しません。";
 "Xcode Project" = "Xcodeプロジェクト";
-"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Xcodeプロジェクト、デバイスへのインストール、ゲームファイルを別にしたiPhone用ビルドでは、抽出したファイルから作成されるため、常にそれらのファイルが保持されます。個別の選択で準備したゲームでは、その選択が保たれます。";
 "Xcode signs the app with your Apple team for the chosen iPhone or iPad, and makes the provisioning profile it needs." = "Xcodeが、選択したiPhoneまたはiPad用にAppleチームでAppに署名し、必要なプロビジョニングプロファイルを作成します。";
 "Xcode's command-line tools selected" = "Xcodeのコマンドラインツールが選択されています";
 "You sign in on Nextendo's own page: your password goes to Nextendo, never to AetherNX, which keeps only the sign-in it gets back, in this Mac's Keychain. Online play needs a Nextendo account with a confirmed e-mail address and a linked Discord account, and is open on one device at a time." = "サインインはNextendo自身のページで行います。パスワードはNextendoに送信され、AetherNXに送信されることはありません。AetherNXは返されたサインイン情報のみを、このMacのキーチェーンに保存します。オンラインプレイには、メールアドレスが確認済みでDiscordアカウントがリンクされたNextendoアカウントが必要です。また、一度に1台のデバイスでのみ利用できます。";
@@ -1396,6 +1395,8 @@
 "verified by %@" = "%@による検証済み";
 "version %@" = "バージョン%@";
 "wrong revision" = "リビジョンが違います";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "ペアリング用の QR コード。機器のカメラで読み取れます。隣のコードでもペアリングできます。";
+"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Xcodeプロジェクト、デバイスへのインストール、ゲームファイルを別にしたiPhone用ビルドでは、抽出したファイルから作成されるため、常にそれらのファイルが保持されます。個別の選択で準備したゲームでは、その選択が保たれます。";
 "Where you play" = "プレイする場所";
 "Ready here: %lld of %lld" = "準備済み: %2$lld本中%1$lld本";
 "Games become Mac apps and open here" = "ゲームはMac Appになり、このMacで開きます";

@@ -1004,7 +1004,6 @@
 "Writes the project that Xcode signs for your device: the engine, the shaders, the icon and the game's own settings." = "写入 Xcode 为你的设备签名的项目：引擎、着色器、图标以及游戏自身的设置。";
 "Xcode does nothing from the command line until its license is accepted and its first-launch components are installed." = "在接受 Xcode 的许可协议并安装其首次启动组件之前，Xcode 无法从命令行执行任何操作。";
 "Xcode Project" = "Xcode 项目";
-"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Xcode 项目、设备上的安装以及游戏文件分离的 iPhone 构建始终会保留提取的文件：它们由这些文件生成。使用单独选择准备的游戏会保留这些选择。";
 "Xcode signs the app with your Apple team for the chosen iPhone or iPad, and makes the provisioning profile it needs." = "Xcode 使用你的 Apple 团队为所选 iPhone 或 iPad 签名 App，并创建所需的预置描述文件。";
 "Xcode's command-line tools selected" = "已选择 Xcode 的命令行工具";
 "You sign in on Nextendo's own page: your password goes to Nextendo, never to AetherNX, which keeps only the sign-in it gets back, in this Mac's Keychain. Online play needs a Nextendo account with a confirmed e-mail address and a linked Discord account, and is open on one device at a time." = "你需要在 Nextendo 自己的页面上登录：你的密码会发送给 Nextendo，绝不会发送给 AetherNX，AetherNX 只会将获得的登录信息保存在这台 Mac 的钥匙串中。在线游戏需要一个已确认电子邮件地址并关联了 Discord 账户的 Nextendo 账户，且同一时间只能在一台设备上使用。";
@@ -1396,6 +1395,8 @@
 "verified by %@" = "由 %@ 验证";
 "version %@" = "版本 %@";
 "wrong revision" = "修订版本错误";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "配对用的二维码。设备的相机可以读取；旁边的代码同样有效。";
+"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Xcode 项目、设备上的安装以及游戏文件分离的 iPhone 构建始终会保留提取的文件：它们由这些文件生成。使用单独选择准备的游戏会保留这些选择。";
 "Where you play" = "在哪里玩";
 "Ready here: %lld of %lld" = "可在此玩：%lld / %lld";
 "Games become Mac apps and open here" = "游戏会成为 Mac App，并在这里打开";

@@ -999,7 +999,6 @@
 "Writes the project that Xcode signs for your device: the engine, the shaders, the icon and the game's own settings." = "Escribe el proyecto que Xcode firma para tu dispositivo: el motor, los shaders, el icono y los propios ajustes del juego.";
 "Xcode does nothing from the command line until its license is accepted and its first-launch components are installed." = "Xcode no hace nada desde la línea de comandos hasta que se acepte su licencia y se instalen sus componentes del primer inicio.";
 "Xcode Project" = "Proyecto de Xcode";
-"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Los proyectos de Xcode, las instalaciones en un dispositivo y las compilaciones para iPhone con los archivos del juego aparte siempre conservan los archivos extraídos: se crean a partir de ellos. Un juego preparado con opciones propias las conserva.";
 "Xcode signs the app with your Apple team for the chosen iPhone or iPad, and makes the provisioning profile it needs." = "Xcode firma la app con tu equipo de Apple para el iPhone o iPad elegido y crea el perfil de aprovisionamiento que necesita.";
 "Xcode's command-line tools selected" = "Herramientas de línea de comandos de Xcode seleccionadas";
 "You sign in on Nextendo's own page: your password goes to Nextendo, never to AetherNX, which keeps only the sign-in it gets back, in this Mac's Keychain. Online play needs a Nextendo account with a confirmed e-mail address and a linked Discord account, and is open on one device at a time." = "Inicias sesión en la propia página de Nextendo: tu contraseña va a Nextendo, nunca a AetherNX, que solo guarda el inicio de sesión que recibe, en el llavero de este Mac. El juego en línea requiere una cuenta de Nextendo con una dirección de correo electrónico confirmada y una cuenta de Discord vinculada, y está abierto en un solo dispositivo a la vez.";
@@ -1373,6 +1372,8 @@
 "verified by %@" = "verificado por %@";
 "version %@" = "versión %@";
 "wrong revision" = "revisión incorrecta";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "Código QR para emparejar. La cámara de un dispositivo lo lee; el código de al lado también funciona.";
+"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Los proyectos de Xcode, las instalaciones en un dispositivo y las compilaciones para iPhone con los archivos del juego aparte siempre conservan los archivos extraídos: se crean a partir de ellos. Un juego preparado con opciones propias las conserva.";
 "Where you play" = "Dónde juegas";
 "Ready here: %lld of %lld" = "Listos aquí: %lld de %lld";
 "Games become Mac apps and open here" = "Los juegos se convierten en apps para Mac y se abren aquí";

@@ -30,6 +30,8 @@ final class CompanionHost {
     /// The phones connected now, by ID.
     private(set) var connected: Set<String> = []
     private(set) var pairingCode: String?
+    /// When the code on show stops being good (its two minutes), for the clock the pairing sheet shows and the QR code's `until`.
+    private(set) var pairingEnds: Date?
     /// The phone the code on show just paired, for the pairing sheet to say so.
     private(set) var justPaired: PairedPhone?
     /// The install a phone asked for, while its alert shows.
@@ -175,6 +177,14 @@ final class CompanionHost {
         phones = server?.identity.phones ?? []
         connected = server?.connectedPhones ?? []
         pairingCode = server?.pairingCode
+        pairingEnds = server?.pairingEnds
+    }
+
+    /// What the QR code of the code on show says (LinkPairingLink): the code, this Mac's name as its service shows it, and when it ends.
+    /// nil while no code shows.
+    var pairingLink: String? {
+        guard let code = pairingCode, let ends = pairingEnds else { return nil }
+        return LinkPairingLink.url(code: code, mac: name, until: ends)
     }
 
     // MARK: Pairing and the phones

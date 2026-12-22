@@ -1,3 +1,5 @@
 /* AetherNX Companion, Traditional Chinese: what iOS shows when it asks for the local network. */
 
 "NSLocalNetworkUsageDescription" = "在區域網路上尋找你 Mac 上的 AetherNX，以追蹤其建置與安裝，並提出安裝要求。";
+
+"NSCameraUsageDescription" = "讀取 Mac 上 AetherNX 顯示的 QR 碼，以配對本裝置。也可以輸入代碼。";

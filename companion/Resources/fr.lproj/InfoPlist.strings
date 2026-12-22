@@ -1,3 +1,5 @@
 /* AetherNX Companion, French: what iOS shows when it asks for the local network. */
 
 "NSLocalNetworkUsageDescription" = "Trouve AetherNX sur votre Mac via le réseau local, pour suivre ses builds et ses installations et lui demander une installation.";
+
+"NSCameraUsageDescription" = "Lit le code QR qu'AetherNX affiche sur le Mac, pour associer cet appareil. Taper le code fonctionne aussi.";

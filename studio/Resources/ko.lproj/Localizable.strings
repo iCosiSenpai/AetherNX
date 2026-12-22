@@ -1004,7 +1004,6 @@
 "Writes the project that Xcode signs for your device: the engine, the shaders, the icon and the game's own settings." = "Xcode가 기기용으로 서명할 프로젝트를 작성해요: 엔진, 셰이더, 아이콘, 게임 자체 설정.";
 "Xcode does nothing from the command line until its license is accepted and its first-launch components are installed." = "Xcode는 라이선스에 동의하고 최초 실행 구성 요소를 설치하기 전에는 명령줄에서 아무것도 하지 않아요.";
 "Xcode Project" = "Xcode 프로젝트";
-"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Xcode 프로젝트, 기기 설치, 게임 파일이 별도인 iPhone 빌드는 추출된 파일로 만들어지므로 항상 추출된 파일을 유지해요. 별도의 선택으로 준비한 게임은 그 선택을 유지해요.";
 "Xcode signs the app with your Apple team for the chosen iPhone or iPad, and makes the provisioning profile it needs." = "Xcode가 선택한 iPhone 또는 iPad용으로 사용자의 Apple 팀으로 앱에 서명하고 필요한 프로비저닝 프로파일을 만들어요.";
 "Xcode's command-line tools selected" = "Xcode 명령줄 도구 선택됨";
 "You sign in on Nextendo's own page: your password goes to Nextendo, never to AetherNX, which keeps only the sign-in it gets back, in this Mac's Keychain. Online play needs a Nextendo account with a confirmed e-mail address and a linked Discord account, and is open on one device at a time." = "로그인은 Nextendo 자체 페이지에서 해요. 암호는 AetherNX가 아닌 Nextendo로 전송되며, AetherNX는 돌려받은 로그인 정보만 이 Mac의 키체인에 보관해요. 온라인 플레이를 하려면 이메일 주소가 확인되고 Discord 계정이 연결된 Nextendo 계정이 필요하며, 한 번에 기기 한 대에서만 할 수 있어요.";
@@ -1396,6 +1395,8 @@
 "verified by %@" = "%@이(가) 검증함";
 "version %@" = "버전 %@";
 "wrong revision" = "잘못된 리비전";
+"QR code for pairing. A device's camera reads it; the code beside it works too." = "페어링용 QR 코드입니다. 기기의 카메라로 읽을 수 있고, 옆의 코드도 그대로 쓸 수 있습니다.";
+"Xcode projects, installs on a device and iPhone builds with the game files separate always keep the extracted files: they are made from them. A game prepared with choices of its own keeps those." = "Xcode 프로젝트, 기기 설치, 게임 파일이 별도인 iPhone 빌드는 추출된 파일로 만들어지므로 항상 추출된 파일을 유지해요. 별도의 선택으로 준비한 게임은 그 선택을 유지해요.";
 "Where you play" = "플레이할 곳";
 "Ready here: %lld of %lld" = "준비됨: %2$lld개 중 %1$lld개";
 "Games become Mac apps and open here" = "게임이 Mac 앱이 되어 여기서 열려요";

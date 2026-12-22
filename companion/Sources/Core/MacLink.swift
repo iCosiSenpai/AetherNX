@@ -67,6 +67,10 @@ final class MacLink {
         case network(String)
         /// The Mac's listener did not take the code's key.
         case wrongCode
+        /// The Mac did not take the code of a QR code: it expired, or the Mac shows another one now.
+        case codeRefused
+        /// The QR code's Mac is not on this network (after waiting for it).
+        case notFound
         /// The Mac shows no code now.
         case macNotPairing
         /// The Mac did not take this device's key: it shows a code to another device now, or its key changed.
@@ -101,11 +105,20 @@ final class MacLink {
     private(set) var job: BuildProgress?
     /// The answers to this device's install requests, by title ID.
     private(set) var answers: [String: Answer] = [:]
+    /// Set when the Mac page should open at once (a pairing started from a link opened from outside); the library clears it.
+    var showsPage = false
+    /// The Mac this device was unpaired from (the Mac forgot it): the page offers Pair Again for it. Nil once it pairs again or is forgotten.
+    private(set) var unpairedMac: String?
+    /// A code scanned or opened from a QR code, while its Mac is looked for on the network (pairScanned).
+    private(set) var scanning: LinkPairingLink.Offer?
+    @ObservationIgnored private var scanWait: Task<Void, Never>?
     /// The Mac page is open: a device that never paired looks for Macs only then (the app coming back to the front looks again).
     @ObservationIgnored var pageIsOpen = false
 
     /// A job that was running here ended: for a notification.
     @ObservationIgnored var onJobEnded: ((BuildProgress) -> Void)?
+    /// Each hello of a Mac: the look it shows, nil for one that shows none the phone knows (Appearance.swift keeps it for the phone to follow).
+    @ObservationIgnored var onMacTheme: ((CompanionTheme?) -> Void)?
     let phoneID: String
     @ObservationIgnored var deviceName: String
     @ObservationIgnored var deviceKind: String
@@ -181,6 +194,7 @@ final class MacLink {
         if status == .off { status = .looking }
         self.macs = macs
         failures = 0
+        pairWhenFound()
         connectIfPaired()
     }
 
@@ -192,6 +206,7 @@ final class MacLink {
         browser = nil
         isLooking = false
         dropChannels()
+        cancelScan()
         macs = []
         connectedMac = nil
         status = .off
@@ -275,6 +290,7 @@ final class MacLink {
         }
         macs = seen.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         failures = 0   // something changed on the network: worth trying again
+        pairWhenFound()
         connectIfPaired()
     }
 
@@ -357,6 +373,7 @@ final class MacLink {
                 problem = nil
                 forgetPendingAnswers()   // a new connection: what waited on the old one is not waited for any more
                 let name = line.name ?? pairing.name
+                onMacTheme?(line.theme.flatMap(CompanionTheme.init(rawValue:)))
                 connectedMac = pairing.mac
                 connectingMac = nil
                 status = .connected(name)
@@ -367,6 +384,7 @@ final class MacLink {
             case "refused":
                 // the Mac closes the connection after this line; what it said decides whether trying again can help
                 if line.why == "unpaired" {
+                    unpairedMac = pairings.first { $0.mac == pairing.mac }?.name
                     pairings.removeAll { $0.mac == pairing.mac }
                     store.save(pairings)
                     problem = .unpaired
@@ -449,10 +467,10 @@ final class MacLink {
     // MARK: Pairing
 
     /// Pairs with a Mac that shows a code: `typed` is what the person typed, with or without spaces.
-    func pair(with mac: FoundMac, typed: String) {
+    func pair(with mac: FoundMac, typed: String, scanned: Bool = false) {
         guard pairingChannel == nil, pairing != .working else { return }
         guard let code = LinkKeys.code(typed: typed) else {
-            pairing = .failed(.wrongCode)
+            pairing = .failed(scanned ? .codeRefused : .wrongCode)
             return
         }
         retry?.cancel()
@@ -467,11 +485,11 @@ final class MacLink {
                 self.connectIfPaired()
                 return
             }
-            self.pair(to: endpoint, mac, code: code)
+            self.pair(to: endpoint, mac, code: code, scanned: scanned)
         }
     }
 
-    private func pair(to endpoint: NWEndpoint, _ mac: FoundMac, code: String) {
+    private func pair(to endpoint: NWEndpoint, _ mac: FoundMac, code: String, scanned: Bool) {
         let mine = LinkPairing.newKey()
         let parameters = LinkTransport.parameters(key: LinkKeys.pairingKey(code: code), identity: LinkTransport.pairingIdentity)
         let channel = LinkChannel(NWConnection(to: endpoint, using: parameters))
@@ -501,11 +519,12 @@ final class MacLink {
                 self.pairings.removeAll { $0.mac == id }
                 self.pairings.append(MacPairing(mac: id, name: name, key: secret.key, keyID: identity, token: secret.token, paired: Date()))
                 self.store.save(self.pairings)
+                self.unpairedMac = nil
                 self.failures = 0
                 self.problem = nil
                 self.endPairing(channel, .done(name))
             } else if line.link == "refused" {
-                self.endPairing(channel, .failed(line.why == "format" ? .format : .wrongCode))
+                self.endPairing(channel, .failed(line.why == "format" ? .format : scanned ? .codeRefused : .wrongCode))
             }
         }
         channel.onClose = { [weak self, weak channel] error, wasReady in
@@ -514,7 +533,7 @@ final class MacLink {
             if wasReady {
                 self.pairing = .failed(.lost)
             } else if MacLink.isHandshakeFailure(error) {
-                self.pairing = .failed(mac.isPairing ? .wrongCode : .macNotPairing)
+                self.pairing = .failed(mac.isPairing ? (scanned ? .codeRefused : .wrongCode) : .macNotPairing)
             } else {
                 self.pairing = .failed(.network(error?.localizedDescription ?? ""))
             }
@@ -529,6 +548,39 @@ final class MacLink {
         channel.close()
         scheduleRetry()   // the Mac's listener takes the link's key again in a moment: the first try may come too soon
     }
+
+    /// Pairs with the Mac a QR code names, once it is on the network (the app asked the person first). The Mac is looked for by its name as
+    /// its service shows it; a Mac of another name is not tried. The code is the same as a typed one: a wrong or old code is refused by the Mac.
+    func pairScanned(_ offer: LinkPairingLink.Offer) {
+        guard pairingChannel == nil, pairing != .working else { return }
+        scanWait?.cancel()
+        scanning = offer
+        scanWait = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.scanWaitSeconds))
+            guard !Task.isCancelled, let self, self.scanning == offer else { return }
+            self.scanning = nil
+            self.pairing = .failed(.notFound)
+        }
+        start()   // looks for Macs whatever the page shows: the code came from a camera
+        pairWhenFound()
+    }
+
+    /// Stops looking for the scanned code's Mac, when the person leaves the pairing or it fails.
+    func cancelScan() {
+        scanWait?.cancel()
+        scanWait = nil
+        scanning = nil
+    }
+
+    /// Pairs with the scanned Mac once it is in sight.
+    private func pairWhenFound() {
+        guard let offer = scanning, let mac = macs.first(where: { $0.name == offer.mac }) else { return }
+        cancelScan()
+        pair(with: mac, typed: offer.code, scanned: true)
+    }
+
+    /// How long a scanned code waits for its Mac to be found (a test makes it short).
+    static var scanWaitSeconds = 20.0
 
     /// The pairing sheet closed: its result is not shown again.
     func clearPairing() {

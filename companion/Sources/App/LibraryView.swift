@@ -1,40 +1,29 @@
 import SwiftUI
-import UIKit
 
-/// The games of the library folder, as cards: more columns as the screen grows (an iPad, an iPhone turned).
+/// The games of the library folder, in the look on screen: a grouped list (Apple Premium), a hero and a row of covers (Next-Gen Console), a list
+/// with a gold bar on the game last opened (Luxury Gaming), and numbered rules (Neo Japanese). A cover or a row opens the game's page.
 struct LibraryView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(MacLink.self) private var link
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.palette) private var palette
     @State private var picking = false
-    @State private var showsMac = false
-    @State private var path: [GameFolder.ID] = []
+    /// The game last opened: the look marks it (the hero, the gold bar), and it is the one shown before any is opened.
+    @State private var lastOpened: GameFolder.ID?
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                if store.hasLoaded && store.games.isEmpty {
-                    empty
-                } else {
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let job = link.job { JobBanner(job: job) { showsMac = true } }
-                        summary
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 158, maximum: 240), spacing: 16)], spacing: 16) {
-                            ForEach(store.games) { game in
-                                NavigationLink(value: game.id) { GameCard(game: game) }
-                                    .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 24)
-                }
-            }
-            .refreshable { await store.reload() }
+        content
             .navigationTitle(store.title)
-            .navigationDestination(for: GameFolder.ID.self) { id in GameView(id: id) }
+            .navigationBarTitleDisplayMode(palette.theme == .applePremium ? .large : .inline)
+            .refreshable { await store.reload() }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showsMac = true } label: { Label("Mac", systemImage: link.isConnected ? "macbook.and.iphone" : "macbook") }
+                if !navigator.split {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { navigator.openMac() } label: { Label("Mac", systemImage: link.isConnected ? "macbook.and.iphone" : "macbook") }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { navigator.openSettings() } label: { Label("Settings", systemImage: "gearshape") }
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -56,24 +45,38 @@ struct LibraryView: View {
             .onChange(of: store.games.count) {
                 // `-game <folder name>` opens that game's page (screenshots, and checking a page in the Simulator)
                 let args = ProcessInfo.processInfo.arguments
-                if path.isEmpty, let i = args.firstIndex(of: "-game"), i + 1 < args.count, store.game(args[i + 1]) != nil { path = [args[i + 1]] }
+                if navigator.path.isEmpty, let i = args.firstIndex(of: "-game"), i + 1 < args.count, store.game(args[i + 1]) != nil {
+                    navigator.path = [GameRoute(id: args[i + 1])]
+                }
             }
-        }
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result { store.choose(url) }
-        }
-        .sheet(isPresented: $showsMac) { MacView() }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
+                if case .success(let url) = result { store.choose(url) }
+            }
     }
 
-    private var summary: some View {
-        let onDevice = store.games.filter { $0.manifest?.bundleId != nil }.count
-        return VStack(alignment: .leading, spacing: 2) {
-            Label(store.isDemo ? String(localized: "Invented games, in this app's own folder") : String(localized: "iCloud Drive › \(store.title)"),
-                  systemImage: store.isDemo ? "sparkles" : "icloud")
-            Text("\(store.games.count) games · \(onDevice) on iPhone or iPad")
+    @ViewBuilder
+    private var content: some View {
+        if store.hasLoaded && store.games.isEmpty {
+            ScrollView { empty.padding(.top, 80) }
+        } else {
+            switch palette.theme {
+            case .applePremium: AppleLibrary(games: store.games, open: open)
+            case .nextGenConsole: ConsoleLibrary(games: store.games, featured: featured, open: open)
+            case .luxuryGaming: LuxuryLibrary(games: store.games, lastOpened: lastOpened, open: open)
+            case .neoJapanese: NeoLibrary(games: store.games, open: open)
+            }
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+    }
+
+    /// The game the look shows as the current one: the last opened, else the first of the library.
+    private var featured: GameFolder? {
+        store.games.first { $0.id == lastOpened } ?? store.games.first
+    }
+
+    /// Opens a game's page from a cover, a row or the hero, and remembers it as the one last opened.
+    private func open(_ id: GameFolder.ID, from source: GameRoute.Source) {
+        lastOpened = id
+        navigator.path.append(GameRoute(id: id, source: source))
     }
 
     private var empty: some View {
@@ -83,52 +86,346 @@ struct LibraryView: View {
             Text("A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game.")
         } actions: {
             Button("Choose Another Folder…") { picking = true }
+                .buttonStyle(ThemedButtonStyle(role: .primary))
         }
-        .padding(.top, 80)
     }
 }
 
-/// One game: its picture, name, version and what its save last did.
-struct GameCard: View {
-    let game: GameFolder
+/// The line under the title: where the library is and how many of its games are on this device.
+private struct LibrarySummary: View {
+    @Environment(LibraryStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let onDevice = store.games.filter { $0.manifest?.bundleId != nil }.count
+        VStack(alignment: .leading, spacing: 2) {
+            Label(store.isDemo ? String(localized: "Invented games, in this app's own folder") : String(localized: "iCloud Drive › \(store.title)"),
+                  systemImage: store.isDemo ? "sparkles" : "icloud")
+            Text("\(store.games.count) games · \(onDevice) on iPhone or iPad")
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// The Mac's job above the games: tap it for the Mac's page (JobBanner in MacView.swift). Shown by every look above its first game.
+private struct JobLine: View {
+    @Environment(MacLink.self) private var link
+    @Environment(Navigator.self) private var navigator
+
+    var body: some View {
+        if let job = link.job {
+            JobBanner(job: job) { navigator.openMac() }
+        }
+    }
+}
+
+// MARK: - Apple Premium: grouped rows on the grey
+
+private struct AppleLibrary: View {
+    let games: [GameFolder]
+    let open: (GameFolder.ID, GameRoute.Source) -> Void
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        List {
+            Section {
+                JobLine()
+                ForEach(games) { game in
+                    Button { open(game.id, .cover) } label: {
+                        GameRow(game: game)
+                            .zoomSource(GameRoute(id: game.id).sourceID)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(palette.surface)
+                }
+            } header: {
+                LibrarySummary()
+                    .textCase(nil)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+    }
+}
+
+// MARK: - Next-Gen Console: a hero for the current game and a row of covers
+
+private struct ConsoleLibrary: View {
+    let games: [GameFolder]
+    let featured: GameFolder?
+    let open: (GameFolder.ID, GameRoute.Source) -> Void
+    @Environment(LibraryStore.self) private var store
+    @Environment(\.palette) private var palette
+    @Environment(\.motion) private var motion
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                JobLine()
+                if let featured {
+                    ConsoleHero(game: featured, open: open)
+                        .animation(motion.animation(.select), value: featured.id)
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    ThemedHeading("Library")
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .top, spacing: 14) {
+                            ForEach(games) { game in
+                                Button { open(game.id, .cover) } label: {
+                                    ConsoleCover(game: game, focused: game.id == featured?.id)
+                                        .zoomSource(GameRoute(id: game.id).sourceID)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+        }
+        .safeAreaInset(edge: .bottom) { ConsoleFooter(title: store.title) }
+    }
+}
+
+/// The current game in large: its picture under the ground, its name, its state, Play and Details.
+private struct ConsoleHero: View {
+    let game: GameFolder
+    let open: (GameFolder.ID, GameRoute.Source) -> Void
+    @Environment(\.palette) private var palette
+    @Environment(\.openURL) private var openURL
+    @State private var notAnswering = false
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            GameIcon(game: game, cornerScale: 0)
+                .frame(maxWidth: .infinity)
+                .aspectRatio(1.35, contentMode: .fit)
+                .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))
+                .clipShape(.rect(cornerRadius: palette.radius, style: .continuous))
+            VStack(alignment: .leading, spacing: 10) {
+                Text(game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet")
+                    .font(.caption.weight(.bold))
+                    .textCase(.uppercase)
+                    .tracking(1.6)
+                    .foregroundStyle(palette.headingInk)
+                Text(verbatim: game.name)
+                    .font(palette.titleFont)
+                    .foregroundStyle(palette.ink)
+                    .lineLimit(3)
+                if let version = game.manifest?.version {
+                    Text("Version \(version)")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.secondary)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { actions }
+                    VStack(alignment: .leading, spacing: 10) { actions }
+                }
+                .padding(.top, 4)
+            }
+            .padding(18)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .zoomSource(GameRoute(id: game.id, source: .feature).sourceID)
+        .accessibilityElement(children: .contain)
+        .alert("This game's app does not answer yet", isPresented: $notAnswering) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-\(game.titleId?.lowercased() ?? "…")://.")
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button { play() } label: { Label("Play", systemImage: "play.fill") }
+            .buttonStyle(ThemedButtonStyle(role: .primary))
+            .disabled(game.titleId == nil)
+            .frame(minWidth: 140)
+        Button { open(game.id, .feature) } label: { Text("Details") }
+            .buttonStyle(ThemedButtonStyle())
+            .frame(minWidth: 120)
+    }
+
+    private func play() {
+        guard let id = game.titleId, let url = URL(string: "aethernx-\(id.lowercased())://play") else { return }
+        openURL(url) { accepted in
+            if !accepted { notAnswering = true }
+        }
+    }
+}
+
+/// A cover of the row: the picture, its name under it, and a ring where the current game is.
+private struct ConsoleCover: View {
+    let game: GameFolder
+    let focused: Bool
+    @Environment(\.palette) private var palette
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 124
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
             GameIcon(game: game)
-                .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 3) {
+                .frame(width: size, height: size)
+                .padding(4)
+                .overlay(RoundedRectangle(cornerRadius: palette.radius, style: .continuous).strokeBorder(palette.focus, lineWidth: focused ? 3 : 0))
+            Text(game.name)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(focused ? palette.ink : palette.secondary)
+                .lineLimit(2)
+                .frame(width: size + 8, alignment: .leading)
+                .multilineTextAlignment(.leading)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(focused ? .isSelected : [])
+        .accessibilityHint(Text("Opens the game's page"))
+    }
+}
+
+/// The footer status bar: the Mac's state and the count, as a console shows its own.
+private struct ConsoleFooter: View {
+    let title: String
+    @Environment(MacLink.self) private var link
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Label(link.isConnected ? String(localized: "Connected") : String(localized: "Not connected"),
+                  systemImage: link.isConnected ? "macbook.and.iphone" : "macbook")
+            Spacer(minLength: 8)
+            Text(verbatim: title)
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(palette.secondary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(palette.surface)
+        .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1) }
+    }
+}
+
+// MARK: - Luxury Gaming: a list on near black, the game last opened barred in gold
+
+private struct LuxuryLibrary: View {
+    let games: [GameFolder]
+    let lastOpened: GameFolder.ID?
+    let open: (GameFolder.ID, GameRoute.Source) -> Void
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        List {
+            Section {
+                JobLine()
+                ForEach(games) { game in
+                    Button { open(game.id, .cover) } label: {
+                        GameRow(game: game)
+                            .zoomSource(GameRoute(id: game.id).sourceID)
+                            .padding(.leading, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(game.id == lastOpened ? palette.selection : palette.surface)
+                    .listRowSeparatorTint(palette.separator)
+                    .overlay(alignment: .leading) {
+                        if game.id == lastOpened { Rectangle().fill(palette.accent).frame(width: 3).allowsHitTesting(false) }
+                    }
+                }
+            } header: {
+                HStack(alignment: .firstTextBaseline) {
+                    ThemedHeading("Library")
+                    Spacer()
+                    Text(verbatim: "\(games.count)")
+                        .font(palette.headingFont)
+                        .foregroundStyle(palette.headingInk)
+                }
+                .textCase(nil)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+    }
+}
+
+// MARK: - Neo Japanese: numbered rows between rules
+
+private struct NeoLibrary: View {
+    let games: [GameFolder]
+    let open: (GameFolder.ID, GameRoute.Source) -> Void
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                JobLine()
+                    .padding(.bottom, 12)
+                ThemedHeading("Library")
+                    .padding(.bottom, 4)
+                ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
+                    Button { open(game.id, .cover) } label: {
+                        HStack(alignment: .center, spacing: 14) {
+                            NumberLabel(number: index + 1, of: games.count)
+                                .frame(minWidth: 84, alignment: .leading)
+                            GameRow(game: game)
+                        }
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .zoomSource(GameRoute(id: game.id).sourceID)
+                        .overlay(alignment: .bottom) { Rectangle().fill(palette.separator).frame(height: 1) }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+        }
+        .safeAreaInset(edge: .bottom) { LibrarySummary().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8) }
+    }
+}
+
+// MARK: - A game's row
+
+/// One game: its picture, name, what its save last did and its chips. Its text takes Dynamic Type; the chips wrap under it when they must.
+struct GameRow: View {
+    let game: GameFolder
+    @Environment(\.palette) private var palette
+    @ScaledMetric(relativeTo: .body) private var art: CGFloat = 60
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // At accessibility sizes the art goes above the text, so titles keep the row's full width.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        layout {
+            GameIcon(game: game)
+                .frame(width: art, height: art)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(game.name)
                     .font(.headline)
-                    .lineLimit(2, reservesSpace: true)
+                    .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.leading)
                 Label(saveLine, systemImage: game.save == nil ? "icloud.slash" : "icloud")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .foregroundStyle(palette.secondary)
                     .labelStyle(CompactLabel())
-                HStack(spacing: 6) {
-                    if let version = game.manifest?.version { Chip(text: Text(verbatim: version), systemImage: nil) }
-                    if game.modsOn > 0 {
-                        Chip(text: Text(verbatim: "\(game.modsOn)"), systemImage: "puzzlepiece.extension")
-                            .accessibilityLabel(Text("\(game.modsOn) mods"))
-                    }
-                    if game.cheatsOnCount > 0 && game.cheatsMasterOn {
-                        Chip(text: Text(verbatim: "\(game.cheatsOnCount)"), systemImage: "wand.and.stars")
-                            .accessibilityLabel(Text("\(game.cheatsOnCount) cheats"))
-                    }
-                    if !game.isDescribed { Chip(text: Text("Not described"), systemImage: "questionmark") }
-                }
-                .padding(.top, 2)
+                    .multilineTextAlignment(.leading)
+                GameChips(game: game)
             }
-            .padding(.horizontal, 4)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(palette.secondary)
+                .accessibilityHidden(true)
         }
-        .padding(10)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
-        .contentShape(.rect(cornerRadius: 22))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
-    /// Short, for a narrow card: when and from which kind of device, beside a cloud.
+    /// Short, for a narrow row: when and from which kind of device, beside a cloud.
     private var saveLine: String {
         guard let save = game.save else { return String(localized: "No cloud save") }
         if save.pending { return String(localized: "Coming from iCloud…") }
@@ -137,63 +434,28 @@ struct GameCard: View {
     }
 }
 
-/// Icon and title close together.
-struct CompactLabel: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon
-            configuration.title
-        }
-    }
-}
-
-struct Chip: View {
-    let text: Text
-    let systemImage: String?
-
-    var body: some View {
-        HStack(spacing: 3) {
-            if let systemImage { Image(systemName: systemImage) }
-            text
-        }
-        .font(.caption2.weight(.medium))
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(.quaternary, in: .capsule)
-        .lineLimit(1)
-    }
-}
-
-/// The game's picture from its folder, else its initials on a color made from its name.
-struct GameIcon: View {
+/// The version, the mods and cheats on, and whether the game is described: small chips, wrapping under the name at large sizes.
+struct GameChips: View {
     let game: GameFolder
 
     var body: some View {
-        GeometryReader { geo in
-            Group {
-                if let url = game.iconURL, let image = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    ZStack {
-                        LinearGradient(colors: [hue(0), hue(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        Text(verbatim: initials)
-                            .font(.system(size: geo.size.width * 0.34, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.95))
-                    }
-                }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .clipShape(.rect(cornerRadius: geo.size.width * 0.16, style: .continuous))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { chips }
+            VStack(alignment: .leading, spacing: 6) { chips }
         }
     }
 
-    private var initials: String {
-        let words = game.name.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-        return String(words.prefix(2).compactMap(\.first)).uppercased()
-    }
-
-    private func hue(_ shift: Double) -> Color {
-        let seed = game.name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-        return Color(hue: (Double(seed % 360) / 360 + shift).truncatingRemainder(dividingBy: 1), saturation: 0.55, brightness: 0.72)
+    @ViewBuilder
+    private var chips: some View {
+        if let version = game.manifest?.version { Chip(text: Text(verbatim: version), systemImage: nil) }
+        if game.modsOn > 0 {
+            Chip(text: Text(verbatim: "\(game.modsOn)"), systemImage: "puzzlepiece.extension")
+                .accessibilityLabel(Text("\(game.modsOn) mods"))
+        }
+        if game.cheatsOnCount > 0 && game.cheatsMasterOn {
+            Chip(text: Text(verbatim: "\(game.cheatsOnCount)"), systemImage: "wand.and.stars")
+                .accessibilityLabel(Text("\(game.cheatsOnCount) cheats"))
+        }
+        if !game.isDescribed { Chip(text: Text("Not described"), systemImage: "questionmark") }
     }
 }

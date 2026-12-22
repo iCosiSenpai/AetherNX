@@ -112,6 +112,9 @@ final class CompanionServer {
     var onPaired: ((PairedPhone) -> Void)?
     /// A paired, connected phone asked for something (`do`: `install`).
     var onRequest: ((PairedPhone, LinkLine) -> Void)?
+    /// The look this Mac shows, named as StudioTheme names it, for a phone's hello (`theme`). Read at each hello: the Mac's own preference, the
+    /// one Studio's Appearance keeps (`StudioTheme.key`, "studioTheme"), and the proposed look while no choice is made (`StudioTheme.proposed`).
+    var theme: () -> String? = { UserDefaults.standard.string(forKey: "studioTheme") ?? "applePremium" }
 
     private final class Session {
         let channel: LinkChannel
@@ -409,6 +412,7 @@ final class CompanionServer {
         reply.mac = identity.id
         reply.name = name
         reply.app = appVersion
+        reply.theme = theme()
         session.channel.send(reply)
         sendJob(to: session)
         onChange?()

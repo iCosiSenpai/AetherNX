@@ -3,6 +3,7 @@ import SwiftUI
 /// The first screen: where the library is.
 struct WelcomeView: View {
     @Environment(LibraryStore.self) private var store
+    @Environment(\.palette) private var palette
     @State private var picking = false
 
     var body: some View {
@@ -13,11 +14,12 @@ struct WelcomeView: View {
                     .frame(width: 112, height: 112)
                 VStack(spacing: 10) {
                     Text("AetherNX Companion")
-                        .font(.largeTitle.bold())
+                        .font(palette.titleFont)
+                        .foregroundStyle(palette.ink)
                         .multilineTextAlignment(.center)
                     Text("Your games from AetherNX on the Mac: their saves, mods and cheats, kept in step through iCloud Drive.")
                         .font(.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette.secondary)
                         .multilineTextAlignment(.center)
                 }
                 VStack(spacing: 12) {
@@ -25,18 +27,14 @@ struct WelcomeView: View {
                         picking = true
                     } label: {
                         Label("Choose the AetherNX Folder", systemImage: "folder.badge.gearshape")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(ThemedButtonStyle(role: .primary))
                     Button {
                         store.useDemo()
                     } label: {
                         Text("Look at a Demo Library")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .buttonStyle(ThemedButtonStyle())
                 }
                 .frame(maxWidth: 420)
                 VStack(alignment: .leading, spacing: 14) {
@@ -46,10 +44,10 @@ struct WelcomeView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: 420, alignment: .leading)
-                .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 18))
+                .themedSurface()
                 Text("The games stay their own apps: iOS lets no app install or run another app's code. This one keeps their folders in order and opens them.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
             }
@@ -66,16 +64,20 @@ struct WelcomeView: View {
 private struct Step: View {
     let number: Int
     let text: LocalizedStringKey
+    @Environment(\.palette) private var palette
+    @ScaledMetric(relativeTo: .callout) private var badge: CGFloat = 26
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(verbatim: "\(number)")
                 .font(.callout.bold().monospacedDigit())
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(Color.accentColor, in: .circle)
+                .foregroundStyle(palette.primaryInk)
+                .frame(width: badge, height: badge)
+                .background(palette.primaryFill, in: .rect(cornerRadius: min(palette.controlRadius, badge / 2)))
+                .accessibilityHidden(true)
             Text(text)
                 .font(.callout)
+                .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
