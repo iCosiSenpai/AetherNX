@@ -9,7 +9,7 @@ struct Diagnosis: Decodable, Equatable {
     /// What a remedy's button does; nil for one only the person can do, or one a newer engine added.
     enum Action: String {
         case keys, addFiles = "add_files", library, unpack, showFiles = "show_files", diskSpace = "disk_space", buildsFolder = "builds_folder", privacy,
-             softwareUpdate = "software_update", requirements, xcode, retry, prepare, buildOptions = "build_options", chooseEngine = "choose_engine", engines,
+             softwareUpdate = "software_update", requirements, xcode, appleAgreement = "apple_agreement", retry, prepare, buildOptions = "build_options", chooseEngine = "choose_engine", engines,
              rollbackEngine = "rollback_engine", devices, play, playOptions = "play_options", mods, saves, report
     }
 

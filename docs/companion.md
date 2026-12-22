@@ -20,7 +20,7 @@ Studio's guide does this with you, step by step: Settings › Companion › Inst
 **What you need:** a Mac with Xcode 26 or later (free from the Mac App Store, opened once so it finishes its first start), an iPhone or iPad with iOS 26 or later, its cable, and internet on both for the first install.
 
 1. **Xcode and its iOS platform.** Open Xcode once and accept its license. Then in Xcode, Settings › Components, press Get next to iOS if it is not listed. `./aethernx companion status` says which of these is missing.
-2. **Your Apple Account in Xcode.** Xcode › Settings › Accounts › `+` › Apple Account, and sign in with your Apple ID. Two-factor sign-in asks for the code on your other devices. Then select the account and press Manage Certificates › `+` › Apple Development. Xcode shows the account as **Personal Team**: that is the free account, and it is enough.
+2. **Your Apple Account in Xcode.** Xcode › Settings › Apple Accounts › Sign In…, and sign in with your Apple ID. Two-factor sign-in asks for the code on your other devices. Then select the account and press Manage Certificates › `+` › Apple Development. Xcode shows the account as **Personal Team**: that is the free account, and it is enough.
 3. **Connect the iPhone or iPad** with the cable, unlock it and choose Trust on the device. `./aethernx devices` lists it once it is paired.
 4. **Developer Mode.** On the device: Settings › Privacy & Security, then scroll to the bottom to Developer Mode and turn it on. The device restarts; after it starts again, unlock it and confirm Turn On with its passcode. The row only appears once the device has been connected to Xcode.
 5. **Install.** `./aethernx companion install` (or Install in Studio's guide) builds the Companion, signs it with your Personal Team and installs it on the device. It asks Xcode to make the signing profile by itself, so the first run can take a few minutes.
@@ -39,7 +39,7 @@ Studio tells you the day the signature ends, and gives a single gentle notice tw
 
 - *The App ID is taken, or the device limit is reached*: wait for the oldest one to expire (seven days), or use a paid team.
 - *Xcode cannot reach the device*: unlock it, keep it connected and trusted, and turn Developer Mode on.
-- *Xcode has no Apple Account*: add it in Xcode › Settings › Accounts (step 2).
+- *Xcode has no Apple Account*: add it in Xcode › Settings › Apple Accounts (step 2).
 - *Apple wants a new agreement accepted*: sign in at developer.apple.com/account and accept it, then install again.
 - *The screen of this Mac is locked*: Xcode reads its Apple Account only in an unlocked session.
 

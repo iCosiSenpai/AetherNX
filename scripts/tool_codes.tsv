@@ -567,3 +567,5 @@ diagnose.do_saves	-	-
 diagnose.do_report	-	-
 card.no_platform	-	-
 diagnose.cause_unreadable	-	-
+diagnose.cause_agreement	-	-
+diagnose.do_agreement	-	-
