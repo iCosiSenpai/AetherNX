@@ -1189,7 +1189,8 @@ static void pads_start(void) {
     const char *pm = getenv("DM_PAD_MAP");
     if (pm && *pm) { int bad = pad_map_parse(&g_padmap, pm); LOG("front end: controller buttons from DM_PAD_MAP (%s)%s", pm, bad ? ", malformed entries left out" : ""); }
     const char *layout = getenv("DM_PAD_BUTTONS"), *deadzone = getenv("DM_PAD_DEADZONE");
-    g_pad_label = layout ? !strcmp(layout, "label") : dm_pad_letters();   // DM_PAD_LETTERS=1, upstream's name for the label mapping, when DM_PAD_BUTTONS is not set g_pad_deadzone = pad_deadzone_value(deadzone ? strtof(deadzone, NULL) : 0);
+    g_pad_label = layout ? !strcmp(layout, "label") : dm_pad_letters();   // DM_PAD_LETTERS=1, upstream's name for the label mapping, when DM_PAD_BUTTONS is not set
+    g_pad_deadzone = pad_deadzone_value(deadzone ? strtof(deadzone, NULL) : 0);   // DM_PAD_DEADZONE: the launcher's Stick dead zone at start (a change later comes from the menu)
     pad_launch_players();
     const char *e = getenv("DM_PAD_MERGE"); g_merge = e && atoi(e);
     e = getenv("DM_PAD_PRESS_TO_JOIN"); g_press_to_join = !g_merge && e && atoi(e);
