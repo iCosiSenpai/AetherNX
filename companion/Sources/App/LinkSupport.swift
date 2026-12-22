@@ -110,12 +110,16 @@ enum DemoLink {
 @MainActor
 final class LinkLifecycle {
     let link: MacLink
+    /// The job's Live Activity, kept in step with the link's job (JobActivity.swift).
+    let activities = JobActivityController()
     private var isActive = false
     private var grace = UIBackgroundTaskIdentifier.invalid
 
     init() {
-        link = MacLink.forThisDevice()
+        let link = MacLink.forThisDevice()
+        self.link = link
         link.onJobEnded = { [weak self] job in self?.ended(job) }
+        link.onJobChanged = { [weak self] job in self?.activities.jobChanged(job, device: link.deviceName) }
     }
 
     func phaseChanged(to phase: ScenePhase) {
@@ -124,14 +128,19 @@ final class LinkLifecycle {
             isActive = true
             endGrace()
             link.appBecameActive()
+            activities.inForeground = true
+            // the activity follows the job the link holds now: a job from before the callback (the demo's) or one that ended in the background
+            activities.jobChanged(link.job, device: link.deviceName)
         case .background:
             isActive = false
+            activities.inForeground = false
             guard !MacLink.isScripted else { return }
             // With a job running, the link is kept for the little time iOS gives an app that left the front: a job that ends then still gives
             // its notification. A longer one is learned of when the app comes back.
             if link.job?.isRunning == true, link.isConnected { beginGrace() } else { link.stop() }
         default:
             isActive = false
+            activities.inForeground = false
         }
     }
 
@@ -278,6 +287,12 @@ enum LinkText {
     }
 
     static func stage(_ stage: String) -> String { self.stage(ToolLine(stage)) }
+
+    /// When a job's last word was, for a running job the link no longer carries.
+    static func lastSeen(_ job: BuildProgress) -> String {
+        let time = job.seen.formatted(date: .omitted, time: .shortened)
+        return String(localized: "Last seen at \(time). The Mac has not answered since: it may be asleep, quit or off the network.")
+    }
 
     /// "Step 3 of 7: Signing for your device"
     static func progress(_ job: BuildProgress) -> String {

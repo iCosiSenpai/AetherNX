@@ -89,9 +89,15 @@ final class MacLink {
     }
 
     /// What the Mac did with an install request: sent (no answer yet), asked (it shows the request), started, queued, declined, refused (`why`).
+    /// How long an install request holds its game's button with no answer from a connected Mac. The Mac itself expires an unanswered request
+    /// after 180 seconds (CompanionLink.requestLifetime), so this is longer: it only frees the button when the Mac never answers at all.
+    static let answerWait: TimeInterval = 240
+
     struct Answer: Equatable {
         var state: String
         var why: String?
+        /// When the answer came (or the request was sent): a request with no answer for long stops holding its game's button.
+        var at = Date()
     }
 
     private(set) var status: Status = .off
@@ -117,6 +123,9 @@ final class MacLink {
 
     /// A job that was running here ended: for a notification.
     @ObservationIgnored var onJobEnded: ((BuildProgress) -> Void)?
+
+    /// The job changed: a line or an event came, or the job was put away or dropped. The app keeps its Live Activity in step with it.
+    @ObservationIgnored var onJobChanged: ((BuildProgress?) -> Void)?
     /// Each hello of a Mac: the look it shows, nil for one that shows none the phone knows (Appearance.swift keeps it for the phone to follow).
     @ObservationIgnored var onMacTheme: ((CompanionTheme?) -> Void)?
     let phoneID: String
@@ -137,6 +146,8 @@ final class MacLink {
     @ObservationIgnored private var connectingMac: String?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var requests: [String: String] = [:]
+    /// The Mac whose job `job` is: the connection it came on, so forgetting that Mac drops it whenever it ran.
+    @ObservationIgnored private var jobMac: String?
     @ObservationIgnored private var retry: Task<Void, Never>?
 
     /// How many tries in a row fail before the link waits for something to change (the Macs in sight, the app coming to the front).
@@ -365,13 +376,16 @@ final class MacLink {
     private func received(_ text: String, from pairing: MacPairing) {
         switch LinkMessage.parse(text) {
         case .event(let event)?:
+            guard job != nil else { break }
             job?.apply(event)
+            onJobChanged?(job)
         case .line(let line)?:
             switch line.link {
             case "hello":
                 failures = 0
                 problem = nil
                 forgetPendingAnswers()   // a new connection: what waited on the old one is not waited for any more
+                answers = [:]            // and an answer of the old one (a finished install, days ago) is not news on this one
                 let name = line.name ?? pairing.name
                 onMacTheme?(line.theme.flatMap(CompanionTheme.init(rawValue:)))
                 connectedMac = pairing.mac
@@ -387,6 +401,7 @@ final class MacLink {
                     unpairedMac = pairings.first { $0.mac == pairing.mac }?.name
                     pairings.removeAll { $0.mac == pairing.mac }
                     store.save(pairings)
+                    dropJob()   // the job of a Mac that no longer has this device is no longer followed
                     problem = .unpaired
                 } else {
                     problem = line.why == "format" ? .format : .network(line.why ?? "")
@@ -415,12 +430,20 @@ final class MacLink {
             if wasRunning, !current.isRunning { onJobEnded?(current) }
         } else if let fresh = BuildProgress(line) {
             job = fresh   // one that had ended before this device connected is shown, and not announced
+            jobMac = connectedMac
         }
+        onJobChanged?(job)
     }
 
     /// Puts away a job that ended (the person read its result). A running one stays.
     func dismissJob() {
-        if job?.isRunning == false { job = nil }
+        if job?.isRunning == false { dropJob() }
+    }
+
+    private func dropJob() {
+        guard job != nil else { return }
+        job = nil
+        onJobChanged?(nil)
     }
 
     /// `notFound`: Bonjour did not say where the Mac's service is, so no connection was tried.
@@ -590,8 +613,11 @@ final class MacLink {
 
     /// Forgets a Mac: its key goes, and the connection to it with it. The Mac keeps this device in its list until it is removed there.
     func forget(_ mac: String) {
+        let name = pairings.first { $0.mac == mac }?.name
         pairings.removeAll { $0.mac == mac }
         store.save(pairings)
+        if let name, unpairedMac == name { unpairedMac = nil }   // the notice of a removal is for a pairing that is no longer kept
+        if jobMac == mac { dropJob() }   // the job it ran is not followed any more
         if connectedMac == mac || connectingMac == mac {   // connected, or still connecting: the handshake must not end in a hello from a Mac forgotten
             let old = channel
             channel = nil
