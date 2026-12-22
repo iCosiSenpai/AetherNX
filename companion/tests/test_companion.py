@@ -135,6 +135,15 @@ class Project(unittest.TestCase):
                 self.assertEqual(settings['IPHONEOS_DEPLOYMENT_TARGET'], self.MIN_IOS, target)   # the built Info.plist's MinimumOSVersion
 
 
+class Introduction(unittest.TestCase):
+    def test_nothing_in_the_introduction_runs_at_rest(self):
+        """Its scenes are played once, by a trigger: a repeating animation, a timeline or a timer would draw for a person who is only reading"""
+        for name in ('WelcomeView.swift', 'IntroWheel.swift', 'WhatsNew/WhatsNew.swift'):
+            code = re.sub(r'//.*', '', (COMPANION / 'Sources/App' / name).read_text(encoding='utf-8'))
+            self.assertEqual(re.findall(r'repeatForever|repeatCount|TimelineView|Timer\b|repeating: true|\.phaseAnimator\(\[', code), [], name)
+            for m in re.finditer(r'\.keyframeAnimator\(([^)]*\)?[^)]*)\)', code): self.assertIn('trigger:', m[1], name)
+
+
 class StringTables(unittest.TestCase):
     """Every language's tables of the app (dm/tools/l10n_check.py): a language it ships (project.yml CFBundleLocalizations) has every key the Italian
     table has, with the same arguments and complete plural forms; a draft language has only correct entries"""

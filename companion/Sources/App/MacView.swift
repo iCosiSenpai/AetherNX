@@ -67,7 +67,7 @@ struct MacPage: View {
                 Image(systemName: link.isConnected ? "macbook.and.iphone" : "macbook")
                     .font(.title3)
                     .foregroundStyle(link.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 28)
+                    .frame(minWidth: 28)
                     .accessibilityHidden(true)   // the status beside it says it
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LinkText.status(link))
@@ -128,7 +128,7 @@ struct MacPage: View {
                     Image(systemName: "macbook")
                         .font(.title3)
                         .foregroundStyle(.tint)
-                        .frame(width: 28)
+                        .frame(minWidth: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: mac.name)
@@ -139,9 +139,9 @@ struct MacPage: View {
                     }
                     Spacer()
                     if !known {
-                        Button("Pair") { pairingWith = mac }
+                        Button { pairingWith = mac } label: { Text("Pair").lineLimit(1).frame(minWidth: 72) }
                             .buttonStyle(ThemedButtonStyle(role: .primary))
-                            .frame(width: 120)
+                            .fixedSize()   // as wide as its word, in every language and at every text size
                     }
                 }
                 .padding(.vertical, 2)
@@ -177,7 +177,7 @@ struct MacPage: View {
                     Image(systemName: "macbook")
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                        .frame(width: 28)
+                        .frame(minWidth: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: pairing.name)
@@ -301,7 +301,7 @@ struct JobProgressView: View {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(tint)
-                .frame(width: 28)
+                .frame(minWidth: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: job.game ?? LinkText.jobTitle(job))
                     .font(.body.weight(.medium))

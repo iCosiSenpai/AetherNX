@@ -258,7 +258,7 @@ private struct HighlightCard: View {
             Image(systemName: highlight.symbol)
                 .font(.title3)
                 .foregroundStyle(palette.accent)
-                .frame(width: 30)
+                .frame(minWidth: 30)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(highlight.title)

@@ -9,11 +9,16 @@ struct LookChoice: View {
     let selected: Bool
     let choose: () -> Void
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        // At accessibility sizes the drawing goes above the words, as a game's picture does (GameRow): beside them it would leave a few letters a line
+        let isLarge = textSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
         Button(action: choose) {
-            HStack(alignment: .center, spacing: 14) {
+            layout {
                 LookSample(theme: theme)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: name)
                         .font(.headline)
@@ -23,19 +28,26 @@ struct LookChoice: View {
                         .foregroundStyle(palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 8)
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(palette.accent)
-                    .opacity(selected ? 1 : 0)
-                    .accessibilityHidden(true)
+                if !isLarge {
+                    Spacer(minLength: 8)
+                    tick
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .overlay(alignment: .topTrailing) { if isLarge { tick } }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var tick: some View {
+        Image(systemName: "checkmark")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(palette.accent)
+            .opacity(selected ? 1 : 0)
+            .accessibilityHidden(true)
     }
 
     private var name: String {

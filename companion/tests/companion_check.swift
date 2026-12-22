@@ -707,6 +707,11 @@ MainActor.assumeIsolated {
     var doneLine = jobLine
     doneLine.state = "succeeded"
     doneJob.update(doneLine)
+    // A tool's error can be pages long, and iOS drops an activity's update over 4 KB: the job would stay "running" on the Lock Screen
+    var longLine = failedJob
+    longLine.apply(["ev": "say", "msg": "[RED] " + String(repeating: "a long error of xcodebuild, ", count: 1000)])
+    let long = JobActivityState.make(from: longLine, device: "Test iPhone", stageText: { _ in String(repeating: "段階", count: 3000) })
+    expect(long.outcome == .failed && long.detail.hasSuffix("…") && ((try? JSONEncoder().encode(long))?.count ?? .max) < 4096, "a long failure still fits in a Live Activity")
     let succeeded = JobActivityState.make(from: doneJob, device: "Test iPhone", stageText: stageText)
     expect(succeeded.outcome == .succeeded && succeeded.progress == 1 && succeeded.detail.isEmpty && succeeded.device == "Test iPhone",
            "a succeeded job is full, with no detail, and names the device of an install")

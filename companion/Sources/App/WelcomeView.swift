@@ -71,7 +71,7 @@ struct IntroPages: View {
         .onChange(of: position) { _, now in
             guard let now, now != page else { return }
             withAnimation(motion.animation(.page)) { page = now }
-            heading = now   // VoiceOver goes to the new page's title, and not on from the button that turned it
+            Task { heading = now }   // VoiceOver goes to the new page's title once it can be read, and not on from the button that turned it
         }
     }
 
