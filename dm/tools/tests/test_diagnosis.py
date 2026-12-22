@@ -171,6 +171,29 @@ def log(*lines, end: str | None = 'launcher: the host exited with 0', started=Tr
 
 
 class Runs(unittest.TestCase):
+    def test_the_engine_still_writes_what_the_rules_look_for(self):
+        """The rules of a run read the log's own words: each of them is still in the source that writes it, so a reworded line cannot make a rule go quiet"""
+        words = {
+            'dm/mac/launcher.c': ['launcher: %s (%s), host %s', 'launcher: the host exited with %d', 'launcher: the host stopped on signal %d', '[RED] launcher: cannot start %s',
+                                  'The game data inside this app is missing or incomplete', 'This app has no title ID in its Info.plist', 'launcher: %d mod(s) on: ',
+                                  '[RED] launcher: mod folder %s left out: it is not there'],
+            'dm/host/hle_mods.c': ['mods: %d ExeFS patch%s baked in, %d RomFS overlay%s, %d add-on content overlay%s, %d code plugin%s, %d cheat%s on'],
+            'dm/host/hle_svc.c': ['[RED] [mem] guest file: ', 'stopping the game', '_exit(87)'],
+            'dm/gfx/nvn/hle_nvn.c': ['[RED] memory watchdog: resident', '_exit(86)'],
+            'dm/gfx/nvn/nvn_mtl.m': ['[RED] GPU access revoked', 'has no Metal 4', 'has no BC texture formats', 'has translation chain version %s, but this host expects %s',
+                                     '[RED] shader library %s', 'does not exist: translation chain version', '[RED] the host has waited 10 s for GPU work'],
+            'dm/host/front_mac.m': ['exit(70)'],
+            'dm/host/hle_err.c': ['its upgrade add-on content is older than this program needs'],
+            'dm/host/hle_fs.c': ['is in use by another process', '[RED] save commit refused', '[RED] save commit: atomic swap failed', '[RED] save commit: clonefile %s failed',
+                                 'saves cannot be written this session', '[RED] fs RomFS image %s: damaged files'],
+            'dm/host/hle_ro.c': ['[RED] ro::LoadModule: no rewritten NRO'],
+            'dm/host/crash.c': ['[RED] freeze: no frame presented'],
+        }
+        for name, said in words.items():
+            text = (REPO / name).read_text(encoding='utf-8', errors='replace')
+            for w in said:
+                with self.subTest(file=name, words=w): self.assertIn(w, text)
+
     def test_how_a_run_ended(self):
         for text, want in [(log(), ('quit', 0, None)), (log(end='launcher: the host exited with 143'), ('quit', 143, None)), (log(end='launcher: the host stopped on signal 15'), ('quit', None, 15)),
                            (log(end='launcher: the host exited with 139'), ('crash', 139, 11)), (log(end='launcher: the host exited with 42'), ('crash', 42, None)),

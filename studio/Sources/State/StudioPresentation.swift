@@ -212,7 +212,10 @@ final class StudioPresentation {
         case .prepare(let id, let target):
             guard let game = model.games.first(where: { $0.id == id }) else { return }
             draft = PrepareDraft(game: game, target: target, presentation: self)
-        case .details: detailsSection = .overview
+        case .details(let id):   // right after a run that ended badly, Details opens where it says why
+            let explains = model.diagnoses.notice == id
+            detailsSection = explains ? .compatibility : .overview
+            if explains { model.diagnoses.dismissNotice() }
         case .detailsSection(_, let section): detailsSection = section
         default: break
         }

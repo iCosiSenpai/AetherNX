@@ -32,6 +32,10 @@ struct DiagnosisCard: View {
                 }
             }
             if diagnosis.said != nil || !diagnosis.lines.isEmpty { details }
+            // A job can always be started again, also when that is not what helps first
+            if let retry, !diagnosis.remedies.contains(where: { $0.action == .retry }) {
+                Button("Try Again") { retry() }.disabled(!model.canStartJob).buttonStyle(StudioControlButtonStyle())
+            }
         }
         .foregroundStyle(palette.ink)
         .onAppear { showsDetails = diagnosis.certainty == .unknown }   // with no cause to give, what was written is all there is
