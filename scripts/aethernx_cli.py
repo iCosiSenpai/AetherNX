@@ -1727,6 +1727,9 @@ def engine_sources_adapter(e):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == 'companion':   # its own subcommands (status, install, ipa): scripts/companion_install.py, docs/companion.md
+        import companion_install
+        return companion_install.main(argv[1:])
     if argv and argv[0] in ALIASES: argv = ['build', *argv[1:2], '--target', ALIASES[argv[0]], *argv[2:]]
     ap = argparse.ArgumentParser(prog='aethernx', description=f'AetherNX {VERSION}: native Mac, iPhone and iPad apps of the Switch games you own.', allow_abbrev=False,
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog='Run ./aethernx <command> -h for the options of a command.')
@@ -1749,6 +1752,7 @@ def main(argv=None):
                    help='horizonnative = the built-in engine (default); auto = the engine recommended for this game version (./aethernx engines recommend), '
                         'downloaded and installed first when missing (--no-install: refuse instead); nxkit or another installed engine (their own options, '
                         '--progress json, -o and what they pass on, are in docs/engines.md)')
+    sub.add_parser('companion', help='AetherNX Companion on an iPhone or iPad: companion status [--json], companion install, companion ipa (docs/companion.md)', allow_abbrev=False)
     p = sub.add_parser('devices', help='the iPhones and iPads paired with this Mac, and the Apple teams it can sign with', allow_abbrev=False)
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('install', help='build a game, sign it with your Apple team and install it on a paired iPhone or iPad (other options go to scripts/build_ipa_from_nsp.py)',

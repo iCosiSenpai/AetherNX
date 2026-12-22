@@ -4,6 +4,11 @@
 name: AetherNXCompanion
 options:
   bundleIdPrefix: io.github.icosisenpai
+# The app's identifier is one build setting: the guided install (scripts/companion_install.py) signs with another one when the team's own is taken,
+# and the widget extension follows it (its identifier is that with .widgets)
+settings:
+  base:
+    COMPANION_BUNDLE_ID: io.github.icosisenpai.aethernx.companion
   deploymentTarget:
     iOS: "26.0"   # the game apps' own (dm/ios/project.yml)
   developmentLanguage: en
@@ -69,7 +74,7 @@ targets:
       - target: AetherNXCompanionWidgets   # the widget extension, embedded in the app (PlugIns)
         embed: true
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.icosisenpai.aethernx.companion
+      PRODUCT_BUNDLE_IDENTIFIER: $(COMPANION_BUNDLE_ID)
       PRODUCT_NAME: AetherNXCompanion
       MARKETING_VERSION: "0.2.0"
       CURRENT_PROJECT_VERSION: "1"
@@ -108,7 +113,7 @@ targets:
         # The same App Group as the app: its container holds the snapshot, the icons and nothing else
         AetherNXAppGroup: group.io.github.icosisenpai.aethernx
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.icosisenpai.aethernx.companion.widgets
+      PRODUCT_BUNDLE_IDENTIFIER: $(COMPANION_BUNDLE_ID).widgets
       PRODUCT_NAME: AetherNXCompanionWidgets
       MARKETING_VERSION: "0.2.0"
       CURRENT_PROJECT_VERSION: "1"
