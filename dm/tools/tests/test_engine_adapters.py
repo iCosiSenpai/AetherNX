@@ -101,7 +101,9 @@ elif mode == 'ignore-int':
 elif mode == 'ignore-all':
     signal.signal(signal.SIGINT, signal.SIG_IGN); signal.signal(signal.SIGTERM, signal.SIG_IGN)
 Path(os.environ['FAKE_NXB_READY']).write_text(str(os.getpid()))
-while True: time.sleep(0.05)
+parent, end = os.getppid(), time.monotonic() + 120   # a stand-in ends with the test that started it: when that is killed, launchd becomes its parent
+while os.getppid() == parent and time.monotonic() < end: time.sleep(0.05)
+sys.exit(1)
 ''' % SHEBANG
 FAKE_HOST = '#!/bin/sh\n# A stand-in for nxkit-host, written by test_engine_adapters.py\nexit 0\n'
 
@@ -116,6 +118,11 @@ def running(pid):   # whether pid is a live process (a zombie is not)
 
 def kill_if_running(pid):
     with contextlib.suppress(ProcessLookupError, PermissionError): os.kill(pid, signal.SIGKILL)
+
+
+def kill_group(pid):   # a stand-in started in a group of its own (its leader is pid): the group and whatever it started, whatever a test left of them
+    with contextlib.suppress(ProcessLookupError, PermissionError): os.killpg(pid, signal.SIGKILL)
+    kill_if_running(pid)
 
 
 def make_release(where, version='0.0.0-test', manifest=None, form='zip', tamper=None, seed=TEST_SEED, extra=None, link=False, sign=True):
@@ -450,6 +457,7 @@ class Build(Base):
         with mock.patch.object(ea, 'KILL_AFTER', kill_after): code, out, _ = self.build(mode=mode)
         t.join()
         pid = int(self.ready.read_text())
+        self.addCleanup(kill_group, pid)   # a check below that fails must not leave nxb (its group leader) running
         with self.assertRaises(ProcessLookupError): os.kill(pid, 0)   # nxb is gone, and reaped
         self.assertFalse(self.out.with_name(self.out.name + '.partial').exists())
         self.assertFalse(self.out.exists())
