@@ -36,7 +36,7 @@ REMEDIES = {
     'free_space': 'disk_space', 'other_builds_folder': 'builds_folder', 'connect_disk': 'retry', 'privacy': 'privacy', 'requirements': 'requirements', 'xcode': 'xcode',
     'wait': 'retry', 'quit_game': 'retry', 'language': 'prepare', 'options': 'build_options', 'close_apps': None, 'retry': 'retry', 'update_macos': 'software_update',
     'check_network': 'retry', 'wait_github': 'retry', 'other_engine': 'choose_engine', 'install_engine': 'engines', 'rollback': 'rollback_engine', 'device': 'devices',
-    'choose_device': 'devices', 'apple_account': 'xcode', 'app_limit': None, 'device_space': None, 'unlock_device': 'retry', 'update_device': None, 'prepare_again': 'prepare',
+    'choose_device': 'devices', 'apple_account': 'xcode', 'agreement': 'apple_agreement', 'app_limit': None, 'device_space': None, 'unlock_device': 'retry', 'update_device': None, 'prepare_again': 'prepare',
     'prepare_newer': 'prepare', 'resolution': 'play_options', 'play_again': 'play', 'mods_off': 'mods', 'cheats_off': 'mods', 'mod_folder': 'mods', 'quit_copy': None,
     'saves': 'saves', 'report': 'report',
 }
@@ -144,6 +144,25 @@ def names_in(wire):
         if isinstance(v, dict): out |= names_in(v)
         elif k in (*DEVICE_ARGS, *TEAM_ARGS) or (k == 'name' and str(wire.get('code', '')).startswith('install.')): out |= {str(x) for x in (v if isinstance(v, list) else [v]) if str(x).strip()}
     return out
+
+
+@functools.lru_cache(maxsize=1)
+def naming_lines():
+    """The tool's own sentences that name a device or a team, as patterns: a job's lines are plain text, so "installing on Someone's iPhone (…), signed by team …" is told
+    by its words. Only a sentence with words enough before the name, or any line would be one"""
+    out = []
+    for code, text in T.texts.items():
+        if not isinstance(text, str) or not code.startswith(('install.', 'companion.')): continue
+        first = messages.FIELD.search(text)
+        if not first or first.start() < 8 or not {*DEVICE_ARGS, *TEAM_ARGS} & messages.fields(text): continue
+        parts = messages.FIELD.split(text)   # words, field, words, field, …: a field's name keeps its group, numbered, since a sentence may use one twice
+        out.append((re.compile(''.join(re.escape(x) if i % 2 == 0 else f'(?P<{x}_{i}>.+?)' for i, x in enumerate(parts)) + r'\s*$'),
+                    [f'{x}_{i}' for i, x in enumerate(parts) if i % 2 and x in (*DEVICE_ARGS, *TEAM_ARGS)]))
+    return out
+
+
+def names_told(lines):   # the devices and teams the tool's own lines name
+    return {m[f].strip() for line in lines for rx, wanted in naming_lines() if (m := rx.search(line)) for f in wanted if m[f].strip()}
 
 
 def clean(text, home=None, person=None, names=()):
@@ -366,7 +385,7 @@ def answer(evidence, title_id=None, app_is_older=False, rules=None, home=None, p
     return {**out, 'state': 'problem', 'what': what_happened(evidence), 'rule': first['rule'] if first else None, 'certainty': first['certainty'] if first else 'unknown',
             'cause': cause(first) if first else T('diagnose.unknown'), 'said': None if first and first['says'] == 'said' else said, 'remedies': remedies,
             'others': [{'rule': f['rule'], 'certainty': f['certainty'], 'cause': cause(f)} for f in findings if f is not first and f['says'] == 'own'][:3],
-            'lines': telling_lines(evidence.get('lines', ()), home, person, names_in(evidence.get('said_i18n'))), 'guide': GUIDE_URL + guide if guide else None}
+            'lines': telling_lines(evidence.get('lines', ()), home, person, names_in(evidence.get('said_i18n')) | (names_told(evidence.get('lines', ())) if evidence['what'] != 'run' else set())), 'guide': GUIDE_URL + guide if guide else None}
 
 
 def nothing(title_id): return {'schema': 1, 'title_id': title_id, 'about': None, 'ended': None, 'exit': None, 'signal': None, 'state': 'nothing', 'what': T('diagnose.nothing'), 'rule': None,

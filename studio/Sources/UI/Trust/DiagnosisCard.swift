@@ -102,7 +102,7 @@ struct DiagnosisCard: View {
             }
             .padding(.top, 6)
         } label: {
-            Text("What was written").font(.system(size: 12, weight: .medium)).foregroundStyle(palette.secondary)
+            Text("Lines from the log").font(.system(size: 12, weight: .medium)).foregroundStyle(palette.secondary)
         }
     }
 }
@@ -143,6 +143,8 @@ struct RemedyButton {
         case .xcode:
             guard let xcode = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.dt.Xcode") else { return settings("Requirements…", .requirements) }
             return RemedyButton(title: "Open Xcode") { NSWorkspace.shared.openApplication(at: xcode, configuration: NSWorkspace.OpenConfiguration()) }
+        case .appleAgreement:
+            return RemedyButton(title: "Open Apple's Site") { if let url = URL(string: "https://developer.apple.com/account") { NSWorkspace.shared.open(url) } }
         case .retry: return retry.map { retry in RemedyButton(title: "Try Again", isEnabled: model.canStartJob, run: retry) }
         case .prepare:
             guard let game, game.isBuildable else { return nil }

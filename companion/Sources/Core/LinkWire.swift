@@ -113,7 +113,7 @@ struct LinkLine: Codable, Equatable, Sendable {
     /// The Mac's own ID, and the phone's: random, made once by each.
     var mac: String?
     var phone: String?
-    /// The sender's name, as its owner sees it ("Alessio's MacBook Air", "iPhone").
+    /// The sender's name, as its owner sees it ("Someone's MacBook Air", "iPhone").
     var name: String?
     /// The Mac app's version.
     var app: String?
@@ -135,7 +135,7 @@ struct LinkLine: Codable, Equatable, Sendable {
     var kind: String?
     var target: String?
     var titleId: String?
-    /// `job`: the game's name, and the job's title in the Mac's own words and language ("Installing on Alessio's iPhone").
+    /// `job`: the game's name, and the job's title in the Mac's own words and language ("Installing on Someone's iPhone").
     var game: String?
     var title: String?
     /// `job`, once it failed: why, as Studio shows it, and the tools' message by code when they gave one (ToolText.swift), for the phone to show in

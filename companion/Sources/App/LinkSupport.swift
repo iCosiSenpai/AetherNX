@@ -223,7 +223,7 @@ enum LinkText {
         case .notFound:
             String(localized: "The Mac of this code is not on this network. Open AetherNX on the Mac, turn on AetherNX Companion, and scan again.")
         case .macNotPairing:
-            String(localized: "This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad.")
+            String(localized: "This Mac shows no code now. In AetherNX on the Mac, open Settings › Companion and choose Pair an iPhone or iPad.")
         case .keyRefused:
             String(localized: "The Mac did not take this device now. It may be showing a pairing code to another device: try again in a moment, and pair again if it goes on.")
         case .unpaired:

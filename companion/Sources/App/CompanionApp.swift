@@ -61,6 +61,7 @@ struct RootView: View {
         .preferredColorScheme(palette.colorScheme)
         .background(palette.window.ignoresSafeArea())
         .animation(motion.animation(.page), value: theme)
+        .animation(motion.animation(.page), value: store.source == .none)   // the introduction gives way to the library it chose
         .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil } }), presenting: offer) { offer in
             Button("Pair") {
                 lifecycle.link.pairScanned(offer)

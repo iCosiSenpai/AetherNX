@@ -94,8 +94,16 @@ def order(rec, platform):   # the recommendation's order: the match, the level, 
     return ([k for k, v in MATCH.items() if v == rec['match']][0], vg.RANK[rec['level']], bool(rec['fps']), platform in rec['platforms'], rec['by'] == 'repository', rec['date'])
 
 
+def match_of(r, number, display, build):
+    """How a record matches the player's version, for the card. With the player's version unknown, a record that names one is of another version as far as anyone can say:
+    verified_games counts it as the title's, and the card would then say that the record names none"""
+    match = vg.version_match(r, number, display, build)
+    return 0 if match == 1 and (r['version'] or r['version_number'] or r['main_build']) else match
+
+
 def nearest(recs, version):
-    """Among records of other versions, the one that went furthest, then the one whose version is nearest to version, then in the order given"""
+    """Among records of other versions, the one that went furthest, then the one whose version is nearest to version (the newest, when version is not known), then in the order given"""
+    if not vg.dotted(version): return max(recs, key=lambda r: (vg.RANK[r['level']], vg.dotted(r['version'] or '') or ()), default=None)
     def far(r):
         a, b = vg.dotted(version), vg.dotted(r['version'])
         if not a or not b: return 0
@@ -108,7 +116,7 @@ def platform_card(tid, platform, gen, number, display, build, kind, nup, covered
     """What is known on one platform: {state, level, headline, detail, engine, records}. state: verified (a record of a run of this version, by an engine that can make it
     here or whose profile HorizonNative shares), other_version, elsewhere (only with engines AetherNX cannot use for it), not_tried, not_possible"""
     offer = functools.lru_cache(maxsize=None)(lambda e: ea.offer(e, platform, tid, gen, kind, nup, build or None))
-    recs = [record_of(r, vg.version_match(r, number, display, build), platform, offer) for r in vg.rows() if r['title_id'] == tid and vg.platform_match(r, platform)]
+    recs = [record_of(r, match_of(r, number, display, build), platform, offer) for r in vg.rows() if r['title_id'] == tid and vg.platform_match(r, platform)]
     recs.sort(key=lambda r: order(r, platform), reverse=True)
     builtin = offer('horizonnative')
     usable = [r for r in recs if r['offered'] or r['shared'] and builtin[0]]

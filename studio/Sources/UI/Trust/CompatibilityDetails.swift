@@ -23,7 +23,7 @@ struct CompatibilityDetails: View {
                 }
             }
             if game.isBuildable { OnThisMac(game: game, card: card) }
-            Text("Most records are the engines' own projects': AetherNX shows them with their source and has reproduced only those it says it recorded. Nothing of yours is sent.")
+            Text("Most of these records come from the engines' own projects. AetherNX shows each one with its source, and has reproduced only those it recorded itself. Nothing of yours is sent.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .task(id: game.id) { await model.diagnoses.refresh(game) }
@@ -212,7 +212,7 @@ private struct VerdictEditor: View {
                     .controlSize(.small)
                     if showsShare { share(verdict) }
                 }
-                Text("Your word stays on this Mac.").font(.caption).foregroundStyle(.secondary)
+                Text("What you say stays on this Mac.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .onAppear { note = verdict?.note ?? "" }

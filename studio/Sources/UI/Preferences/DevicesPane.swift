@@ -146,7 +146,7 @@ struct PreferencesDevicesPane: View {
                     .frame(maxWidth: 200)
             }
             if !signingTeam.isEmpty, !typedIsID {
-                PreferenceNote(.problem, "A team ID is 10 letters and digits, as Xcode › Settings › Accounts shows it.")
+                PreferenceNote(.problem, "A team ID is 10 letters and digits, as Xcode › Settings › Apple Accounts shows it.")
             }
             if let resolved {
                 if let team = center.teams.first(where: { $0.id == resolved }) {
@@ -156,13 +156,13 @@ struct PreferencesDevicesPane: View {
                 }
             } else if signingTeam.isEmpty, center.hasLoaded {
                 PreferenceNote(.warning, center.teams.isEmpty
-                               ? "No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts, or type your team ID."
+                               ? "No Apple team on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts, or type your team ID."
                                : "Choose the team that signs the apps.")
             }
         } header: {
             Text("Signing")
         } footer: {
-            Text("The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them.")
+            Text("The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them.")
         }
     }
 

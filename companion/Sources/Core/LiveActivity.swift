@@ -16,8 +16,16 @@ enum JobOutcome: String, Codable, Sendable, Hashable {
 }
 
 /// The dynamic part of a job: what its Live Activity shows and what the shared snapshot keeps of a job on the Mac. A few hundred bytes of
-/// text, numbers and a date, so it stays well under the 4 KB an activity may carry.
+/// text, numbers and a date, so it stays well under the 4 KB an activity may carry: iOS drops an update over it, and a job that failed with a
+/// long error would show as running until it went stale. The texts that come from the Mac are cut (`JobActivityState.short`).
 struct JobActivityState: Codable, Hashable, Sendable {
+    /// The longest text of the Mac's an activity takes: more than its two lines show.
+    static let textLimit = 240
+
+    static func short(_ text: String) -> String {
+        text.count <= textLimit ? text : text.prefix(textLimit - 1) + "…"
+    }
+
     var outcome: JobOutcome
     var kind: JobKind
     /// The stage the Mac is at, counted from 1, and how many stages the job has (0 before the first stage).

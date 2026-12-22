@@ -221,7 +221,7 @@ struct CompanionInstallSheet: View {
     }
 
     private func accountPage(_ plan: CompanionGuidePlan) -> some View {
-        StepPage(title: "Sign in to Xcode with your Apple Account", text: "In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses.", palette: palette) {
+        StepPage(title: "Sign in to Xcode with your Apple Account", text: "In Xcode, choose Xcode › Settings › Apple Accounts. Press Sign In… (or +) and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses.", palette: palette) {
             BlockerList(blockers: plan.blockers, palette: palette)
             Button("Open Xcode") { openXcode() }.buttonStyle(StudioControlButtonStyle())
             FreeAccountNote(palette: palette)
@@ -239,7 +239,7 @@ struct CompanionInstallSheet: View {
     }
 
     private func developerModePage(_ plan: CompanionGuidePlan) -> some View {
-        StepPage(title: "Turn on Developer Mode", text: "On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac.", palette: palette) {
+        StepPage(title: "Turn on Developer Mode", text: "On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. The device restarts. After the restart, unlock it, confirm that you want Developer Mode on and enter its passcode. The row appears only after the device has been connected to this Mac.", palette: palette) {
             BlockerList(blockers: plan.blockers, palette: palette)
         }
     }
@@ -275,7 +275,7 @@ struct CompanionInstallSheet: View {
     }
 
     private func trustPage() -> some View {
-        StepPage(title: "Trust the developer on the iPhone or iPad", text: "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew.", palette: palette) { EmptyView() }
+        StepPage(title: "Trust the developer on the iPhone or iPad", text: "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. It keeps trusting you as long as an app you signed is on it.", palette: palette) { EmptyView() }
     }
 
     private func pairPage(_ plan: CompanionGuidePlan) -> some View {

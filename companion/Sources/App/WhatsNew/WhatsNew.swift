@@ -54,28 +54,28 @@ enum CompanionWhatsNewCatalog {
     static let releases: [CompanionWhatsNewRelease] = [
         CompanionWhatsNewRelease(version: "2.2.0", highlights: [
             CompanionHighlight(symbol: "sparkles", title: "A first run in a few pages",
-                               text: "Choose the folder, pair with the Mac by its QR code and pick a look. Every page after the first can be skipped."),
+                               text: "Choose the folder, pair with the Mac by its QR code and pick a theme. Every page after the first can be skipped."),
             CompanionHighlight(symbol: "arrow.clockwise", title: "What's New after each update",
                                text: "Shown once after an update, with the settings it touched, so you can review them where you read about them."),
             CompanionHighlight(symbol: "book", title: "The introduction again",
                                text: "Settings › Introduction shows the pages again. It changes neither the library nor the pairing."),
         ], settings: []),
         CompanionWhatsNewRelease(version: "2.1.0", highlights: [
-            CompanionHighlight(symbol: "paintbrush", title: "Four looks, as in AetherNX",
+            CompanionHighlight(symbol: "paintbrush", title: "Four themes, as in AetherNX",
                                text: "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion."),
             CompanionHighlight(symbol: "qrcode.viewfinder", title: "Pairs with a QR code",
                                text: "Scan the code the Mac shows, instead of typing it."),
-            CompanionHighlight(symbol: "macbook.and.iphone", title: "Follows the Mac's look",
-                               text: "Once paired, it can take the look the Mac shows, and takes it again at each connection."),
+            CompanionHighlight(symbol: "macbook.and.iphone", title: "Follows the Mac's theme",
+                               text: "Once paired, it can take the theme the Mac shows, and takes it again at each connection."),
             CompanionHighlight(symbol: "rectangle.badge.checkmark", title: "A build's progress",
                                text: "Shown on the Lock Screen and in the Dynamic Island, where the device has them."),
         ], settings: [
             CompanionSettingReview(.theme, title: "Theme",
-                                   changed: "The look of the Companion, chosen here. It is the look used when the phone does not follow the Mac."),
+                                   changed: "The Companion's theme, chosen here. It is used when the phone does not follow the Mac."),
             CompanionSettingReview(.followMac, title: "Follow the Mac's Theme",
-                                   changed: "Off until you turn it on. When on, the phone takes the look the Mac shows."),
+                                   changed: "Off until you turn it on. When on, the phone takes the theme the Mac shows."),
             CompanionSettingReview(.motion, title: "Motion",
-                                   changed: "Full plays the look's motion, Reduced only fades, Off plays none of the app's own animations."),
+                                   changed: "Full plays the theme's motion, Reduced only fades, Off plays none of the app's own animations."),
         ]),
     ]
 
@@ -103,6 +103,9 @@ final class WhatsNewStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
+
+    /// This device has been through the first run: a version was recorded as seen.
+    var isKnown: Bool { defaults.string(forKey: Self.seenKey) != nil }
 
     /// The first run is over (a library is chosen): this version is now the one seen, so the next launch shows nothing.
     func recordFirstRun() {
@@ -148,13 +151,16 @@ struct WhatsNewSheet: View {
                 VStack(alignment: .leading, spacing: 28) {
                     opening
                     ForEach(releases, id: \.version) { release in
-                        ReleaseSection(release: release)
+                        ReleaseSection(release: release, isNamed: releases.count > 1)
                     }
                     notes
+                        .arrives(6)
                     Button("Done") { dismiss() }
-                    .buttonStyle(ThemedButtonStyle(role: .primary))
-                    .padding(.top, 4)
+                        .buttonStyle(ThemedButtonStyle(role: .primary))
+                        .padding(.top, 4)
+                        .arrives(7)
                 }
+                .environment(\.pageArrived, shown)
                 .padding(24)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
@@ -175,6 +181,8 @@ struct WhatsNewSheet: View {
     private var opening: some View {
         VStack(spacing: 12) {
             AppMark()
+                .frame(width: AppMark.drawn, height: AppMark.drawn)
+                .scaleEffect(88 / AppMark.drawn)   // drawn at its own side, or its symbols would be too large for it
                 .frame(width: 88, height: 88)
                 .scaleEffect(shown ? 1 : 0.85)
             Text("AetherNX Companion")
@@ -211,14 +219,24 @@ struct WhatsNewSheet: View {
 /// One release: its highlights, then the settings it touched, each with its control.
 private struct ReleaseSection: View {
     let release: CompanionWhatsNewRelease
+    /// Several releases are shown (an update that skipped some): each says which it is.
+    let isNamed: Bool
     @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if isNamed {
+                Text("Version \(release.version.description)")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ThemedHeading("Highlights")
+                .arrives(1)
             VStack(spacing: 12) {
-                ForEach(Array(release.highlights.enumerated()), id: \.offset) { _, highlight in
+                ForEach(Array(release.highlights.enumerated()), id: \.offset) { index, highlight in
                     HighlightCard(highlight: highlight)
+                        .arrives(index + 2)
                 }
             }
             if !release.settings.isEmpty {
@@ -240,7 +258,7 @@ private struct HighlightCard: View {
             Image(systemName: highlight.symbol)
                 .font(.title3)
                 .foregroundStyle(palette.accent)
-                .frame(width: 30)
+                .frame(minWidth: 30)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(highlight.title)
@@ -294,10 +312,10 @@ private struct SettingReviewCard: View {
     private var control: some View {
         switch review.setting {
         case .theme:
-            VStack(spacing: 0) { LookChoices() }
+            VStack(spacing: 10) { LookChoices() }
         case .followMac:
             if link.pairings.isEmpty {
-                Text("Pair with the Mac to follow its look.")
+                Text("Pair with the Mac to follow its theme.")
                     .font(.callout)
                     .foregroundStyle(palette.secondary)
             } else {

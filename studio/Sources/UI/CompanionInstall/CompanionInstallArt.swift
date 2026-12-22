@@ -164,14 +164,15 @@ private struct Alert: View {
     }
 }
 
-/// The Companion's icon as the device shows it: Studio's mark on the app's colours.
+/// The Companion's icon as the device shows it, drawn small: the brushed mark on midnight blue.
 private struct CompanionIcon: View {
     var size: CGFloat
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
-            .fill(LinearGradient(colors: [Color(red: 0.24, green: 0.18, blue: 0.62), Color(red: 0.93, green: 0.42, blue: 0.52)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay { BrandGlyph().fill(.white).padding(size * 0.23) }
+            .fill(LinearGradient(colors: [Color(red: 0.03, green: 0.06, blue: 0.24), Color(red: 0.0, green: 0.0, blue: 0.09)], startPoint: .top, endPoint: .bottom))
+            .overlay { BrandGlyph().fill(LinearGradient(colors: [Color(white: 0.92), Color(white: 0.58)], startPoint: .topLeading, endPoint: .bottomTrailing)).padding(size * 0.2) }
+            .overlay { RoundedRectangle(cornerRadius: size * 0.23, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 0.75) }
             .frame(width: size, height: size)
     }
 }

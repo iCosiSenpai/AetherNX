@@ -426,10 +426,10 @@ expect(identityServer.identity.phones.first?.installDevice == nil, "turned off, 
 
 let qrNow = Date()
 let qrCode = "7KQ2M9XAB3CDEF0H"
-let qrURL = LinkPairingLink.url(code: qrCode, mac: "Alessio's MacBook Air", until: qrNow.addingTimeInterval(120))
+let qrURL = LinkPairingLink.url(code: qrCode, mac: "Someone's MacBook Air", until: qrNow.addingTimeInterval(120))
 expect(qrURL.hasPrefix("aethernx-companion://pair?") && qrURL.contains("v=2") && qrURL.contains("code=7KQ2M9XAB3CDEF0H"), "the QR link names the code and its version: \(qrURL)")
 let qrEnd = Date(timeIntervalSince1970: TimeInterval(Int(qrNow.addingTimeInterval(120).timeIntervalSince1970)))
-expect(LinkPairingLink.read(qrURL, at: qrNow) == .offer(.init(code: qrCode, mac: "Alessio's MacBook Air", until: qrEnd)),
+expect(LinkPairingLink.read(qrURL, at: qrNow) == .offer(.init(code: qrCode, mac: "Someone's MacBook Air", until: qrEnd)),
        "a QR link reads back as the code, the Mac's name, and its end (whole seconds)")
 expect(LinkPairingLink.read(qrURL, at: qrNow.addingTimeInterval(121)).isExpired, "a QR link read after its two minutes is expired, and says so")
 expect(LinkPairingLink.read("https://example.com/pair?code=\(qrCode)&v=2", at: qrNow) == .foreign, "a web link is not a pairing code")

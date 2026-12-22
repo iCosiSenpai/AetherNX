@@ -391,7 +391,6 @@ companion.xcode_missing	-	-
 companion.fix_xcode	-	-
 companion.xcode_selected	-	path
 companion.xcode_not_selected	-	path
-companion.fix_xcode_selected	-	-
 companion.license_ok	-	-
 companion.license_missing	-	-
 companion.fix_license	-	-
@@ -402,7 +401,6 @@ companion.xcodegen_ok	-	-
 companion.xcodegen_missing	-	-
 companion.fix_xcodegen	-	-
 companion.account_ok	-	name
-companion.account_missing	-	-
 companion.fix_account	-	-
 companion.team_free	-	-
 companion.team_paid	-	-
@@ -427,7 +425,6 @@ companion.waits_for_device	-	-
 companion.expiry_unknown	-	-
 companion.expired	-	date
 companion.fix_renew	-	-
-companion.expires	-	date,days
 updates.rolled_back_hold	-	version
 card.played	-	-
 card.first_frame	-	-
@@ -567,3 +564,13 @@ diagnose.do_saves	-	-
 diagnose.do_report	-	-
 card.no_platform	-	-
 diagnose.cause_unreadable	-	-
+companion.fix_xcode_selected_at	-	path
+companion.waits_for_xcode	-	-
+companion.no_certificate	-	-
+companion.install_unknown	-	device
+companion.expires	-	date,days
+companion.expires_today	-	date
+companion.note_same_end	-	date
+companion.timed_out	-	minutes,tool
+diagnose.cause_agreement	-	-
+diagnose.do_agreement	-	-

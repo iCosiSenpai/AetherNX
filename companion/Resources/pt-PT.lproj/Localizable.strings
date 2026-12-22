@@ -1,6 +1,5 @@
 /* AetherNX Companion, Portuguese (Portugal). Keys are the English text in the Swift sources (the keys of it.lproj/Localizable.strings and .stringsdict). */
 
-"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings → General → Cloud saves, then build or install the game." = "Um jogo aparece quando o AetherNX no Mac tiver criado aqui a pasta dele: escolhe iCloud Drive › AetherNX em Definições → Geral → Jogos guardados na nuvem e, depois, compila ou instala o jogo.";
 "A scripted Mac, for the demo: nothing here is on the network." = "Um Mac simulado, para a demonstração: nada aqui passa pela rede.";
 "Adapting the game code" = "A adaptar o código do jogo";
 "Add-on content" = "Conteúdo adicional";
@@ -82,8 +81,6 @@
 "Not on iPhone or iPad yet" = "Ainda não está no iPhone ou iPad";
 "OK" = "OK";
 "On its way from iCloud: read again in a moment." = "A chegar do iCloud: lê novamente daqui a pouco.";
-"On the Mac, in AetherNX: Settings → General → Cloud saves → iCloud Drive › AetherNX." = "No Mac, no AetherNX: Definições → Geral → Jogos guardados na nuvem → iCloud Drive › AetherNX.";
-"On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "No Mac, abre AetherNX → Dispositivos e ativa o AetherNX Companion. O Mac e este dispositivo têm de estar na mesma rede. Desliza um Mac emparelhado para o esquecer.";
 "On this network" = "Nesta rede";
 "Open Settings" = "Abrir Definições";
 "Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-%@://." = "Abre-a a partir do ecrã principal. As aplicações de jogos compiladas por uma versão mais recente do AetherNX abrem-se a partir daqui: aprendem a ligação aethernx-%@://.";
@@ -138,7 +135,6 @@
 "The save in iCloud could not be copied to Backups first (it may not be on this device yet): nothing was changed." = "Não foi possível copiar primeiro para Backups o jogo guardado no iCloud (pode ainda não estar neste dispositivo): nada foi alterado.";
 "The save in iCloud is replaced by this one, saved %@. A copy of the save it replaces is kept in Backups. Each device takes the restored save at the game's next start and keeps its own in its backups; a device with progress it has not sent asks which one to play." = "O jogo guardado no iCloud é substituído por este, guardado em %@. Uma cópia do jogo guardado substituído fica em Backups. Cada dispositivo recebe o jogo guardado restaurado no próximo arranque do jogo e conserva o jogo guardado atual nas respetivas cópias de segurança; um dispositivo com progresso que ainda não enviou pergunta com qual jogar.";
 "This Game Is Gone" = "Este jogo já não existe";
-"This Mac shows no code now. On the Mac, open AetherNX → Devices and choose Pair an iPhone or iPad." = "Este Mac não mostra nenhum código agora. No Mac, abre AetherNX → Dispositivos e escolhe Emparelhar um iPhone ou iPad.";
 "This device is no longer paired with the Mac. Pair it again." = "Este dispositivo já não está emparelhado com o Mac. Emparelha-o novamente.";
 "This game's app does not answer yet" = "A aplicação deste jogo ainda não responde";
 "This backup is not a whole save of this game: nothing was changed." = "Esta cópia de segurança não contém um jogo guardado completo deste título: nada foi alterado.";
@@ -155,7 +151,6 @@
 "iOS did not let the app remember this folder. Choose it again, or another one." = "O iOS não deixou a aplicação memorizar esta pasta. Escolhe-a novamente ou escolhe outra.";
 "iOS does not let AetherNX use the local network. Turn it on in Settings › Privacy & Security › Local Network." = "O iOS não permite que o AetherNX use a rede local. Ativa-a em Definições › Privacidade e segurança › Rede local.";
 "save.dmsync is there, but it is not a save the engine wrote." = "save.dmsync está lá, mas não é um jogo guardado escrito pelo motor.";
-"On %@, open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Em %@, abre AetherNX → Dispositivos e escolhe Emparelhar um iPhone ou iPad. Escreve o código que aparece: é válido durante dois minutos.";
 "That code did not work. Check the code on the Mac and type it again." = "Esse código não funcionou. Verifica o código no Mac e escreve-o novamente.";
 
 "Camera access is off for AetherNX, so the code cannot be scanned. Turn it on in Settings, or type the code the Mac shows." = "O acesso à câmara está desligado para o AetherNX, por isso o código não pode ser lido. Ativa-o nas Definições ou escreve o código que o Mac mostra.";
@@ -230,43 +225,53 @@
 "Preparing Xcode project" = "A preparar projeto do Xcode";
 
 /* Companion: What's New and the introduction (WhatsNew, WelcomeView). */
-"Back" = "Anterior";
+"Back" = "Voltar";
 "Next" = "Seguinte";
 "Start" = "Começar";
 "Page %lld of %lld" = "Página %lld de %lld";
 "Introduction" = "Introdução";
-"Your games from AetherNX on the Mac, with their saves, mods and cheats." = "Os teus jogos do AetherNX no Mac, com os seus saves, mods e cheats.";
-"Kept in step through iCloud Drive, in the folder you choose." = "Mantidos em sintonia pelo iCloud Drive, na pasta que escolheres.";
+"Your games from AetherNX on the Mac, with their saves, mods and cheats." = "Os teus jogos do AetherNX no Mac, com os seus jogos guardados, mods e batotas.";
+"Kept in step through iCloud Drive, in the folder you choose." = "Sincronizados pelo iCloud Drive, na pasta que escolheres.";
 "Paired with the Mac, it shows what the Mac is building and when it is done." = "Emparelhado com o Mac, mostra o que o Mac está a compilar e quando termina.";
-"Choose a look" = "Escolher um aspeto";
-"Four looks, as in AetherNX on the Mac. You can change them any time in Settings." = "Quatro aspetos, como no AetherNX no Mac. Podes mudá-los a qualquer momento nas Definições.";
-"Reduce Motion in iOS's Accessibility settings makes Full reduced." = "Reduzir movimento nas Acessibilidades do iOS faz com que Completo passe a Reduzido.";
-"On the Mac, in AetherNX, open the Mac page of the app and show its QR code. Scan it here: only a code the Mac shows now pairs." = "No Mac, no AetherNX, abre a página do Mac e mostra o código QR. Lê-o aqui: só emparelha um código que o Mac mostre agora.";
-"Optional. You can pair later from the Mac page." = "Opcional. Podes emparelhar mais tarde, na página do Mac.";
-"Your library" = "A sua biblioteca";
-"Your library is unchanged" = "A sua biblioteca não muda";
-"Choosing a folder or the demo library is done on the first run. Your folder and your games stay as they are." = "Escolher uma pasta ou a biblioteca de demonstração faz-se na primeira abertura. A sua pasta e os seus jogos continuam como estão.";
+"Choose a theme" = "Escolhe um tema";
+"Four themes, as in AetherNX on the Mac. You can change the theme at any time in Settings." = "Quatro temas, como no AetherNX no Mac. Podes mudar de tema a qualquer momento em Definições.";
+"Reduce Motion in iOS's Accessibility settings makes Full reduced." = "Com Reduzir movimento ativado nas definições de Acessibilidade do iOS, Completo passa a Reduzido.";
+"On the Mac, in AetherNX, open Settings › Companion, turn on the live link and choose Pair an iPhone or iPad. Scan the QR code it shows: a code works only while the Mac shows it." = "No Mac, no AetherNX, abre Definições › Companion, ativa a ligação em direto e escolhe Emparelhar um iPhone ou iPad. Lê o código QR que aparece: um código só funciona enquanto o Mac o mostrar.";
+"Optional. You can pair later from the Mac page." = "Opcional. Podes emparelhar mais tarde, na página Mac.";
+"Your library" = "A tua biblioteca";
+"Your library is unchanged" = "A tua biblioteca não muda";
+"Choosing a folder or the demo library is done on the first run. Your folder and your games stay as they are." = "A pasta ou a biblioteca de demonstração escolhe-se na primeira abertura. A tua pasta e os teus jogos continuam como estão.";
 "A first run in a few pages" = "Uma primeira abertura em poucas páginas";
-"Choose the folder, pair with the Mac by its QR code and pick a look. Every page after the first can be skipped." = "Escolha a pasta, emparelhe com o Mac pelo QR code e escolha um visual. Cada página depois da primeira pode ser saltada.";
+"Choose the folder, pair with the Mac by its QR code and pick a theme. Every page after the first can be skipped." = "Escolhe a pasta, emparelha o Mac com o código QR dele e escolhe um tema. Todas as páginas depois da primeira podem ser saltadas.";
 "What's New after each update" = "Novidades após cada atualização";
-"Shown once after an update, with the settings it touched, so you can review them where you read about them." = "Mostrado uma vez após uma atualização, com as definições que alterou, para as reveres onde lês sobre elas.";
+"Shown once after an update, with the settings it touched, so you can review them where you read about them." = "Aparecem uma vez após uma atualização, com as definições que ela alterou, para as poderes rever enquanto lês sobre elas.";
 "The introduction again" = "A introdução outra vez";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "Definições › Introdução mostra as páginas outra vez. Não muda a biblioteca nem o emparelhamento.";
-"Four looks, as in AetherNX" = "Quatro aspetos, como no AetherNX";
+"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "Definições › Introdução mostra as páginas outra vez. Isso não muda a biblioteca nem o emparelhamento.";
+"Four themes, as in AetherNX" = "Quatro temas, como no AetherNX";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium, Next-Gen Console, Luxury Gaming e Neo Japanese, cada um com o seu movimento.";
-"Pairs with a QR code" = "Emparelha com um QR code";
-"Scan the code the Mac shows, instead of typing it." = "Digitalize o código que o Mac mostra, em vez de o escrever.";
-"Follows the Mac's look" = "Segue o aspeto do Mac";
-"Once paired, it can take the look the Mac shows, and takes it again at each connection." = "Depois de emparelhado, pode adotar o aspeto que o Mac mostra, e volta a adotá-lo em cada ligação.";
+"Pairs with a QR code" = "Emparelha-se com um código QR";
+"Scan the code the Mac shows, instead of typing it." = "Lê o código que o Mac mostra, em vez de o escreveres.";
+"Follows the Mac's theme" = "Segue o tema do Mac";
+"Once paired, it can take the theme the Mac shows, and takes it again at each connection." = "Depois de emparelhado, pode adotar o tema que o Mac mostra, e volta a adotá-lo em cada ligação.";
 "A build's progress" = "O progresso de uma compilação";
-"Shown on the Lock Screen and in the Dynamic Island, where the device has them." = "Mostrado no ecrã de bloqueio e na Dynamic Island, onde o aparelho as tiver.";
-"The look of the Companion, chosen here. It is the look used when the phone does not follow the Mac." = "O aspeto do Companion, escolhido aqui. É o usado quando o telemóvel não segue o Mac.";
-"Off until you turn it on. When on, the phone takes the look the Mac shows." = "Desligado até ligares. Ligado, o telemóvel adota o aspeto que o Mac mostra.";
-"Full plays the look's motion, Reduced only fades, Off plays none of the app's own animations." = "Completo reproduz o movimento do aspeto, Reduzido só faz transições, Desligado não reproduz animações da app.";
+"Shown on the Lock Screen and in the Dynamic Island, where the device has them." = "Mostrado no ecrã bloqueado e na Dynamic Island, se o dispositivo os tiver.";
+"The Companion's theme, chosen here. It is used when the phone does not follow the Mac." = "O tema do Companion, escolhido aqui. É usado quando o telemóvel não segue o Mac.";
+"Off until you turn it on. When on, the phone takes the theme the Mac shows." = "Desligado até o ligares. Quando está ligado, o telemóvel adota o tema que o Mac mostra.";
+"Full plays the theme's motion, Reduced only fades, Off plays none of the app's own animations." = "Completo reproduz o movimento do tema, Reduzido só faz transições suaves, Desligado não reproduz animações da aplicação.";
 "What's New" = "Novidades";
 "Close" = "Fechar";
 "All release notes" = "Todas as notas da versão";
+"Highlights" = "Destaques";
 "Settings this update touched" = "Definições alteradas por esta atualização";
-"Pair with the Mac to follow its look." = "Emparelhe com o Mac para seguir o seu aspeto.";
+"Pair with the Mac to follow its theme." = "Emparelha o Mac para seguir o tema dele.";
 "Help" = "Ajuda";
 "The introduction is shown again without changing the library or the pairing." = "A introdução é mostrada outra vez sem alterar a biblioteca nem o emparelhamento.";
+
+/* The introduction and the pairing, after the audit of 2.2.0: where the Mac's settings are now */
+"In AetherNX on the Mac, open Settings › Companion and turn on the live link. The Mac and this device must be on the same network. Swipe a paired Mac to forget it." = "No Mac, no AetherNX, abre Definições › Companion e ativa a ligação em direto. O Mac e este dispositivo têm de estar na mesma rede. Desliza um Mac emparelhado para o esquecer.";
+"This Mac shows no code now. In AetherNX on the Mac, open Settings › Companion and choose Pair an iPhone or iPad." = "Este Mac não mostra nenhum código agora. No Mac, no AetherNX, abre Definições › Companion e escolhe Emparelhar um iPhone ou iPad.";
+"In AetherNX on %@, open Settings › Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes." = "Em %@, no AetherNX, abre Definições › Companion e escolhe Emparelhar um iPhone ou iPad. Escreve o código que aparece: é válido durante dois minutos.";
+"A game appears once AetherNX on the Mac has made its folder here: choose iCloud Drive › AetherNX in its Settings › Saves, Mods & Cheats › Cloud Saves, then build or install the game." = "Um jogo aparece quando o AetherNX no Mac tiver criado aqui a pasta dele: escolhe iCloud Drive › AetherNX em Definições › Jogos guardados, mods e batotas › Jogos guardados na nuvem e, depois, compila ou instala o jogo.";
+"On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "No Mac, no AetherNX: Definições › Jogos guardados, mods e batotas › Jogos guardados na nuvem e escolhe iCloud Drive › AetherNX.";
+"Pairing…" = "A emparelhar…";
+"Paired with %@" = "Emparelhado com %@";

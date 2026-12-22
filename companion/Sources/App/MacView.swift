@@ -67,7 +67,7 @@ struct MacPage: View {
                 Image(systemName: link.isConnected ? "macbook.and.iphone" : "macbook")
                     .font(.title3)
                     .foregroundStyle(link.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 28)
+                    .frame(minWidth: 28)
                     .accessibilityHidden(true)   // the status beside it says it
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LinkText.status(link))
@@ -128,7 +128,7 @@ struct MacPage: View {
                     Image(systemName: "macbook")
                         .font(.title3)
                         .foregroundStyle(.tint)
-                        .frame(width: 28)
+                        .frame(minWidth: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: mac.name)
@@ -139,9 +139,9 @@ struct MacPage: View {
                     }
                     Spacer()
                     if !known {
-                        Button("Pair") { pairingWith = mac }
+                        Button { pairingWith = mac } label: { Text("Pair").lineLimit(1).frame(minWidth: 72) }
                             .buttonStyle(ThemedButtonStyle(role: .primary))
-                            .frame(width: 120)
+                            .fixedSize()   // as wide as its word, in every language and at every text size
                     }
                 }
                 .padding(.vertical, 2)
@@ -159,7 +159,7 @@ struct MacPage: View {
                 if link.macs.isEmpty {
                     Text(MacLink.isScripted ? "The demo looks for no Mac." : "No Mac found yet.")
                 }
-                Text("On the Mac, open AetherNX → Devices and turn on AetherNX Companion. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
+                Text("In AetherNX on the Mac, open Settings › Companion and turn on the live link. The Mac and this device must be on the same network. Swipe a paired Mac to forget it.")
             }
         }
     }
@@ -177,7 +177,7 @@ struct MacPage: View {
                     Image(systemName: "macbook")
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                        .frame(width: 28)
+                        .frame(minWidth: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: pairing.name)
@@ -223,7 +223,7 @@ private struct PairView: View {
                 } header: {
                     Text("The code on the Mac")
                 } footer: {
-                    Text("On \(mac.name), open AetherNX → Devices and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
+                    Text("In AetherNX on \(mac.name), open Settings › Companion and choose Pair an iPhone or iPad. Type the code it shows: it is good for two minutes.")
                 }
                 Section {
                     Button { scanning = true } label: {
@@ -301,7 +301,7 @@ struct JobProgressView: View {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(tint)
-                .frame(width: 28)
+                .frame(minWidth: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: job.game ?? LinkText.jobTitle(job))
                     .font(.body.weight(.medium))
