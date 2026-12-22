@@ -654,6 +654,26 @@ class Registry(Base):
         self.assertEqual(recs['s2arm']['build'], None)
 
 
+    def test_games_name_every_game_an_engine_covers(self):   # owner's request 2026-12-22b: which game, by name, with what checks; additive to schema 1
+        by = {r['id']: r for r in json.loads(run('engines', '--json')[1])['engines']}
+        self.assertEqual((by['nx18']['games_count'], by['nx18']['games_offered']), (12, 12))
+        ok = by['kid-with-sword-remake']['games']
+        self.assertEqual([(g['title_id'], g['name'], g['offered'], g['level'], g['versions']) for g in ok],
+                         [('0400486024DEC000', 'The Legend of Zelda: Ocarina of Time', True, 'gameplay', ['1.1.1'])])
+        self.assertEqual(by['macnativegames']['games'][0]['offered'], True)   # a port: the titles its README lists
+        for r in by.values():
+            self.assertEqual(r['games_count'], len(r['games']))
+            for g in r['games']:
+                with self.subTest(engine=r['id'], title=g['title_id']):
+                    self.assertRegex(g['title_id'], r'^[0-9A-F]{16}$')
+                    self.assertTrue(g['name'] and g['name'] != '?')
+                    self.assertIn(g['level'], (None, *ea.LEVEL_ORDER))
+                    self.assertTrue(all(c['level'] in ea.LEVEL_ORDER and c['date'] for c in g['checks']))
+                    self.assertTrue(all(p in ('mac', 'ios') for p in g['platforms']))
+        self.assertEqual(by['nxnative']['games_count'], by['nxnative']['games_offered'])   # nothing restricts a generalist engine
+        self.assertIsInstance(by['nx18']['games'][0]['checks'], list)
+
+
 class Arguments(Base):
     def test_argument_errors(self):
         game = self.root / 'lib/Starfall'; nsp(game / f'Starfall [{TID}][v0].nsp')
