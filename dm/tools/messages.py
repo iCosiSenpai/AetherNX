@@ -362,6 +362,7 @@ ENGINE_TEXTS = {
     'build.several_nups': 'more than one NUP in {folder}: {files}; keep one game per folder, or give the .nup file to pack in place of the folder',
     'build.not_a_folder': 'not a folder: {folder}',
     'build.no_such_file': 'no such file: {path}',
+    'build.in_use': '{folder} is in use by another build or move of this game: wait for it to end, or stop it',
     'build.not_given_json': '{what} not given: JSON mode does not prompt; give it on the command line (-h for usage)',
     'build.not_given': '{what} not given and there is no keyboard input to ask for it: give it on the command line (-h for usage)',
     'build.no_language': 'the game has no {code} ({language}); its languages: {languages} (--language / LANGUAGE)',

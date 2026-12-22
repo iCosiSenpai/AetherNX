@@ -101,6 +101,24 @@ class Nsz(unittest.TestCase):
         self.assertEqual(b, u)
         self.assertEqual(self.runs, [self.base.name])
 
+    def test_a_package_with_a_name_as_long_as_can_be(self):
+        base = self.tmp / ('G' * 251 + '.nsz'); base.write_bytes(b'PFS0'); logs = self.tmp / 'logs'; logs.mkdir()
+        def convert(cmd, log, **_): log.write_text(''); (Path(cmd[cmd.index('-o') + 1]) / f'{base.stem}.nsp').write_bytes(b'nsp')
+        with mock.patch.object(nsp, 'run', convert): self.assertTrue(self.make_conv().resolve(base, logs=logs).is_file())   # "File name too long": nsz_<name>.log
+
+    def test_two_packages_of_one_name_in_two_folders_each_keep_their_own(self):   # Base/Game.nsz and Update/Game.nsz: the update's took the base game's place, and nx_extract got it twice
+        base, upd, dlc = (self.tmp / d / 'Game.nsz' for d in ('Base', 'Update', 'DLC'))
+        for p in (base, upd, dlc): p.parent.mkdir(); p.write_bytes(p.parent.name.encode())
+        def convert(cmd, *_, **__): (Path(cmd[cmd.index('-o') + 1]) / 'Game.nsp').write_bytes(b'nsp of ' + Path(cmd[-1]).read_bytes())
+        with mock.patch.object(nsp, 'run', convert):
+            conv = self.make_conv()
+            out = [*conv.ensure(base, upd), conv.resolve(dlc)]
+            self.assertEqual([p.read_bytes() for p in out], [b'nsp of Base', b'nsp of Update', b'nsp of DLC'])
+            self.assertEqual({p.name for p in out}, {'Game.nsp'})
+            self.assertEqual(list(conv.ensure(base, upd)), out[:2])
+            conv.close()
+        self.assertFalse(self.work.exists())
+
     def test_work_dir_and_set_work(self):   # --work-dir / alias resolution: conversions go to the resolved build folder, nothing to the NSP folder
         work = self.tmp / 'builds' / 'game'
         conv = self.make_conv(self.work)
@@ -523,6 +541,43 @@ class MainNszLifecycle(unittest.TestCase):
         self.assertFalse((work / 'extract').exists())
         self.assertFalse((work / 'nsp').exists())
         self.assertFalse((work / 'nsp.partial').exists())
+
+    def test_a_second_build_of_the_game_leaves_the_first_one_alone(self):
+        """Another process holds the build folder, as a build from a terminal does while Studio is asked for one: the second removed its nsp.partial and tmp/ under it"""
+        work = self.nsps / f'{self.SYNTH_APP:016X}_build'
+        theirs = [work / 'nsp.partial/Game [v0].nsp', work / 'tmp/batch/k.air', work / 'extract/v0.partial/RomFS.img']
+        for p in theirs: p.parent.mkdir(parents=True); p.write_bytes(b'being written')
+        code = f'import fcntl, os, sys; fd = os.open({str(work)!r}, os.O_RDONLY); fcntl.flock(fd, fcntl.LOCK_EX); print("held", flush=True); sys.stdin.read()'
+        with subprocess.Popen([sys.executable, '-c', code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as p:
+            assert p.stdout and p.stdin
+            self.assertEqual(p.stdout.readline(), 'held\n')
+            with self.assertRaises(nsp.BuildError) as e: self._run_main('--platform', 'mac-app', '--gpu', 'none', '--app-name', 'TestGame')
+            self.assertEqual(e.exception.args[0].code, 'build.in_use')
+            self.assertEqual([x.read_bytes() for x in theirs], [b'being written'] * 3)
+            p.stdin.close()
+        self._run_main('--platform', 'mac-app', '--gpu', 'none', '--app-name', 'TestGame')   # that one is over
+        self.assertFalse(theirs[0].exists())
+
+    def test_an_extraction_that_does_not_end_leaves_no_half_of_it(self):   # as much as the game, on a disk that was full: it stayed until the next build of that game
+        work, real = self.nsps / f'{self.SYNTH_APP:016X}_build', nsp.extract
+        for stop in (nsp.BuildError('nx_extract exit code 1: No space left on device'), nsp.Stopped(nsp.signal.SIGTERM), KeyboardInterrupt()):
+            def extract(*a, **k):
+                def half(cmd, log, env=None, **_): (Path(cmd[4]) / 'ExeFS').mkdir(parents=True); (Path(cmd[4]) / 'RomFS.img').write_bytes(b'half'); raise stop   # noqa: B023
+                with mock.patch.object(nsp, 'run', half): return real(*a, **k)
+            nsz = mock.patch.object(nsp.NszDecompressor, 'ensure', lambda self, *p, logs=None: p)
+            with self.subTest(stop=type(stop)), mock.patch.object(nsp, 'extract', extract), nsz, self.assertRaises(type(stop)):
+                self._run_main('--platform', 'mac-app', '--gpu', 'none', '--app-name', 'TestGame')
+            self.assertEqual(list((work / 'extract').iterdir()), [])
+
+    def test_the_lock_of_a_build_folder_leaves_nothing(self):
+        work = self.tmp / 'new' / 'X_build'
+        with nsp.build_lock(work):
+            self.assertEqual(list(work.iterdir()), [])
+            with nsp.build_lock(work): pass   # this process's own: a program packed with the application's first
+            self.assertTrue(work.is_dir())
+        self.assertFalse(work.exists())   # nothing came into it: the scan would take an empty one for the game's build
+        with nsp.build_lock(work): (work / 'x').touch()
+        self.assertTrue((work / 'x').is_file()); self.assertEqual(nsp.LOCKED_FOLDERS, set())
 
     def test_warm_mac_app_rebuild_skips_decompression(self):
         work = self._run_main('--platform', 'mac-app', '--gpu', 'none', '--app-name', 'TestGame')

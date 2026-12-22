@@ -186,3 +186,5 @@
 "dump.romfs_changed" = "{own} : la RomFS a changé pendant l'empaquetage ; relancez l'outil quand ses fichiers sont stables";
 "dump.entries" = "{entries} entrées, {size} Go";
 "build.trinity_script" = "impossible de préparer le script de mouvement Trinity (voir {log})";
+/* One command at a time in a build folder; folder: its path */
+"build.in_use" = "{folder} est utilisé par un autre build ou par un déplacement de ce jeu : attendez la fin de l'opération, ou arrêtez-la";
