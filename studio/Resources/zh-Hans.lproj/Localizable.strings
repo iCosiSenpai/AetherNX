@@ -1697,3 +1697,8 @@
 "Your picture in the bar shows the running job's progress and whether a paired device is connected." = "栏上的头像会显示当前任务的进度，以及已配对的设备是否连接。";
 "Light off" = "关闭";
 "The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "现在每个主题都有光，并且已开启。选择强度，或将它关闭。";
+"Developer Mode" = "开发者模式";
+"VPN & Device Management" = "VPN 与设备管理";
+"Untrusted Developer" = "不受信任的开发者";
+"Trust" = "信任";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "它由你的开发者团队签名，可使用一年。更新后请在“设置 › Companion”中重新安装。";

@@ -90,6 +90,8 @@ enum CompanionGuide {
 
     static func plan(_ report: CompanionStatusReport?, pairedPhone: Bool, trustConfirmed: Bool) -> CompanionGuidePlan {
         let checks = report?.items ?? []
+        // A device trusts a paid team's apps by itself; and a phone that paired has opened the app, so its developer is trusted
+        let trustConfirmed = trustConfirmed || report?.companion?.teamKind == "paid" || pairedPhone
         let finished = CompanionStep.allCases.filter { $0 != .done }
         let isDone = Dictionary(uniqueKeysWithValues: finished.map { ($0, done($0, checks: checks, pairedPhone: pairedPhone, trustConfirmed: trustConfirmed)) })
         let shown = finished.filter { isDone[$0] != true }
@@ -98,6 +100,15 @@ enum CompanionGuide {
         let blockers = current == .done ? [] : checks.filter { !$0.ok && current.checkKeys.contains($0.key) }
         return CompanionGuidePlan(steps: shown + [.done], skipped: skipped, current: current, blockers: blockers)
     }
+
+    /// The steps of one walk: those its first look found to do, in order, and any that came undone since (a device that was unplugged). A step
+    /// that is done stays, ticked, so "Step 3 of 6" counts what the person did, and never goes back to "Step 1 of 4".
+    static func walk(_ walk: [CompanionStep], plan: CompanionGuidePlan) -> [CompanionStep] {
+        Array(Set(walk + plan.steps)).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    /// Whether Install can start: everything before it is in place (the Companion itself is what is missing there, so it never blocks its own install).
+    static func canInstall(_ plan: CompanionGuidePlan, hasReport: Bool) -> Bool { hasReport && plan.current == .install }
 
     /// Studio's one gentle notice: from two days before the end (scripts/companion_install.py EXPIRY_WARNING).
     static func shouldWarn(_ report: CompanionStatusReport?) -> Bool { report?.companion?.warn == true }

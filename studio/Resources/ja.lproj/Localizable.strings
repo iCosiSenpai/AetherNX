@@ -1697,3 +1697,8 @@
 "Your picture in the bar shows the running job's progress and whether a paired device is connected." = "バーの自分の画像に、実行中のジョブの進み具合と、ペアリングしたデバイスの接続が表示されます。";
 "Light off" = "オフ";
 "The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "光がすべてのテーマで動くようになり、オンになっています。強さを選ぶか、オフにできます。";
+"Developer Mode" = "デベロッパモード";
+"VPN & Device Management" = "VPNとデバイス管理";
+"Untrusted Developer" = "信頼されていない開発元";
+"Trust" = "信頼";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "開発チームの署名なので1年間使えます。アップデートのあとは、設定 › Companionからもう一度インストールしてください。";

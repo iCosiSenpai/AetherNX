@@ -19,10 +19,14 @@ struct CompanionInstallSheet: View {
     @State private var viewing: CompanionStep?
     /// Whether the person said they trusted the developer on the device: no status item can read that.
     @State private var trustConfirmed = false
+    /// The steps of this walk (CompanionGuide.walk): what the first look found to do, and stays listed when it is done.
+    @State private var walk: [CompanionStep] = []
 
     private var plan: CompanionGuidePlan {
         CompanionGuide.plan(run.report, pairedPhone: !model.companion.phones.isEmpty, trustConfirmed: trustConfirmed)
     }
+
+    private var steps: [CompanionStep] { walk.isEmpty ? plan.steps : walk }
 
     private var shown: CompanionStep { viewing ?? previewStep ?? plan.current }
 
@@ -32,16 +36,19 @@ struct CompanionInstallSheet: View {
             header(plan)
             MotionStack(key: shown, alignment: .top) { step in
                 ScrollView {
-                    page(step, plan: plan)
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 24)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    VStack(spacing: 0) {
+                        CompanionScene(step: step, progress: run.fraction, installing: run.phase == .running)
+                        page(step, plan: plan)
+                            .padding(.horizontal, 32)
+                            .padding(.vertical, 22)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
                 }
                 .scrollIndicators(.automatic)
             }
             footer(plan)
         }
-        .frame(width: 640, height: 620)
+        .frame(width: 680, height: 680)
         .background(palette.window)
         .task {
             if let preview {
@@ -60,6 +67,8 @@ struct CompanionInstallSheet: View {
             if phase == .succeeded { Task { await run.check(engine: model.engine) } }
         }
         .onChange(of: plan.current) { _, _ in viewing = nil }
+        .onChange(of: run.report != nil, initial: true) { _, known in if known { walk = CompanionGuide.walk(walk, plan: self.plan) } }
+        .onChange(of: plan.steps) { _, _ in if run.report != nil { walk = CompanionGuide.walk(walk, plan: self.plan) } }
         .onAppear { viewing = previewStep }
     }
 
@@ -83,9 +92,9 @@ struct CompanionInstallSheet: View {
             .padding(.top, 22)
             .padding(.bottom, 14)
             HStack(spacing: 6) {
-                ForEach(Array(plan.steps.enumerated()), id: \.element) { index, step in
+                ForEach(steps) { step in
                     Capsule()
-                        .fill(step == shown ? palette.accent : (index < (plan.steps.firstIndex(of: plan.current) ?? 0) ? palette.accent.opacity(0.45) : palette.separator))
+                        .fill(step == shown ? palette.accent : plan.skipped.contains(step) ? palette.ok : palette.separator)
                         .frame(height: 5)
                         .animation(gate.animation(.smooth(duration: 0.35)), value: shown)
                 }
@@ -98,8 +107,8 @@ struct CompanionInstallSheet: View {
 
     private func progressLine(_ plan: CompanionGuidePlan) -> String {
         if plan.isFinished { return String(localized: "All done") }
-        let number = (plan.steps.firstIndex(of: shown) ?? 0) + 1
-        let total = plan.steps.count
+        let number = (steps.firstIndex(of: shown) ?? 0) + 1
+        let total = steps.count
         return String(localized: "Step \(number) of \(total)")
     }
 
@@ -107,23 +116,25 @@ struct CompanionInstallSheet: View {
 
     private func footer(_ plan: CompanionGuidePlan) -> some View {
         SheetFooter {
-            if let index = plan.steps.firstIndex(of: shown), index > 0, !plan.isFinished {
-                Button("Back") { viewing = plan.steps[index - 1] }
+            if let index = steps.firstIndex(of: shown), index > 0, shown != .done, run.phase != .running {
+                Button("Back") { viewing = steps[index - 1] }
             }
             if run.phase == .running {
                 Button("Stop", role: .destructive) { run.stop() }
                     .help(Text("Stops the install. What was signed stays on this Mac; nothing is left on the device."))
             }
             Spacer()
-            Button(plan.isFinished ? "Close" : "Cancel") { dismiss() }
-                .keyboardShortcut(.cancelAction)
+            if shown != .done {
+                Button("Close") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
             primary(plan)
         }
     }
 
     @ViewBuilder
     private func primary(_ plan: CompanionGuidePlan) -> some View {
-        if plan.isFinished {
+        if shown == .done {
             Button("Done") { dismiss() }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
@@ -131,7 +142,7 @@ struct CompanionInstallSheet: View {
             Button(isFailure ? "Try Again" : "Install") { run.install(engine: model.engine, device: run.report?.device?.udid) }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(!canInstall(plan))
+                .disabled(!CompanionGuide.canInstall(plan, hasReport: run.report != nil))
         } else if shown == .trust, plan.current == .trust {
             Button("I Trusted the Developer") { trustConfirmed = true }
                 .buttonStyle(StudioProminentButtonStyle())
@@ -141,8 +152,8 @@ struct CompanionInstallSheet: View {
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .disabled(run.isChecking)
-        } else if let index = plan.steps.firstIndex(of: shown), index + 1 < plan.steps.count {
-            Button("Continue") { viewing = plan.steps[index + 1] == plan.current ? nil : plan.steps[index + 1] }
+        } else if let index = steps.firstIndex(of: shown), index + 1 < steps.count, run.phase != .running {
+            Button("Continue") { viewing = steps[index + 1] == plan.current ? nil : steps[index + 1] }
                 .buttonStyle(StudioProminentButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }
@@ -151,11 +162,6 @@ struct CompanionInstallSheet: View {
     private var isFailure: Bool {
         if case .failed = run.phase { return true }
         return false
-    }
-
-    private func canInstall(_ plan: CompanionGuidePlan) -> Bool {
-        // the install needs a device connected (and Developer Mode, and iOS 26): the steps before it say so when they wait
-        plan.blockers.isEmpty && run.report != nil
     }
 
     // MARK: The pages
@@ -176,7 +182,6 @@ struct CompanionInstallSheet: View {
 
     private func xcodePage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Install Xcode and its iOS platform", text: "Xcode is free from the Mac App Store. Open it once: it finishes its first setup and asks you to accept its license. If the iOS platform is missing, choose Xcode › Settings › Components and press Get next to iOS.", palette: palette) {
-            XcodeWindowArt(highlight: .none).frame(height: 190)
             BlockerList(blockers: plan.blockers, palette: palette)
             Button("Open Xcode") { openXcode() }.buttonStyle(StudioControlButtonStyle())
         }
@@ -184,18 +189,15 @@ struct CompanionInstallSheet: View {
 
     private func accountPage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Sign in to Xcode with your Apple Account", text: "In Xcode, choose Xcode › Settings, then Accounts. Press + and sign in with your Apple Account. Apple may ask for the code shown on your other devices (two-factor). Xcode then lists your name as a Personal Team: that is the free account this guide uses.", palette: palette) {
-            XcodeWindowArt(highlight: .accounts).frame(height: 190)
             BlockerList(blockers: plan.blockers, palette: palette)
-            HStack(spacing: 10) {
-                Button("Open Xcode") { openXcode() }.buttonStyle(StudioControlButtonStyle())
-            }
+            Button("Open Xcode") { openXcode() }.buttonStyle(StudioControlButtonStyle())
             FreeAccountNote(palette: palette)
+            IPANote(palette: palette)
         }
     }
 
     private func connectPage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Connect the iPhone or iPad with a cable", text: "Plug it into this Mac, unlock it, and when it asks Trust This Computer, tap Trust and enter its passcode.", palette: palette) {
-            CableArt().frame(height: 176)
             if let device = run.report?.device {
                 Text(verbatim: device.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.ink)
             }
@@ -205,19 +207,18 @@ struct CompanionInstallSheet: View {
 
     private func developerModePage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Turn on Developer Mode", text: "On the iPhone or iPad, open Settings › Privacy & Security, scroll to the bottom to Security, tap Developer Mode and turn it on. It restarts the device. After the restart, unlock it and confirm Turn On with its passcode. The row appears only once a device has been connected to this Mac.", palette: palette) {
-            PhoneArt(screen: .developerMode).frame(height: 200).frame(maxWidth: .infinity)
             BlockerList(blockers: plan.blockers, palette: palette)
         }
     }
 
     private func installPage(_ plan: CompanionGuidePlan) -> some View {
         StepPage(title: "Install it on the device", text: "This Mac builds AetherNX Companion for your iPhone or iPad and signs it with your Apple Account, then installs it. The first time it takes a few minutes. Keep the device unlocked.", palette: palette) {
-            BlockerList(blockers: plan.blockers, palette: palette)
             if run.phase == .running || !run.said.isEmpty {
                 InstallProgressView(run: run, palette: palette)
             }
             if case .failed(let kind) = run.phase {
                 FailureView(kind: kind, palette: palette)
+                IPANote(palette: palette)
             }
             if case .stopped = run.phase {
                 Text("The install was stopped. Press Install to start it again.").font(.system(size: 13)).foregroundStyle(palette.secondary)
@@ -226,15 +227,12 @@ struct CompanionInstallSheet: View {
     }
 
     private func trustPage() -> some View {
-        StepPage(title: "Trust the developer on the iPhone or iPad", text: "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew.", palette: palette) {
-            PhoneArt(screen: .untrusted).frame(height: 200).frame(maxWidth: .infinity)
-        }
+        StepPage(title: "Trust the developer on the iPhone or iPad", text: "The first time, the iPhone stops at Untrusted Developer. That is expected. Open Settings › General › VPN & Device Management, tap your name under Developer App, tap Trust and confirm. The iPhone checks the developer over the internet, so it must be online. A free account needs this again after 7 days, when you renew.", palette: palette) { EmptyView() }
     }
 
     private func pairPage(_ plan: CompanionGuidePlan) -> some View {
         let host = model.companion
         return StepPage(title: "Open it and pair it with this Mac", text: "Open AetherNX Companion on the iPhone or iPad. Allow Local Network when it asks, then pair with this Mac: the code shown here is read by its camera, or you can type it.", palette: palette) {
-            PhoneArt(screen: .localNetwork).frame(height: 200).frame(maxWidth: .infinity)
             Toggle(isOn: Binding(get: { linkOn }, set: { on in linkOn = on; host.setOn(on) })) {
                 Text("Live link with AetherNX Companion").font(.system(size: 13, weight: .semibold))
             }
@@ -253,11 +251,16 @@ struct CompanionInstallSheet: View {
     }
 
     private func donePage() -> some View {
-        StepPage(title: "AetherNX Companion is on your iPhone or iPad", text: "It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps.", palette: palette) {
-            if let until = run.report?.companion?.expires {
-                Text(verbatim: String(localized: "Works until \(String(until.prefix(10)))")).font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.ink)
+        let installed = run.report?.companion
+        let free = installed?.teamKind != "paid"
+        return StepPage(title: "AetherNX Companion is on your iPhone or iPad",
+                        text: free ? "It is signed with your free Apple Account, so it works for 7 days. Renew it from Settings › Companion: the same install again, with no steps."
+                            : "It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update.", palette: palette) {
+            if let until = installed?.expires, let date = ISO8601DateFormatter().date(from: until) {
+                Label { Text("Works until \(date.formatted(date: .long, time: .omitted)).") } icon: { Image(systemName: "calendar.badge.clock") }
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.ink)
             }
-            IPANote(palette: palette)
+            if free { FreeAccountNote(palette: palette) }
         }
     }
 

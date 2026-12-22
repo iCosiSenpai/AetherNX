@@ -1674,3 +1674,8 @@
 "Your picture in the bar shows the running job's progress and whether a paired device is connected." = "Tu imagen en la barra muestra el avance de la tarea en curso y si hay un dispositivo enlazado conectado.";
 "Light off" = "Apagada";
 "The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "La luz ahora funciona en todos los temas y está encendida. Elige su intensidad o apágala.";
+"Developer Mode" = "Modo de desarrollador";
+"VPN & Device Management" = "VPN y gestión de dispositivos";
+"Untrusted Developer" = "Desarrollador no fiable";
+"Trust" = "Confiar";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "Está firmada con tu equipo de desarrollo, así que funciona un año. Vuelve a instalarla desde Ajustes › Companion tras una actualización.";

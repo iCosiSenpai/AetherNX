@@ -1697,3 +1697,8 @@
 "Your picture in the bar shows the running job's progress and whether a paired device is connected." = "Je afbeelding in de balk toont de voortgang van de lopende taak en of een gekoppeld apparaat verbonden is.";
 "Light off" = "Uit";
 "The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "Het licht werkt nu in elk thema en staat aan. Kies hoe sterk het is, of zet het uit.";
+"Developer Mode" = "Ontwikkelaarsmodus";
+"VPN & Device Management" = "VPN en apparaatbeheer";
+"Untrusted Developer" = "Niet-vertrouwde ontwikkelaar";
+"Trust" = "Vertrouw";
+"It is signed with your developer team, so it works for a year. Install it again from Settings › Companion after an update." = "Hij is ondertekend met je ontwikkelteam en werkt dus een jaar. Installeer hem na een update opnieuw via Instellingen › Companion.";

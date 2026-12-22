@@ -2243,6 +2243,14 @@ do {
     let trustedAndPaired = CompanionGuide.plan(installed, pairedPhone: true, trustConfirmed: true)
     expect(trustedAndPaired.isFinished && trustedAndPaired.steps == [.done], "trusted and paired, the guide is finished")
 
+    // The Companion missing is what the install is for: it never keeps Install from being pressed; a step before it does
+    expect(CompanionGuide.canInstall(plan, hasReport: true) && !CompanionGuide.canInstall(plan, hasReport: false),
+           "with everything before it in place, Install can be pressed though the Companion is not on the device yet")
+    expect(!CompanionGuide.canInstall(CompanionGuide.plan(nil, pairedPhone: false, trustConfirmed: false), hasReport: true), "and not while a step before it waits")
+    // The steps done stay in the walk, so the count never starts again
+    let started = CompanionGuide.walk([], plan: plan), later = CompanionGuide.plan(report, pairedPhone: false, trustConfirmed: true)
+    expect(started == [.install, .trust, .pair, .done] && CompanionGuide.walk(started, plan: later) == started, "a step that is done stays in the walk")
+    expect(CompanionGuide.plan(report, pairedPhone: true, trustConfirmed: false).skipped.contains(.trust), "a phone that paired has opened the app: its developer is trusted")
     let none = CompanionGuide.plan(nil, pairedPhone: false, trustConfirmed: false)
     expect(none.current == .xcode && none.blockers.isEmpty, "before any status, the guide starts at Xcode with nothing to list")
 

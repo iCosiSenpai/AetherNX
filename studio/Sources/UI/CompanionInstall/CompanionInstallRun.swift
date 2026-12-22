@@ -77,10 +77,10 @@ final class CompanionInstallRun {
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let kind = object["ev"] as? String else { return }
         switch kind {
         case "stage":
-            stage = object["name"] as? String ?? ""
+            stage = ToolLine(object, "name").text
             step = ""; fraction = nil
         case "step":
-            step = object["step"] as? String ?? ""
+            step = ToolLine(object, "step").text
         case "progress":
             if let frac = object["frac"] as? Double { fraction = frac }
         case "stage_end":
