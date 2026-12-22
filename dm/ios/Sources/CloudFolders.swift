@@ -173,7 +173,14 @@ enum CloudFolders {
         }
     }
 
+    /// The name of a file iCloud Drive has not downloaded (`.save.dmsync.icloud`), as the file itself is named; any other name as it is.
+    private static func realName(_ name: String) -> String {
+        guard name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 else { return name }
+        return String(name.dropFirst().dropLast(7))
+    }
+
     /// Two files with the same bytes, or two folders with the same entries, all the same; a placeholder that is not downloaded is not the same.
+    /// Files are compared in pieces of 1 MB, so a large save is not held in memory.
     static func identical(_ a: URL, _ b: URL, _ fm: FileManager = .default) -> Bool {
         var aIsFolder: ObjCBool = false, bIsFolder: ObjCBool = false
         guard fm.fileExists(atPath: a.path, isDirectory: &aIsFolder), fm.fileExists(atPath: b.path, isDirectory: &bIsFolder),
@@ -183,82 +190,91 @@ enum CloudFolders {
                   names.sorted() == other.sorted() else { return false }
             return names.allSatisfy { identical(a.appendingPathComponent($0), b.appendingPathComponent($0), fm) }
         }
-        guard let x = fm.contents(atPath: a.path), let y = fm.contents(atPath: b.path) else { return false }
-        return x == y
+        guard let x = try? FileHandle(forReadingFrom: a), let y = try? FileHandle(forReadingFrom: b) else { return false }
+        defer { try? x.close(); try? y.close() }
+        while true {
+            let chunkA = (try? x.read(upToCount: 1 << 20)) ?? Data()
+            let chunkB = (try? y.read(upToCount: 1 << 20)) ?? Data()
+            if chunkA != chunkB { return false }
+            if chunkA.isEmpty { return true }
+        }
     }
 
-    /// The name an old copy is set aside under: the same folder, `<name>.migrated-<time>`, never an existing name. Such a name is not a save and
-    /// is never migrated again, so a second run finds nothing to do.
-    private static func asideURL(_ url: URL, _ fm: FileManager) -> URL {
-        let stamp = String(Int(Date().timeIntervalSince1970))
-        var candidate = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".migrated-" + stamp)
+    /// A name no entry of the folder has yet: `<base>`, then `<stem> 2.<ext>`, `<stem> 3.<ext>`...
+    private static func freeName(in folder: URL, _ base: String, _ fm: FileManager) -> URL {
+        var candidate = folder.appendingPathComponent(base)
+        let ext = (base as NSString).pathExtension
+        let stem = ext.isEmpty ? base : String(base.dropLast(ext.count + 1))
         var number = 2
         while fm.fileExists(atPath: candidate.path) {
-            candidate = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".migrated-" + stamp + "-\(number)")
+            candidate = folder.appendingPathComponent(ext.isEmpty ? "\(stem) \(number)" : "\(stem) \(number).\(ext)")
             number += 1
         }
         return candidate
     }
 
-    /// Whether a name is one the migration already set aside.
-    static func isSetAside(_ name: String) -> Bool { name.contains(".migrated-") }
-
-    /// The name of a file iCloud Drive has not downloaded (`.save.dmsync.icloud`), as the file itself is named; any other name as it is.
-    private static func realName(_ name: String) -> String {
-        guard name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 else { return name }
-        return String(name.dropFirst().dropLast(7))
-    }
-
     /// Brings the saves and the folder contents of a title's other places into its game folder, by the layout above. `sources` are the title's
     /// other folders in the same root (`<root>/<title ID>`, a duplicate `<game name> [<title ID>]`, a managed `<game name>` holding the save
-    /// directly), and any extra folder (the old iCloud Drive › HorizonNative Saves). Idempotent: a second run finds nothing to move. Never
-    /// throws: what could not be done is in the result, and the save stays where it is.
+    /// directly). Each old save is copied to `<game>/<ID>/save.dmsync`, the copy is checked byte for byte, and then the old copy is moved into
+    /// `<game>/Backups/` as `migrated <time> <ID>.dmsync`, a backup the companion lists; other old entries of an ID folder go to
+    /// `<game>/Old copies/<ID>/`. A `copyOnly` folder (the old iCloud Drive › HorizonNative Saves) gives its save and keeps its own copy.
+    /// Nothing is deleted except a title-ID folder that is empty afterwards. Idempotent: a second run finds nothing to do. Never throws: what
+    /// could not be done is in the result, and the save stays where it is.
     @discardableResult
-    static func settle(game: URL, titleID: String, sources: [URL] = [], fileManager fm: FileManager = .default) -> Settlement {
+    static func settle(game: URL, titleID: String, sources: [URL] = [], copyOnly: [URL] = [], fileManager fm: FileManager = .default) -> Settlement {
         var result = Settlement()
         let id = titleID.uppercased()
         guard isTitleID(id), accessible(game.deletingLastPathComponent(), fileManager: fm) else { return result }
         let target = game.standardizedFileURL
         let titleFolder = target.appendingPathComponent(id, isDirectory: true)
-        var pending: [(from: URL, to: URL)] = []   // saves of any place, then a title-ID folder's other entries
-        var emptied: [URL] = []                    // title-ID folders of the layout before this one: removed once empty
-        for source in sources.map(\.standardizedFileURL) where source.path != target.path && source.path != titleFolder.path {
-            guard let names = try? fm.contentsOfDirectory(atPath: source.path) else { continue }
+        let backups = target.appendingPathComponent("Backups", isDirectory: true)
+        let oldCopies = target.appendingPathComponent("Old copies", isDirectory: true).appendingPathComponent(id, isDirectory: true)
+        let stamp = String(Int(Date().timeIntervalSince1970))
+        // from, the place in the layout, and where the old copy goes once the new one is checked (nil: the original stays)
+        var pending: [(from: URL, to: URL, asideFolder: URL?, asideName: String?)] = []
+        var emptied: [URL] = []   // title-ID folders of the layout before: removed once empty
+        func collect(_ source: URL, keepsOriginal: Bool) {
+            guard let names = try? fm.contentsOfDirectory(atPath: source.path) else { return }
             let titleNamed = source.lastPathComponent == id
-            if titleNamed { emptied.append(source) }
+            if titleNamed, !keepsOriginal { emptied.append(source) }
             for name in names.sorted() {
                 let real = realName(name)
                 if isSaveName(real) {
-                    pending.append((source.appendingPathComponent(real), titleFolder.appendingPathComponent(real)))
-                } else if titleNamed, !name.hasPrefix("."), name != "Icon\r", !isSetAside(name) {
-                    pending.append((source.appendingPathComponent(name), target.appendingPathComponent(name)))
+                    pending.append((source.appendingPathComponent(real), titleFolder.appendingPathComponent(real),
+                                    keepsOriginal ? nil : backups, keepsOriginal ? nil : "migrated \(stamp) \(id).dmsync"))
+                } else if titleNamed, !keepsOriginal, !name.hasPrefix("."), name != "Icon\r" {
+                    pending.append((source.appendingPathComponent(name), target.appendingPathComponent(name), oldCopies, name))
                 }
             }
         }
-        // A managed folder kept its save directly in the game folder
+        for source in sources.map(\.standardizedFileURL) where source.path != target.path && source.path != titleFolder.path { collect(source, keepsOriginal: false) }
+        for source in copyOnly.map(\.standardizedFileURL) where source.path != target.path && source.path != titleFolder.path { collect(source, keepsOriginal: true) }
+        // A managed folder kept its save directly in the game folder: that save is an old copy too
         for name in ((try? fm.contentsOfDirectory(atPath: target.path)) ?? []).sorted() where isSaveName(realName(name)) {
-            pending.append((target.appendingPathComponent(realName(name)), titleFolder.appendingPathComponent(realName(name))))
+            pending.append((target.appendingPathComponent(realName(name)), titleFolder.appendingPathComponent(realName(name)),
+                            backups, "migrated \(stamp) \(id).dmsync"))
         }
-        for (from, to) in pending {
-            if isWaiting(from) { result.waiting.append(from.path); continue }
-            guard present(from) else { continue }
+        for entry in pending {
+            if isWaiting(entry.from) { result.waiting.append(entry.from.path); continue }
+            guard present(entry.from) else { continue }
             do {
-                if present(to) {
-                    // The copy of an earlier run that stopped before the set-aside: the same bytes, so only the old one is set aside. Another
-                    // save there: both stay (a title's own place wins, and nothing is picked by date).
-                    guard identical(from, to, fm) else { result.kept.append(from.path); continue }
-                    try move(from, to: asideURL(from, fm), fm)
-                    result.moved.append(Move(from: from.path, to: to.path))
-                    continue
+                if present(entry.to) {
+                    // A copy of an earlier run that stopped before the old copy was moved: the same bytes. Another save there: both stay,
+                    // and the title's own place wins (nothing is picked by date).
+                    guard identical(entry.from, entry.to, fm) else { result.kept.append(entry.from.path); continue }
+                    if entry.asideFolder == nil { continue }   // copied before, and the original stays as it is
+                } else {
+                    try makeFolder(entry.to.deletingLastPathComponent(), fm)
+                    try copy(entry.from, to: entry.to, fm)     // copied, and checked byte for byte
+                    if entry.asideFolder == nil { result.moved.append(Move(from: entry.from.path, to: entry.to.path)); continue }
                 }
-                if !fm.fileExists(atPath: to.deletingLastPathComponent().path) {
-                    try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: false)
-                }
-                try copy(from, to: to, fm)                     // copied and checked first
-                try move(from, to: asideURL(from, fm), fm)     // then the old one is set aside, never deleted
-                result.moved.append(Move(from: from.path, to: to.path))
+                try makeFolder(entry.asideFolder!, fm)
+                let aside = freeName(in: entry.asideFolder!, entry.asideName!, fm)
+                try move(entry.from, to: aside, fm)            // the old copy is moved, never deleted
+                guard identical(aside, entry.to, fm) else { result.failed.append(aside.path); continue }
+                result.moved.append(Move(from: entry.from.path, to: aside.path))
             } catch {
-                result.failed.append(from.path)
+                result.failed.append(entry.from.path)
             }
         }
         for folder in emptied where ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? []).isEmpty {
@@ -270,6 +286,10 @@ enum CloudFolders {
         return result
     }
 
+    private static func makeFolder(_ folder: URL, _ fm: FileManager) throws {
+        if !fm.fileExists(atPath: folder.path) { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+    }
+
     /// The same, for the folder a game's cloud folder is (its own folder in a root, or a picked one): the title's other places in its root.
     /// Only the folders of AetherNX's layout are taken: a folder picked by hand is never moved from or into (`isRoot`).
     @discardableResult
@@ -278,7 +298,7 @@ enum CloudFolders {
         // A title-ID folder is a folder of the layout before, never a game folder: the folder the engine takes as the title's own
         guard isRoot(root), game.lastPathComponent.uppercased() != titleID.uppercased() else { return Settlement() }
         let others = knownGameFolders(in: root, titleID: titleID).filter { $0.standardizedFileURL.path != game.standardizedFileURL.path }
-        return settle(game: game, titleID: titleID, sources: others + extra, fileManager: fm)
+        return settle(game: game, titleID: titleID, sources: others, copyOnly: extra, fileManager: fm)
     }
 
     static func isTitleID(_ id: String) -> Bool {

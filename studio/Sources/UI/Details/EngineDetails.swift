@@ -53,7 +53,11 @@ private struct PlatformEngineGroup: View {
                 Text(verbatim: choice.reason).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
             }
             Divider().overlay(palette.separator)
-            chooser(choice)
+            EngineChoicePicker(game: game, destination: destination,
+                               chosen: Binding(get: { selection.chosenEngine(for: game, at: destination) ?? EngineResolver.automatic },
+                                               set: { selection.setEngine($0, for: game, at: destination) })) {
+                if destination == .mac { Text("Engine for the Mac app") } else { Text("Engine for iPhone and iPad") }
+            }
             outcome(choice, recommendation: recommendation)
             if let others = recommendation?.others, !others.isEmpty {
                 Divider().overlay(palette.separator)
@@ -64,37 +68,6 @@ private struct PlatformEngineGroup: View {
     }
 
     private func name(_ id: String, _ fallback: String?) -> String { model.engines.name(id, fallback: fallback) }
-
-    /// Automatic (the recommended engine) or one of the engines that can make it here, installed or offered for this version.
-    @ViewBuilder
-    private func chooser(_ choice: EngineResolver.Choice) -> some View {
-        let options = EngineOptions.options(for: game, at: destination, catalog: model.engines.records)
-        let chosen = selection.chosenEngine(for: game, at: destination)
-        let automaticName = game.capabilities?.recommendation(for: destination).map { EngineWords.shortName(name($0.engine, $0.name)) }
-        Picker(selection: Binding(get: { chosen ?? EngineResolver.automatic }, set: { selection.setEngine($0, for: game, at: destination) })) {
-            if let automaticName {
-                Text("Automatic (\(automaticName))").tag(EngineResolver.automatic)
-            } else {
-                Text("Automatic").tag(EngineResolver.automatic)
-            }
-            ForEach(options) { option in
-                if option.installed {
-                    Text(verbatim: option.name).tag(option.id)
-                } else {
-                    Text("\(option.name), downloaded first").tag(option.id)
-                }
-            }
-            // A chosen engine that cannot make it here any more stays named, with why, instead of a blank picker (G22)
-            if let chosen, !options.contains(where: { $0.id == chosen }) {
-                Divider()
-                Text("\(name(chosen, nil)): not usable here now").tag(chosen)
-            }
-        } label: {
-            if destination == .mac { Text("Engine for the Mac app") } else { Text("Engine for iPhone and iPad") }
-        }
-        .fixedSize()
-        .disabled(options.count < 2 && chosen == nil)
-    }
 
     /// What Prepare does with the choice: plays or builds with it, installs it first (said before anything is downloaded), or cannot.
     @ViewBuilder

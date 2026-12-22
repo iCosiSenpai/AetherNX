@@ -8,20 +8,22 @@ enum ConsoleNavItem: Hashable {
     case search
     case destination
     case preferences
+    /// The person's panel, from their picture.
+    case profile
 
     /// The board's three tabs (Play = Home, Library, Favorites), the page's own tab when the window is on another place (Recents,
-    /// Activity, Devices, Engines: from the View menu), the Activity entry while jobs run, then search, destination and Settings.
+    /// Activity, Devices, Engines: from the View menu), the Activity entry while jobs run, then search, destination, Settings and the profile.
     @MainActor static func items(route: StudioRoute, model: AppModel) -> [ConsoleNavItem] {
         var items: [ConsoleNavItem] = ConsoleNav.tabs(for: route).map { .route($0) }
         if route != .activity, ActivityCount(model).running > 0 { items.append(.activity) }
         if !model.games.isEmpty { items.append(.search) }
-        items += [.destination, .preferences]
+        items += [.destination, .preferences, .profile]
         return items
     }
 }
 
 /// The window's head, over the picture with nothing behind it: room for the window's own buttons, the brand, the tabs (Play, the
-/// Home, underlined when it is the page), and on the right search, the destination, Settings and the person's initials. It spans
+/// Home, underlined when it is the page), and on the right search, the destination, Settings and the person's picture, which opens their panel. It spans
 /// x 48 to the width − 48 and is 85 points tall; its empty space moves the window. On a narrow window the gaps close up, then the
 /// destination keeps only its symbol.
 struct ConsoleNav: View {
@@ -31,7 +33,6 @@ struct ConsoleNav: View {
     var activate: (ConsoleNavItem) -> Void
     @Environment(AppModel.self) private var model
     @Environment(StudioSelection.self) private var selection
-    @Environment(StudioPresentation.self) private var presentation
     @Environment(\.themeMotion) private var motion
     @Namespace private var underlineSpace
     /// The tab the underline is under: it follows the page with the theme's spring and slides between tabs.
@@ -93,7 +94,10 @@ struct ConsoleNav: View {
             }
             .buttonStyle(ConsoleButtonStyle(kind: .bare))
             .consoleFocusRing(focused == .preferences, cornerRadius: 10)
-            avatar
+            ProfileButton {
+                ProfileAvatar(ground: ConsoleStyle.avatarFill, ink: ConsoleStyle.avatarText, font: ThemeFont.system(13, weight: 680))
+            }
+            .consoleFocusRing(focused == .profile, cornerRadius: 18)
         }
         .foregroundStyle(Color.white)
         .fixedSize(horizontal: false, vertical: true)
@@ -147,18 +151,5 @@ struct ConsoleNav: View {
         .accessibilityLabel(Text("Activity"))
         .accessibilityValue(count.accessibilityValue)
         .help(Text("Activity"))
-    }
-
-    /// The person at this Mac: initials on the board's pale blue disc. Not a control.
-    private var avatar: some View {
-        let person = presentation.person
-        return Text(verbatim: person.initials)
-            .font(ThemeFont.system(13, weight: 680))
-            .foregroundStyle(ConsoleStyle.avatarText)
-            .frame(width: 35, height: 35)
-            .background(Circle().fill(ConsoleStyle.avatarFill))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: person.name))
-            .help(Text(verbatim: person.name))
     }
 }

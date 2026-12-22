@@ -16,6 +16,7 @@ The screen, the Mac window and the in-game menu follow the system language: Engl
 - [The Mac settings window](#the-mac-settings-window): [Display mode](#display-mode), [The Mac Controllers menu](#the-mac-controllers-menu), [Pause when the game window loses focus](#pause-when-the-game-window-loses-focus), [Keep the game window on top](#keep-the-game-window-on-top), [User](#user), [Cloud saves folder](#cloud-saves-folder)
 - [TV](#tv)
 - [Cloud saves](#cloud-saves), [Add-on content bought later](#add-on-content-bought-later), [Support the project](#support-the-project)
+- [Engines: automatic updates](#engines-automatic-updates)
 - [Settings in a file](#settings-in-a-file)
 
 ## Tested defaults
@@ -408,7 +409,7 @@ On both Mac and iPhone/iPad, **User** picks which local user plays when the game
 
 **One layout everywhere.** iCloud Drive and Google Drive hold the same folders, in Finder's words `iCloud Drive › AetherNX › <game name> › <title ID>`: `AetherNX/<game name>/<title ID>/save.dmsync` for the save, beside it the game's `Mods`, `Cheats`, `Backups`, `game.json`, its picture and `Read me.txt` ([the companion's layout](companion.md#the-game-folder)). A second game of the same name takes `<game name> [<title ID>]`, so two games never share a folder. The folder `AetherNX` shows the AetherNX icon: AetherNX sets it on iCloud Drive's and Google Drive's folder once, and leaves it alone once it has one. The iCloud container's icon in Finder is the app's that owns the container (the build signed with the container), not AetherNX Studio's, so Studio does not set it.
 
-**Older layouts.** The folders written before this one move into it, when AetherNX (Studio at its scan, a Mac or iPhone launcher at its start) finds them: a title's `<title ID>/` folder, a managed `<game name>/save.dmsync` and the old `iCloud Drive › HorizonNative Saves`. A save moves only into an empty place, and never over another save: when both places hold one, both stay where they are, the game uses its new folder, and Studio says the save is in both places. A save iCloud or Google Drive has not downloaded yet waits: it is not moved and nothing is made in its place. Nothing is picked by date. The full table is in [the frontends](frontends.md#the-cloud-saves-folder).
+**Older layouts.** The folders written before this one move into it, when AetherNX (Studio at its scan, a Mac or iPhone launcher at its start) finds them: a title's `<title ID>/` folder, a managed `<game name>/save.dmsync` and the old `iCloud Drive › HorizonNative Saves`. A save is copied only into an empty place, never over another save, and the copy is checked before the old copy is moved to the game's `Backups` folder (`migrated <time> <title ID>.dmsync`, listed there as a backup; nothing is deleted). Other old entries go to `Old copies`. The iCloud Drive › HorizonNative Saves copy stays where it is. When both places hold a different save, both stay where they are, the game uses its new folder, and Studio says the save is in both places, with Show in Finder for each; Studio does not pick one by date. Choosing between them is not built yet. A save iCloud or Google Drive has not downloaded yet waits: it is not moved and nothing is made in its place. Nothing is picked by date. The full table is in [the frontends](frontends.md#the-cloud-saves-folder).
 
 **Users.** User 1 keeps `<title ID>/save.dmsync` in the cloud folder (User 1's account save and any device save the game shares); Users 2–8 each keep their own `<title ID>/save_user<N>.dmsync` (that user's account save), so switching users never overwrites another user's cloud save ([User](#user)).
 
@@ -445,6 +446,10 @@ Apps packed with a contribution inbox (none by default: an app built here sends 
 ## TV
 
 Connect a TV or monitor by cable, or start Screen Mirroring to an Apple TV or AirPlay TV. The game fills it in 16:9 at up to 1080p and switches to **Docked**; the iPhone or iPad keeps the controls. Disconnect to bring the game back to the device in its earlier mode. AirPlay adds some delay; a cable has almost none.
+
+## Engines: automatic updates
+
+Settings › Engines has **Update engines automatically** (`engineAutoUpdate`, on by default). Once a day, when no job runs, no build is queued and no game plays, AetherNX reads `aethernx engines updates --json` and installs an update by itself only when the engine's publisher signature is pinned and the update holds no game requirement (see [Updates](engines.md#updates)). Everything else stays as **Update available**, with the reason, until you click **Update to …**. **Roll Back** appears when an engine has a previous version; **Check Now** reads the engines at once. The line under the setting says what was updated last, and when. The setting is stored without a dot in its name, as the other Studio keys are.
 
 ## Settings in a file
 

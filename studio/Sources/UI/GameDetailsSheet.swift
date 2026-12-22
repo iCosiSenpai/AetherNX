@@ -346,8 +346,7 @@ private struct BuildsSection: View {
                     }
                     Spacer()
                     Button(target.commandTitle) {
-                        let engine = presentation.engine(for: game, at: target == .mac ? .mac : .iPhone).buildEngine
-                        presentation.startJob(for: game) { model.build(game, target: target, engine: engine) }
+                        presentation.prepare(game, target: target)
                     }
                     .disabled(unavailableReason(target) != nil || !model.canQueueBuild || !game.isBuildable)
                 }
