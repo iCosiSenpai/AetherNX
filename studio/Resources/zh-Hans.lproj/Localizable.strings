@@ -1110,7 +1110,6 @@
 "not detected" = "未检测到";
 "not installed" = "未安装";
 "pairs" = "对";
-"port of one game" = "单款游戏的移植";
 "reading the code modules" = "正在读取代码模块";
 "reading the files' headers" = "正在读取文件头";
 "removing old libraries and cache entries" = "正在移除旧的库和缓存条目";
@@ -1119,7 +1118,6 @@
 "splitting" = "正在拆分";
 "starting the game" = "正在启动游戏";
 "translating" = "正在转换";
-"variant for one game" = "单款游戏的变体";
 "writing" = "正在写入";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "设置";
@@ -1572,3 +1570,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "这款游戏的存档还不在这台 Mac 上，也没有在下载：云服务没有接受请求。请检查它是否已登录并正在同步。";
 "Saves of games that are not in your library: %lld" = "不在你的资料库中的游戏的存档：%lld";
 "Quit %@, then choose the save to keep." = "请先退出 %@，再选择要保留的存档。";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "变体";
+"Port" = "移植版";
+"Variant for %@" = "%@ 的变体";
+"Port of %@" = "%@ 的移植版";
+"%lld games" = "%lld 款游戏";
+"Search games" = "搜索游戏";
+"In your library" = "在你的资源库中";
+"Offered, not verified yet" = "已提供，尚未验证";
+"Not offered by AetherNX" = "AetherNX 未提供";
+"Show the games this engine covers" = "显示此引擎涵盖的游戏";
+"No game matches your search" = "没有符合搜索的游戏";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "每一行都说明由谁验证：AetherNX 自己，或引擎的项目方（AetherNX 未复现）。";

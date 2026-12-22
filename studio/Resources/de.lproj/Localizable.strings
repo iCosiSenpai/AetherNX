@@ -1110,7 +1110,6 @@
 "not detected" = "nicht erkannt";
 "not installed" = "nicht installiert";
 "pairs" = "Paare";
-"port of one game" = "Portierung eines Spiels";
 "reading the code modules" = "Lesen der Codemodule";
 "reading the files' headers" = "Lesen der Datei-Header";
 "removing old libraries and cache entries" = "Entfernen alter Bibliotheken und Cache-Einträge";
@@ -1119,7 +1118,6 @@
 "splitting" = "Aufteilen";
 "starting the game" = "Starten des Spiels";
 "translating" = "Übersetzen";
-"variant for one game" = "Variante für ein Spiel";
 "writing" = "Schreiben";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Einstellungen";
@@ -1572,3 +1570,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Ein Spielstand dieses Spiels ist noch nicht auf diesem Mac, und er wird nicht geladen: Der Cloud-Dienst hat die Anfrage nicht angenommen. Prüfe, ob er angemeldet ist und synchronisiert.";
 "Saves of games that are not in your library: %lld" = "Spielstände von Spielen, die nicht in deiner Bibliothek sind: %lld";
 "Quit %@, then choose the save to keep." = "Beende %@ und wähle dann den Spielstand, den du behalten möchtest.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Portierung";
+"Variant for %@" = "Variante für %@";
+"Port of %@" = "Portierung von %@";
+"%lld games" = "%lld Spiele";
+"Search games" = "Spiele suchen";
+"In your library" = "In deiner Bibliothek";
+"Offered, not verified yet" = "Angeboten, noch nicht geprüft";
+"Not offered by AetherNX" = "Von AetherNX nicht angeboten";
+"Show the games this engine covers" = "Die Spiele dieses Motors zeigen";
+"No game matches your search" = "Kein Spiel passt zur Suche";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Jede Zeile sagt, wer es geprüft hat: AetherNX selbst oder das Projekt des Motors, das AetherNX nicht nachvollzogen hat.";

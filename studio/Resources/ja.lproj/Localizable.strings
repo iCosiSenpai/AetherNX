@@ -1110,7 +1110,6 @@
 "not detected" = "未検出";
 "not installed" = "未インストール";
 "pairs" = "ペア";
-"port of one game" = "特定のゲームの移植版";
 "reading the code modules" = "コードモジュールを読み込み中";
 "reading the files' headers" = "ファイルのヘッダを読み込み中";
 "removing old libraries and cache entries" = "古いライブラリとキャッシュエントリを削除中";
@@ -1119,7 +1118,6 @@
 "splitting" = "分割中";
 "starting the game" = "ゲームを起動中";
 "translating" = "変換中";
-"variant for one game" = "特定のゲーム向けの派生版";
 "writing" = "書き込み中";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "設定";
@@ -1572,3 +1570,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "このゲームのセーブデータはまだこの Macにはなく、ダウンロード中でもありません: クラウドサービスが要求を受け付けませんでした。サインインして同期しているか確認してください。";
 "Saves of games that are not in your library: %lld" = "ライブラリにないゲームのセーブデータ: %lld";
 "Quit %@, then choose the save to keep." = "%@を終了してから、残すセーブデータを選んでください。";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "バリアント";
+"Port" = "移植";
+"Variant for %@" = "%@ 向けのバリアント";
+"Port of %@" = "%@ の移植";
+"%lld games" = "%lld 本のゲーム";
+"Search games" = "ゲームを検索";
+"In your library" = "ライブラリにあり";
+"Offered, not verified yet" = "提供中、まだ検証されていません";
+"Not offered by AetherNX" = "AetherNX では提供していません";
+"Show the games this engine covers" = "このエンジンが対応するゲームを表示";
+"No game matches your search" = "検索に一致するゲームはありません";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "各行に検証した主体を表示します。AetherNX 自身の検証か、エンジンの開発元の主張で、AetherNX は再現していません。";

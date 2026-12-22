@@ -1099,7 +1099,6 @@
 "not detected" = "no detectado";
 "not installed" = "no instalado";
 "pairs" = "pares";
-"port of one game" = "port de un juego";
 "reading the code modules" = "leyendo los módulos de código";
 "reading the files' headers" = "leyendo las cabeceras de los archivos";
 "removing old libraries and cache entries" = "eliminando bibliotecas antiguas y entradas de la caché";
@@ -1108,7 +1107,6 @@
 "splitting" = "dividiendo";
 "starting the game" = "iniciando el juego";
 "translating" = "traduciendo";
-"variant for one game" = "variante para un juego";
 "writing" = "escribiendo";
 "Settings" = "Ajustes";
 "Settings…" = "Ajustes…";
@@ -1549,3 +1547,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un guardado de este juego todavía no está en este Mac, y no se está descargando: el servicio en la nube no aceptó la solicitud. Comprueba que tenga la sesión iniciada y esté sincronizando.";
 "Saves of games that are not in your library: %lld" = "Guardados de juegos que no están en tu biblioteca: %lld";
 "Quit %@, then choose the save to keep." = "Cierra %@ y luego elige la partida guardada que quieres conservar.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Port";
+"Variant for %@" = "Variante para %@";
+"Port of %@" = "Port de %@";
+"%lld games" = "%lld juegos";
+"Search games" = "Buscar juegos";
+"In your library" = "En tu biblioteca";
+"Offered, not verified yet" = "Ofrecido, aún no verificado";
+"Not offered by AetherNX" = "No ofrecido por AetherNX";
+"Show the games this engine covers" = "Mostrar los juegos de este motor";
+"No game matches your search" = "Ningún juego coincide con la búsqueda";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Cada fila dice quién lo comprobó: AetherNX misma, o el proyecto del motor, que AetherNX no ha reproducido.";

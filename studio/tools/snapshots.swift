@@ -356,6 +356,10 @@ MainActor.assumeIsolated {
         }
         sheet(DestinationPanel(), "destination", NSSize(width: 390, height: 330))
         sheet(ProfilePanel(), "profile", NSSize(width: 380, height: 760))
+        // An engine's games: a gated variant with 12 games, and the generalist nxnative with its 685 (the search field, the lazy rows)
+        for id in ["nx18", "nxnative"] {
+            if let record = model.engines.record(id) { sheet(EngineGamesList(record: record), "engine-games-\(id)", NSSize(width: 440, height: 560)) }
+        }
         sheet(ActivitySheet(), "activity", NSSize(width: 640, height: 560))
         sheet(SearchPalette(), "search", NSSize(width: 540, height: 460))
         sheet(StatisticsSheet(), "statistics", NSSize(width: 640, height: 600))

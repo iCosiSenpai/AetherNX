@@ -1110,7 +1110,6 @@
 "not detected" = "niet gedetecteerd";
 "not installed" = "niet geïnstalleerd";
 "pairs" = "paren";
-"port of one game" = "port van één game";
 "reading the code modules" = "codemodules lezen";
 "reading the files' headers" = "bestandsheaders lezen";
 "removing old libraries and cache entries" = "oude bibliotheken en cache-items verwijderen";
@@ -1119,7 +1118,6 @@
 "splitting" = "opsplitsen";
 "starting the game" = "game starten";
 "translating" = "vertalen";
-"variant for one game" = "variant voor één game";
 "writing" = "schrijven";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Instellingen";
@@ -1572,3 +1570,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Een savegame van dit spel staat nog niet op deze Mac en wordt niet gedownload: de cloudservice heeft het verzoek niet aangenomen. Controleer of hij is aangemeld en synchroniseert.";
 "Saves of games that are not in your library: %lld" = "Savegames van games die niet in je bibliotheek staan: %lld";
 "Quit %@, then choose the save to keep." = "Stop %@ en kies dan de savegame die je wilt houden.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variant";
+"Port" = "Port";
+"Variant for %@" = "Variant voor %@";
+"Port of %@" = "Port van %@";
+"%lld games" = "%lld games";
+"Search games" = "Games zoeken";
+"In your library" = "In je bibliotheek";
+"Offered, not verified yet" = "Aangeboden, nog niet geverifieerd";
+"Not offered by AetherNX" = "Niet aangeboden door AetherNX";
+"Show the games this engine covers" = "De games van deze engine tonen";
+"No game matches your search" = "Geen game komt overeen met je zoekopdracht";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Elke regel zegt wie het heeft gecontroleerd: AetherNX zelf, of het project van de engine, dat AetherNX niet heeft nagebootst.";

@@ -1110,7 +1110,6 @@
 "not detected" = "non détecté";
 "not installed" = "non installé";
 "pairs" = "paires";
-"port of one game" = "portage d'un seul jeu";
 "reading the code modules" = "lecture des modules de code";
 "reading the files' headers" = "lecture des en-têtes des fichiers";
 "removing old libraries and cache entries" = "suppression d'anciennes bibliothèques et entrées de cache";
@@ -1119,7 +1118,6 @@
 "splitting" = "découpage";
 "starting the game" = "démarrage du jeu";
 "translating" = "traduction";
-"variant for one game" = "variante pour un seul jeu";
 "writing" = "écriture";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Réglages";
@@ -1572,3 +1570,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Une sauvegarde de ce jeu n'est pas encore sur ce Mac, et elle ne se télécharge pas : le service cloud n'a pas accepté la demande. Vérifiez qu'il est connecté et qu'il synchronise.";
 "Saves of games that are not in your library: %lld" = "Sauvegardes de jeux absents de votre bibliothèque : %lld";
 "Quit %@, then choose the save to keep." = "Quittez %@, puis choisissez la sauvegarde à garder.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Portage";
+"Variant for %@" = "Variante pour %@";
+"Port of %@" = "Portage de %@";
+"%lld games" = "%lld jeux";
+"Search games" = "Rechercher des jeux";
+"In your library" = "Dans votre bibliothèque";
+"Offered, not verified yet" = "Proposé, pas encore vérifié";
+"Not offered by AetherNX" = "Non proposé par AetherNX";
+"Show the games this engine covers" = "Afficher les jeux de ce moteur";
+"No game matches your search" = "Aucun jeu ne correspond à la recherche";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Chaque ligne indique qui l'a vérifié : AetherNX elle-même, ou le projet du moteur, que AetherNX n'a pas reproduit.";

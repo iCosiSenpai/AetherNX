@@ -1116,7 +1116,6 @@
 "not detected" = "non rilevato";
 "not installed" = "non installato";
 "pairs" = "coppie";
-"port of one game" = "porting di un gioco";
 "reading the code modules" = "lettura dei moduli di codice";
 "reading the files' headers" = "lettura delle intestazioni dei file";
 "removing old libraries and cache entries" = "rimozione di vecchie librerie e voci della cache";
@@ -1125,7 +1124,6 @@
 "splitting" = "suddivisione";
 "starting the game" = "avvio del gioco";
 "translating" = "traduzione";
-"variant for one game" = "variante per un gioco";
 "writing" = "scrittura";
 
 /* GUI mandate (2026-12-19): Settings as a page of the window */
@@ -1590,3 +1588,17 @@
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un salvataggio di questo gioco non è ancora su questo Mac, e non si sta scaricando: il servizio cloud non ha accettato la richiesta. Controlla che sia connesso e che stia sincronizzando.";
 "Saves of games that are not in your library: %lld" = "Salvataggi di giochi che non sono nella tua libreria: %lld";
 "Quit %@, then choose the save to keep." = "Chiudi %@, poi scegli il salvataggio da tenere.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Port";
+"Variant for %@" = "Variante per %@";
+"Port of %@" = "Port di %@";
+"%lld games" = "%lld giochi";
+"Search games" = "Cerca giochi";
+"In your library" = "Nella tua libreria";
+"Offered, not verified yet" = "Offerto, non ancora verificato";
+"Not offered by AetherNX" = "Non offerto da AetherNX";
+"Show the games this engine covers" = "Mostra i giochi di questo motore";
+"No game matches your search" = "Nessun gioco corrisponde alla ricerca";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Ogni riga dice chi l'ha verificato: AetherNX stessa, oppure il progetto del motore, che AetherNX non ha riprodotto.";
