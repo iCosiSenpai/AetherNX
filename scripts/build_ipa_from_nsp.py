@@ -34,7 +34,7 @@
 # another compiler at or above the minimum proceeds with a note; an older compiler stops an NVN game's build before its shader steps, unless ALLOW_OTHER_METAL / --allow-other-metal. Issue #242 reported corruption with another compiler; the cause is still unconfirmed.
 # Python 3.12+ is required for bounded archive mappings inside images. The Python running this file needs lz4, capstone 5.x, fonttools and zbic (and backports.zstd before Python 3.14); also needed: Xcode, xcodegen, zstd. SPIRV-Cross is the in-repo build. A first run takes 2 (Metroid Dread) to 10 minutes (Breath of the Wild: 5 of them the shader split), longer when shader libraries must be compiled; a repeat run with unchanged inputs takes about 20 s (Metroid Dread), mostly packing the IPA. Key values are never printed.
 # The console shows one line per stage ([k/n] stage, with a bar, done/total, percent, elapsed time and ETA where the work can be counted); the tools' own output goes only to logs/ (PROGRESS / --progress). --progress json writes newline-delimited JSON events to stdout.
-import ast, collections, contextlib, ctypes, errno, getpass, hashlib, importlib.util, json, os, re, shlex, shutil, signal, struct, subprocess, sys, tempfile, threading, time, types
+import ast, collections, contextlib, ctypes, errno, fcntl, getpass, hashlib, importlib.util, json, os, re, shlex, shutil, signal, struct, subprocess, sys, tempfile, threading, time, types
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dm/games"))
 import game as gamemod   # game profiles and shared iOS PSO GPU selection
@@ -541,6 +541,16 @@ def swap_in(tmp, dst):
     rmtree(old)
 
 
+@contextlib.contextmanager
+def dropped_unless_done(tmp):
+    """tmp, an output a tool is writing, goes when the block does not end (the disk is full, the build is stopped): the next run writes it again from the start, and until then as
+    much as a game stayed on the disk for nothing. pack_dump.py and pack_nup.py do the same with their images"""
+    try: yield
+    except BaseException:
+        with contextlib.suppress(OSError): rmtree(tmp)
+        raise
+
+
 def free_gb(p): return vol_space.free_bytes(p) / 2**30
 
 
@@ -831,8 +841,10 @@ class NszDecompressor:
             rmtree(self._out)
             self._out.mkdir(parents=True)
         dst = self._out / (src.stem + COMPRESSED[src.suffix.lower()])
+        if dst.exists():   # another package of the same name, from another folder (Base/Game.nsz and Update/Game.nsz): each keeps its own
+            dst = self._out / str(len(self.conv)) / dst.name; dst.parent.mkdir(exist_ok=True)
         tmp = self._out / 'working'
-        log = (Path(logs) if logs is not None else self.work / 'logs') / f'nsz_{src.stem}.log'
+        log = (Path(logs) if logs is not None else self.work / 'logs') / f'nsz_{src.stem[:200]}.log'   # a package's name can be as long as a name may be
         rmtree(tmp); tmp.mkdir(parents=True)
         try:
             # nsz 4.6.1 loads keys.txt beside argv[0] at import time; with argv[0] = 'nsz' that is cwd. That release has no --keys option.
@@ -1269,6 +1281,32 @@ def build_folder(args, nsp_dir, gid):
     work = work_dir(args)
     if not work: return (build_root(args) or nsp_dir) / f'{gid}_build'
     return work / 'programs' / f'{gid}_build' if getattr(args, 'in_programs', None) is not None else work
+
+
+LOCKED_FOLDERS = set()   # (device, inode) of the build folders this process holds (build_lock)
+
+
+@contextlib.contextmanager
+def build_lock(work):
+    """One command at a time in a build folder: a second build of the game (a terminal's beside Studio's) removes the first one's unfinished outputs and its tmp/, and a move of the
+    build (aethernx move-build) would leave behind what a build is writing. An flock on the folder itself: nothing is left in it, and it ends with the process however that ends.
+    BuildError when another process holds it; a folder this process holds already is its own (a program packed with the application's first). A folder made for the lock goes again
+    when nothing came into it. A disk without flock, or one that cannot be written to: no lock, and the step that writes there says why"""
+    made, fd, key = not work.exists(), None, None
+    with contextlib.suppress(OSError):
+        work.mkdir(parents=True, exist_ok=True)
+        fd = os.open(work, os.O_RDONLY | os.O_DIRECTORY)
+        st = os.fstat(fd); key = (st.st_dev, st.st_ino)
+        if key in LOCKED_FOLDERS: os.close(fd); fd = None
+        else:
+            try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError: os.close(fd); raise BuildError(E('build.in_use', folder=work)) from None
+            LOCKED_FOLDERS.add(key)
+    try: yield
+    finally:
+        if made:
+            with contextlib.suppress(OSError): work.rmdir()
+        if fd is not None: LOCKED_FOLDERS.discard(key); os.close(fd)
 
 
 def _path_inside(child, parent):
@@ -1760,7 +1798,7 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, nsz=None):
     def poll():
         n, b_sz = tree_size(tmp); return {'done': b_sz, 'note': E('note.files', count=n)}
     PROG.stage(E('stage.extract', name=name), poll=poll, unit='B', total=last[1] if last else b.stat().st_size + (u.stat().st_size if u and u != b else 0), est=not last)
-    run([nx, keys, b, u or '-', tmp, '--romfs-image'] + extract_flags(app), log)
+    with dropped_unless_done(tmp): run([nx, keys, b, u or '-', tmp, '--romfs-image'] + extract_flags(app), log)
     swap_in(tmp, dst)   # the old folder goes whole, its key and offline pages with it
     n, b_sz = extracted(log) or (0, 0)
     kf.write_text(f'{key}\n{n:,} files, {amount(b_sz, "B")}\n')
@@ -2349,7 +2387,7 @@ def extract_aoc(nx, keys, repo, work, app, fam, logs, nsz=None):
         src = nsz.resolve(p, logs=logs) if nsz is not None else p
         PROG.set(step=E('step.extracting'), done=i, total=len(best), unit='DLC')
         say(f'DLC index {idx}: {p.name}')
-        run([nx, keys, '--aoc', src, tmp / f'{idx}.img', '--romfs-image', f'{tid:016x}'], logs / f'aoc_{idx}.log')   # the DLC by its content meta's title ID: a merged package holds several
+        with dropped_unless_done(tmp): run([nx, keys, '--aoc', src, tmp / f'{idx}.img', '--romfs-image', f'{tid:016x}'], logs / f'aoc_{idx}.log')   # the DLC by its content meta's title ID: a merged package holds several
     swap_in(tmp, dst)
     kf.write_text(f'{fingerprint(key, ("stat", dst))}\n{len(best)} DLC\n')
     PROG.end(E('summary.dlc', count=len(best)))
@@ -5023,7 +5061,8 @@ def _main(args, cleanup):
         else:
             nsz_work = work_dir(args) or (root / f'{app:016X}_build' if root else nsp_dir.absolute() / f'{app:016X}_build')
             nsz = NszDecompressor(nsz_work, keys, env)
-            cleanup.callback(nsz.close)
+    cleanup.enter_context(build_lock(build_folder(args, nsp_dir, f'{app:016X}')))   # before anything is written there (the survey's profile, nsp.partial)
+    if nsz is not None and parent_nsz is None: cleanup.callback(nsz.close)   # ends before the lock does
     force =args.provisional or PROVISIONAL   # a provisional profile even when dm/games has one (testing the guesses)
     own = own_profile_folders(args, nsp_dir, app)   # this script's own provisional and derived profiles: never taken as registered ones, wherever DM_GAMES_DIR puts them
     g, provisional, shadowed = None if force else gamemod.by_title(app, own), False, False
@@ -5072,6 +5111,7 @@ def _main(args, cleanup):
     has_committed_map = g.table('shader_map.tsv').is_file()
     versions = [pkg_ver] if (derived or not has_committed_map) else need + ([pkg_ver] if pkg_ver not in need else [])
     work = build_folder(args, nsp_dir, g.id); BUILD_FOLDERS.add(work)
+    cleanup.enter_context(build_lock(work))   # another folder than the one above for a known build under another title ID
     if nsz is not None and parent_nsz is None: nsz.set_work(work)
     out_home = out_dir or work.parent   # by default next to the build folder (the NSP folder, beside the NSPs and <id>_build/, unless --work-dir or --build-root moved it)
     out_ipa = out_file or out_home / g.get('ipa')

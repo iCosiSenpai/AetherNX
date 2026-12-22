@@ -17,6 +17,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/$build_number/" "$studio/Info.plist" > "$app/Contents/Info.plist"
 cp "$root/assets/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
+cp "$root/CHANGELOG.md" "$app/Contents/Resources/CHANGELOG.md"   # What's New shows a version's notes from it
 for item in "$studio/Resources"/*; do
   case "$item" in *.lproj) ;; *) cp -R "$item" "$app/Contents/Resources/" ;; esac
 done
@@ -41,7 +42,7 @@ xcrun swiftc \
   -target arm64-apple-macos26.0 \
   -module-name AetherNXStudio \
   "${sources[@]}" "$root/dm/ios/Sources/CloudFolders.swift" \
-  "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/companion/Sources/Core/ToolText.swift" \
+  "$root/companion/Sources/Core/LinkWire.swift" "$root/companion/Sources/Core/LinkTransport.swift" "$root/companion/Sources/Core/ToolText.swift" "$root/companion/Sources/Core/WhatsNewPolicy.swift" \
   "$root/dm/ios/Sources/Nextendo.swift" \
   -o "$app/Contents/MacOS/AetherNX"
 

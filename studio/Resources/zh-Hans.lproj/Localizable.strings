@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "同时清除 %@ 的偏好设置。";
 "Also on the network" = "其他联网功能";
 "Always Allow %@" = "始终允许 %@";
-"Ambient Motion" = "环境动效";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 密钥（AuthKey_….p8，及其 Issuer ID）无需在 Xcode 中登录 Apple 账户即可签名。安装过程只通过环境变量获取密钥文件的位置和 Issuer ID，因此两者都不会写入活动日志。AetherNX 从不显示密钥本身。";
 "An empty save folder." = "空的存档文件夹。";
 "An engine update is available" = "引擎更新现已推出";
@@ -158,7 +157,6 @@
 "Any State" = "任意状态";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect API 密钥";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium：主页横幅上不时有一道光缓缓划过。";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apple 的开发者 App：编译引擎和 Metal 着色器，并为 iPhone 与 iPad App 签名和安装。可从 App Store 免费获取。";
 "Apps are signed by %@ (%@)." = "App 由 %@（%@）签名。";
 "Apps are signed by team %@." = "App 由团队 %@ 签名。";
@@ -173,7 +171,6 @@
 "Back" = "返回";
 "Back Up Now" = "立即备份";
 "Backups" = "备份";
-"Banner light" = "横幅光效";
 "Base game" = "游戏本体";
 "Before the first build" = "首次构建前";
 "Beside each game" = "在每款游戏旁边";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "选择你的 App Store Connect API 密钥（AuthKey_….p8）。";
 "Choose your prod.keys file, or the folder that holds it." = "选择你的 prod.keys 文件，或包含它的文件夹。";
 "Game packages need the engine first: add them again once it is in place." = "游戏包需要先有引擎：引擎就绪后，请再次添加它们。";
-"Gold dust" = "金色微尘";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming：几点金色微粒在游戏卡片后方飘动。";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "默认关闭，打开后才会出现。仅在“动效”为“完整”且窗口可见时才会动，一分钟无操作后便会静止。";
 "There is no prod.keys in “%@”." = "“%@”中没有 prod.keys。";
 "Choose…" = "选择…";
 "Chosen for this game." = "已为此游戏选择。";
@@ -1110,7 +1104,6 @@
 "not detected" = "未检测到";
 "not installed" = "未安装";
 "pairs" = "对";
-"port of one game" = "单款游戏的移植";
 "reading the code modules" = "正在读取代码模块";
 "reading the files' headers" = "正在读取文件头";
 "removing old libraries and cache entries" = "正在移除旧的库和缓存条目";
@@ -1119,7 +1112,6 @@
 "splitting" = "正在拆分";
 "starting the game" = "正在启动游戏";
 "translating" = "正在转换";
-"variant for one game" = "单款游戏的变体";
 "writing" = "正在写入";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "设置";
@@ -1256,10 +1248,6 @@
 "All set" = "全部就绪";
 "Set Up" = "设置";
 "Left for later" = "留待以后";
-"New in setup: engines, a keys file, a builds folder and themes." = "初始设置新增：引擎、密钥文件、构建文件夹和主题。";
-"Set Up Now" = "立即设置";
-"Opens the setup at its first new step" = "从第一个新步骤打开初始设置";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "隐藏此提示；“帮助”›“设置助理…”仍可打开初始设置";
 "Previous Step" = "上一步";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "下载内容不完整或已损坏：git fsck 发现有对象缺失或与其哈希值不符。";
@@ -1639,3 +1627,73 @@
 "Xcode stopped with an error this guide does not recognise." = "Xcode 因本指南无法识别的错误而停止。";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "请打开完整输出（消息所指的日志文件），或改用 IPA 方式：这台 Mac 上无法签名？请使用 IPA。";
 "%lld paired" = "已配对 %lld 台";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "新功能";
+"Steps" = "步骤";
+"All Release Notes" = "所有发行说明";
+"Open in Settings" = "在设置中打开";
+"Here is what changed, and what you may want to review." = "以下是变化的内容，以及你可能想检查的设置。";
+"The notes of this version are on its release page." = "此版本的说明在其发布页面上。";
+"Back to What's New" = "返回新功能";
+"Next" = "下一步";
+"What's New in AetherNX" = "AetherNX 新功能";
+"Prepare asks first" = "准备前先询问";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "准备会在开始前显示将制作的内容、所用引擎和选项。“每次询问”可关闭此功能。";
+"Engines update themselves" = "引擎会自动更新";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "每天一次，在没有任何任务运行时，发行者已由 AetherNX 固定的引擎会自行更新。其他更新需要你点击确认。";
+"One cloud folder per game" = "每个游戏一个云端文件夹";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "存档、模组和作弊码位于 iCloud 云盘或 Google 云端硬盘的 AetherNX/<游戏> 中。旧的布局会被复制、检查，然后移到备份中。";
+"The Companion pairs with a QR code" = "Companion 通过二维码配对";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion 通过扫描代码与此 Mac 配对，并拥有 Studio 的四种主题。";
+"Play statistics" = "游戏统计";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "每天的游戏时长、连续天数和最近四周，可按一个游戏或整个资料库查看。";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0 新增。在没有任何任务运行时每天一次，AetherNX 会自行安装已验证的引擎更新。若要每次更新都自己确认，请关闭。";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0 新增，默认开启：准备会在开始前显示将制作的内容和所用选项。";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0 新增，默认开启：构建或安装进行时 Mac 不会休眠。显示器仍可关闭。";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0 新增，默认开启：可以直接游玩的游戏会出现在 Spotlight 中。关闭后会将其移除。";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "每个游戏在所选云端中都有一个 AetherNX/<游戏> 文件夹。可在此选择文件夹或 Google 云端硬盘。";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 之前，每种存档布局都有自己的文件夹。这些存档已被复制并检查，然后移到备份中。";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0 起通过二维码配对。开启前处于关闭状态。";
+"Install the Companion step by step" = "逐步安装 Companion";
+"Engines name their games" = "引擎会列出它们的游戏";
+"Ambient light and motion" = "环境光和动态效果";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 之前：两个开关，“横幅光线”和“金色尘埃”。";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "明亮";
+"Subtle" = "柔和";
+"Ambient Light" = "环境光";
+"Light and motion" = "光与动态";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "每个主题都以自己的方式照亮精选游戏：Next-Gen Console 用游戏的色彩和光束，Apple Premium 用一道干净的光带，Luxury Gaming 用带金粉的聚光灯，Neo Japanese 用叶间的阳光。游戏运行时、低电量模式下，以及“动效”未设为“完整”时，它会静止。";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "变体";
+"Port" = "移植版";
+"Variant for %@" = "%@ 的变体";
+"Port of %@" = "%@ 的移植版";
+"%lld games" = "%lld 款游戏";
+"Search games" = "搜索游戏";
+"In your library" = "在你的资源库中";
+"Offered, not verified yet" = "已提供，尚未验证";
+"Not offered by AetherNX" = "AetherNX 未提供";
+"Show the games this engine covers" = "显示此引擎涵盖的游戏";
+"No game matches your search" = "没有符合搜索的游戏";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "每一行都说明由谁验证：AetherNX 自己，或引擎的项目方（AetherNX 未复现）。";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "每款游戏的兼容性卡片";
+"Failures explained in plain words" = "用简单的语言解释失败原因";
+"A profile button with progress" = "带进度显示的个人资料按钮";
+"Engine automatic updates" = "引擎自动更新";
+"A rolled-back engine stays where it is until you update it." = "回滚的引擎会保持原样，直到你更新它。";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "每个主题的横幅都有光";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "精选游戏以自己的色彩被照亮，光会移动：光束、金粉、叶间阳光。它也会跟随指针。";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "引导你用免费的 Apple 账户把 AetherNX Companion 装到 iPhone 或 iPad：逐步检查，并提醒你何时续期。";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "每个引擎都会写明适用的游戏，或打开它的游戏列表。你退回的版本会保持不变。";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "谁试过这个版本的游戏、在哪台设备上、进行到哪里。没人试过的会如实写明，你也可以加上自己的备注。";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "构建或游戏停止时，AetherNX 会说明发生了什么、可能的原因和该怎么做，全部在这台 Mac 上完成。";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "栏上的头像会显示当前任务的进度，以及已配对的设备是否连接。";
+"Light off" = "关闭";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "现在每个主题都有光，并且已开启。选择强度，或将它关闭。";

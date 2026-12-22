@@ -437,3 +437,5 @@
 "companion.expired" = "de handtekening eindigde op {date}: vernieuw de installatie";
 "companion.fix_renew" = "vernieuw hem: dezelfde installatie nog eens";
 "companion.expires" = "de handtekening werkt tot {date} (nog {days} dagen)";
+
+"updates.rolled_back_hold" = "je hebt teruggezet van {version}: AetherNX werkt hem niet zelf bij totdat jij dat doet";

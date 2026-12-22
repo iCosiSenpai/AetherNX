@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "%@의 환경설정도 지워요.";
 "Also on the network" = "그 밖의 네트워크 기능";
 "Always Allow %@" = "%@ 항상 허용";
-"Ambient Motion" = "배경 모션";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "App Store Connect API 키(AuthKey_….p8와 발급자 ID)를 사용하면 Xcode에서 Apple 계정 없이 서명할 수 있어요. 설치 과정에는 키 파일의 위치와 발급자 ID가 환경 변수로만 전달되므로 둘 다 활동 로그에 기록되지 않아요. AetherNX는 키 자체를 절대 표시하지 않아요.";
 "An empty save folder." = "빈 세이브 데이터 폴더.";
 "An engine update is available" = "엔진 업데이트 사용 가능";
@@ -158,7 +157,6 @@
 "Any State" = "모든 상태";
 "App" = "앱";
 "App Store Connect API Key" = "App Store Connect API 키";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: 가끔 느린 빛이 홈 배너를 가로질러요.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "Apple의 개발자 앱으로, 엔진과 Metal 셰이더를 컴파일하고 iPhone 및 iPad 앱에 서명하고 설치해요. App Store에서 무료로 받을 수 있어요.";
 "Apps are signed by %@ (%@)." = "%1$@ (%2$@)이(가) 앱에 서명해요.";
 "Apps are signed by team %@." = "팀 %@이(가) 앱에 서명해요.";
@@ -173,7 +171,6 @@
 "Back" = "뒤로";
 "Back Up Now" = "지금 백업";
 "Backups" = "백업";
-"Banner light" = "배너 빛";
 "Base game" = "본편";
 "Before the first build" = "첫 빌드 전";
 "Beside each game" = "각 게임 옆";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect API 키(AuthKey_….p8)를 선택하세요.";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keys 파일 또는 이 파일이 있는 폴더를 선택하세요.";
 "Game packages need the engine first: add them again once it is in place." = "게임 패키지를 추가하려면 먼저 엔진이 필요해요. 엔진이 준비되면 다시 추가하세요.";
-"Gold dust" = "금빛 가루";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: 게임 카드 뒤로 금빛 입자 몇 개가 떠다녀요.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "켜기 전에는 꺼져 있어요. 모션이 ‘전체’이고 윈도우가 보일 때만 움직이며, 1분 동안 입력이 없으면 멈춰요.";
 "There is no prod.keys in “%@”." = "“%@”에 prod.keys가 없어요.";
 "Choose…" = "선택…";
 "Chosen for this game." = "이 게임용으로 선택됨.";
@@ -1110,7 +1104,6 @@
 "not detected" = "감지되지 않음";
 "not installed" = "설치되지 않음";
 "pairs" = "쌍";
-"port of one game" = "단일 게임 포팅";
 "reading the code modules" = "코드 모듈 읽는 중";
 "reading the files' headers" = "파일 헤더 읽는 중";
 "removing old libraries and cache entries" = "오래된 라이브러리 및 캐시 항목 제거 중";
@@ -1119,7 +1112,6 @@
 "splitting" = "분할 중";
 "starting the game" = "게임 시작 중";
 "translating" = "변환 중";
-"variant for one game" = "단일 게임용 변형";
 "writing" = "쓰는 중";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "설정";
@@ -1256,10 +1248,6 @@
 "All set" = "모두 준비됨";
 "Set Up" = "설정하기";
 "Left for later" = "나중으로 미룸";
-"New in setup: engines, a keys file, a builds folder and themes." = "초기 설정의 새로운 기능: 엔진, 키 파일, 빌드 저장 폴더, 테마.";
-"Set Up Now" = "지금 설정하기";
-"Opens the setup at its first new step" = "초기 설정을 첫 번째 새 단계부터 열어요";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "이 제안을 가려요. 도움말 › 설정 지원…에서 언제든 초기 설정을 열 수 있어요";
 "Previous Step" = "이전 단계";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "다운로드가 불완전하거나 손상되었어요. git fsck에서 누락되었거나 해시가 일치하지 않는 객체를 발견했어요.";
@@ -1639,3 +1627,73 @@
 "Xcode stopped with an error this guide does not recognise." = "이 가이드가 알지 못하는 오류로 Xcode가 멈췄습니다.";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "메시지가 가리키는 로그 파일을 포함한 전체 출력을 열거나, IPA 방법을 쓰세요: 이 Mac에서 서명하지 않나요? IPA를 사용하세요.";
 "%lld paired" = "%lld개 페어링됨";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "새로운 기능";
+"Steps" = "단계";
+"All Release Notes" = "모든 릴리스 노트";
+"Open in Settings" = "설정에서 열기";
+"Here is what changed, and what you may want to review." = "무엇이 바뀌었는지, 다시 확인해 볼 만한 설정이 무엇인지 보여 줍니다.";
+"The notes of this version are on its release page." = "이 버전의 노트는 릴리스 페이지에 있습니다.";
+"Back to What's New" = "새로운 기능으로 돌아가기";
+"Next" = "다음";
+"What's New in AetherNX" = "AetherNX의 새로운 기능";
+"Prepare asks first" = "준비 전에 먼저 묻기";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "준비는 시작하기 전에 만들 것과 사용할 엔진, 옵션을 보여 줍니다. ‘매번 묻기’를 끄면 이 확인을 하지 않습니다.";
+"Engines update themselves" = "엔진이 스스로 업데이트됨";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "아무것도 실행 중이 아닐 때 하루에 한 번, AetherNX가 발행자를 고정해 둔 엔진은 스스로 업데이트됩니다. 그 밖의 업데이트는 클릭을 기다립니다.";
+"One cloud folder per game" = "게임마다 클라우드 폴더 하나";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "세이브, 모드, 치트는 iCloud Drive나 Google Drive의 AetherNX/<게임>에 있습니다. 이전 구조는 복사하고 확인한 뒤 백업으로 옮깁니다.";
+"The Companion pairs with a QR code" = "Companion이 QR 코드로 페어링됨";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion은 코드를 스캔해 이 Mac과 페어링하며, Studio의 네 가지 테마를 갖추고 있습니다.";
+"Play statistics" = "플레이 통계";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "날마다의 플레이 시간, 연속 기록, 최근 네 주를 한 게임 또는 라이브러리 전체에 대해 보여 줍니다.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "2.1.0에서 새로 추가되었습니다. 아무것도 실행 중이 아닐 때 하루에 한 번, AetherNX가 검증된 엔진 업데이트를 스스로 설치합니다. 모든 업데이트를 직접 승인하려면 끄세요.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "2.1.0에서 새로 추가되었으며 기본으로 켜져 있습니다. 준비는 시작하기 전에 만들 것과 옵션을 보여 줍니다.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "2.1.0에서 새로 추가되었으며 기본으로 켜져 있습니다. 빌드나 설치가 진행되는 동안 Mac이 잠들지 않습니다. 디스플레이는 꺼질 수 있습니다.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "2.1.0에서 새로 추가되었으며 기본으로 켜져 있습니다. 바로 플레이할 수 있는 게임이 Spotlight에 나타납니다. 끄면 제거됩니다.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "선택한 클라우드에 게임마다 AetherNX/<게임> 폴더가 하나씩 있습니다. 여기서 폴더나 Google Drive를 고르세요.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "2.1.0 이전에는 세이브 구조마다 폴더가 따로 있었습니다. 그 세이브는 복사하고 확인한 뒤 백업으로 옮겼습니다.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "2.1.0부터 QR 코드로 페어링합니다. 켜기 전까지는 꺼져 있습니다.";
+"Install the Companion step by step" = "Companion을 단계별로 설치";
+"Engines name their games" = "엔진이 지원하는 게임을 표시";
+"Ambient light and motion" = "주변 조명과 움직임";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "2.2.0 이전에는 '배너 빛'과 '골드 더스트' 두 스위치였습니다.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "밝게";
+"Subtle" = "은은하게";
+"Ambient Light" = "주변 조명";
+"Light and motion" = "빛과 움직임";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "테마마다 추천 게임을 다른 빛으로 비춥니다. Next-Gen Console은 게임의 색과 빛줄기, Apple Premium은 깨끗한 빛의 띠, Luxury Gaming은 금가루가 떠다니는 스포트라이트, Neo Japanese는 나뭇잎 사이로 드는 햇살입니다. 게임을 하는 동안, 저전력 모드일 때, ‘모션’이 ‘전체’가 아닐 때는 멈춥니다.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "변형";
+"Port" = "포트";
+"Variant for %@" = "%@용 변형";
+"Port of %@" = "%@ 포트";
+"%lld games" = "게임 %lld개";
+"Search games" = "게임 검색";
+"In your library" = "라이브러리에 있음";
+"Offered, not verified yet" = "제공됨, 아직 검증되지 않음";
+"Not offered by AetherNX" = "AetherNX가 제공하지 않음";
+"Show the games this engine covers" = "이 엔진이 다루는 게임 보기";
+"No game matches your search" = "검색과 일치하는 게임이 없습니다";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "각 줄에 검증한 주체가 적혀 있습니다. AetherNX 자체 검증이거나 엔진 프로젝트의 주장이며, AetherNX가 재현하지 않았습니다.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "게임마다 호환성 카드";
+"Failures explained in plain words" = "실패 원인을 쉬운 말로 설명";
+"A profile button with progress" = "진행 상황이 보이는 프로필 버튼";
+"Engine automatic updates" = "엔진 자동 업데이트";
+"A rolled-back engine stays where it is until you update it." = "롤백된 엔진은 업데이트할 때까지 그대로 유지됩니다.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "모든 테마의 배너에 빛을";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "추천 게임을 그 게임의 색으로 비추고, 빛이 움직입니다. 빛줄기, 금가루, 나뭇잎 사이의 햇살. 포인터도 따라갑니다.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "무료 Apple 계정으로 iPhone이나 iPad에 AetherNX Companion을 설치하는 안내입니다. 단계마다 확인하고 갱신할 때를 알려 줍니다.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "엔진마다 어떤 게임용인지 알려 주거나 게임 목록을 엽니다. 되돌린 버전은 그대로 유지됩니다.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "이 버전의 게임을 누가, 어떤 기기에서, 어디까지 해 봤는지 보여 줍니다. 아무도 해 보지 않았으면 그렇게 알리고, 직접 메모를 남길 수 있습니다.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "빌드나 게임이 멈추면 무슨 일이 있었는지, 가능한 원인과 할 일을 모두 이 Mac에서 알려 줍니다.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "막대의 내 사진이 진행 중인 작업의 진행률과 페어링된 기기의 연결 여부를 보여 줍니다.";
+"Light off" = "끔";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "이제 모든 테마에서 빛이 작동하며 켜져 있습니다. 세기를 고르거나 끌 수 있습니다.";

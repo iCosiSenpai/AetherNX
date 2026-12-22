@@ -102,7 +102,7 @@ private struct DoneRow: View {
         .task {
             guard firstVisit, gate.level == .full else { drawn = true; return }
             try? await Task.sleep(for: .milliseconds(300 + 80 * index))
-            if !Task.isCancelled { withAnimation(.smooth(duration: 0.3)) { drawn = true } }
+            if !Task.isCancelled { withAnimation(gate.animation(.smooth(duration: 0.3))) { drawn = true } }
         }
     }
 }

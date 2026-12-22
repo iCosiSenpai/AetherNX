@@ -136,7 +136,6 @@
 "Also forgets the preferences of %@." = "Vergeet ook de voorkeuren van %@.";
 "Also on the network" = "Ook op het netwerk";
 "Always Allow %@" = "Sta %@ altijd toe";
-"Ambient Motion" = "Achtergrondbeweging";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Een App Store Connect-API-sleutel (AuthKey_….p8, met de uitgever-ID) ondertekent zonder Apple ID in Xcode. De installatie krijgt de locatie van het sleutelbestand en de uitgever-ID alleen in haar eigen omgeving, zodat geen van beide in het activiteitenlogboek komt. AetherNX toont de sleutel zelf nooit.";
 "An empty save folder." = "Een lege savegamemap.";
 "An engine update is available" = "Er is een engine-update beschikbaar";
@@ -158,7 +157,6 @@
 "Any State" = "Elke status";
 "App" = "App";
 "App Store Connect API Key" = "App Store Connect-API-sleutel";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: af en toe trekt er langzaam een licht over de Home-banner.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "De ontwikkelaarsapp van Apple: compileert de engine en de Metal-shaders, en ondertekent en installeert de iPhone- en iPad-apps. Gratis in de App Store.";
 "Apps are signed by %@ (%@)." = "Apps worden ondertekend door %@ (%@).";
 "Apps are signed by team %@." = "Apps worden ondertekend door team %@.";
@@ -173,7 +171,6 @@
 "Back" = "Terug";
 "Back Up Now" = "Maak nu reservekopie";
 "Backups" = "Reservekopieën";
-"Banner light" = "Licht over de banner";
 "Base game" = "Basisgame";
 "Before the first build" = "Vóór de eerste build";
 "Beside each game" = "Naast elke game";
@@ -243,9 +240,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Kies je App Store Connect-API-sleutel (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Kies je prod.keys-bestand, of de map waarin het staat.";
 "Game packages need the engine first: add them again once it is in place." = "Gamepakketten hebben eerst de engine nodig: voeg ze opnieuw toe zodra die er is.";
-"Gold dust" = "Goudstof";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: een paar gouden spikkels zweven achter de kaart van de game.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Uit tot je ze aanzet. Ze bewegen alleen met Beweging op Volledig, zolang het venster te zien is, en komen tot rust na een minuut zonder invoer.";
 "There is no prod.keys in “%@”." = "Er staat geen prod.keys in ‘%@’.";
 "Choose…" = "Kies…";
 "Chosen for this game." = "Gekozen voor deze game.";
@@ -1110,7 +1104,6 @@
 "not detected" = "niet gedetecteerd";
 "not installed" = "niet geïnstalleerd";
 "pairs" = "paren";
-"port of one game" = "port van één game";
 "reading the code modules" = "codemodules lezen";
 "reading the files' headers" = "bestandsheaders lezen";
 "removing old libraries and cache entries" = "oude bibliotheken en cache-items verwijderen";
@@ -1119,7 +1112,6 @@
 "splitting" = "opsplitsen";
 "starting the game" = "game starten";
 "translating" = "vertalen";
-"variant for one game" = "variant voor één game";
 "writing" = "schrijven";
 /* GUI mandate (2026-12-19): Settings as a page of the window */
 "Settings" = "Instellingen";
@@ -1256,10 +1248,6 @@
 "All set" = "Alles ingesteld";
 "Set Up" = "Stel in";
 "Left for later" = "Voor later bewaard";
-"New in setup: engines, a keys file, a builds folder and themes." = "Nieuw in de configuratie: engines, een sleutelbestand, een buildmap en thema's.";
-"Set Up Now" = "Stel nu in";
-"Opens the setup at its first new step" = "Opent de configuratie bij de eerste nieuwe stap";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Verbergt dit aanbod; Help › Configuratie-assistent… opent de configuratie nog steeds";
 "Previous Step" = "Vorige stap";
 /* The check of a downloaded AetherNX, before it becomes the AetherNX folder (Engine.downloadCheck) */
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "De download is onvolledig of beschadigd: git fsck vond objecten die ontbreken of niet overeenkomen met hun hash.";
@@ -1639,3 +1627,73 @@
 "Xcode stopped with an error this guide does not recognise." = "Xcode is gestopt met een fout die deze gids niet herkent.";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Open de volledige uitvoer (het logbestand dat het bericht noemt), of gebruik de IPA-route: Geen ondertekening op deze Mac? Gebruik de IPA.";
 "%lld paired" = "%lld gekoppeld";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Wat is er nieuw";
+"Steps" = "Stappen";
+"All Release Notes" = "Alle releasenotities";
+"Open in Settings" = "Open in Instellingen";
+"Here is what changed, and what you may want to review." = "Dit is er veranderd, en wat je misschien wilt nakijken.";
+"The notes of this version are on its release page." = "De notities van deze versie staan op de releasepagina.";
+"Back to What's New" = "Terug naar Wat is er nieuw";
+"Next" = "Volgende";
+"What's New in AetherNX" = "Wat is er nieuw in AetherNX";
+"Prepare asks first" = "Voorbereiden vraagt eerst";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Voorbereiden toont vooraf wat er wordt gemaakt, met welke engine en opties. ‘Elke keer vragen’ schakelt dat uit.";
+"Engines update themselves" = "Engines werken zichzelf bij";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Eén keer per dag, als er niets draait, werkt een engine waarvan AetherNX de uitgever vastlegt zichzelf bij. Elke andere update wacht op je klik.";
+"One cloud folder per game" = "Eén cloudmap per game";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Saves, mods en cheats staan in AetherNX/<game> op iCloud Drive of Google Drive. Oudere indelingen worden gekopieerd, gecontroleerd en apart gezet in Backups.";
+"The Companion pairs with a QR code" = "De Companion koppelt met een QR-code";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion koppelt met deze Mac door een code te scannen, en heeft de vier thema's van Studio.";
+"Play statistics" = "Speelstatistieken";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "De speeltijd per dag, de reeksen en de laatste vier weken, voor één game of de hele bibliotheek.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Nieuw in 2.1.0. Eén keer per dag, als er niets draait, installeert AetherNX zelf een geverifieerde engine-update. Zet het uit om elke update goed te keuren.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Nieuw in 2.1.0 en standaard aan: Voorbereiden toont vooraf wat er wordt gemaakt, en met welke opties.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Nieuw in 2.1.0 en standaard aan: de Mac gaat niet slapen terwijl een build of installatie loopt. Het scherm kan wel uitgaan.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Nieuw in 2.1.0 en standaard aan: spelklare games worden in Spotlight gevonden. Uitgezet haalt ze eraf.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Elke game heeft één map in de gekozen cloud, in AetherNX/<game>. Kies hier de map of Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Vóór 2.1.0 had elke indeling van saves een eigen map. Die saves zijn gekopieerd, gecontroleerd en apart gezet in Backups.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "Koppelt sinds 2.1.0 met een QR-code. Uit tot je het aanzet.";
+"Install the Companion step by step" = "De Companion stap voor stap installeren";
+"Engines name their games" = "Engines noemen hun games";
+"Ambient light and motion" = "Omgevingslicht en beweging";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Vóór 2.2.0: twee schakelaars, Banner-licht en Goudstof.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Fel";
+"Subtle" = "Subtiel";
+"Ambient Light" = "Sfeerlicht";
+"Light and motion" = "Licht en beweging";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht het uitgelichte spel op zijn eigen manier: de kleuren van het spel en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het rust terwijl je speelt, in de energiebesparingsmodus en als Beweging niet op Volledig staat.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variant";
+"Port" = "Port";
+"Variant for %@" = "Variant voor %@";
+"Port of %@" = "Port van %@";
+"%lld games" = "%lld games";
+"Search games" = "Games zoeken";
+"In your library" = "In je bibliotheek";
+"Offered, not verified yet" = "Aangeboden, nog niet geverifieerd";
+"Not offered by AetherNX" = "Niet aangeboden door AetherNX";
+"Show the games this engine covers" = "De games van deze engine tonen";
+"No game matches your search" = "Geen game komt overeen met je zoekopdracht";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Elke regel zegt wie het heeft gecontroleerd: AetherNX zelf, of het project van de engine, dat AetherNX niet heeft nagebootst.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Een compatibiliteitskaart voor elk spel";
+"Failures explained in plain words" = "Fouten uitgelegd in duidelijke taal";
+"A profile button with progress" = "Een profielknop met voortgang";
+"Engine automatic updates" = "Automatische engine-updates";
+"A rolled-back engine stays where it is until you update it." = "Een teruggedraaide engine blijft staan waar hij is tot je hem bijwerkt.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "Licht op de banner, in elk thema";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "Het uitgelichte spel krijgt licht in zijn eigen kleuren, en het licht beweegt: bundels, goudstof, zon door de bladeren. Het volgt ook de aanwijzer.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "Een gids zet AetherNX Companion op je iPhone of iPad met een gratis Apple-account: hij controleert elke stap en zegt wanneer je moet vernieuwen.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "Elke engine zegt voor welk spel hij is, of opent de lijst met zijn spellen. Een versie waarnaar je bent teruggegaan, blijft staan.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Wie deze versie van het spel heeft geprobeerd, op welk apparaat en hoe ver het kwam. Heeft niemand het geprobeerd, dan staat dat er, en je kunt je eigen notitie toevoegen.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "Als een build of een spel stopt, zegt AetherNX wat er is gebeurd, de waarschijnlijke oorzaak en wat je kunt doen, allemaal op deze Mac.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "Je afbeelding in de balk toont de voortgang van de lopende taak en of een gekoppeld apparaat verbonden is.";
+"Light off" = "Uit";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "Het licht werkt nu in elk thema en staat aan. Kies hoe sterk het is, of zet het uit.";

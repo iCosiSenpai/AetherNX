@@ -184,7 +184,10 @@ final class EngineUpdates {
         lastLook = Date()
         defaults.set(lastLook, forKey: Self.lastLookKey)
         await check(engine: host.engineFolder, refresh: false)
+        // A check that failed leaves the rows of an earlier look: they may predate a rollback or a removal, so nothing is installed from them
+        guard error == nil else { return }
         var installed = false
+        var updated: [String] = []   // every update this look made: the quiet line names all of them, not only the last
         for row in EngineAutoUpdate.installs(rows) {
             guard host.isIdleForEngines, let target = row.target else { break }
             installed = true
@@ -192,9 +195,9 @@ final class EngineUpdates {
             // The command also ends well with nothing to do: only a version that is there now is said
             await check(engine: host.engineFolder, refresh: false)
             if let now = self.row(row.id)?.installed, EngineAutoUpdate.isSameVersion(now, target) {
-                let line = String(localized: "Updated \(row.id) to \(EngineRecord.shortVersion(target)) on \(Date().formatted(date: .abbreviated, time: .shortened)).")
-                lastUpdate = line
-                defaults.set(line, forKey: Self.lastUpdateKey)
+                updated.append(String(localized: "Updated \(row.id) to \(EngineRecord.shortVersion(target)) on \(Date().formatted(date: .abbreviated, time: .shortened))."))
+                lastUpdate = updated.joined(separator: " ")
+                defaults.set(lastUpdate, forKey: Self.lastUpdateKey)
             }
         }
         if installed { await check(engine: host.engineFolder, refresh: false) }   // the rows show what is installed now, after a failure too

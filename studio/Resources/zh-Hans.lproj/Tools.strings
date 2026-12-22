@@ -437,3 +437,5 @@
 "companion.expired" = "签名已于 {date} 结束：重新安装";
 "companion.fix_renew" = "重新安装即可续期";
 "companion.expires" = "签名有效至 {date}（还剩 {days} 天）";
+
+"updates.rolled_back_hold" = "已从 {version} 回退：在你手动更新之前，AetherNX 不会自动更新它";

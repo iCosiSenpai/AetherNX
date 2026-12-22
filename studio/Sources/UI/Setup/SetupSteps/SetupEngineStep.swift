@@ -193,9 +193,10 @@ struct SetupEngineStep: View {
                     Text(verbatim: record.name).font(.system(size: 13, weight: .semibold))
                     Text(verbatim: EngineWords.statusTitle(record)).font(.system(size: 11)).foregroundStyle(skin.secondaryText)
                 }
-                Text(verbatim: [EngineWords.role(record.role), EngineWords.platforms(record), record.license].compactMap { $0 }.joined(separator: " · "))
+                Text(verbatim: [EngineWords.role(record), EngineWords.platforms(record), record.license].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 11))
                     .foregroundStyle(skin.secondaryText)
+                if (record.gamesCount ?? 0) > 1 { EngineGamesButton(record: record) }
                 if let job, let fraction = job.fraction {
                     ProgressView(value: fraction).controlSize(.small)
                 }

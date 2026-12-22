@@ -289,6 +289,28 @@ class BugReport(unittest.TestCase):
         self.assertIn('~/Games/x', z.read(f'logs/mac-app/{TID}.log').decode())
         self.assertIn('~/data', z.read('report.md').decode())
 
+    def test_who_signed_the_app_and_on_which_device_is_taken_out(self):
+        """./aethernx install keeps xcodebuild's whole output in logs/device_build.log, and the zip is attached to a public issue"""
+        logs = self.nsp / f'{TID}_build/logs'
+        (logs / 'device_build.log').write_text(
+            f'xcodebuild -project {self.home}/x.xcodeproj -destination id=00008150-000A1B2C3D4E5F60 -authenticationKeyPath {self.home}/AuthKey_KEYID12345.p8 -authenticationKeyID KEYID12345 '
+            '-authenticationKeyIssuerID 11111111-2222-3333-4444-555555555555 DEVELOPMENT_TEAM=TEAMID1234\n'
+            '    Signing Identity:     "Apple Development: Anna D\'Esempio (PERSON1234)"\n    Signing Identity:     "Apple Development: anna@example.com (PERSON1234)"\n'
+            'Authority=Developer ID Application: Anna D\'Esempio (TEAMID1234)\n'
+            '    { platform:iOS, arch:arm64e, id:00008150-000A1B2C3D4E5F60, name:Anna\u2019s iPhone, Desk, OS:27.1 }\n    { platform:iOS, id:' + '0a' * 20 + ', name:Anna\'s iPad }\n'
+            'kept: /opt/homebrew/opt/python@3.14/bin/python3, Icon@2x.png, commit ' + '0b' * 20 + '\n')
+        (logs / 'device_install.log').write_text('installed TEAMID1234.io.example.game\n')
+        (self.home / 'Library/Logs/DiagnosticReports/dmhost-1.ips').write_text(str(self.home).replace('/', '\\/') + '\\/Games file://' + str(self.home) + '/Games\n')
+        code, out = self.run_main(str(self.nsp))
+        self.assertEqual(code, 0)
+        with zipfile.ZipFile(out) as z: every = {n: z.read(n).decode() for n in z.namelist()}
+        for n, text in every.items():
+            for private in ('Anna', 'Esempio', 'anna@', 'example.com', 'PERSON1234', 'TEAMID1234', 'KEYID12345', '11111111-2222', '00008150', '0a0a0a', str(self.home), str(self.home).replace('/', '\\/')):
+                self.assertNotIn(private, text, n)
+        log = every['logs/build/device_build.log']
+        for kept in ('xcodebuild -project ~/x.xcodeproj', 'platform:iOS, arch:arm64e', 'OS:27.1', 'python@3.14/bin/python3, Icon@2x.png, commit ' + '0b' * 20): self.assertIn(kept, log)
+        self.assertEqual(every['logs/build/device_install.log'], 'installed <team>.io.example.game\n')
+
     def test_key_lines_dropped(self):
         code, out = self.run_main(TID)
         z = zipfile.ZipFile(out)

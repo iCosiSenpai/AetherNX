@@ -77,6 +77,10 @@ struct EngineRecord: Decodable, Identifiable, Equatable {
     var installed: Installed?
     /// A detected install's paths (verdict b).
     var found: [String]?
+    /// The games the engine covers (`engines --json`, additive to schema 1): named, with each check; `gamesOffered` counts the ones the adapter offers it for.
+    var games: [EngineGame]?
+    var gamesCount: Int?
+    var gamesOffered: Int?
     var saves: String?
 
     /// The reason given in the app's language when the engines command gave its code (`reason_i18n`).
@@ -109,6 +113,31 @@ struct EngineRecord: Decodable, Identifiable, Equatable {
 }
 
 /// What `aethernx engines verify <engine> --json` found: each check in order up to the first that failed.
+/// One game an engine covers: its title ID and name, the versions and platforms it was verified on, the level and date of its best check, who recorded it,
+/// and each check. `offered` is false for a game the engine's records name but its adapter does not offer.
+struct EngineGame: Decodable, Identifiable, Equatable {
+    struct Check: Decodable, Equatable {
+        var version: String?
+        var platforms: [String]?
+        var level: String
+        var date: String
+        var by: String?
+        var inheritedFrom: String?
+    }
+
+    var titleId: String
+    var name: String
+    var offered: Bool
+    var versions: [String]?
+    var platforms: [String]?
+    var level: String?
+    var date: String?
+    var by: String?
+    var checks: [Check]?
+
+    var id: String { titleId }
+}
+
 struct EngineVerification: Decodable, Equatable {
     struct Check: Decodable, Equatable {
         var key: String

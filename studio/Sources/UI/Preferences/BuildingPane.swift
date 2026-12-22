@@ -4,7 +4,6 @@ import SwiftUI
 /// What a game's main button builds is the destination of the main window's top bar, not a setting here.
 struct PreferencesBuildingPane: View {
     @AppStorage(Pref.asksBeforeBuild) private var asksBeforeBuild = true
-    @AppStorage(Pref.keepsAwake) private var keepsAwake = true
     @AppStorage(Pref.keepExtracted) private var keepExtracted = true
     @AppStorage(Pref.pipelineArchive) private var pipelineArchive = true
     @AppStorage(Pref.macSigningIdentity) private var signingIdentity = ""
@@ -13,14 +12,8 @@ struct PreferencesBuildingPane: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $asksBeforeBuild) {
-                    Text("Ask before preparing a game")
-                    Text("Shows the engine, the options and the space it needs first. Off: the button prepares at once.")
-                }
-                Toggle(isOn: $keepsAwake) {
-                    Text("Keep the Mac awake while a job runs")
-                    Text("The display can still turn off. Closing a MacBook's lid still puts it to sleep.")
-                }
+                AskBeforeBuildSwitch()
+                KeepsAwakeSwitch()
             } header: {
                 Text("Preparing Games")
             }

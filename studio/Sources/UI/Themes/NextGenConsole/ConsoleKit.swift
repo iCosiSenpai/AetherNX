@@ -107,8 +107,13 @@ struct ConsoleBackdrop: View {
     var veil: Double = 0
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.themeMotion) private var motion
+    @Environment(MotionGate.self) private var gate
+    /// The picture's colours, which the light takes (AmbientBackdrop).
+    @State private var tint: ArtworkTint?
 
     var body: some View {
+        let path = game.flatMap { GameArtwork.widePath($0, model: model) }
         ZStack {
             ConsoleStyle.background
             ConsoleStyle.artBase
@@ -124,8 +129,24 @@ struct ConsoleBackdrop: View {
             LinearGradient(stops: [.init(color: Color(hex: 0x031322, opacity: 0.66), location: 0),
                                    .init(color: Color(hex: 0x031322, opacity: 0), location: 0.77)],
                            startPoint: .leading, endPoint: .trailing)
+            // A light picture (a snowfield, a morning sky) takes a deeper shade under the title and its buttons: the board's is for dark ones
+            if let lightness = tint?.lightness, lightness > 0.4 {
+                LinearGradient(stops: [.init(color: Color(hex: 0x031322, opacity: min(0.55, (lightness - 0.4) * 2)), location: 0),
+                                       .init(color: Color(hex: 0x031322, opacity: min(0.4, (lightness - 0.4) * 1.5)), location: 0.42),
+                                       .init(color: Color(hex: 0x031322, opacity: 0), location: 0.72)],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+            // The light in the air, over the gradients and under the words: the Home's, and fainter behind the covers of the other pages
+            if motion.ambient == .kenBurns, !reduceTransparency {
+                AmbientBackdrop(kind: .kenBurns, gain: motion.ambientGain, tint: tint, running: gate.themeAmbientRuns)
+                    .allowsHitTesting(false)
+            }
             let darker = veil + (reduceTransparency ? 0.25 : 0)
             if darker > 0 { ConsoleStyle.background.opacity(min(darker, 0.85)) }
+        }
+        .task(id: path) {
+            guard let path else { return tint = nil }
+            tint = await ArtworkTint.tint(for: path)
         }
         .accessibilityHidden(true)
     }
@@ -154,8 +175,8 @@ struct ConsoleFadingArtwork: View {
             let size = proxy.size
             let pixels = Int((max(size.width, size.height) * displayScale).rounded(.up))
             ZStack(alignment: .topLeading) {
-                if let below { placed(below.image, in: size) }
-                if let shown { placed(shown.image, in: size).id(shown.key).transition(.opacity) }
+                if let below { placed(below, in: size) }
+                if let shown { placed(shown, in: size).id(shown.key).transition(.opacity) }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipped()
@@ -163,9 +184,10 @@ struct ConsoleFadingArtwork: View {
         }
     }
 
-    /// The picture where CSS `cover` puts it, in a layer the window server moves: a slow Ken Burns and a faint light now and then while
-    /// the gate lets the theme's ambient motion run (it settles a minute after the last input, and stops when the window is not seen).
-    private func placed(_ image: CGImage, in size: CGSize) -> some View {
+    /// The picture where CSS `cover` puts it, in a layer the window server moves: a pan and a slow zoom, a glow in the picture's colour and a
+    /// band of light now and then, while the gate lets the theme's ambient motion run (AmbientLight decides whether it moves at all).
+    private func placed(_ loaded: Loaded, in size: CGSize) -> some View {
+        let image = loaded.image
         let frame = ArtworkImage(path: nil, mode: .cover, position: position).place(CGSize(width: image.width, height: image.height), in: size)
         return ConsoleKenBurns(image: image, frame: frame, moves: motion.ambient == .kenBurns, running: gate.themeAmbientRuns)
             .frame(width: size.width, height: size.height)
@@ -588,34 +610,17 @@ final class KenBurnsView: AmbientLayerView {
         picture.frame = scene.frame
         root.addSublayer(picture)
         guard scene.moves else { return }
-        // The scale around the picture's own centre, slow enough to be felt rather than seen
-        let drift = CABasicAnimation(keyPath: "transform.scale")
-        drift.fromValue = 1.0
-        drift.toValue = 1.05
-        drift.duration = 30
-        drift.autoreverses = true
-        drift.repeatCount = .infinity
-        drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        drift.beginTime = now
-        drift.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
-        picture.add(drift, forKey: "kenBurns")
-        // A faint band of light crossing in 2.5 s, every 12 s
-        let band = CAGradientLayer()
-        band.colors = [NSColor.white.withAlphaComponent(0).cgColor, NSColor.white.withAlphaComponent(0.07).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
-        band.startPoint = CGPoint(x: 0, y: 0.5)
-        band.endPoint = CGPoint(x: 1, y: 0.5)
-        band.bounds = CGRect(x: 0, y: 0, width: size.width * 0.35, height: size.height * 1.6)
-        band.position = CGPoint(x: -size.width * 0.3, y: size.height / 2)
-        band.setAffineTransform(CGAffineTransform(rotationAngle: 0.25))
-        let sweep = CAKeyframeAnimation(keyPath: "position.x")
-        sweep.values = [-size.width * 0.3, size.width * 1.3, size.width * 1.3]
-        sweep.keyTimes = [0, NSNumber(value: 2.5 / 12), 1]
-        sweep.timingFunctions = [CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .linear)]
-        sweep.duration = 12
-        sweep.repeatCount = .infinity
-        sweep.beginTime = now + 4
-        sweep.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
-        band.add(sweep, forKey: "sweep")
-        root.addSublayer(band)
+        // A slow zoom and a pan, 24 s each way: the picture is alive, not a slide. It starts at 1.06, so the pan never shows an edge
+        let zoom = CABasicAnimation(keyPath: "transform.scale")
+        zoom.fromValue = 1.06
+        zoom.toValue = 1.15
+        zoom.duration = 24
+        zoom.autoreverses = true
+        zoom.repeatCount = .infinity
+        zoom.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        zoom.beginTime = now
+        zoom.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        picture.add(zoom, forKey: "kenBurns")
+        picture.add(Self.wave("position.x", around: scene.frame.midX, by: scene.frame.width * 0.025, period: 34, phase: 0, from: now), forKey: "pan")
     }
 }

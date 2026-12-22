@@ -438,3 +438,5 @@
 "companion.expired" = "The signature ended on {date}: renew the install";
 "companion.fix_renew" = "Renew it: the same install again";
 "companion.expires" = "The signature works until {date} ({days} days left)";
+
+"updates.rolled_back_hold" = "you rolled back from {version}: AetherNX does not update it by itself until you update it";

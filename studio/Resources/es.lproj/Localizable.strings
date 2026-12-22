@@ -131,7 +131,6 @@
 "Also forgets the preferences of %@." = "También olvida las preferencias de %@.";
 "Also on the network" = "También en la red";
 "Always Allow %@" = "Permitir siempre a %@";
-"Ambient Motion" = "Movimiento ambiental";
 "An App Store Connect API key (AuthKey_….p8, with its issuer ID) signs without an Apple ID in Xcode. The install gets the key file's location and the issuer ID in its environment only, so neither is written to the activity log. AetherNX never shows the key itself." = "Una clave API de App Store Connect (AuthKey_….p8, con su Issuer ID) firma sin un ID de Apple en Xcode. La instalación recibe la ubicación del archivo de la clave y el Issuer ID solo en su entorno, así que ninguno de los dos se escribe en el registro de actividad. AetherNX nunca muestra la clave.";
 "An empty save folder." = "Carpeta de partidas vacía.";
 "An engine update is available" = "Hay una actualización del motor disponible";
@@ -153,7 +152,6 @@
 "Any State" = "Cualquier estado";
 "App" = "App";
 "App Store Connect API Key" = "Clave de API de App Store Connect";
-"Apple Premium: a slow light crosses the Home banner now and then." = "Apple Premium: de vez en cuando, una luz lenta cruza el banner de Inicio.";
 "Apple's developer app: it compiles the engine and the Metal shaders, and signs and installs the iPhone and iPad apps. Free from the App Store." = "La app para desarrolladores de Apple: compila el motor y los shaders de Metal, y firma e instala las apps para iPhone y iPad. Gratis en el App Store.";
 "Apps are signed by %@ (%@)." = "Las apps las firma %@ (%@).";
 "Apps are signed by team %@." = "Las apps las firma el equipo %@.";
@@ -168,7 +166,6 @@
 "Back" = "Atrás";
 "Back Up Now" = "Realizar copia de seguridad ahora";
 "Backups" = "Copias de seguridad";
-"Banner light" = "Luz en el banner";
 "Base game" = "Juego base";
 "Before the first build" = "Antes de la primera compilación";
 "Beside each game" = "Junto a cada juego";
@@ -238,9 +235,6 @@
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Elige tu clave de API de App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Elige tu archivo prod.keys, o la carpeta que lo contiene.";
 "Game packages need the engine first: add them again once it is in place." = "Los paquetes de juegos necesitan primero el motor: vuelve a añadirlos cuando esté listo.";
-"Gold dust" = "Polvo de oro";
-"Luxury Gaming: a few specks of gold drift behind the game's card." = "Luxury Gaming: unas motas de oro flotan detrás de la ficha del juego.";
-"Off unless you turn them on. They move only with Motion set to Full, while the window is seen, and come to rest after a minute without input." = "Desactivados hasta que los actives. Solo se mueven con Movimiento en Completo, mientras la ventana está a la vista, y se detienen tras un minuto sin actividad.";
 "There is no prod.keys in “%@”." = "No hay ningún prod.keys en “%@”.";
 "Choose…" = "Seleccionar…";
 "Chosen for this game." = "Elegido para este juego.";
@@ -1099,7 +1093,6 @@
 "not detected" = "no detectado";
 "not installed" = "no instalado";
 "pairs" = "pares";
-"port of one game" = "port de un juego";
 "reading the code modules" = "leyendo los módulos de código";
 "reading the files' headers" = "leyendo las cabeceras de los archivos";
 "removing old libraries and cache entries" = "eliminando bibliotecas antiguas y entradas de la caché";
@@ -1108,7 +1101,6 @@
 "splitting" = "dividiendo";
 "starting the game" = "iniciando el juego";
 "translating" = "traduciendo";
-"variant for one game" = "variante para un juego";
 "writing" = "escribiendo";
 "Settings" = "Ajustes";
 "Settings…" = "Ajustes…";
@@ -1236,10 +1228,6 @@
 "All set" = "Todo listo";
 "Set Up" = "Configurar";
 "Left for later" = "Dejado para más tarde";
-"New in setup: engines, a keys file, a builds folder and themes." = "Novedades en la configuración inicial: motores, un archivo de claves, una carpeta de compilaciones y temas.";
-"Set Up Now" = "Configurar ahora";
-"Opens the setup at its first new step" = "Abre la configuración inicial en su primer paso nuevo";
-"Hides this offer; Help › Setup Assistant… still opens the setup" = "Oculta esta propuesta; Ayuda › Asistente de configuración… sigue abriendo la configuración inicial";
 "Previous Step" = "Paso anterior";
 "The download is incomplete or damaged: git fsck found objects missing or not matching their hash." = "La descarga está incompleta o dañada: git fsck ha encontrado objetos que faltan o que no coinciden con su hash.";
 "Files of the download differ from what was downloaded." = "Hay archivos de la descarga que difieren de lo que se descargó.";
@@ -1616,3 +1604,73 @@
 "Xcode stopped with an error this guide does not recognise." = "Xcode se detuvo con un error que esta guía no reconoce.";
 "Open the whole output (the log file the message names), or use the IPA route: No signing on this Mac? Use the IPA." = "Abre la salida completa (el archivo de registro que indica el mensaje), o usa la vía del IPA: ¿Sin firma en este Mac? Usa el IPA.";
 "%lld paired" = "%lld emparejados";
+
+/* Studio: What's New, and the settings an update touched (WhatsNew, 2.2.0). */
+"What's New" = "Novedades";
+"Steps" = "Pasos";
+"All Release Notes" = "Todas las notas de la versión";
+"Open in Settings" = "Abrir en Ajustes";
+"Here is what changed, and what you may want to review." = "Esto es lo que ha cambiado y lo que quizá quieras revisar.";
+"The notes of this version are on its release page." = "Las notas de esta versión están en su página de publicación.";
+"Back to What's New" = "Volver a Novedades";
+"Next" = "Siguiente";
+"What's New in AetherNX" = "Novedades de AetherNX";
+"Prepare asks first" = "Preparar pregunta primero";
+"Prepare shows what it will make, with which engine and options, before it starts. Ask every time turns that off." = "Preparar muestra qué va a crear, con qué motor y opciones, antes de empezar. «Preguntar siempre» lo desactiva.";
+"Engines update themselves" = "Los motores se actualizan solos";
+"Once a day, while nothing runs, an engine whose publisher AetherNX pins updates by itself. Any other update waits for your click." = "Una vez al día, cuando no se ejecuta nada, un motor cuyo editor AetherNX fija se actualiza solo. Cualquier otra actualización espera a tu clic.";
+"One cloud folder per game" = "Una carpeta en la nube por juego";
+"Saves, mods and cheats sit in AetherNX/<game> on iCloud Drive or Google Drive. Older layouts are copied, checked and set aside in Backups." = "Los guardados, mods y trucos están en AetherNX/<juego> en iCloud Drive o Google Drive. Los formatos antiguos se copian, se comprueban y se apartan en Copias de seguridad.";
+"The Companion pairs with a QR code" = "El Companion se empareja con un código QR";
+"AetherNX Companion pairs with this Mac by scanning a code, and has the four themes of Studio." = "AetherNX Companion se empareja con este Mac escaneando un código, y tiene los cuatro temas de Studio.";
+"Play statistics" = "Estadísticas de juego";
+"Each day's play time, the streaks and the last four weeks, for one game or the whole library." = "El tiempo de juego de cada día, las rachas y las últimas cuatro semanas, de un juego o de toda la biblioteca.";
+"New in 2.1.0. Once a day, while nothing runs, AetherNX installs a verified engine update by itself. Turn it off to approve every update." = "Nuevo en 2.1.0. Una vez al día, cuando no se ejecuta nada, AetherNX instala solo una actualización verificada de un motor. Desactívalo para aprobar cada actualización.";
+"New in 2.1.0, and on by default: Prepare shows what it will make, and with which options, before it starts." = "Nuevo en 2.1.0 y activado de forma predeterminada: Preparar muestra qué va a crear, y con qué opciones, antes de empezar.";
+"New in 2.1.0 and on by default: the Mac does not sleep while a build or an install runs. The display can still turn off." = "Nuevo en 2.1.0 y activado de forma predeterminada: el Mac no se duerme mientras se ejecuta una compilación o una instalación. La pantalla sí puede apagarse.";
+"New in 2.1.0 and on by default: games that are ready to play are found in Spotlight. Off removes them." = "Nuevo en 2.1.0 y activado de forma predeterminada: los juegos listos para jugar aparecen en Spotlight. Desactivado, los quita.";
+"Each game has one folder on the chosen cloud, in AetherNX/<game>. Choose the folder here, or Google Drive." = "Cada juego tiene una carpeta en la nube elegida, en AetherNX/<juego>. Elige aquí la carpeta, o Google Drive.";
+"Before 2.1.0, each saves layout had its own folder. Those saves were copied and checked, then set aside in Backups." = "Antes de la 2.1.0, cada formato de guardados tenía su propia carpeta. Esos guardados se copiaron y comprobaron, y luego se apartaron en Copias de seguridad.";
+"Pairs by QR code in 2.1.0. Off until you turn it on." = "Se empareja con un código QR desde la 2.1.0. Desactivado hasta que lo actives.";
+"Install the Companion step by step" = "Instalar el Companion paso a paso";
+"Engines name their games" = "Los motores nombran sus juegos";
+"Ambient light and motion" = "Luz y movimiento ambientales";
+"Before 2.2.0: two switches, Banner light and Gold dust." = "Antes de la 2.2.0: dos interruptores, Luz del banner y Polvo dorado.";
+/* Ambient light (Settings, Appearance) */
+"Bright" = "Intensa";
+"Subtle" = "Sutil";
+"Ambient Light" = "Luz ambiental";
+"Light and motion" = "Luz y movimiento";
+"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina a su manera el juego destacado: los colores del juego y haces de luz en Next-Gen Console, una franja de luz limpia en Apple Premium, un foco con polvo de oro en Luxury Gaming, el sol entre las hojas en Neo Japanese. Descansa mientras juegas, en modo de bajo consumo y si Movimiento no está en Completo.";
+
+/* Engines (2026-12-22b): the games an engine covers, and how its role names them */
+"Variant" = "Variante";
+"Port" = "Port";
+"Variant for %@" = "Variante para %@";
+"Port of %@" = "Port de %@";
+"%lld games" = "%lld juegos";
+"Search games" = "Buscar juegos";
+"In your library" = "En tu biblioteca";
+"Offered, not verified yet" = "Ofrecido, aún no verificado";
+"Not offered by AetherNX" = "No ofrecido por AetherNX";
+"Show the games this engine covers" = "Mostrar los juegos de este motor";
+"No game matches your search" = "Ningún juego coincide con la búsqueda";
+"Each row says who checked it: AetherNX itself, or the engine's project, which AetherNX has not reproduced." = "Cada fila dice quién lo comprobó: AetherNX misma, o el proyecto del motor, que AetherNX no ha reproducido.";
+
+/* Studio: What's New 2.2.0 (WhatsNewCatalog). */
+"A compatibility card for each game" = "Una tarjeta de compatibilidad para cada juego";
+"Failures explained in plain words" = "Fallos explicados con palabras sencillas";
+"A profile button with progress" = "Un botón de perfil con progreso";
+"Engine automatic updates" = "Actualizaciones automáticas del motor";
+"A rolled-back engine stays where it is until you update it." = "Un motor revertido se queda como está hasta que lo actualices.";
+
+/* What's New in 2.2.0 */
+"Light on the banner, in every theme" = "Luz en el banner, en todos los temas";
+"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "El juego destacado se ilumina con sus propios colores y la luz se mueve: haces, polvo de oro, sol entre las hojas. También sigue al puntero.";
+"A guide puts AetherNX Companion on your iPhone or iPad with a free Apple account: it checks each step and tells you when to renew." = "Una guía instala AetherNX Companion en tu iPhone o iPad con una cuenta de Apple gratuita: comprueba cada paso y te avisa cuándo renovar.";
+"Each engine says which game it is for, or opens the list of its games. A version you rolled back stays where you put it." = "Cada motor dice para qué juego es, o abre la lista de sus juegos. Una versión a la que volviste se queda donde la dejaste.";
+"Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Quién probó esta versión del juego, en qué dispositivo y hasta dónde llegó. Si nadie lo probó, lo dice, y puedes añadir tu propia nota.";
+"When a build or a game stops, AetherNX says what happened, the likely cause and what to do, all on this Mac." = "Cuando una compilación o un juego se detiene, AetherNX dice qué pasó, la causa probable y qué hacer, todo en este Mac.";
+"Your picture in the bar shows the running job's progress and whether a paired device is connected." = "Tu imagen en la barra muestra el avance de la tarea en curso y si hay un dispositivo enlazado conectado.";
+"Light off" = "Apagada";
+"The light now works in every theme, and it is on. Choose how strong it is, or turn it off." = "La luz ahora funciona en todos los temas y está encendida. Elige su intensidad o apágala.";

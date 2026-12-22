@@ -437,3 +437,5 @@
 "companion.expired" = "la firma è terminata il {date}: rinnova l'installazione";
 "companion.fix_renew" = "rinnovala: ripeti la stessa installazione";
 "companion.expires" = "la firma funziona fino al {date} (mancano {days} giorni)";
+
+"updates.rolled_back_hold" = "hai fatto tornare indietro da {version}: AetherNX non lo aggiorna da solo finché non lo aggiorni tu";

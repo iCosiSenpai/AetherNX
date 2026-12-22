@@ -422,3 +422,5 @@
 "companion.expired" = "la firma terminó el {date}: renueva la instalación";
 "companion.fix_renew" = "renuévala: vuelve a hacer la misma instalación";
 "companion.expires" = "la firma funciona hasta el {date} (quedan {days} días)";
+
+"updates.rolled_back_hold" = "has vuelto atrás desde {version}: AetherNX no lo actualiza por sí solo hasta que lo actualices tú";

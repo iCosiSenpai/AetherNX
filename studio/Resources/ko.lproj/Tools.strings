@@ -437,3 +437,5 @@
 "companion.expired" = "서명이 {date}에 끝났어요. 설치를 다시 해 주세요";
 "companion.fix_renew" = "같은 설치를 한 번 더 실행해 갱신해 주세요";
 "companion.expires" = "서명은 {date}까지 유효해요 (남은 기간 {days}일)";
+
+"updates.rolled_back_hold" = "{version}에서 롤백했으므로, 직접 업데이트하기 전까지 AetherNX는 스스로 업데이트하지 않아요";

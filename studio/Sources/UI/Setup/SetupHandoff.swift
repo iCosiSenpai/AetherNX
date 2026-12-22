@@ -54,6 +54,7 @@ private struct FlyingGlyph: View {
     let to: CGRect?
     let color: Color
     @State private var landed = false
+    @Environment(MotionGate.self) private var gate
 
     var body: some View {
         let target = to ?? from.offsetBy(dx: 0, dy: -24)
@@ -63,6 +64,6 @@ private struct FlyingGlyph: View {
             .scaleEffect(scale)
             .position(x: landed ? target.midX : from.midX, y: landed ? target.midY : from.midY)
             .opacity(landed && to == nil ? 0 : 1)
-            .onAppear { withAnimation(.smooth(duration: 0.6)) { landed = true } }
+            .onAppear { withAnimation(gate.animation(.smooth(duration: 0.6))) { landed = true } }
     }
 }

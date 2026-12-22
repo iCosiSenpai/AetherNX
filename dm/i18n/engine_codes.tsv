@@ -174,3 +174,4 @@ dump.packing_reused	-	image,own,under
 dump.romfs_changed	-	own
 dump.entries	-	entries,size
 build.trinity_script	-	log
+build.in_use	-	folder

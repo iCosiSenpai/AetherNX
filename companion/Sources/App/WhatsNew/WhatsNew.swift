@@ -1,0 +1,313 @@
+import SwiftUI
+
+// What's New in AetherNX Companion: the catalogue of each release (its highlights and the settings it touched), the launch that shows what an
+// update brings, and the sheet. The rule is in AGENTS.md: every release has an entry, an update never shows the first-run introduction, and a
+// setting that an update touched is reviewed here with the same control Settings uses (LookControls.swift).
+
+extension ReleaseVersion {
+    /// The version this build was made as, from the bundle's short version.
+    static var current: ReleaseVersion? {
+        ReleaseVersion(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+    }
+}
+
+/// A setting of the Companion that a release touched. The raw value is the id the settings ledger (studio/settings_ledger.tsv, app companion)
+/// uses, so it never changes once shipped.
+enum CompanionReviewSetting: String, CaseIterable, Sendable {
+    case theme, followMac, motion
+}
+
+struct CompanionHighlight {
+    let symbol: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
+}
+
+struct CompanionSettingReview {
+    let setting: CompanionReviewSetting
+    let title: LocalizedStringKey
+    let changed: LocalizedStringKey
+    var before: LocalizedStringKey?
+
+    init(_ setting: CompanionReviewSetting, title: LocalizedStringKey, changed: LocalizedStringKey, before: LocalizedStringKey? = nil) {
+        self.setting = setting
+        self.title = title
+        self.changed = changed
+        self.before = before
+    }
+}
+
+struct CompanionWhatsNewRelease {
+    let version: ReleaseVersion
+    let highlights: [CompanionHighlight]
+    let settings: [CompanionSettingReview]
+
+    init(version: String, highlights: [CompanionHighlight], settings: [CompanionSettingReview]) {
+        self.version = ReleaseVersion(version)!
+        self.highlights = highlights
+        self.settings = settings
+    }
+}
+
+/// Every release of the Companion. A release without a setting it touched has an empty `settings`; it still has its entry.
+enum CompanionWhatsNewCatalog {
+    static let releases: [CompanionWhatsNewRelease] = [
+        CompanionWhatsNewRelease(version: "2.2.0", highlights: [
+            CompanionHighlight(symbol: "sparkles", title: "A first run in a few pages",
+                               text: "Choose the folder, pair with the Mac by its QR code and pick a look. Every page after the first can be skipped."),
+            CompanionHighlight(symbol: "arrow.clockwise", title: "What's New after each update",
+                               text: "Shown once after an update, with the settings it touched, so you can review them where you read about them."),
+            CompanionHighlight(symbol: "book", title: "The introduction again",
+                               text: "Settings › Introduction shows the pages again. It changes neither the library nor the pairing."),
+        ], settings: []),
+        CompanionWhatsNewRelease(version: "2.1.0", highlights: [
+            CompanionHighlight(symbol: "paintbrush", title: "Four looks, as in AetherNX",
+                               text: "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion."),
+            CompanionHighlight(symbol: "qrcode.viewfinder", title: "Pairs with a QR code",
+                               text: "Scan the code the Mac shows, instead of typing it."),
+            CompanionHighlight(symbol: "macbook.and.iphone", title: "Follows the Mac's look",
+                               text: "Once paired, it can take the look the Mac shows, and takes it again at each connection."),
+            CompanionHighlight(symbol: "rectangle.badge.checkmark", title: "A build's progress",
+                               text: "Shown on the Lock Screen and in the Dynamic Island, where the device has them."),
+        ], settings: [
+            CompanionSettingReview(.theme, title: "Theme",
+                                   changed: "The look of the Companion, chosen here. It is the look used when the phone does not follow the Mac."),
+            CompanionSettingReview(.followMac, title: "Follow the Mac's Theme",
+                                   changed: "Off until you turn it on. When on, the phone takes the look the Mac shows."),
+            CompanionSettingReview(.motion, title: "Motion",
+                                   changed: "Full plays the look's motion, Reduced only fades, Off plays none of the app's own animations."),
+        ]),
+    ]
+
+    /// The releases of the given versions, newest first.
+    static func releases(for versions: [ReleaseVersion]) -> [CompanionWhatsNewRelease] {
+        let wanted = Set(versions)
+        return releases.filter { wanted.contains($0.version) }.sorted { $0.version > $1.version }
+    }
+
+    static var versions: [ReleaseVersion] { releases.map(\.version) }
+}
+
+/// What the launch shows: the policy's plan, read from the Companion's own record of the version it last showed (never the Studio's).
+/// The record is written when the sheet closes, so a sheet cut short by quitting comes back at the next launch.
+@MainActor
+@Observable
+final class WhatsNewStore {
+    static let seenKey = "companionWhatsNewSeen"
+
+    /// The releases to show now, newest first, or nil.
+    private(set) var due: [ReleaseVersion]?
+    @ObservationIgnored private var recordOnClose: ReleaseVersion?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    /// The first run is over (a library is chosen): this version is now the one seen, so the next launch shows nothing.
+    func recordFirstRun() {
+        guard let current = ReleaseVersion.current else { return }
+        defaults.set(current.description, forKey: Self.seenKey)
+    }
+
+    /// Called at each launch once a library exists. An update shows its releases; a first run or the same version shows nothing.
+    func consider(setupCompleted: Bool) {
+        guard due == nil, let current = ReleaseVersion.current else { return }
+        let lastSeen = defaults.string(forKey: Self.seenKey).flatMap(ReleaseVersion.init)
+        let plan = WhatsNewPolicy.plan(current: current, lastSeen: lastSeen, setupCompleted: setupCompleted,
+                                       catalogue: CompanionWhatsNewCatalog.versions)
+        if plan.show.isEmpty {
+            if let record = plan.record { defaults.set(record.description, forKey: Self.seenKey) }
+        } else {
+            due = plan.show
+            recordOnClose = plan.record
+        }
+    }
+
+    /// The sheet closed: the record of this version is kept.
+    func closed() {
+        if let record = recordOnClose { defaults.set(record.description, forKey: Self.seenKey) }
+        recordOnClose = nil
+        due = nil
+    }
+}
+
+/// What's New: an opening with the mark and the version, each release's highlights, and the settings it touched with their real controls.
+/// Presented once after an update (RootView) and reopened from Settings › What's New.
+struct WhatsNewSheet: View {
+    let releases: [CompanionWhatsNewRelease]
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
+    @Environment(\.motion) private var motion
+    @Environment(MacLink.self) private var link
+    @State private var shown = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    opening
+                    ForEach(releases, id: \.version) { release in
+                        ReleaseSection(release: release)
+                    }
+                    notes
+                    Button("Done") { dismiss() }
+                    .buttonStyle(ThemedButtonStyle(role: .primary))
+                    .padding(.top, 4)
+                }
+                .padding(24)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(palette.window)
+            .navigationTitle("What's New")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+        .onAppear { withAnimation(motion.animation(.page)) { shown = true } }
+    }
+
+    private var opening: some View {
+        VStack(spacing: 12) {
+            AppMark()
+                .frame(width: 88, height: 88)
+                .scaleEffect(shown ? 1 : 0.85)
+            Text("AetherNX Companion")
+                .font(palette.titleFont)
+                .foregroundStyle(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: versionLine)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(palette.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(shown ? 1 : 0)
+    }
+
+    private var versionLine: String {
+        guard let newest = releases.first?.version else { return "" }
+        return String(localized: "Version \(newest.description)")
+    }
+
+    /// The release notes: the GitHub page of the newest release, where its full text is.
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let newest = releases.first?.version {
+                Link(destination: URL(string: "https://github.com/iCosiSenpai/AetherNX/releases/tag/v\(newest.description)")!) {
+                    Label("All release notes", systemImage: "arrow.up.right.square")
+                        .font(.body.weight(.medium))
+                        .frame(minHeight: 44)
+                }
+            }
+        }
+    }
+}
+
+/// One release: its highlights, then the settings it touched, each with its control.
+private struct ReleaseSection: View {
+    let release: CompanionWhatsNewRelease
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ThemedHeading("Highlights")
+            VStack(spacing: 12) {
+                ForEach(Array(release.highlights.enumerated()), id: \.offset) { _, highlight in
+                    HighlightCard(highlight: highlight)
+                }
+            }
+            if !release.settings.isEmpty {
+                ThemedHeading("Settings this update touched")
+                ForEach(Array(release.settings.enumerated()), id: \.offset) { _, review in
+                    SettingReviewCard(review: review)
+                }
+            }
+        }
+    }
+}
+
+private struct HighlightCard: View {
+    let highlight: CompanionHighlight
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Image(systemName: highlight.symbol)
+                .font(.title3)
+                .foregroundStyle(palette.accent)
+                .frame(width: 30)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(highlight.title)
+                    .font(.headline)
+                    .foregroundStyle(palette.ink)
+                Text(highlight.text)
+                    .font(.callout)
+                    .foregroundStyle(palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themedSurface()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A setting an update touched: what changed, and its real control. The control is the Settings' own (LookControls.swift), so changing it here
+/// changes the same value.
+private struct SettingReviewCard: View {
+    let review: CompanionSettingReview
+    @Environment(\.palette) private var palette
+    @Environment(LookStore.self) private var look
+    @Environment(MacLink.self) private var link
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(review.title)
+                    .font(.headline)
+                    .foregroundStyle(palette.ink)
+                Text(review.changed)
+                    .font(.callout)
+                    .foregroundStyle(palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let before = review.before {
+                    Text(before)
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondary)
+                }
+            }
+            control
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themedSurface()
+    }
+
+    @ViewBuilder
+    private var control: some View {
+        switch review.setting {
+        case .theme:
+            VStack(spacing: 0) { LookChoices() }
+        case .followMac:
+            if link.pairings.isEmpty {
+                Text("Pair with the Mac to follow its look.")
+                    .font(.callout)
+                    .foregroundStyle(palette.secondary)
+            } else {
+                FollowMacToggle()
+                Text(FollowMacToggle.footer(look))
+                    .font(.footnote)
+                    .foregroundStyle(palette.secondary)
+            }
+        case .motion:
+            MotionPicker()
+        }
+    }
+}

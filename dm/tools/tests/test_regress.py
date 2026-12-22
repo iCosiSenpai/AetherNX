@@ -911,6 +911,30 @@ out = Path(sys.argv[2]) / 'b-v'; out.mkdir(parents=True, exist_ok=True)
                     self.assertEqual(first, key(form, b'original'), 'the same bytes, the same key')
                     self.assertNotEqual(first, key(form, b'changed!'), 'changed bytes under the same name, another key')
 
+    def test_frozen_run_save_survives_two_processes_at_once(self):
+        # Two regress.py runs reaching save_source together both copy the build's save; the one that loses the rename takes the other's copy, no crash
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); build = root / 'build' / 'run' / 'save'; build.mkdir(parents=True)
+            for i in range(20): (build / f'f{i}').write_bytes(b'x' * 100)
+            g = NS(id='0100TEST', folder=root / 'nsp', build=root / 'build'); (root / 'nsp').mkdir()
+            real_copytree = shutil.copytree
+            barrier = threading.Barrier(2)
+            def racing_copytree(*a, **k):
+                barrier.wait(timeout=10)   # both runs have seen no frozen save before either copies
+                return real_copytree(*a, **k)
+            errors = []
+            def run():
+                try: regress.save_source(g, {'save': 'run'})
+                except Exception as e: errors.append(repr(e))
+            # two processes: each thread stands for its own, so its partial folder has its own name
+            with patch.object(regress.shutil, 'copytree', racing_copytree), patch.object(regress.os, 'getpid', lambda: threading.get_ident() % 100000):
+                ts = [threading.Thread(target=run) for _ in range(2)]
+                [t.start() for t in ts]; [t.join() for t in ts]
+            frozen = regress.save_source(g, {'save': 'run'})
+            self.assertEqual(errors, [])
+            self.assertEqual(sorted(p.name for p in frozen.iterdir()), sorted(f'f{i}' for i in range(20)))
+            self.assertEqual([p.name for p in frozen.parent.iterdir() if 'partial' in p.name], [], 'no partial folder is left behind')
+
     def test_baseline_context_tracks_route_save_artifacts_and_settings(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td); save = root / 'save'; save.mkdir()

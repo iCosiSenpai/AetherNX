@@ -942,3 +942,224 @@ class InstallArguments(Base):   # audit 2026-12-17, findings 22 and 23
         for sig, status in ((signal.SIGTERM, 143), (signal.SIGHUP, 129), (signal.SIGINT, 130)):
             with self.subTest(signal=sig), mock.patch.object(device_install, 'install', side_effect=device_install.Stopped(sig)):
                 self.assertEqual(run('install', str(folder))[0], status)
+
+
+def exfat(fn):
+    """fn (copy_file, or rename_no_replace) on a disk without extended attributes of its own, as an exFAT drive: macOS keeps those of x in "._x" beside it, makes that file with
+    x and moves it with x"""
+    def one(src, dst, *a):
+        moving = not a
+        beside = Path(src).with_name(f'._{Path(src).name}')
+        carried = moving and beside.exists()
+        fn(src, dst, *a)
+        if Path(dst).name.startswith('._'): return
+        if carried: beside.unlink()
+        if carried or not moving: Path(dst).with_name(f'._{Path(dst).name}').write_bytes(b'attributes')
+    return one
+
+
+def holding(folder):   # another process that holds the lock of a build folder, as a build of the game does; → the process, once it has it
+    code = f"import sys; sys.path[:0] = [{str(REPO / 'scripts')!r}, {str(REPO / 'dm/tools')!r}, {str(REPO / 'dm/games')!r}]\n" \
+           f"import build_ipa_from_nsp as b, pathlib\nwith b.build_lock(pathlib.Path({str(folder)!r})): print('held', flush=True); sys.stdin.read()"
+    p = subprocess.Popen([sys.executable, '-B', '-c', code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert p.stdout and p.stdout.readline() == 'held\n'
+    return p
+
+
+class SecondRead(Signals, Base):
+    """audit 2026-12-22: what move-build deletes is what it copied, and the scan finds it after; drives without extended attributes; copies and links of gather; a setup that was
+    stopped; errors that end in a sentence, in JSON too"""
+    TID, UPDATE, game = Builds.TID, '0100000000990800', Builds.game
+
+    def setUp(self):
+        super().setUp()
+        self.folder = self.root / 'Games' / 'My Game'
+        nsp(self.folder / f'My Game [{self.TID}][v0].nsp')
+        self.work = self.folder / f'{self.TID}_build'
+        (self.work / 'extract/v0').mkdir(parents=True); (self.work / 'extract/v0/RomFS.img').write_bytes(os.urandom(3000))
+        self.drive = self.root / 'Drive'
+        self.there = self.drive / 'My Game' / f'{self.TID}_build'
+        env = mock.patch.dict(os.environ, {'AETHERNX_BUILDS': str(self.drive)}); env.start(); self.addCleanup(env.stop)
+
+    def test_a_build_moves_to_a_drive_without_extended_attributes_and_back(self):
+        before = cli.tree_listing(self.work)
+        with mock.patch.object(cli, 'copy_file', exfat(cli.copy_file)):
+            code, _, err = run('move-build', str(self.folder))
+        self.assertEqual(code, 0, err)   # "the copy differs from the original (._RomFS.img)", after copying all of it, for every build
+        self.assertFalse(self.work.exists()); self.assertEqual(cli.tree_listing(self.there), before)
+        self.assertTrue((self.there / 'extract/v0/._RomFS.img').is_file())
+        code, _, err = run('move-build', str(self.folder), '--here')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(p.name for p in (self.work / 'extract/v0').iterdir()), ['RomFS.img'])   # the drive's attribute files stay with the drive
+
+    def test_a_name_composed_another_way_is_the_same_name(self):   # HFS+ and exFAT give "é" back as "e" and an accent
+        a, b = self.root / 'a', self.root / 'b'
+        for d, name in ((a, 'Caf\u00e9'), (b, 'Cafe\u0301')): (d / name).mkdir(parents=True); (d / name / 'x.html').write_text('x')
+        self.assertEqual(cli.tree_listing(a), cli.tree_listing(b))
+
+    def test_what_is_written_during_a_move_is_not_deleted_with_the_original(self):
+        key = self.work / 'extract/v0/extract.key'; key.write_text('a' * 64)
+        real = cli.copy_tree
+        for name, write in (('a new file', lambda: (self.work / 'new.key').write_text('x')), ('the same size', lambda: key.write_text('b' * 64))):
+            with self.subTest(name=name):
+                def during(src, dst, on_bytes): real(src, dst, on_bytes); write()   # noqa: B023
+                with mock.patch.object(cli, 'copy_tree', during):
+                    code, _, err = run('move-build', str(self.folder))
+                self.assertEqual(code, 1); self.assertIn('the original is unchanged', err)
+                self.assertTrue(key.is_file()); self.assertFalse((self.drive / 'My Game').exists())
+                (self.work / 'new.key').unlink(missing_ok=True)
+
+    def test_an_app_that_appears_at_the_destination_meanwhile_is_not_removed(self):
+        app(self.folder / 'My Game.app', self.TID)
+        real, theirs = cli.copy_tree, self.drive / 'My Game/My Game.app/Contents/Info.plist'
+        def during(src, dst, on_bytes): real(src, dst, on_bytes); theirs.parent.mkdir(parents=True); theirs.write_text('another build')
+        with mock.patch.object(cli, 'copy_tree', during):
+            code, _, err = run('move-build', str(self.folder))
+        self.assertEqual(code, 1); self.assertIn('is there already', err)
+        self.assertEqual(theirs.read_text(), 'another build'); self.assertTrue(self.work.is_dir()); self.assertFalse(self.there.exists())
+
+    def test_what_a_killed_move_leaves_is_no_build_and_does_not_block_the_next(self):   # or a drive pulled out on the way: "... is there already: remove it"
+        for i in range(60): (self.work / f'{i:02}.bin').write_bytes(b'x')
+        code = f"import sys, time; sys.path.insert(0, {str(REPO / 'scripts')!r})\nimport aethernx_cli as cli\nreal = cli.copy_file\n" \
+               "def slow(*a):\n    real(*a); print('copied', flush=True); time.sleep(.2)\ncli.copy_file = slow\n" \
+               f"cli.main(['move-build', {str(self.folder)!r}])"
+        with subprocess.Popen([sys.executable, '-B', '-c', code], stdout=subprocess.PIPE, text=True) as p:
+            assert p.stdout
+            for line in p.stdout:
+                if line == 'copied\n': p.kill(); break
+            p.stdout.read()
+        self.assertFalse(self.there.exists()); self.assertEqual([x.name for x in (self.drive / 'My Game').iterdir()], [f'{self.TID}_build.partial'])
+        self.assertEqual(self.game()['work_dir'], str(self.work))
+        code, _, err = run('move-build', str(self.folder))
+        self.assertEqual(code, 0, err)
+        self.assertEqual([x.name for x in (self.drive / 'My Game').iterdir()], [f'{self.TID}_build']); self.assertEqual(len(list(self.there.glob('*.bin'))), 60)
+
+    def test_a_folder_that_cannot_be_listed_stops_the_move(self):   # os.walk passes over it: the check found both sides without it, and "every item matches"
+        shut = self.work / 'shader'; shut.mkdir(); (shut / 'lib').write_bytes(b'x'); shut.chmod(0); self.addCleanup(shut.chmod, 0o755)
+        code, _, err = run('move-build', str(self.folder))
+        self.assertEqual(code, 1); self.assertIn('Permission denied', err)
+        self.assertTrue(self.work.is_dir()); self.assertFalse(self.there.exists())
+
+    def test_a_record_that_cannot_be_written(self):   # the Mac's disk is full: often why the build is moved
+        real, full = Path.write_text, [True]
+        def write(path, *a, **k):
+            if path.name.startswith(cli.BUILD_POINTER) and full[0]: raise OSError(28, 'No space left on device')
+            return real(path, *a, **k)
+        rmtree = cli.builder().rmtree
+        def room(p):
+            rmtree(p)
+            if p == self.work: full[0] = False
+        with mock.patch.object(Path, 'write_text', write), mock.patch.dict(os.environ, {'AETHERNX_BUILDS': ''}):
+            code, _, err = run('move-build', str(self.folder), '--to', str(self.drive))   # nothing else would say where the build went: it stays
+            self.assertEqual(code, 1); self.assertIn('No space left on device', err)
+            self.assertTrue((self.work / 'extract/v0/RomFS.img').is_file()); self.assertFalse(self.there.exists())
+            self.assertEqual(self.game()['work_dir'], str(self.work))
+        with mock.patch.object(Path, 'write_text', write), mock.patch.object(cli.builder(), 'rmtree', room):   # the builds folder names the copy: moved, and recorded once there is room
+            code, _, err = run('move-build', str(self.folder))
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.folder / cli.BUILD_POINTER).read_text().strip(), str(self.there))
+        self.assertEqual([p.name for p in self.folder.iterdir() if p.name.endswith('.tmp')], [])
+
+    def test_a_stop_while_the_original_is_removed_does_not_cut_it_short(self):
+        for i in range(300): (self.work / f'{i}.bin').write_bytes(b'x')
+        code = f"import sys, time, os; sys.path.insert(0, {str(REPO / 'scripts')!r})\nimport aethernx_cli as cli\nn = cli.builder(); real = n.rmtree\n" \
+               f"def slow(p):\n    if str(p) == {str(self.work)!r}: print('removing', flush=True); time.sleep(1)\n    real(p)\nn.rmtree = slow\n" \
+               f"sys.exit(cli.main(['move-build', {str(self.folder)!r}]))"
+        p = subprocess.Popen([sys.executable, '-B', '-c', code], stdout=subprocess.PIPE, text=True)
+        assert p.stdout
+        for line in p.stdout:
+            if line == 'removing\n': p.send_signal(signal.SIGTERM); break
+        out = p.stdout.read(); p.stdout.close()
+        self.assertEqual(p.wait(30), 0, out)   # the copy is whole and recorded: the move ends, and says so
+        self.assertFalse(self.work.exists()); self.assertIn('is now in', out); self.assertEqual(self.game()['work_dir'], str(self.there))
+
+    def test_a_build_and_a_move_do_not_share_a_build_folder(self):
+        p = holding(self.work); self.addCleanup(p.communicate)
+        code, out, err = run('move-build', str(self.folder), '--progress', 'json')
+        self.assertEqual(code, 1); self.assertIn('is in use by another build', err)
+        self.assertEqual(json.loads(out.splitlines()[-1])['msg_i18n']['code'], 'build.in_use')
+        self.assertTrue(self.work.is_dir()); self.assertFalse(self.there.exists())
+
+    def test_the_room_a_move_asks_for_is_the_room_it_needs(self):
+        usage = shutil.disk_usage(self.root)
+        with mock.patch.object(cli.shutil, 'disk_usage', return_value=usage._replace(free=10 ** 9)):
+            _, out, _ = run('move-build', str(self.folder), '--progress', 'json')
+        said = json.loads(out.splitlines()[-1])['msg_i18n']['args']
+        self.assertGreater(said['need_bytes'], said['free_bytes']); self.assertTrue(said['disk'])   # "1.0 GB free; … need 0.0 GB", on a disk with no name
+
+    def test_attribute_files_are_no_games_and_no_ipas(self):
+        lib = self.root / 'lib'; lib.mkdir()
+        (lib / 'Zipped.zip').write_bytes(b'PK'); (lib / '._Zipped.zip').write_bytes(b'\0\5\x16\7')
+        nsp(lib / 'Other/Other [0100000000AA0000][v0].nsp'); ipa(lib / 'Other/Other.ipa', '0100000000AA0000'); (lib / 'Other/._Other.ipa').write_bytes(b'\0\5\x16\7')
+        games, errors = scan(lib)
+        self.assertEqual((sorted(games), errors), (['Other', 'Zipped'], []))
+        self.assertEqual(games['Other']['ipas'], [str(lib / 'Other/Other.ipa')])
+
+    def test_an_archive_unpacks_on_a_drive_that_moves_attribute_files_by_itself(self):
+        arc = self.root / 'Set.zip'
+        with zipfile.ZipFile(arc, 'w') as z:
+            for name in ('(USA) Game.nsp', 'Game.nsp'): z.writestr(name, b'PFS0' + bytes(12)); z.writestr(f'._{name}', b'attributes')
+        with mock.patch.object(cli, 'rename_no_replace', exfat(cli.rename_no_replace)):
+            code, out, err = run('unpack', str(arc), '--json')   # "(" sorts before ".": its attribute file was gone when its turn came
+        self.assertEqual(code, 0, err)
+        self.assertEqual(([Path(p).name for p in json.loads(out)['packages']], json.loads(out)['renamed']), (['(USA) Game.nsp', 'Game.nsp'], []))
+
+    def test_an_unpack_that_cannot_start_says_why(self):
+        for name in ('Game.nsp', 'Shut/Game.nsp'):
+            (self.root / name).parent.mkdir(exist_ok=True)
+            with zipfile.ZipFile(self.root / f'{name}.zip', 'w') as z: z.writestr('Game.nsp', b'PFS0' + bytes(12))
+        (self.root / 'Game.nsp').write_bytes(b'PFS0')   # the package beside its own archive
+        (self.root / 'Shut').chmod(0o555); self.addCleanup((self.root / 'Shut').chmod, 0o755)
+        for name, why in (('Game.nsp', 'File exists'), ('Shut/Game.nsp', 'Permission denied')):
+            with self.subTest(name=name):
+                code, _, err = run('unpack', str(self.root / f'{name}.zip'))
+                self.assertEqual((code, err), (1, f'aethernx: cannot make {self.root / name}: {why}\n'))
+
+    def test_a_copy_is_written_under_a_name_of_its_own(self):
+        lib, name = self.root / 'lib', f'My Game [{self.UPDATE}][v65536].nsp'
+        nsp(lib / 'My Game' / f'My Game [{self.TID}][v0].nsp'); nsp(self.root / 'dl' / name)
+        theirs = lib / 'My Game' / f'{name}.partial'; theirs.write_text('a download that is not finished')
+        dead = lib / 'My Game' / '.aethernx-gather-99999999-abc.partial'; dead.write_bytes(b'x')   # what a gather killed on the way left
+        code, _, err = run('gather', '--copy', str(self.root / 'dl'), '--into', str(lib))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(theirs.read_text(), 'a download that is not finished')
+        self.assertEqual(sorted(p.name for p in (lib / 'My Game').iterdir()), sorted([f'My Game [{self.TID}][v0].nsp', name, theirs.name]))
+        long = 'G' * (255 - len(f' [{self.UPDATE}].nsp')) + f' [{self.UPDATE}].nsp'; nsp(self.root / 'long' / long)   # as long as a name can be
+        code, _, err = run('gather', '--copy', str(self.root / 'long'), '--into', str(lib))
+        self.assertEqual(code, 0, err); self.assertTrue((lib / 'My Game' / long).is_file())
+
+    def test_a_relative_link_to_a_package_still_names_it_after_a_move(self):
+        lib, store = self.root / 'lib', self.root / 'store' / f'My Game [{self.TID}][v0].nsp'
+        nsp(store); (lib / 'inbox/new').mkdir(parents=True); nsp(lib / 'inbox/new/Other [0100000000AA0000][v0].nsp')
+        os.symlink(f'../../../store/{store.name}', lib / 'inbox/new' / store.name)
+        code, _, err = run('gather', str(lib / 'inbox'), '--into', str(lib))
+        self.assertEqual(code, 0, err)
+        self.assertTrue((lib / 'My Game' / store.name).samefile(store)); self.assertTrue(store.is_file())
+
+    def test_a_setup_that_was_stopped_or_lost_its_python_starts_again(self):
+        for name in ('no pip', 'no python'):
+            with self.subTest(name=name):
+                root = self.root / name; (root / 'scripts').mkdir(parents=True); (root / 'scripts/requirements.txt').write_text('')
+                subprocess.run([sys.executable, '-m', 'venv', '--without-pip', str(root / '.venv')], check=True)   # stopped before its pip was there
+                if name == 'no python':   # made with a Homebrew Python an update removed
+                    for p in (root / '.venv/bin').glob('python*'): p.unlink(); p.symlink_to('/nonexistent/python3.12')
+                real, installs = subprocess.run, []
+                def fake(cmd, **k):   # the environments are real ones; pip installs nothing (no network), and answers only where it is
+                    if 'install' not in cmd: return real(cmd, **k)   # noqa: B023
+                    installs.append(real([cmd[0], '-m', 'pip', '--version'], capture_output=True).returncode)   # noqa: B023
+                    return subprocess.CompletedProcess(cmd, installs[-1])   # noqa: B023
+                with mock.patch.object(cli, 'ROOT', root), mock.patch.object(cli.subprocess, 'run', fake), mock.patch.object(cli, 'broken_modules', return_value={}):
+                    code, _, err = run('setup')
+                self.assertEqual((code, installs[-1]), (0, 0), err)
+
+    def test_a_build_or_an_install_refused_before_it_starts_says_so_in_json(self):
+        (self.folder / cli.BUILD_POINTER).write_text(f'/Volumes/AetherNX no such drive/{self.TID}_build\n')
+        for argv in (['build', str(self.folder), '--progress', 'json'], ['build', str(self.root / 'gone'), '--progress=json'], ['install', str(self.folder), '--progress', 'json']):
+            with self.subTest(argv=argv):
+                code, out, _ = run(*argv)
+                last = json.loads(out.splitlines()[-1])
+                self.assertEqual((code, last['ev'], last['msg'].startswith('[RED] ')), (1, 'say', True)); self.assertIn('msg_i18n', last)
+        (self.folder / cli.BUILD_POINTER).unlink()
+        with mock.patch.object(device_install, 'install', side_effect=device_install.InstallError('no device')):   # said once
+            _, out, _ = run('install', str(self.folder), '--progress', 'json')
+        self.assertEqual([json.loads(line)['msg'] for line in out.splitlines()], ['[RED] no device'])

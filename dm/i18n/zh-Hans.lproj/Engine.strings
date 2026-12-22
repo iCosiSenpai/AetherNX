@@ -186,3 +186,5 @@
 "dump.romfs_changed" = "{own}：打包期间 RomFS 发生了变化；请在文件稳定后再次运行打包工具";
 "dump.entries" = "{entries} 个条目，{size} GB";
 "build.trinity_script" = "无法准备 Trinity 移动脚本（参见 {log}）";
+/* One command at a time in a build folder; folder: its path */
+"build.in_use" = "{folder} 正被此游戏的另一个构建或移动操作使用：请等待其结束，或将其停止";

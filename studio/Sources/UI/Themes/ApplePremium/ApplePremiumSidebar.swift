@@ -167,35 +167,30 @@ private struct ApplePremiumProfile: View {
         let person = presentation.person
         if compact {
             VStack(spacing: 8) {
-                ProfileButton { avatar }
+                ProfileButton { ProfileChip(avatar: avatar, chevron: nil) }
                 preferences
             }
         } else {
             HStack(spacing: 0) {
                 ProfileButton {
-                    HStack(spacing: 9) {
-                        avatar
-                        Text(verbatim: person.name)
-                            .font(ThemeFont.system(15, weight: 700))
-                            .foregroundStyle(ApplePremium.ink)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(width: 136)
-                    .contentShape(Rectangle())
+                    ProfileChip(avatar: avatar, name: Text(verbatim: person.name).font(ThemeFont.system(15, weight: 700)).foregroundStyle(ApplePremium.ink),
+                                chevron: "chevron.up.chevron.down")
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: 153, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 Spacer(minLength: 0)
                 preferences
             }
-            .padding(.leading, 11)          // 18 + 11 = 29, the avatar's left edge
+            .padding(.leading, 8)           // 18 + 8 + 3.5 of the ring = 29.5, the picture's left edge
             .padding(.trailing, 19.4)       // the gear's box ends at 211.6, its symbol at 176.6 … 197.6
             .frame(height: 51)
         }
     }
 
-    private var avatar: some View {
-        ProfileAvatar(ground: ApplePremium.avatar, ink: ApplePremium.avatarText, font: ThemeFont.system(13, weight: 680))
+    private var avatar: ProfileAvatar {
+        ProfileAvatar(size: 33, ground: ApplePremium.avatar, ink: ApplePremium.avatarText, font: ThemeFont.system(12.5, weight: 680))
     }
 
     /// Settings: the gear, on white with the sidebar row's shadow while Settings is the page on screen.

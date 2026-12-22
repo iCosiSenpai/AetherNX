@@ -428,3 +428,4 @@ companion.expiry_unknown	-	-
 companion.expired	-	date
 companion.fix_renew	-	-
 companion.expires	-	date,days
+updates.rolled_back_hold	-	version

@@ -16,9 +16,11 @@ signing=(CODE_SIGNING_ALLOWED=NO)
 if [ -n "${COMPANION_TEAM:-}" ]; then
   signing=(DEVELOPMENT_TEAM="$COMPANION_TEAM" CODE_SIGN_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements")
 fi
+# The Companion's version is the release's (VERSION): its What's New shows the entry of that version (docs/release-tools.md).
+version="$(tr -d '[:space:]' < "$here/../VERSION")"
 xcodebuild -project "$here/AetherNXCompanion.xcodeproj" -scheme AetherNXCompanion -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$out" \
-  "${signing[@]}" -quiet build
+  MARKETING_VERSION="$version" "${signing[@]}" -quiet build
 app="$out/Build/Products/Debug-iphonesimulator/AetherNXCompanion.app"
 echo "Built $app"
 
