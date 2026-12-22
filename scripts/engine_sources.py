@@ -853,28 +853,34 @@ def run_env(engine_id):   # the environment every run of the engine gets: this p
 
 
 def probe(engine_id):
+    """The check's line after verification and install (what install says); probe_checked says whether it passed"""
+    return probe_checked(engine_id)[1]
+
+
+def probe_checked(engine_id):
     """The check run only after verification and install: a version or usage line of the engine's own program where running it has no side effect (nxkit's nxb
-    --version, an nxnative checkout's build script --help, Bowshot's build script with no arguments), else what the verified app's Info.plist and signature say"""
+    --version, an nxnative checkout's build script --help, Bowshot's build script with no arguments), else what the verified app's Info.plist and signature say.
+    → (passed, line): a program that does not run, or ends with a status other than 0 or 2, did not pass; an app whose signature cannot be read did not either"""
     s = source(engine_id)
     pl = payload(engine_id)
-    if pl is None: return 'not installed'
+    if pl is None: return False, 'not installed'
     def first(cmd, cwd=None):
         try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=cwd, env=run_env(engine_id), stdin=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError) as e: return f'did not run ({e})'
+        except (OSError, subprocess.SubprocessError) as e: return False, f'did not run ({e})'
         text = (r.stdout.strip() or r.stderr.strip()).splitlines()
-        return (f'exit {r.returncode}: ' if r.returncode not in (0, 2) else '') + (text[0][:200] if text else '(no output)')
+        return r.returncode in (0, 2), (f'exit {r.returncode}: ' if r.returncode not in (0, 2) else '') + (text[0][:200] if text else '(no output)')
     if s['adapter'] == 'nxkit': return first([str(pl / 'nxb'), '--version'])
     if s['adapter'] == 'nxnative': return first([sys.executable, str(pl / 'scripts' / 'build_ipa_from_nsp.py'), '--help'], cwd=pl)
     if s['adapter'] == 'bowshot': return first(['/bin/bash', str(pl / s['script'])])
     if pl.suffix == '.app':
         info = ea.read_plist(pl / 'Contents' / 'Info.plist')
         try: r = subprocess.run(['/usr/bin/codesign', '-dv', str(pl)], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError) as e: return f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}): codesign did not run ({e})'
+        except (OSError, subprocess.SubprocessError) as e: return False, f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}): codesign did not run ({e})'
         team = next((x.split('=', 1)[1] for x in r.stderr.splitlines() if x.startswith('TeamIdentifier=')), 'none')
         sig = 'ad-hoc' if 'Signature=adhoc' in r.stderr else f'team {team}'
-        return f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}), signed {sig}'
+        return r.returncode == 0, f'{pl.name} {info.get("CFBundleShortVersionString")} ({info.get("CFBundleIdentifier")}), signed {sig}'
     names = sorted(p.name for p in pl.iterdir())[:6]
-    return f'{pl.name} holds {", ".join(names)}'
+    return True, f'{pl.name} holds {", ".join(names)}'
 
 
 def added_files(root, listed):
