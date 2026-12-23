@@ -2324,6 +2324,8 @@ One line per symptom in the [subsystem references](../reference/): what you see 
 
 ## Cheats on a Switch
 
+- `cheats: <folder>: no file for build <build ID>` although the folder has that file, among more than 64 `.txt` files. → [A game's cheats not found in a folder shared by many games](../reference/cheats.md#a-games-cheats-not-found-in-a-folder-shared-by-many-games)
+- 1234567 set as an `f32` or `f64` value of a cheat is 1234570 at the next start. → [A float value set in the panel came back changed](../reference/cheats.md#a-float-value-set-in-the-panel-came-back-changed)
 - `scripts/cheat_anchor.py import` keeps every pointer cheat bound to its own build (`kept for build … only: address 0xC284D8 is outside the main NSO image or crosses a segment`), and `compile` / `check` refuse `.bss` targets (`address … is outside the main NSO image`), for addresses the NSO header places in `.bss`. → [Pointer bases in .bss refused as outside the image](../reference/cheats.md#pointer-bases-in-bss-refused-as-outside-the-image)
 
 ## Game state

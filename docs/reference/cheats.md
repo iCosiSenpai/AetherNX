@@ -233,6 +233,22 @@ The host side is what [docs/development.md, Cheats](../development.md#cheats) st
 | Frozen addresses | `dmnt:cht` list, written after each pass | no such list; `freeze` is compiled into cheats, plus host-only never-decrease | different | Overlay freezes have no equivalent; compiled freezes behave like cheats. |
 | Writes into main's code | allowed by the debug write SVC | on the Mac, through a writable alias of the image, with an icache flush, except into a word the rewriter changed or moved (`main.changed.tsv`: its sites, cuts, lock acquires, and the windows and spin waits that run from copies), which turns the cheat off with the reason; refused whole without that list (modules from an older rewriter). On the iPhone never: its code pages are the app's signed pages | different | Most code patches apply on the Mac. One that writes over a rewritten word, often the off half of a pair putting the Switch's original instruction back over the rewriter's branch, would undo the site (an SVC or TLS read running natively) or never run, so it stays off. On the iPhone only data cheats run. |
 
+### A game's cheats not found in a folder shared by many games
+
+- **Symptom:** `cheats: <folder>: no file for build <build ID>` although the folder has that file, among more than 64 `.txt` files.
+- **Cause:** `collect_dir` stopped at 64 files in the order the folder lists them, which is not by name, so whether this build's file was among them was chance. A flat folder may serve every game.
+- **Fix:** `hle_cheats.c`: past the 64 there is one more place, which only a file named after this build takes.
+- **Check:** `t_cheats`: twenty builds' files, each found beside 100 of other builds.
+- **Found on:** the audit of 2026-12-23, from the code.
+
+### A float value set in the panel came back changed
+
+- **Symptom:** 1234567 set as an `f32` or `f64` value of a cheat is 1234570 at the next start.
+- **Cause:** `<build>.values` was written with `%g`, which keeps six digits.
+- **Fix:** `float_text` writes the shortest text that reads back as the same value. `nan`, which passed every bound, is refused where there is one.
+- **Check:** `t_cheats`: an `f32` of 7 digits and an `f64` of 13 come back as they were.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ## Porting cheats between builds
 
 ### Pointer bases in .bss refused as outside the image

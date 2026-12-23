@@ -393,6 +393,32 @@ int main(int argc, char **argv) {
     nw = dm_cheat_preview(at("Patch", 0), pv, sizeof pv);
     CHECK(nw == 0 && strstr(pv, "writes nothing right now"), "the dry run of a guard that is not met says so");
 
+    // A float value keeps every digit through <build>.values
+    fresh("floats", "[F]\n04000000 000040C0 00000000\n[D]\n08000000 000040C8 00000000 00000000\n[Half]\n04000000 000040D0 3F000000\n");
+    put("1111111111111111.meta.tsv",
+        "# build 1111111111111111 9.9.9\n"
+        "name\tkind\tsection\ttype\taction\tvalue\task\tvalue_words\tonce\tpair\tresolved\tnote\taddress\n"
+        "F\tdata\t\tf32\tset\t0\t0..9999999\t2\t\t\t\t\t\n"
+        "D\tdata\t\tf64\tset\t0\t0..9999999999\t2,3\t\t\t\t\t\n"
+        "Half\tdata\t\tf32\tset\t0.5\t0..1\t2\t\t\t\t\t\n");
+    load_all();
+    CHECK(!dm_cheat_value_set(at("F", 0), "1234567") && !dm_cheat_value_set(at("D", 0), "1234567890.125"), "a float of 7 digits and a double of 13 are taken");
+    CHECK(dm_cheat_value_set(at("F", 0), "nan") == -1 && dm_cheat_value_set(at("F", 0), "inf") == -1, "nan and inf are out of bounds");
+    load_all();
+    char fv[64], dv[64], hv[64]; dm_cheat_value_get(at("F", 0), fv, sizeof fv); dm_cheat_value_get(at("D", 0), dv, sizeof dv); dm_cheat_value_get(at("Half", 0), hv, sizeof hv);
+    CHECK(!strcmp(fv, "1234567") && !strcmp(dv, "1234567890.125") && !strcmp(hv, "0.5"), "and come back from <build>.values as they were");
+
+    // One folder for many games: this build's file is found among a hundred others, whatever order the folder lists them in
+    fresh("shared", NULL);
+    for (int i = 0; i < 100; i++) { char nm[32]; snprintf(nm, sizeof nm, "%016X.txt", 0x2000 + i); put(nm, "[Other game]\n04000000 00004000 00000001\n"); }
+    char many[64]; int found = 0;
+    for (int i = 0; i < 20; i++) {   // the listing's order follows the name: twenty builds' names, each the one asked for once
+        snprintf(g_build, sizeof g_build, "%016X", 0x9000 + i * 7919); snprintf(many, sizeof many, "%s.txt", g_build);
+        put(many, "[Mine]\n04000000 00004000 00000001\n"); load_all(); found += at("Mine", 0) >= 0; rm(many);
+    }
+    snprintf(g_build, sizeof g_build, "1111111111111111");
+    CHECK(found == 20, "this build's file is found beside 100 of other builds");
+
     // ---- the master switch ----
     fresh("master", "[M]\n04000000 000040B0 00000007\n");
     load_all(); dm_cheat_toggle(at("M", 0));
