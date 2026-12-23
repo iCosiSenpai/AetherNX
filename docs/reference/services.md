@@ -1822,6 +1822,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_online` and `t_net --online`. `t_online` covers the settings, the name rules, the id token's claims, both `addrinfo` layouts through the network mode's resolver, the TLS refusals and the built-in certificates. The offline tests link `tests/online_stub.c`, so their paths stay as they were.
 - **Found on:** no game yet. Mario Kart 8 Deluxe 4.0.1 and Mario Kart World 1.8.0 are the first targets; their game files were not on the test Mac on 2026-11-29.
 
+### The last typed address of a full room was dropped
+
+- **Symptom:** with 15 or 16 addresses in the launcher's peers field (`DM_LAN_PEERS`), separated by a comma and a space, the last devices are never asked: `lan: explicit peers 15: …`.
+- **Cause:** the list was copied into 256 bytes. Cut inside an address, the rest could read as another device's.
+- **Fix:** `lan_discovery.m` reads the whole list.
+- **Check:** `t_lan_discovery`: 16 addresses, 270 characters.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Local wireless over the local network
 
 - **Symptom:** before it, a game's local wireless mode found no one and could make no room: `ldn::Initialize` failed and the state stayed "none", as on a console with its wireless off.
