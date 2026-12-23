@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import GameController
 import Observation
@@ -37,12 +38,18 @@ final class Gamepad {
         observers.append(center.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         })
+        // A controller's events come only while AetherNX is in front: a direction let go in the game that was just started is never told here,
+        // and the selection went on moving behind it
+        observers.append(center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hold(nil) }
+        })
         refresh()
     }
 
     var isConnected: Bool { name != nil }
 
     private func refresh() {
+        hold(nil)   // a controller that went away with a direction held never lets it go
         guard let controller = GCController.controllers().first(where: { $0.extendedGamepad != nil }), let pad = controller.extendedGamepad else {
             name = nil
             batteryLevel = nil
@@ -83,7 +90,7 @@ final class Gamepad {
     }
 
     /// A held direction repeats after 0.4 s, then about eight times a second.
-    private func hold(_ event: Event?) {
+    func hold(_ event: Event?) {
         guard event != heldDirection else { return }
         heldDirection = event
         repeatTask?.cancel()
