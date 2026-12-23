@@ -168,15 +168,22 @@ struct StudioCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("Add Games…") {
                 openWindow(id: "main")
+                presentation.close()   // the plan of the gather is a sheet of its own, and the window shows one at a time
                 model.chooseLibraryFolder(selectsGames: true)
             }
             .keyboardShortcut("o")
             .disabled(model.engine == nil)
-            Button("Unpack Archive…") { model.chooseArchiveToUnpack() }
+            Button("Unpack Archive…") {
+                presentation.close()
+                model.chooseArchiveToUnpack()
+            }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(!model.canStartJob)
             Divider()
-            Button("Add Update or DLC…") { model.importPackagesIntoSelectedGame() }
+            Button("Add Update or DLC…") {
+                presentation.close()
+                model.importPackagesIntoSelectedGame()
+            }
                 .keyboardShortcut("o", modifiers: [.command, .option])
                 .disabled(model.selectedGame?.requiresKeys != true)
         }

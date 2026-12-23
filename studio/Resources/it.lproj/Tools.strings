@@ -322,7 +322,7 @@
 "install.no_device" = "nessun iPhone o iPad collegato: collegalo con un cavo (oppure tienilo sulla stessa rete, sbloccato), poi ./aethernx devices";
 "install.several_devices" = "sono collegati più dispositivi: scegline uno con --device <UDID o nome> ({devices})";
 "install.not_reachable" = "{device} è abbinato a questo Mac ma ora non è raggiungibile: collegalo con un cavo, oppure sbloccalo sulla stessa rete";
-"install.developer_mode_off" = "la Modalità Sviluppo è disattivata su {device}: attivala in Impostazioni › Privacy e sicurezza › Modalità Sviluppo (il dispositivo si riavvia), poi esegui di nuovo questo comando";
+"install.developer_mode_off" = "la Modalità sviluppatore è disattivata su {device}: attivala in Impostazioni › Privacy e sicurezza › Modalità sviluppatore (il dispositivo si riavvia), poi esegui di nuovo questo comando";
 "install.bad_team_id" = "un ID team è fatto di dieci lettere e cifre, per esempio A1B2C3D4E5: {team}";
 "install.no_certificate" = "nessun certificato di sviluppo Apple su questo Mac: accedi con il tuo ID Apple in Xcode › Settings › Apple Accounts e premi Gestisci certificati › + › Apple Development, oppure indica il tuo team con --team <ID team>";
 "install.several_teams" = "su questo Mac ci sono più team di firma: scegline uno con --team ({teams})";
@@ -423,10 +423,10 @@
 "companion.os_ok" = "{device} ha iOS {os}, che va bene per Companion (iOS {min} o successivo)";
 "companion.os_too_old" = "{device} ha iOS {os}: Companion richiede iOS {min} o successivo";
 "companion.fix_os" = "Aggiorna il dispositivo in Impostazioni › Generali › Aggiornamento software";
-"companion.developer_mode_on" = "La Modalità Sviluppo è attiva su {device}";
-"companion.developer_mode_off" = "La Modalità Sviluppo è disattivata su {device}";
-"companion.developer_mode_unknown" = "Non si sa ancora se la Modalità Sviluppo è attiva su {device}";
-"companion.fix_developer_mode" = "Impostazioni › Privacy e sicurezza › Modalità Sviluppo: attivala, riavvia, poi conferma";
+"companion.developer_mode_on" = "La Modalità sviluppatore è attiva su {device}";
+"companion.developer_mode_off" = "La Modalità sviluppatore è disattivata su {device}";
+"companion.developer_mode_unknown" = "Non si sa ancora se la Modalità sviluppatore è attiva su {device}";
+"companion.fix_developer_mode" = "Impostazioni › Privacy e sicurezza › Modalità sviluppatore: attivala, riavvia, poi conferma";
 "companion.installed" = "AetherNX Companion {version} è su {device}";
 "companion.not_installed" = "AetherNX Companion non è ancora su {device}";
 "companion.fix_install" = "Esegui l'installazione: ./aethernx companion install";

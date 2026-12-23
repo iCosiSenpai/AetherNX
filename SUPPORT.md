@@ -9,7 +9,7 @@
 | Put AetherNX Companion on an iPhone or iPad | [The Companion](docs/companion.md) |
 | Ask a question or show what you did | [Discussions](https://github.com/iCosiSenpai/AetherNX/discussions) |
 | Say how a game runs for you | [A compatibility report](https://github.com/iCosiSenpai/AetherNX/issues/new?template=compatibility_report.yml), filled in by AetherNX from the game's Details → Compatibility → **Share…** |
-| Report a crash, a wrong picture or a failed build | [A bug report](https://github.com/iCosiSenpai/AetherNX/issues/new?template=bug_report.yml), with the zip of Help → **Make Bug Report…** |
+| Report a crash, a wrong picture or a failed build | [A bug report](https://github.com/iCosiSenpai/AetherNX/issues/new?template=bug_report.yml), with the zip of Help → **Make Bug Report** |
 | Report a security problem | [Privately](SECURITY.md) |
 
 Nobody here can tell you where to find games, keys or firmware: use your own.

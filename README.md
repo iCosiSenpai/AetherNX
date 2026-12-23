@@ -156,13 +156,16 @@ Every theme reaches the same things: Home, the whole library with **Search** (<k
 | <kbd>⌘</kbd> <kbd>K</kbd> | Search the library |
 | <kbd>.</kbd> or <kbd>⌘</kbd> <kbd>D</kbd> | Add to or remove from Favorites |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>L</kbd> | Activity |
-| <kbd>⌘</kbd> <kbd>B</kbd> | Build the Mac app (Game → Build has every target) |
+| <kbd>⌘</kbd> <kbd>B</kbd> | Build the Mac app |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd> | Build and install on the iPhone or iPad |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>B</kbd> | Build for iPhone and iPad (Game → Build has every target) |
 | <kbd>⌘</kbd> <kbd>.</kbd> | Stop the running job |
 | <kbd>⌘</kbd> <kbd>O</kbd> | Add games |
 | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>O</kbd> | Unpack an archive |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>O</kbd> | Add an update or DLC to the selected game |
 | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Read the library again |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Show the game in Finder |
+| <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd> | Show or hide the sidebar (Apple Premium) |
 | <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Couch mode |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
 
