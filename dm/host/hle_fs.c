@@ -396,6 +396,10 @@ static struct dirent *dir_next(DIR *d) {
     do { errno = 0; e = readdir(d); } while (e && (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")));
     return e;
 }
+// The files macOS leaves in folders of its own accord, which the guest never made: Finder's .DS_Store in a folder someone opened (the launcher has a Show Save in Finder), and the
+// ._<name> an exFAT drive keeps a file's attributes in
+static int finder_file(const char *name) { return !strcmp(name, ".DS_Store"); }
+static int macos_file(const char *name) { return finder_file(name) || !strncmp(name, "._", 2); }
 // Name index of the directories of immutable read-only mounts (RomFS, add-on content, system data): guest name → physical name, sorted by guest name.
 // The mount table is resident and an immutable mount does not change for the whole process, whereas read-only save mounts can see sibling commits and scan live.
 // The entry-by-entry comparison below calls getxattr on every entry of the parent directory for each path component:
@@ -2331,10 +2335,21 @@ HLE_FORCE("_ZN2nn2fs29EnableIndividualFileDataCacheEPKcPvm", "fsp-srv read cache
 }
 HLE_FORCE("_ZN2nn2fs30DisableIndividualFileDataCacheEPKc", "fsp-srv read cache for one file; unused by the host", void, h_fs_DisableFileCache, const char *path) { (void)path; }
 HLE_FORCE("_ZN2nn2fs26DisableGlobalFileDataCacheEv", "fsp-srv global read cache; unused by the host (DRAGON QUEST XI S's nninitStartup turns it off again after its start-up thread)", void, h_fs_DisableGlobalCache, void) {}
+// rmdir for the guest: a folder that holds nothing but Finder's .DS_Store is empty to it
+static int guest_rmdir(const char *p) {
+    if (!rmdir(p)) return 0;
+    if (errno != ENOTEMPTY) return -1;
+    DIR *d = opendir(p); struct dirent *e; char f[1280]; int other = !d;
+    while (d && !other && (e = dir_next(d))) other = !finder_file(e->d_name);
+    if (d && errno) other = 1;
+    if (d) closedir(d);
+    if (!other && snprintf(f, sizeof f, "%s/.DS_Store", p) < (int)sizeof f && !unlink(f)) return rmdir(p);
+    errno = ENOTEMPTY; return -1;
+}
 // SDK 11 (Metroid Dread): delete an empty directory
 HLE_FORCE("_ZN2nn2fs15DeleteDirectoryEPKc", "fsp-srv → rmdir(2) (the directory must be empty)", Result, h_fs_DeleteDir, const char *path) { dm_thread_service_request();
     SDK_PATH(path, "_ZN2nn2fs15DeleteDirectoryEPKc", Result (*)(const char *), path);
-    HP_ACCESS(path, 0, 1); RW(); return rmdir(hp) ? save_path_error("rmdir", path) : RES_OK;
+    HP_ACCESS(path, 0, 1); RW(); return guest_rmdir(hp) ? save_path_error("rmdir", path) : RES_OK;
 }
 static Result rename_entry(const char *from, const char *to) {
     HP_ACCESS(from, 0, 1); RW(); char hp2[1024]; int ro_to = 0;
@@ -2377,7 +2392,7 @@ typedef struct dirh {
     const romfs_img *img; uint64_t img_first, img_count, img_pos;
     DirectoryEntry *snap; int64_t nsnap, psnap;
     const char **snap_sorted;
-    int mode;
+    int mode, hide;                  // hide: a writable mount's folder, whose .DS_Store the guest is not shown
     struct dirh *next, *prev;
 } dirh_t;
 // The open directory handles (a program restart closes those the old program left open: fs_restart_release)
@@ -2453,6 +2468,7 @@ static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
         DIR *x = opendir(parent); if (!x) continue;
         struct dirent *e;
         while ((e = dir_next(x))) {
+            if (ri >= !m->img && macos_file(e->d_name)) continue;   // a mod folder's, not the game's (which may hold one, from a developer's Mac)
             if (!guest_name(parent, e->d_name, guest, 0x301)) continue;
             if (nn == cap && !(names = realloc(names, (cap *= 2) * sizeof *names))) die("rom overlay directory snapshot allocation failed");
             strlcpy(names[nn++], guest, sizeof names[0]);
@@ -2521,7 +2537,9 @@ HLE_FORCE("_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci", "fsp-srv → o
     dirh_t *h = calloc(1, sizeof *h);
     if (!h) { int e = errno; closedir(d); errno = e; return err_res("directory allocation", hp); }
     h->d = d; strlcpy(h->path, hp, sizeof h->path); h->mode = mode;
-    if (c) for (int i = 0; i < g_nmnt; i++) if (g_mnt[i].overlay[0] && mnt_is(&g_mnt[i], p, (size_t)(c - p))) {
+    if (c) for (int i = 0; i < g_nmnt; i++) if (mnt_is(&g_mnt[i], p, (size_t)(c - p))) {
+        h->hide = !g_mnt[i].immutable;
+        if (!g_mnt[i].overlay[0]) break;
         if (dir_snapshot(h, &g_mnt[i], rest)) { int err = errno; closedir(d); free(h); errno = err; return err_res("opendir", hp); }
         closedir(d); h->d = NULL;
         break;
@@ -2554,6 +2572,7 @@ HLE_FORCE("_ZN2nn2fs13ReadDirectoryEPlPNS0_14DirectoryEntryENS0_15DirectoryHandl
         if (!(e = dir_next(h->d))) { if (errno) { *count = n; return err_res("readdir", h->path); } break; }
         // a directory's type comes from d_type without stat; files need a size, taken with fstatat relative to the directory fd (following links, like the old stat)
         struct stat st; int isdir;
+        if (h->hide && finder_file(e->d_name)) continue;
         if (e->d_type == DT_DIR) isdir = 1;
         else { if (fstatat(dfd, e->d_name, &st, 0)) continue; isdir = S_ISDIR(st.st_mode); }
         if (!(h->mode & (isdir ? DIRMODE_DIR : DIRMODE_FILE))) continue;
@@ -2646,6 +2665,7 @@ HLE_FORCE("_ZN2nn2fs22GetDirectoryEntryCountEPlNS0_15DirectoryHandleE", "fsp-srv
     DIR *d = opendir(h->path); if (!d) return err_res("opendir", h->path);
     struct dirent *e;
     while ((e = dir_next(d))) {
+        if (h->hide && finder_file(e->d_name)) continue;
         char c[1280]; snprintf(c, sizeof c, "%s/%s", h->path, e->d_name);
         struct stat st; if (stat(c, &st)) continue;
         if (h->mode & (S_ISDIR(st.st_mode) ? DIRMODE_DIR : DIRMODE_FILE)) n++;

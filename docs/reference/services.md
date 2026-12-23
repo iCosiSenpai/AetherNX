@@ -183,6 +183,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `dm/host/tests/t_fs.c` checks a repeat mount on the same save. `t_fs_case.c` checks that a writable mount cannot replace the same read-only name. The Mac 60 fps run completed both campaign autosaves.
 - **Found on:** [DOOM Eternal](../../dm/games/0100B1A00D8CE000/README.md).
 
+### A game listed the files macOS leaves in a folder
+
+- **Symptom:** after a save folder was opened in Finder (the launcher's Show Save in Finder), or with a mod folder that was, a game that lists that folder finds a file named `.DS_Store` it does not know, and cannot delete a folder it has emptied. An exFAT drive adds `._<name>` files to a mod folder. Nintendo Switch Sports Resort crashes on such a stranger in its own folders (`romfs_image.py`, `ARTIFACTS`).
+- **Cause:** `ReadDirectory` and `GetDirectoryEntryCount` gave every host entry. Cloud saves have always left `.DS_Store` out.
+- **Fix:** `hle_fs.c`: a writable mount's folders are listed and counted without `.DS_Store`, and `DeleteDirectory` takes a folder holding only that for empty (`guest_rmdir`). A mod folder's layer leaves out `.DS_Store` and `._*`. The game's own files are listed as they are: some games ship a `.DS_Store`.
+- **Check:** `t_fs_directory`: the listing, the count and the delete in a writable mount, and a mod folder over a game folder that has a `.DS_Store` of its own.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Saves named before backslash paths
 
 - **Symptom:** after a rebuild, a game shows every file of its file select as new, while its save folder holds names that start with a backslash (`\savedata0.bin`, `\screenshot0.bin`).
