@@ -43,7 +43,7 @@ struct PreferencesAppearancePane: View {
             } header: {
                 Text("Ambient Light")
             } footer: {
-                Text("Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full.")
+                Text("Each theme lights the featured game in its own way: the game's colors and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full.")
             }
             Section {
                 @Bindable var presentation = presentation

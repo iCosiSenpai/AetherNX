@@ -50,7 +50,7 @@ struct NeoCoverTile: View {
                             .font(NeoType.micro)
                             .tracking(1)
                             .foregroundStyle(NeoPalette.vermilionText)
-                            .lineLimit(1)
+                            .lineLimit(2)   // "ERFORDERT DEINE SCHLÜSSEL" is wider than a cover: two lines, not a cut state
                             .truncationMode(.tail)
                     }
                     if let homonym {

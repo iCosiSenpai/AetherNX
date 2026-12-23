@@ -337,7 +337,7 @@
 "Everything a build needs is in place." = "ビルドに必要なものがすべて揃っています。";
 "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build." = "AetherNXがこのMac上でゲーム用に保持しているすべてのデータ：進行状況、プレイ中に作成されたシェーダパイプライン、env.txt、ビルド後に追加したDLC。";
 "Everything is up to date" = "すべて最新です";
-"Everything on this Mac is ticked: untick what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "このMac上のものはすべてチェックされています。残したいもののチェックを外してください。最初にセーブデータのコピーが作成されます。iCloudのセーブデータはほかのデバイスでも使われるため、残ります。";
+"Everything on this Mac is checked: uncheck what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "このMac上のものはすべてチェックされています。残したいもののチェックを外してください。最初にセーブデータのコピーが作成されます。iCloudのセーブデータはほかのデバイスでも使われるため、残ります。";
 "Exit code %d" = "終了コード%d";
 "Export" = "書き出す";
 "Export a copy" = "コピーを書き出す";
@@ -394,7 +394,7 @@
 "Hidden Games" = "非表示のゲーム";
 "Hidden games that are no longer in the library: %lld" = "すでにライブラリにない非表示のゲーム：%lld本";
 "Hide from Library" = "ライブラリで非表示にする";
-"Hide from the Library: the files, the build and the saves stay" = "ライブラリで非表示にする：ファイル、ビルド、セーブデータは残ります";
+"Hide from Library: the files, the build and the saves stay" = "ライブラリで非表示にする：ファイル、ビルド、セーブデータは残ります";
 "Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it." = "ゲームを非表示にしてすべてのファイルを残すか、ゲームのファイルをゴミ箱に入れてAetherNXからゲームを消去してください。";
 "Hides the game and keeps its files, or moves its files to the Trash and forgets it." = "ゲームを非表示にしてファイルを残すか、ファイルをゴミ箱に入れてゲームを消去します。";
 "Hides this notice until something newer is out" = "新しいものが公開されるまで、この通知を非表示にします";
@@ -483,7 +483,6 @@
 "Looking for devices…" = "デバイスを探しています…";
 "Lower" = "下へ";
 "Mac" = "Mac";
-"Mac App" = "Mac App";
 "Mac Apps" = "Mac App";
 "Mac only" = "Macのみ";
 "macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOSでAetherNXの通知が許可されていません。「システム設定」›「通知」›「AetherNX」で許可してください。";
@@ -902,8 +901,8 @@
 "The save of %@ is now the one from %@." = "%@のセーブデータは%@のものになりました。";
 "The save was not exported, so nothing was removed: %@" = "セーブデータが書き出されなかったため、何も削除されませんでした：%@";
 "The save was not exported: %@" = "セーブデータは書き出されませんでした：%@";
-"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定（%@）。削除するものを選択します。最初はどれもチェックされていません。";
-"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定。削除するものを選択します。最初はどれもチェックされていません。";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is checked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定（%@）。削除するものを選択します。最初はどれもチェックされていません。";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is checked at first." = "セーブデータ、iCloudセーブ、ログ、ランチャーの設定。削除するものを選択します。最初はどれもチェックされていません。";
 "The setup check did not run: %@" = "環境チェックを実行できませんでした：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "シェーダの変換方法が変更されました。各ゲームのシェーダは次回のビルド時に再度変換されるため、その1回だけ時間が長くかかります。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "シェーダは特定のバージョンのApple Metalコンパイラでテストされています。ほかのバージョンでは正しく描画されない可能性があるため、ビルド時に確認します。";
@@ -939,7 +938,7 @@
 "This sign-in does not allow online play. Sign in again and allow it." = "このサインインではオンラインプレイが許可されていません。もう一度サインインして許可してください。";
 "This version of AetherNX cannot read this entry of the scan: %@" = "このバージョンのAetherNXでは、スキャンのこの項目を読み込めません：%@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "このバージョンのAetherNXはまだNextendoに登録されていないため、サインインできません。";
-"Tick what goes; nothing is ticked at first. The game's files and its build stay." = "削除するものをチェックしてください。最初は何もチェックされていません。ゲームのファイルとビルドは残ります。";
+"Check what to remove; nothing is checked at first. The game's files and its build stay." = "削除するものをチェックしてください。最初は何もチェックされていません。ゲームのファイルとビルドは残ります。";
 "Time left: %@" = "残り時間：%@";
 "Title" = "タイトル";
 "Title ID" = "タイトルID";
@@ -1027,7 +1026,6 @@
 "Each theme is a whole way of moving through the same library: its own navigation, Home and pages. Your games, builds, saves and settings are the same in all four." = "各テーマは、同じライブラリを操作するための独自の方法を提供し、それぞれ独自のナビゲーション、ホーム、ページを備えています。ゲーム、ビルド、セーブデータ、設定は4つのテーマすべてで共通です。";
 "Filtering" = "フィルタ適用中";
 "Filters and Order" = "フィルタと並び順";
-"Filters and order" = "フィルタと並び順";
 "Full-window artwork, made for a controller" = "コントローラ向けの、ウインドウいっぱいのアートワーク";
 "Home" = "ホーム";
 "In use" = "使用中";
@@ -1065,11 +1063,11 @@
 "Controller button" = "コントローラのボタン";
 "Keyboard" = "キーボード";
 "Space" = "スペース";
-"Folders not recognised as games: %lld" = "ゲームとして認識されなかったフォルダ：%lld個";
+"Folders not recognized as games: %lld" = "ゲームとして認識されなかったフォルダ：%lld個";
 /* Four themes (2026-12-18): the themes' own strings */
 "Last Played" = "最終プレイ";
 "Manage Builds" = "ビルドを管理";
-"Not known" = "不明";
+"Unknown" = "不明";
 "Play Time" = "プレイ時間";
 "Show Covers Only" = "カバーのみ表示";
 "Show the Full List" = "リスト全体を表示";
@@ -1548,13 +1546,13 @@
 "Device: %@" = "デバイス: %@";
 "The save names no device" = "セーブデータにデバイス名がありません";
 "Size: %@" = "サイズ: %@";
-"Keep this save" = "このセーブデータを残す";
+"Keep This Save" = "このセーブデータを残す";
 "Nothing was changed: the chosen save could not be copied and checked." = "何も変更されていません: 選んだセーブデータをコピーして確認できませんでした。";
 "Both saves are where they were: the chosen save could not be put in its place." = "両方のセーブデータは元の場所にあります: 選んだものを配置できませんでした。";
 "The chosen save is in place, but an old copy could not be moved out of its place: it stays there." = "選んだセーブデータは配置されましたが、古いコピーをフォルダから移せませんでした。そのまま残ります。";
 "The saves no longer differ, so there is nothing to choose." = "セーブデータはもう異なっていないので、選ぶものがありません。";
 "The game reads the save in %@ until you choose which one to keep." = "残すものを選ぶまで、ゲームは %@のセーブデータを読みます。";
-"Choose which save to keep…" = "残すセーブデータを選ぶ…";
+"Choose Which Save to Keep…" = "残すセーブデータを選ぶ…";
 "A save of this game is in both places. Choose which one to keep." = "このゲームのセーブデータが2か所にあります。残すものを選んでください。";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "このゲームのセーブデータはまだこの Macにはなく、ダウンロード中でもありません: クラウドサービスが要求を受け付けませんでした。サインインして同期しているか確認してください。";
 "Saves of games that are not in your library: %lld" = "ライブラリにないゲームのセーブデータ: %lld";
@@ -1624,7 +1622,7 @@
 "The team's profile cannot carry the Increased Memory Limit." = "チームのプロファイルに、メモリ上限の引き上げ（Increased Memory Limit）を含められません。";
 "Install again: the guide leaves it out." = "もう一度インストールしてください。ガイドはこれを使わずに進めます。";
 "The team cannot use the iCloud container." = "このチームはiCloudコンテナを使えません。";
-"Xcode stopped with an error this guide does not recognise." = "Xcodeが、このガイドの知らないエラーで停止しました。";
+"Xcode stopped with an error this guide does not recognize." = "Xcodeが、このガイドの知らないエラーで停止しました。";
 "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "出力全体（メッセージに書かれているログファイル）を開くか、代わりにIPAを使います。「このMacで署名できない場合はIPAを使う」を開いてください。";
 "%lld paired" = "ペアリング済みのデバイス：%lld台";
 
@@ -1664,7 +1662,7 @@
 "Subtle" = "控えめ";
 "Ambient Light" = "アンビエントライト";
 "Light and motion" = "光と動き";
-"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "テーマごとに、注目のゲームを違う光で照らします。Next-Gen Consoleはゲームの色と光の筋、Apple Premiumは澄んだ光の帯、Luxury Gamingは金の粒子が舞うスポットライト、Neo Japaneseは木漏れ日です。ゲームの実行中、低電力モードのとき、「モーション」が「フル」でないときは止まります。";
+"Each theme lights the featured game in its own way: the game's colors and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "テーマごとに、注目のゲームを違う光で照らします。Next-Gen Consoleはゲームの色と光の筋、Apple Premiumは澄んだ光の帯、Luxury Gamingは金の粒子が舞うスポットライト、Neo Japaneseは木漏れ日です。ゲームの実行中、低電力モードのとき、「モーション」が「フル」でないときは止まります。";
 
 /* Engines (2026-12-22b): the games an engine covers, and how its role names them */
 "Variant" = "バリアント";
@@ -1688,7 +1686,7 @@
 
 /* What's New in 2.2.0 */
 "Light on the banner, in every theme" = "どのテーマでもバナーに光を";
-"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "注目のゲームをそのゲームの色で照らし、光が動きます。光の筋、金の粒子、木漏れ日。ポインタにも追従します。";
+"The featured game is lit in its own colors, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "注目のゲームをそのゲームの色で照らし、光が動きます。光の筋、金の粒子、木漏れ日。ポインタにも追従します。";
 "A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew." = "無料のApple Accountで、AetherNX CompanionをiPhoneやiPadに入れるガイドです。各ステップを確認し、更新の時期も知らせます。";
 "Each engine says which game it is for, or opens the list of its games. An engine you rolled back stays where you put it." = "エンジンごとに対象のゲームを表示し、複数ある場合は一覧を開けます。前のバージョンに戻したエンジンは、そのバージョンのままになります。";
 "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "このバージョンのゲームを誰が、どのデバイスで、どこまで試したかがわかります。誰も試していなければそう書き、自分のメモも残せます。";

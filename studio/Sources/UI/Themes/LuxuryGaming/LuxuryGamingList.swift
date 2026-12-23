@@ -147,8 +147,8 @@ struct LuxuryGamingList: View {
                     Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 13)).foregroundStyle(Luxury.warning)
                 }
                 .buttonStyle(LuxuryPlainButtonStyle())
-                .accessibilityLabel(Text("Folders not recognised as games: \(model.scanErrors.count)"))
-                .help(Text("Folders not recognised as games: \(model.scanErrors.count)"))
+                .accessibilityLabel(Text("Folders not recognized as games: \(model.scanErrors.count)"))
+                .help(Text("Folders not recognized as games: \(model.scanErrors.count)"))
                 .padding(.leading, 8)
             }
             if !rail, route != .recents, !model.games.isEmpty {

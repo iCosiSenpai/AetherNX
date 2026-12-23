@@ -170,7 +170,7 @@ struct LibraryScanProblems: View {
                 problem(title: Text("The library could not be read"), detail: Redaction.redact(failure), folder: nil)
             }
             if let first = model.scanErrors.first {
-                problem(title: Text("Folders not recognised as games: \(model.scanErrors.count)"),
+                problem(title: Text("Folders not recognized as games: \(model.scanErrors.count)"),
                         detail: model.scanErrors.map { "\(Redaction.redact($0.folder)): \(Redaction.redact($0.message))" }.joined(separator: "\n"),
                         folder: first.folder)
             }

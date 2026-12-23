@@ -156,7 +156,7 @@ enum CompanionFailure: String, CaseIterable, Sendable {
         case .apiKey: String(localized: "The App Store Connect key was refused.")
         case .memory: String(localized: "The team's profile cannot carry the Increased Memory Limit.")
         case .icloud: String(localized: "The team cannot use the iCloud container.")
-        case .other: String(localized: "Xcode stopped with an error this guide does not recognise.")
+        case .other: String(localized: "Xcode stopped with an error this guide does not recognize.")
         }
     }
 

@@ -401,7 +401,7 @@ enum BuildTarget: String, CaseIterable, Identifiable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .mac: "Mac App"
+        case .mac: "Mac app"
         case .device: "iPhone or iPad, Installed"
         case .ios: "iPhone & iPad"
         case .iosSlim: "iPhone & iPad, Game Files Separate"

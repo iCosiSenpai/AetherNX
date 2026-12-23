@@ -501,7 +501,7 @@ struct LibraryFilterMenu<Label: View>: View {
         .fixedSize()
         .accessibilityLabel(Text("Filters and Order"))
         .accessibilityValue(selection.gallery.isFiltering ? Text("Filtering") : Text("All games"))
-        .help(Text("Filters and order"))
+        .help(Text("Filters and Order"))
     }
 }
 
@@ -653,7 +653,7 @@ struct LibraryStatusFooter: View {
                     }
                     .padding(.top, 6)
                 } label: {
-                    Text("Folders not recognised as games: \(model.scanErrors.count)").font(.system(size: 13))
+                    Text("Folders not recognized as games: \(model.scanErrors.count)").font(.system(size: 13))
                 }
             }
         }

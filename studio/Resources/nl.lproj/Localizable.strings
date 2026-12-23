@@ -337,7 +337,7 @@
 "Everything a build needs is in place." = "Alles wat een build nodig heeft, is aanwezig.";
 "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build." = "Alles wat AetherNX voor de game op deze Mac bewaart: je voortgang, de shaderpipelines die tijdens het spelen zijn gemaakt, de env.txt en DLC die na de build is toegevoegd.";
 "Everything is up to date" = "Alles is bijgewerkt";
-"Everything on this Mac is ticked: untick what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "Alles op deze Mac is aangevinkt: vink uit wat moet blijven. Eerst wordt er een kopie van de savegame gemaakt. De iCloud-savegames blijven, omdat ze je andere apparaten bereiken.";
+"Everything on this Mac is checked: uncheck what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "Alles op deze Mac is aangevinkt: vink uit wat moet blijven. Eerst wordt er een kopie van de savegame gemaakt. De iCloud-savegames blijven, omdat ze je andere apparaten bereiken.";
 "Exit code %d" = "Afsluitcode %d";
 "Export" = "Exporteer";
 "Export a copy" = "Exporteer een kopie";
@@ -394,7 +394,7 @@
 "Hidden Games" = "Verborgen games";
 "Hidden games that are no longer in the library: %lld" = "Verborgen games die niet meer in de bibliotheek staan: %lld";
 "Hide from Library" = "Verberg in bibliotheek";
-"Hide from the Library: the files, the build and the saves stay" = "Verberg in bibliotheek: de bestanden, de build en de savegames blijven";
+"Hide from Library: the files, the build and the saves stay" = "Verberg in bibliotheek: de bestanden, de build en de savegames blijven";
 "Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it." = "Verberg de game en bewaar alle bestanden, of verplaats de bestanden van de game naar de prullenmand en laat AetherNX hem vergeten.";
 "Hides the game and keeps its files, or moves its files to the Trash and forgets it." = "Verbergt de game en bewaart de bestanden, of verplaatst de bestanden naar de prullenmand en vergeet de game.";
 "Hides this notice until something newer is out" = "Verbergt deze melding tot er iets nieuwers uit is";
@@ -483,7 +483,6 @@
 "Looking for devices…" = "Apparaten zoeken…";
 "Lower" = "Lager";
 "Mac" = "Mac";
-"Mac App" = "Mac-app";
 "Mac Apps" = "Mac-apps";
 "Mac only" = "Alleen Mac";
 "macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOS staat AetherNX niet toe meldingen te tonen. Sta ze toe in Systeeminstellingen › Berichtgeving › AetherNX.";
@@ -902,8 +901,8 @@
 "The save of %@ is now the one from %@." = "De savegame van %@ is nu die van %@.";
 "The save was not exported, so nothing was removed: %@" = "De savegame is niet geëxporteerd, dus er is niets verwijderd: %@";
 "The save was not exported: %@" = "De savegame is niet geëxporteerd: %@";
-"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher (%@). Jij kiest welke; eerst is niets aangevinkt.";
-"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher. Jij kiest welke; eerst is niets aangevinkt.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is checked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher (%@). Jij kiest welke; eerst is niets aangevinkt.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is checked at first." = "De savegames, de iCloud-savegames, het logboek en de instellingen van de launcher. Jij kiest welke; eerst is niets aangevinkt.";
 "The setup check did not run: %@" = "De configuratiecontrole is niet uitgevoerd: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "De shadervertaling is gewijzigd: de shaders van elke game worden bij de volgende build opnieuw vertaald, die daardoor één keer langer duurt.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "De shaders zijn getest met één versie van de Metal-compiler van Apple: een andere kan verkeerde beelden geven, dus de build controleert hem.";
@@ -939,7 +938,7 @@
 "This sign-in does not allow online play. Sign in again and allow it." = "Deze aanmelding staat online spelen niet toe. Log opnieuw in en sta het toe.";
 "This version of AetherNX cannot read this entry of the scan: %@" = "Deze versie van AetherNX kan dit item van de scan niet lezen: %@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "Deze versie van AetherNX is nog niet geregistreerd bij Nextendo, en kan dus niet inloggen.";
-"Tick what goes; nothing is ticked at first. The game's files and its build stay." = "Vink aan wat weg moet; eerst is niets aangevinkt. De gamebestanden en de build blijven.";
+"Check what to remove; nothing is checked at first. The game's files and its build stay." = "Vink aan wat weg moet; eerst is niets aangevinkt. De gamebestanden en de build blijven.";
 "Time left: %@" = "Resterende tijd: %@";
 "Title" = "Titel";
 "Title ID" = "Title-ID";
@@ -1027,7 +1026,6 @@
 "Each theme is a whole way of moving through the same library: its own navigation, Home and pages. Your games, builds, saves and settings are the same in all four." = "Elk thema is een complete manier om door dezelfde bibliotheek te gaan: met een eigen navigatie, Home en pagina's. Je games, builds, savegames en instellingen zijn in alle vier hetzelfde.";
 "Filtering" = "Gefilterd";
 "Filters and Order" = "Filters en volgorde";
-"Filters and order" = "Filters en volgorde";
 "Full-window artwork, made for a controller" = "Artwork over het hele venster, gemaakt voor een controller";
 "Home" = "Home";
 "In use" = "In gebruik";
@@ -1065,11 +1063,11 @@
 "Controller button" = "Controllerknop";
 "Keyboard" = "Toetsenbord";
 "Space" = "Spatie";
-"Folders not recognised as games: %lld" = "Mappen die niet als game worden herkend: %lld";
+"Folders not recognized as games: %lld" = "Mappen die niet als game worden herkend: %lld";
 /* Four themes (2026-12-18): the themes' own strings */
 "Last Played" = "Laatst gespeeld";
 "Manage Builds" = "Beheer builds";
-"Not known" = "Niet bekend";
+"Unknown" = "Niet bekend";
 "Play Time" = "Speeltijd";
 "Show Covers Only" = "Toon alleen hoezen";
 "Show the Full List" = "Toon de volledige lijst";
@@ -1548,13 +1546,13 @@
 "Device: %@" = "Apparaat: %@";
 "The save names no device" = "De savegame noemt geen apparaat";
 "Size: %@" = "Grootte: %@";
-"Keep this save" = "Deze savegame houden";
+"Keep This Save" = "Deze savegame houden";
 "Nothing was changed: the chosen save could not be copied and checked." = "Er is niets veranderd: de gekozen savegame kon niet worden gekopieerd en gecontroleerd.";
 "Both saves are where they were: the chosen save could not be put in its place." = "Beide savegames staan nog waar ze stonden: de gekozen savegame kon niet op zijn plek worden gezet.";
 "The chosen save is in place, but an old copy could not be moved out of its place: it stays there." = "De gekozen savegame staat op zijn plek, maar een oude kopie kon niet uit zijn map worden verplaatst: die blijft daar staan.";
 "The saves no longer differ, so there is nothing to choose." = "De savegames verschillen niet meer, dus er is niets te kiezen.";
 "The game reads the save in %@ until you choose which one to keep." = "Het spel leest de savegame in %@, tot je kiest welke je houdt.";
-"Choose which save to keep…" = "Kies welke savegame je houdt…";
+"Choose Which Save to Keep…" = "Kies welke savegame je houdt…";
 "A save of this game is in both places. Choose which one to keep." = "Een savegame van dit spel staat op twee plekken. Kies welke je houdt.";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Een savegame van dit spel staat nog niet op deze Mac en wordt niet gedownload: de cloudservice heeft het verzoek niet aangenomen. Controleer of hij is aangemeld en synchroniseert.";
 "Saves of games that are not in your library: %lld" = "Savegames van games die niet in je bibliotheek staan: %lld";
@@ -1623,7 +1621,7 @@
 "The team's profile cannot carry the Increased Memory Limit." = "Het profiel van het team kan de verhoogde geheugenlimiet niet bevatten.";
 "Install again: the guide leaves it out." = "Installeer opnieuw: de gids doet het zonder.";
 "The team cannot use the iCloud container." = "Het team kan de iCloud-container niet gebruiken.";
-"Xcode stopped with an error this guide does not recognise." = "Xcode is gestopt met een fout die deze gids niet herkent.";
+"Xcode stopped with an error this guide does not recognize." = "Xcode is gestopt met een fout die deze gids niet herkent.";
 "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "Open de volledige uitvoer (het logbestand dat in de melding staat), of gebruik de IPA: open ‘Geen ondertekening op deze Mac? Gebruik de IPA’.";
 "%lld paired" = "Gekoppelde apparaten: %lld";
 
@@ -1663,7 +1661,7 @@
 "Subtle" = "Subtiel";
 "Ambient Light" = "Sfeerlicht";
 "Light and motion" = "Licht en beweging";
-"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht de uitgelichte game op zijn eigen manier: de kleuren van de game en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het licht rust terwijl een game draait, in de energiebesparingsmodus en als ‘Beweging’ niet op ‘Volledig’ staat.";
+"Each theme lights the featured game in its own way: the game's colors and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Elk thema belicht de uitgelichte game op zijn eigen manier: de kleuren van de game en lichtbundels in Next-Gen Console, een heldere lichtband in Apple Premium, een spot met goudstof in Luxury Gaming, zon door de bladeren in Neo Japanese. Het licht rust terwijl een game draait, in de energiebesparingsmodus en als ‘Beweging’ niet op ‘Volledig’ staat.";
 
 /* Engines (2026-12-22b): the games an engine covers, and how its role names them */
 "Variant" = "Variant";
@@ -1687,7 +1685,7 @@
 
 /* What's New in 2.2.0 */
 "Light on the banner, in every theme" = "Licht op de banner, in elk thema";
-"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "De uitgelichte game krijgt licht in zijn eigen kleuren, en het licht beweegt: bundels, goudstof, zon door de bladeren. Het volgt ook de aanwijzer.";
+"The featured game is lit in its own colors, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "De uitgelichte game krijgt licht in zijn eigen kleuren, en het licht beweegt: bundels, goudstof, zon door de bladeren. Het volgt ook de aanwijzer.";
 "A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew." = "Een gids zet AetherNX Companion op je iPhone of iPad met een gratis Apple Account: hij controleert elke stap en zegt wanneer je moet vernieuwen.";
 "Each engine says which game it is for, or opens the list of its games. An engine you rolled back stays where you put it." = "Elke engine zegt voor welke game hij is, of opent de lijst met zijn games. Een engine die je hebt teruggezet, blijft op die versie.";
 "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Wie deze versie van de game heeft geprobeerd, op welk apparaat en hoe ver het kwam. Heeft niemand hem geprobeerd, dan staat dat er, en je kunt je eigen notitie toevoegen.";

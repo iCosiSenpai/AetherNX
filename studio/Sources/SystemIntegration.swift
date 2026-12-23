@@ -283,7 +283,7 @@ enum StudioLinks {
     static func dockMenu(model: AppModel, target: AnyObject, action: Selector, showWindow: @escaping () -> Void) -> NSMenu {
         let menu = NSMenu()
         if let job = model.job, job.isRunning {
-            let percent = job.fraction.map { " \(Int(($0 * 100).rounded(.down))) %" } ?? ""
+            let percent = job.fraction.map { " " + $0.formatted(.percent.precision(.fractionLength(0))) } ?? ""   // as the menu bar item says it: the language's own percent sign
             let item = NSMenuItem(title: job.title + percent, action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)

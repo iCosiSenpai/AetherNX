@@ -120,7 +120,7 @@ struct SavesDetails: View {
             if snapshot.conflicts.count > 1, let folder = snapshot.cloudSaveFolder {
                 Text("The game reads the save in \(CloudSaves.displayName(folder)) until you choose which one to keep.")
                     .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
-                Button("Choose which save to keep…") { presentation.saveChoice = game.id }
+                Button("Choose Which Save to Keep…") { presentation.saveChoice = game.id }
                     .buttonStyle(StudioControlButtonStyle())
                     .disabled(isRunning || changingCloud || Library.isReadOnly)
                 if isRunning {

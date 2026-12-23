@@ -69,7 +69,7 @@ struct SaveChoiceSheet: View {
             Text(verbatim: place.device.map { String(localized: "Device: \($0)") } ?? String(localized: "The save names no device"))
             Text("Size: \(ByteCountFormatter.string(fromByteCount: place.size, countStyle: .file))")
             Spacer(minLength: 8)
-            Button("Keep this save") { choose(index) }
+            Button("Keep This Save") { choose(index) }
                 .buttonStyle(StudioProminentButtonStyle())
                 .disabled(busy)
                 .accessibilityHint(Text(verbatim: index == 0 ? String(localized: "Read by the game now") : String(localized: "In another place")))
