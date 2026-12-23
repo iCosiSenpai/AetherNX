@@ -165,6 +165,13 @@ The SDK's movie library (`movie::Decoder`, `movie::Extractor`), which the host t
 - **Found on:** Tied Together (`0100B6D00C2DE000`) 1.0.2, with a provisional profile on the Mac. The intro reaches the title menu after the fix.
 - **Check:** `t_movie_avc` feeds four held inputs through `SendInputBufferForDecode`, drains the reordered pictures and checks that only one output carries end of stream. It also covers late ordinary data, duplicate and invalid submissions, an input being decoded, and held inputs sent after `Flush`. The four-input check fails on the previous host.
 
+### A movie whose last H.264 packet is only an end-of-sequence unit logs −12909
+
+- **Symptom:** `[RED] movie: AVC decode submission failed (-12909, …)` at the last sample of a movie that played to its end.
+- **Cause:** the sample holds a single NAL unit of type 10 (end of sequence), which has no picture; the host left out the access unit delimiter (type 9) only and gave the rest to VideoToolbox, which refuses a sample with no picture.
+- **Fix:** `au_add` in `dm/host/hle_movie_avc.c` leaves out types 10 and 11 (end of stream) too. `t_codec_video` decodes one of each with VideoToolbox; it fails on the previous host.
+- **Found on:** RichMan11 (`0100ACB0187C0000`) upstream; not run here.
+
 ### End-of-stream packets with no data, and deleted decoders
 
 - **Symptom:** decoding the end-of-stream packet gave VideoToolbox −12909 and AudioToolbox −50.
