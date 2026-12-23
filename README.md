@@ -258,18 +258,25 @@ The iPhone and iPad apps read them too, at Play, from the game folder they use f
 
 | Command | What it does |
 |---|---|
-| `./aethernx scan [folders] [--json]` | List the games in your library folders (default: `$AETHERNX_LIBRARY`, else `~/Games`) |
-| `./aethernx build <game folder> [--target mac\|ios\|ios-slim\|xcode]` | Build a game; other options go to the packing script (`-k` for the keys, `--language it`, `--progress json`, …) |
+| `./aethernx scan [folders] [-k <prod.keys>] [--json]` | List the games in your library folders (default: `$AETHERNX_LIBRARY`, else `~/Games`) |
+| `./aethernx unpack <archive or folder> [--out <folder>] [--delete-archives]` | Extract `.zip`, `.rar`, `.7z` and `.tar` archives of game packages; nothing is replaced |
+| `./aethernx gather <folders or packages> [--into <library folder>] [--copy] [--dry-run]` | Put each game's base, updates and DLC together, one folder per game |
+| `./aethernx build <game folder> [--target mac\|ios\|ios-slim\|xcode] [--engine auto\|<engine>]` | Build a game; other options go to the packing script (`-k` for the keys, `--language it`, `--exefs-patches <folder>`, `--progress json`, …). `--engine auto` takes the engine recommended for the version, and installs it first unless `--no-install` |
 | `./aethernx devices [--json]` | List the iPhones and iPads paired with this Mac, over the cable or Wi-Fi, and the Apple teams it can sign with |
-| `./aethernx install <game folder> [--device <UDID or name>] [--team <team ID>] [--files auto\|bundle\|separate]` | Build a game, sign it with your Apple team and install it on an iPhone or iPad; `auto` keeps large game files on the device, so the next install copies only the app |
+| `./aethernx install <game folder> [--device <name or UDID>] [--team <ID>] [--files auto\|bundle\|separate] [--launch]` | Build a game, sign it with your Apple team and install it on an iPhone or iPad; `auto` keeps large game files on the device, so the next install copies only the app |
 | `./aethernx move-build <game folder> [--to <folder> \| --here]` | Move a game's build folder and Mac app to the builds folder (`$AETHERNX_BUILDS`, Studio's setting) or back beside the game |
-| `./aethernx unpack <archive or folder>` | Extract `.zip`, `.rar`, `.7z` and `.tar` archives of game packages |
-| `./aethernx doctor [--json]` | Check Xcode, the tools, the Python packages and your keys: what each is for, and the command that fixes each missing piece |
-| `./aethernx report <game folder>` | Collect a game's logs, versions and settings into one zip for a bug report (no game data) |
+| `./aethernx companion status\|install\|ipa` | AetherNX Companion on your iPhone or iPad: how it stands, install or renew it, or make an unsigned IPA to sideload ([Companion](docs/companion.md)) |
+| `./aethernx engines [list]`, `engines install\|update\|rollback\|verify\|uninstall <engine>`, `engines updates\|recommend\|blocklist\|link` | The engines AetherNX can build with: see, get, check, update and remove them ([Engines](docs/engines.md)) |
+| `./aethernx compatibility <game folder or title ID> [--version <version>]` | What is known of a game: who recorded it running, with which version, engine and device, and its known problems |
+| `./aethernx diagnose [<game folder or title ID>] [--run \| --build]` | Why the last build or run failed, in plain words, and what to do |
+| `./aethernx report <game folder, title ID or Mac app>` | Collect a game's logs, versions and settings into one zip for a bug report (no game data) |
+| `./aethernx doctor` | Check Xcode, the tools, the Python packages and your keys: what each is for, and the command that fixes each missing piece |
 | `./aethernx setup [--tools]` | Create `.venv` with the Python packages (`--tools` adds the developer tools' ones) |
 | `./aethernx decomp-init <game folder>` | Function and symbol tables of a built game, with a C++ starter project |
-| `./aethernx lift <game folder>` | Translate the game's `main` module to C with nxrt |
-| `./aethernx studio` | Build and open the app |
+| `./aethernx lift <game folder> [--module <name>]` | Translate a module of the game (`main` unless named) to C with nxrt |
+| `./aethernx studio [--rebuild]` | Build and open the app |
+
+Most commands take `--json` for a program to read; `./aethernx <command> -h` has every option.
 
 </details>
 
