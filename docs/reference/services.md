@@ -486,6 +486,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_fs_archive`: synthetic encrypted ARH1 indexes and archives covering precedence, case-insensitive lookup, empty-remainder trie paths, empty-file skip, trailing slashes, symlinks, whole-file override suppression, `MountAddOnContent` with `DM_AOC_OVERLAY_<n>`, 195 missing/non-ARH1 probes, >16 simultaneous open archives with cache eviction and bounded mod FDs, and `Unmount`/remount lifetimes.
 - **Found on:** [Xenoblade Chronicles 3](../../dm/games/010074F013262000/README.md#found-on-this-game) (upstream PR #3153): 12 base members (29.6 MB) and 8 per DLC archive replaced on Apple M6 at 60 fps (16.62 ms p50). Xenoblade Chronicles 2's Switch 2 Edition (`0400E95004038001`) keeps the Torna add-on's files in the base's `bf2.arh`, where Switch mods for that add-on land.
 
+### A Mii made in one game was lost to another running beside it
+
+- **Symptom:** with two games open on the Mac, a Mii one of them made is gone after the other makes one, and a save that names it finds none.
+- **Cause:** every game keeps its new Miis in the one `<DM_SYSTEM_DIR>/host/MiiDatabase.dat`, read once at its start and written whole from its own copy.
+- **Fix:** `hle_mii.c`: before it writes, `mii_host_save` takes a lock beside the file and adds the Miis that came in since (`mii_host_merge`), after its own, so that the places a game was given stand.
+- **Check:** `t_mii` puts another game's Mii in the file between two `AppendMii` calls.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### System data stand-in for the MiiModel archive
 
 - **Symptom:** abort in `fs::detail::GetFileSystemProxyServiceObject` under `fs::QueryMountSystemDataCacheSize` (`main+0x8f23bc`).

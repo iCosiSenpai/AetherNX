@@ -81,12 +81,19 @@ int main(void) {
     // the next start lists it again, with the same create ID
     memset(g_mii_db, 0, sizeof g_mii_db); mii_db_load();
     CHECK(g_mii_n == 3 && g_mii_own == 2 && !memcmp(g_mii_db[2].create_id, made.create_id, 16), "a later start reads the host's Mii back: %d", g_mii_n);
+    // another game, running at the same time, adds a Mii to the host's file: this one's next Mii joins it there instead of replacing it
+    mii_charinfo theirs = made; theirs.create_id[0] ^= 0xff; mii_charinfo two[2] = {made, theirs}; uint8_t head[MII_HOST_HEAD] = {'D', 'M', 'M', 'I', 1, 2};
+    FILE *of = fopen(hp, "wb"); CHECK(of && fwrite(head, 1, sizeof head, of) == sizeof head && fwrite(two, sizeof two[0], 2, of) == 2, "the other game's file"); if (of) fclose(of);
+    CHECK(h_mii_Append(&ai) == RES_OK && ai == 3 && g_mii_n == 5, "the next Mii is entry 3, the other game's comes after it: %d, %d Miis", ai, g_mii_n);
+    mii_charinfo mine = g_mii_db[3]; memset(g_mii_db, 0, sizeof g_mii_db); mii_db_load();
+    int all = 0; for (int i = 0; i < g_mii_n; i++) all += !memcmp(g_mii_db[i].create_id, made.create_id, 16) || !memcmp(g_mii_db[i].create_id, theirs.create_id, 16) || !memcmp(g_mii_db[i].create_id, mine.create_id, 16);
+    CHECK(g_mii_n == 5 && all == 3, "a later start lists all three: %d, %d", g_mii_n, all);
     // a host file that is not the host's database is refused and lists nothing
     FILE *hf = fopen(hp, "r+b"); if (hf) { fputc('X', hf); fclose(hf); }
     mii_db_load(); CHECK(g_mii_n == 2, "a damaged host file is refused: %d", g_mii_n);
     // a full database cancels
     g_mii_n = MII_DB_MAX; CHECK(h_mii_Append(&ai) == MII_RES_CANCELED, "a full database cancels"); g_mii_n = 2;
-    unlink(hp); snprintf(hp, sizeof hp, "%s/host", root); rmdir(hp);
+    unlink(hp); snprintf(hp, sizeof hp, "%s/host/MiiDatabase.dat.lock", root); unlink(hp); snprintf(hp, sizeof hp, "%s/host", root); rmdir(hp);
     unlink(p); snprintf(p, sizeof p, "%s/save/8000000000000030", root); rmdir(p); snprintf(p, sizeof p, "%s/save", root); rmdir(p); rmdir(root);
 
     printf("t_mii: %s\n", fails ? "FAILED" : "all checks pass");
