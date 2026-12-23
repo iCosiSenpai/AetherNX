@@ -312,8 +312,8 @@ do {
     try putFile(root8b.appendingPathComponent("Quest/" + layoutID + "/.save.dmsync.icloud"), "")
     let g8b = try CloudFolders.game(in: root8b, name: "Quest", titleID: layoutID)
     let kept8b = CloudFolders.settleGameFolder(g8b, titleID: layoutID)
-    expect(fileText(root8b.appendingPathComponent(layoutID + "/save.dmsync")) == "real" && kept8b.kept.count == 1 && !kept8b.changed,
-           "a save in the old place stays when the new place's save is only a placeholder")
+    expect(fileText(root8b.appendingPathComponent(layoutID + "/save.dmsync")) == "real" && kept8b.kept.isEmpty && kept8b.waiting.count == 1 && !kept8b.changed,
+           "a save in the old place stays when the new place's save is only a placeholder: it is waited for, and nothing is asked before it can be compared")
 
     // 9. Two games of one name: the second takes "<name> [<title ID>]", and the first's folder is not touched
     let root9 = layoutFolder("same-name")
