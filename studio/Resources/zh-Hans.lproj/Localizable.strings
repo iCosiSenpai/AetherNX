@@ -488,7 +488,6 @@
 "Made with Back Up Now" = "通过“立即备份”创建";
 "Make" = "创建";
 "Make a bug report" = "创建错误报告";
-"Make Bug Report…" = "创建错误报告…";
 "Make this the device that Install puts games on" = "将此设备设为“安装”的目标设备";
 "Making a bug report" = "正在创建错误报告";
 "Making function tables" = "正在创建函数表";
@@ -751,7 +750,6 @@
 "Show Build Folder" = "显示构建文件夹";
 "Show developer tools" = "显示开发者工具";
 "Show Fewer" = "显示更少";
-"Show Folder" = "显示文件夹";
 "Show in Finder" = "在访达中显示";
 "Show Library" = "显示资料库";
 "Show Progress" = "显示进度";
@@ -1411,7 +1409,7 @@
 "Play as soon as it is ready" = "准备好后立即开始玩";
 "The game opens by itself when the build ends." = "构建结束后，游戏会自动打开。";
 "These choices are kept for this game only." = "这些选择只用于这个游戏。";
-"Use Those of Settings" = "使用设置中的选择";
+"Use the Choices in Settings" = "使用设置中的选择";
 "Options" = "选项";
 "This engine has its own build settings: language, shaders and files are its own choice." = "此引擎有自己的构建设置：语言、着色器和文件由它自行决定。";
 "little: the game's files are unpacked already" = "很少：游戏文件已提取";
@@ -1798,3 +1796,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "未添加 %@：无法在此读取其文件列表（zip 已损坏或超过 4 GB）。请在访达中解压后添加文件夹。";
+"Make Bug Report" = "创建错误报告";

@@ -488,7 +488,6 @@
 "Made with Back Up Now" = "‘지금 백업’으로 만듦";
 "Make" = "만들기";
 "Make a bug report" = "버그 리포트 만들기";
-"Make Bug Report…" = "버그 리포트 만들기…";
 "Make this the device that Install puts games on" = "‘설치’ 시 게임을 설치할 기기로 지정";
 "Making a bug report" = "버그 리포트 만드는 중";
 "Making function tables" = "함수 테이블 만드는 중";
@@ -751,7 +750,6 @@
 "Show Build Folder" = "빌드 폴더 보기";
 "Show developer tools" = "개발자 도구 보기";
 "Show Fewer" = "간략히 보기";
-"Show Folder" = "폴더 보기";
 "Show in Finder" = "Finder에서 보기";
 "Show Library" = "보관함 보기";
 "Show Progress" = "진행 상황 보기";
@@ -1411,7 +1409,7 @@
 "Play as soon as it is ready" = "준비되면 바로 플레이";
 "The game opens by itself when the build ends." = "빌드가 끝나면 게임이 저절로 열려요.";
 "These choices are kept for this game only." = "이 선택은 이 게임에만 적용돼요.";
-"Use Those of Settings" = "설정의 선택 사용";
+"Use the Choices in Settings" = "설정의 선택 사용";
 "Options" = "옵션";
 "This engine has its own build settings: language, shaders and files are its own choice." = "이 엔진에는 자체 빌드 설정이 있어요. 언어, 셰이더, 파일은 엔진이 정해요.";
 "little: the game's files are unpacked already" = "조금만 필요해요. 게임 파일이 이미 추출되어 있어요";
@@ -1798,3 +1796,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@을(를) 추가하지 못했어요. 여기서 파일 목록을 읽을 수 없어요(zip이 손상되었거나 4GB를 넘어요). Finder에서 압축을 풀고 폴더를 추가해 주세요.";
+"Make Bug Report" = "버그 리포트 만들기";

@@ -252,7 +252,7 @@ struct ExtrasDetails: View {
                     Button("Add…") { addCheats(into: folder) }
                         .disabled(working || Library.isReadOnly)
                         .help("Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder.")
-                    Button("Show Folder") { reveal(folder) }
+                    Button("Show in Finder") { reveal(folder) }
                 }
                 ForEach(snapshot.cheats) { file in
                     Divider()

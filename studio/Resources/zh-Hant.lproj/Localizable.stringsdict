@@ -235,7 +235,7 @@
 			<string>已將 %1$lld 個檔案輸出至 %2$@，並已與存檔比對。</string>
 		</dict>
 	</dict>
-	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<key>Folders not recognized as games: %lld. The first one says: %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@folders@</string>

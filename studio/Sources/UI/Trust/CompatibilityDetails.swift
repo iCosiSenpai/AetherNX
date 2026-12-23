@@ -272,7 +272,7 @@ private struct VerdictEditor: View {
                 }
                 .help(Text("Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what."))
                 if game.isExtracted {
-                    Button("Make Bug Report…") { presentation.startJob(for: game) { model.makeBugReport(game) } }
+                    Button("Make Bug Report") { presentation.startJob(for: game) { model.makeBugReport(game) } }
                         .disabled(!model.canStartJob)
                         .help(Text("A zip of the game's logs, versions and settings, never any game data. It is saved on the Desktop and shown in the Finder."))
                 }

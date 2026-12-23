@@ -488,7 +488,6 @@
 "Made with Back Up Now" = "Gemaakt met ‘Maak nu reservekopie’";
 "Make" = "Maak";
 "Make a bug report" = "Maak een bugrapport";
-"Make Bug Report…" = "Maak bugrapport…";
 "Make this the device that Install puts games on" = "Kies dit apparaat als het apparaat waarop ‘Installeer’ games zet";
 "Making a bug report" = "Bugrapport maken";
 "Making function tables" = "Functietabellen maken";
@@ -751,7 +750,6 @@
 "Show Build Folder" = "Toon buildmap";
 "Show developer tools" = "Toon ontwikkelaarstools";
 "Show Fewer" = "Toon minder";
-"Show Folder" = "Toon map";
 "Show in Finder" = "Toon in Finder";
 "Show Library" = "Toon Bibliotheek";
 "Show Progress" = "Toon voortgang";
@@ -1411,7 +1409,7 @@
 "Play as soon as it is ready" = "Speel zodra het klaar is";
 "The game opens by itself when the build ends." = "De game opent vanzelf als het bouwen klaar is.";
 "These choices are kept for this game only." = "Deze keuzes gelden alleen voor deze game.";
-"Use Those of Settings" = "Gebruik die van Instellingen";
+"Use the Choices in Settings" = "Gebruik die van Instellingen";
 "Options" = "Opties";
 "This engine has its own build settings: language, shaders and files are its own choice." = "Deze engine heeft eigen instellingen: taal, shaders en bestanden kiest hij zelf.";
 "little: the game's files are unpacked already" = "weinig: de gamebestanden zijn al uitgepakt";
@@ -1798,3 +1796,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ is niet toegevoegd: de lijst met bestanden kon hier niet worden gelezen (een beschadigde zip, of een van meer dan 4 GB). Pak hem uit in de Finder en voeg de map toe.";
+"Make Bug Report" = "Maak bugrapport";

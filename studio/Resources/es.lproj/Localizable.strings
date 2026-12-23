@@ -483,7 +483,6 @@
 "Made with Back Up Now" = "Creada con “Realizar copia de seguridad ahora”";
 "Make" = "Crear";
 "Make a bug report" = "Crear un informe de errores";
-"Make Bug Report…" = "Crear informe de errores…";
 "Make this the device that Install puts games on" = "Hacer que Instalar ponga los juegos en este dispositivo";
 "Making a bug report" = "Creando un informe de errores";
 "Making function tables" = "Creando las tablas de funciones";
@@ -746,7 +745,6 @@
 "Show Build Folder" = "Mostrar carpeta de compilación";
 "Show developer tools" = "Mostrar herramientas para desarrolladores";
 "Show Fewer" = "Mostrar menos";
-"Show Folder" = "Mostrar carpeta";
 "Show in Finder" = "Mostrar en el Finder";
 "Show Library" = "Mostrar biblioteca";
 "Show Progress" = "Mostrar progreso";
@@ -1388,7 +1386,7 @@
 "Play as soon as it is ready" = "Jugar en cuanto esté listo";
 "The game opens by itself when the build ends." = "El juego se abre solo cuando termina la compilación.";
 "These choices are kept for this game only." = "Estas opciones se guardan solo para este juego.";
-"Use Those of Settings" = "Usar las de Ajustes";
+"Use the Choices in Settings" = "Usar las de Ajustes";
 "Options" = "Opciones";
 "This engine has its own build settings: language, shaders and files are its own choice." = "Este motor tiene sus propios ajustes: decide él mismo el idioma, los shaders y los archivos.";
 "little: the game's files are unpacked already" = "poco: los archivos del juego ya están extraídos";
@@ -1776,3 +1774,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ no se ha añadido: no se puede leer aquí su lista de archivos (un zip dañado o de más de 4 GB). Descomprímelo en el Finder y añade la carpeta.";
+"Make Bug Report" = "Crear informe de errores";

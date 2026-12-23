@@ -235,7 +235,7 @@
 			<string>파일 %1$lld개를 %2$@(으)로 내보내고 세이브 데이터와 대조했어요.</string>
 		</dict>
 	</dict>
-	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<key>Folders not recognized as games: %lld. The first one says: %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@folders@</string>

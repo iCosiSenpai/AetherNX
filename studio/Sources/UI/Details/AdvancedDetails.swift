@@ -72,7 +72,7 @@ struct AdvancedDetails: View {
             if game.isBuildable && game.isExtracted {
                 DetailsItemRow(systemImage: "ladybug", title: Text("Make a bug report"),
                                detail: Text("A zip of the game's logs, versions and settings, never any game data. It is saved on the Desktop and shown in the Finder.")) {
-                    Button("Make Bug Report…") { startJob { model.makeBugReport(game) } }
+                    Button("Make Bug Report") { startJob { model.makeBugReport(game) } }
                     .disabled(!model.canStartJob)
                 }
                 if model.engine == nil {

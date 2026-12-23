@@ -488,7 +488,6 @@
 "Made with Back Up Now" = "「今すぐバックアップ」で作成";
 "Make" = "作成";
 "Make a bug report" = "バグレポートを作成";
-"Make Bug Report…" = "バグレポートを作成…";
 "Make this the device that Install puts games on" = "「インストール」でゲームを入れるデバイスにする";
 "Making a bug report" = "バグレポートを作成中";
 "Making function tables" = "関数テーブルを作成中";
@@ -751,7 +750,6 @@
 "Show Build Folder" = "ビルドフォルダを表示";
 "Show developer tools" = "デベロッパツールを表示";
 "Show Fewer" = "表示を減らす";
-"Show Folder" = "フォルダを表示";
 "Show in Finder" = "Finderに表示";
 "Show Library" = "ライブラリを表示";
 "Show Progress" = "進行状況を表示";
@@ -1411,7 +1409,7 @@
 "Play as soon as it is ready" = "準備ができたらすぐにプレイ";
 "The game opens by itself when the build ends." = "ビルドが終わるとゲームが自動で開きます。";
 "These choices are kept for this game only." = "この選択はこのゲームにだけ適用されます。";
-"Use Those of Settings" = "設定の内容を使う";
+"Use the Choices in Settings" = "設定の内容を使う";
 "Options" = "オプション";
 "This engine has its own build settings: language, shaders and files are its own choice." = "このエンジンには独自のビルド設定があります。言語、シェーダ、ファイルはエンジンが決めます。";
 "little: the game's files are unpacked already" = "わずか（ゲームファイルは抽出済みです）";
@@ -1799,3 +1797,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@は追加されませんでした。ファイルの一覧を読み取れません（zipが壊れているか、4 GBを超えています）。Finderで展開してから、フォルダを追加してください。";
+"Make Bug Report" = "バグレポートを作成";

@@ -303,7 +303,7 @@
 			<string>%1$lld fichiers exportés vers %2$@, vérifiés par rapport à la sauvegarde.</string>
 		</dict>
 	</dict>
-	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<key>Folders not recognized as games: %lld. The first one says: %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@folders@</string>
