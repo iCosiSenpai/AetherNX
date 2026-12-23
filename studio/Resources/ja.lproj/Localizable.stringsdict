@@ -263,7 +263,7 @@
 			<string>%lld個のチートファイルを置き換えますか？</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -274,7 +274,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>このセーブデータには、このMac上にさらに%lld人のローカルユーザがいます。クラウドセーブで送信されるのは最初のユーザのセーブデータのみです。ここでのバックアップと書き出しでは、すべてのユーザのデータが保持されます。</string>
+			<string>このセーブデータには、このMac上にさらに%lld人のローカルユーザがいます。各ユーザのセーブデータはそれぞれ個別に同期され、ここでのバックアップと書き出しではすべてのユーザのデータが保持されます。</string>
 		</dict>
 	</dict>
 </dict>

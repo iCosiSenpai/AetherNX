@@ -301,7 +301,7 @@
 			<string>%lld Cheat-Dateien ersetzen?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -312,9 +312,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Dieser Spielstand hat %lld weiteren lokalen Benutzer auf diesem Mac. Cloud-Spielstände übertragen nur den Spielstand des ersten Benutzers; Backups und Exporte hier behalten alle.</string>
+			<string>Dieser Spielstand hat %lld weiteren lokalen Benutzer auf diesem Mac. Der Spielstand jedes Benutzers wird für sich synchronisiert, und Backups und Exporte hier behalten alle.</string>
 			<key>other</key>
-			<string>Dieser Spielstand hat %lld weitere lokale Benutzer auf diesem Mac. Cloud-Spielstände übertragen nur den Spielstand des ersten Benutzers; Backups und Exporte hier behalten alle.</string>
+			<string>Dieser Spielstand hat %lld weitere lokale Benutzer auf diesem Mac. Der Spielstand jedes Benutzers wird für sich synchronisiert, und Backups und Exporte hier behalten alle.</string>
 		</dict>
 	</dict>
 </dict>

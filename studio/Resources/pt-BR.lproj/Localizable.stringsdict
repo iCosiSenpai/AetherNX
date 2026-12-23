@@ -339,7 +339,7 @@
 			<string>Substituir %lld arquivos de trapaças?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -350,11 +350,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>Este salvamento tem mais %lld usuários locais neste Mac. Os salvamentos na nuvem levam só o salvamento do primeiro usuário; os backups e as exportações daqui guardam todos.</string>
+			<string>Este salvamento tem mais %lld usuários locais neste Mac. O salvamento de cada usuário é sincronizado separadamente, e os backups e as exportações daqui guardam todos.</string>
 			<key>one</key>
-			<string>Este salvamento tem mais %lld usuário local neste Mac. Os salvamentos na nuvem levam só o salvamento do primeiro usuário; os backups e as exportações daqui guardam todos.</string>
+			<string>Este salvamento tem mais %lld usuário local neste Mac. O salvamento de cada usuário é sincronizado separadamente, e os backups e as exportações daqui guardam todos.</string>
 			<key>other</key>
-			<string>Este salvamento tem mais %lld usuários locais neste Mac. Os salvamentos na nuvem levam só o salvamento do primeiro usuário; os backups e as exportações daqui guardam todos.</string>
+			<string>Este salvamento tem mais %lld usuários locais neste Mac. O salvamento de cada usuário é sincronizado separadamente, e os backups e as exportações daqui guardam todos.</string>
 		</dict>
 	</dict>
 </dict>

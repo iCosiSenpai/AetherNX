@@ -301,7 +301,7 @@
 			<string>%lld cheatbestanden vervangen?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -312,9 +312,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Deze savegame heeft nog %lld lokale gebruiker op deze Mac. Cloudsavegames bevatten alleen de savegame van de eerste gebruiker; reservekopieën en exports hier bewaren ze allemaal.</string>
+			<string>Deze savegame heeft nog %lld lokale gebruiker op deze Mac. De savegame van elke gebruiker wordt apart gesynchroniseerd, en reservekopieën en exports hier bewaren ze allemaal.</string>
 			<key>other</key>
-			<string>Deze savegame heeft nog %lld lokale gebruikers op deze Mac. Cloudsavegames bevatten alleen de savegame van de eerste gebruiker; reservekopieën en exports hier bewaren ze allemaal.</string>
+			<string>Deze savegame heeft nog %lld lokale gebruikers op deze Mac. De savegame van elke gebruiker wordt apart gesynchroniseerd, en reservekopieën en exports hier bewaren ze allemaal.</string>
 		</dict>
 	</dict>
 </dict>

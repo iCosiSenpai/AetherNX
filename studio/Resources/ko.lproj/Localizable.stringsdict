@@ -263,7 +263,7 @@
 			<string>치트 파일 %lld개를 대치할까요?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -274,7 +274,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>이 세이브 데이터에는 이 Mac의 로컬 사용자가 %lld명 더 있어요. 클라우드 세이브는 첫 번째 사용자의 세이브 데이터만 전송하며, 여기에서 만드는 백업과 내보내기에는 모두 보관돼요.</string>
+			<string>이 세이브 데이터에는 이 Mac의 로컬 사용자가 %lld명 더 있어요. 사용자마다 세이브 데이터가 따로 동기화되고, 여기에서 만드는 백업과 내보내기에는 모두 보관돼요.</string>
 		</dict>
 	</dict>
 </dict>

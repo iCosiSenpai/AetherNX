@@ -339,7 +339,7 @@
 			<string>Substituir %lld ficheiros de batotas?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -350,11 +350,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>Este jogo guardado tem mais %lld utilizadores locais neste Mac. Os jogos guardados na nuvem levam apenas o jogo guardado do primeiro utilizador; as cópias de segurança e as exportações feitas aqui mantêm-nos todos.</string>
+			<string>Este jogo guardado tem mais %lld utilizadores locais neste Mac. O jogo guardado de cada utilizador é sincronizado em separado, e as cópias de segurança e as exportações feitas aqui mantêm-nos todos.</string>
 			<key>one</key>
-			<string>Este jogo guardado tem mais %lld utilizador local neste Mac. Os jogos guardados na nuvem levam apenas o jogo guardado do primeiro utilizador; as cópias de segurança e as exportações feitas aqui mantêm-nos todos.</string>
+			<string>Este jogo guardado tem mais %lld utilizador local neste Mac. O jogo guardado de cada utilizador é sincronizado em separado, e as cópias de segurança e as exportações feitas aqui mantêm-nos todos.</string>
 			<key>other</key>
-			<string>Este jogo guardado tem mais %lld utilizadores locais neste Mac. Os jogos guardados na nuvem levam apenas o jogo guardado do primeiro utilizador; as cópias de segurança e as exportações feitas aqui mantêm-nos todos.</string>
+			<string>Este jogo guardado tem mais %lld utilizadores locais neste Mac. O jogo guardado de cada utilizador é sincronizado em separado, e as cópias de segurança e as exportações feitas aqui mantêm-nos todos.</string>
 		</dict>
 	</dict>
 </dict>

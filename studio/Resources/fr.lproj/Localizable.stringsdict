@@ -339,7 +339,7 @@
 			<string>Remplacer %lld fichiers de triche ?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -350,11 +350,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>Cette sauvegarde a %lld autres utilisateurs locaux sur ce Mac. Les sauvegardes cloud ne transportent que la sauvegarde du premier utilisateur ; les copies de sauvegarde et exportations faites ici les conservent tous.</string>
+			<string>Cette sauvegarde a %lld autres utilisateurs locaux sur ce Mac. La sauvegarde de chaque utilisateur se synchronise séparément, et les copies de sauvegarde et exportations faites ici les conservent tous.</string>
 			<key>one</key>
-			<string>Cette sauvegarde a %lld autre utilisateur local sur ce Mac. Les sauvegardes cloud ne transportent que la sauvegarde du premier utilisateur ; les copies de sauvegarde et exportations faites ici les conservent tous.</string>
+			<string>Cette sauvegarde a %lld autre utilisateur local sur ce Mac. La sauvegarde de chaque utilisateur se synchronise séparément, et les copies de sauvegarde et exportations faites ici les conservent tous.</string>
 			<key>other</key>
-			<string>Cette sauvegarde a %lld autres utilisateurs locaux sur ce Mac. Les sauvegardes cloud ne transportent que la sauvegarde du premier utilisateur ; les copies de sauvegarde et exportations faites ici les conservent tous.</string>
+			<string>Cette sauvegarde a %lld autres utilisateurs locaux sur ce Mac. La sauvegarde de chaque utilisateur se synchronise séparément, et les copies de sauvegarde et exportations faites ici les conservent tous.</string>
 		</dict>
 	</dict>
 </dict>

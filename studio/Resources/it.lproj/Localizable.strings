@@ -1798,11 +1798,11 @@
 "Support AetherNX" = "Sostieni AetherNX";
 "Donate" = "Fai una donazione";
 "Without spending" = "Senza spendere";
-"Star on GitHub" = "Stella su GitHub";
+"Star on GitHub" = "Metti una stella su GitHub";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX è gratis, fatto da iCosiSenpai, e ogni funzione resta gratis. Una donazione lo fa andare avanti; ogni pulsante apre la sua pagina nel browser.";
 
 /* What's New 2.3.0 */
-"Code mods go into your games" = "Le mod al codice entrano nei giochi";
+"Code mods go into your games" = "Le mod di codice entrano nei tuoi giochi";
 "Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in." = "Le patch al codice (.ips, .pchtxt) delle mod attive entrano nell'app quando prepari un gioco. Ogni mod dice se le sue patch ci sono.";
 "How long a build takes" = "Quanto dura una preparazione";
 "Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds." = "Prepara ti dice circa quanto ci vuole, in base alle preparazioni fatte su questo Mac. Le prime stime arrivano dopo qualche preparazione.";
