@@ -1476,11 +1476,18 @@ Most service calls can be found before they crash, before the first boot or the 
 
 ### The software keyboard reads the SDK's work buffer
 
-- **Symptom:** `CRASH sig=11` in `swkbd_u16_to_u8` under `swkbd_show` when the player opens the world-name keyboard. On SDK 18 and later: the keyboard opens without the text the game set (`swkbd: title '…' initial '' limit …` while the game had called `SetInitialText`).
+- **Symptom:** `CRASH sig=11` in `swkbd_u16_to_u8` under `swkbd_show` when the player opens the world-name keyboard. On SDK 18 and later: the keyboard opens without the text the game set (`swkbd: title '…' initial (0 characters) limit …` while the game had called `SetInitialText`).
 - **Cause** — The host read the initial-text work-buffer pointer from `ShowKeyboardArg+0x4d0`, while `KeyboardConfig` grew across SDK versions and moved `ShowKeyboardArg.workBuf`: `+0x3e0` on SDK 1 (Rayman Legends 1.3.1), `+0x400` on SDK 3–5 (Manual Samuel 3.5.3, Mario Kart 8 Deluxe 4.4.0, Minecraft 4.4.1, OKAMI HD 4.5.0, Cuphead 5.5.0), `+0x4d0` on SDK 6–16 (Fire Emblem: Three Houses 6.5.0 through Super Mario Bros. Wonder 16.2.12), and `+0x518` on SDK 18–22 (LEGO Voyagers 18.3.2, Kirby and the Forgotten Land Switch 2 Edition 19.3.7, Pokémon Friends 19.3.11, LOLLIPOP CHAINSAW RePOP 20.5.17, Ocarina of Time Switch 2 22.2.8). Reading past an older struct dereferenced stack or heap garbage (`CRASH sig=11` on Minecraft); reading `+0x4d0` on SDK 18+ landed in bytes `MakePreset` cleared and dropped the initial text.
 - **Fix** — `loader.c` (`dm_sdk_swkbd_workbuf_offset`) decodes `ShowKeyboardArg.workBuf`'s byte offset directly from the mapped SDK's `nn::swkbd::SetInitialText` and `SetInitialTextUtf8` exports (requiring their `+0x3c0`/`+0x3c4` base register and `>= 0x3c8` 64-bit load offset to be unique and consistent; verified across 162 SDK binaries from 1.3.1 through 22.2.8). `hle_swkbd.c` uses that decoded offset first, falls back to the verified SDK-version table (`1 → +0x3e0`, `3–5 → +0x400`, `6–16 → +0x4d0`, `18+ → +0x518`) when no SDK module exposes it, and fails closed (logging `[RED]` and skipping initial text) on an unknown SDK (`0`) or unverified boundary (`2`, `17`) rather than reading past an older struct.
 - **Found on** — [Minecraft: Nintendo Switch Edition](../../dm/games/01006BD001E06000/README.md). SDK 18 and later: Pokémon Friends (`010008C01E742000`, SDK 19.3.11, a provisional profile; no game note in the repository) renaming the player, upstream issue #3546.
 - **Check** — `t_symbols` exercises `dm_sdk_swkbd_workbuf_offset` across synthetic SDK 1/3–5/6–16/18+/future code and mismatch/ambiguity/bounds failures; `t_swkbd` checks the decoded offset, SDK 1/4/16/19 fallbacks, and fail-closed handling (with an exact-sized heap buffer under ASan) for SDK `0`, `2` and `17`.
+
+### What the player typed stood in the log
+
+- **Symptom:** the game's log has the text of every keyboard box in clear (`swkbd: … → OK '…'`), a password for a game's own account service among them, and `scripts/bug_report.py` puts that log in its zip.
+- **Fix:** `hle_swkbd.c`, `log_text`: the lines give the text's length, for the initial text too. A scripted run (`DM_KBD`) still shows it.
+- **Check:** `t_swkbd` reads the log of a typed and of a scripted text.
+- **Found on:** the audit of 2026-12-23, from the code.
 
 ### The inline keyboard as a resident library applet
 
