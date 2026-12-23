@@ -1241,7 +1241,7 @@ class Audit1223(Base):   # audit 2026-12-23, the command line
                 self.assertEqual(r.returncode, code, r.stderr); self.assertNotIn('Compiling', r.stdout)
 
     def test_every_option_of_the_companion_command_says_what_it_does(self):
-        import companion_install
+        companion_install = importlib.import_module('companion_install')
         for sub in ('status', 'install', 'ipa'):
             out = io.StringIO()
             with contextlib.redirect_stdout(out), self.assertRaises(SystemExit): companion_install.main([sub, '-h'])
@@ -1255,7 +1255,7 @@ class Audit1223(Base):   # audit 2026-12-23, the command line
             self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", text, name)
 
     def test_install_with_an_engine_auto_and_no_install_downloads_nothing(self):   # the flag went to the packing script, after the engine had been downloaded and installed
-        import engine_sources
+        engine_sources = importlib.import_module('engine_sources')
         for engine_arg, code in (('auto', 'cli.engine_recommended_missing'), ('nxnative', 'cli.engine_not_installed')):
             with self.subTest(engine=engine_arg), mock.patch.object(cli, 'recommended_engine', return_value=('nxnative', 'a test')), \
                     mock.patch.object(cli.engine_adapters, 'is_installed', return_value=False), mock.patch.object(engine_sources, 'gate'), \
