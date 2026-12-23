@@ -2375,6 +2375,14 @@ Other games with a built-in IPv4 LAN mode can reuse this backend when their Swit
 
 ## C library, time and random numbers
 
+### A time past the calendar gave a random date
+
+- **Symptom:** `nn::time::ToCalendarTime` of a time no calendar holds (a "never" kept as the largest `PosixTime`) answers success with a date, a zone name and an offset left from other calls.
+- **Cause:** `localtime_r` gives up on such a time and leaves its result unset, and the host copied it out; a year over 32,767 was cut to 16 bits.
+- **Fix:** `hle_time.c` answers `ResultOverflowed` (module 116, description 201), as the time service does, and writes nothing.
+- **Check:** `t_time`: both ends of a `PosixTime`, and a year no 16-bit field holds.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Time zone rules, calendar conversion and the network clock
 
 - **Symptom:** saves dated 18:00:02 31/12/1969 (`ToCalendarTime: first conversion 2 → 1969-12-31 18:00`), and Continue, which takes the newest save, loads an older one.
