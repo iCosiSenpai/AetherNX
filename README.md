@@ -128,7 +128,7 @@ The apps (AetherNX Studio, AetherNX Companion and the game apps) are in 12 langu
 Every theme reaches the same things: Home, the whole library with **Search** (<kbd>⌘</kbd> <kbd>K</kbd>), filters (system, state, what runs at the destination, favorites) and order (title, last played, size), Favorites, Recents, the **destination** (Mac, iPhone, iPad), **Activity**, Devices, Engines and Settings. The selection, the destination, the filters and the favorites are kept between launches; a game is found by its folder, and a game that went away falls back to the one played last, then to the first by title. Two games with one name are told apart by their folders.
 
 - **The primary action** comes from the game's real state at the destination: **Play**, **Prepare**, **Export IPA**, **Show Progress**, **Resolve** (keys, engine, an archive, a disconnected disk) or why it is not available (a Switch 2 game on iPhone). A build already there keeps its engine; nothing switches engine behind your back.
-- **Prepare** opens a sheet before a build: the destination, the recommended engine and the others, what goes in, the free space, and this game's options, which the next build remembers. **Settings → Building** can turn the question off, and keeps the Mac awake while a build runs.
+- **Prepare** opens a sheet before a build: the destination, the recommended engine and the others, what goes in, the free space, about how long it takes going by the builds this Mac has made, and this game's options, which the next build remembers. **Settings → Building** can turn the question off, and keeps the Mac awake while a build runs.
 - **Your panel** opens from the profile picture: play time, the games played last, the state of cloud saves, Nextendo and Companion, and your name and picture.
 - **Activity** shows the running job's real stage, the progress the tool counts (indeterminate when it cannot, "about" when the total is an estimate), Stop, Try Again, the queue, and a diagnostic log with your home folder hidden.
 - **Details** (<kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd>): an overview at each destination, the builds and what they made, the game's own **play options** (its launcher settings, kept as the game app keeps them), saves with backups, restore and **Export a Copy…**, mods and cheats, online availability, **Storage and Removal** with three separate actions (remove the build; remove the game from the library, by hiding it or by moving its files to the Trash; delete saved data, with a copy of the save made first), and **Advanced** for logs, bug reports and developer tools.
@@ -235,7 +235,8 @@ Controls, saves and in-game settings: [Playing](docs/playing.md) and [Settings](
 
 Each game has a **Mods** folder and a **Cheats** folder next to its save. With its cloud saves in iCloud Drive (iCloud Drive › AetherNX › the game's name), every Mac of yours plays with the same ones; with cloud saves off, they stay on this Mac. Details → **Mods and Cheats** lists them, with **Add…** and **Show in Finder**.
 
-- **Mods** replace the game's files: one folder per mod, with a `romfs` folder inside (Atmosphère's `atmosphere/contents/<title ID>/romfs` layout works too). Turn them on and off and put them in order in Details; the first mod that has a file wins. They apply at the game's next start, with no rebuild. **Find Mods on GameBanana** searches for the game there. Code mods (`exefs`) and mods that need a loader do not run.
+- **Mods** replace the game's files: one folder per mod, with a `romfs` folder inside (Atmosphère's `atmosphere/contents/<title ID>/romfs` layout works too). Turn them on and off and put them in order in Details; the first mod that has a file wins. They apply at the game's next start, with no rebuild. **Find Mods on GameBanana** searches for the game there.
+- **Code mods** change how the game runs, such as its frame rate: `.ips` patches named after the game's build ID, or `.pchtxt` files, in the mod's `exefs` folder. AetherNX puts those of the mods that are on into the game's app when it prepares it, for the Mac and for iPhone and iPad, and says for each mod whether its patches are in, waiting for the next build, or made for another version. An app with code patches does not play online. Mods that replace whole modules or need a loader do not run.
 - **Cheats** are Atmosphère cheat files, named after the game's build ID. Turn single cheats on and off while you play, from the game's Cheats menu.
 
 The iPhone and iPad apps read them too, at Play, from the game folder they use for cloud saves ([Mods and cheats on the iPhone](docs/frontends.md#mods-and-cheats-on-the-iphone)); the format is in [Mods and cheats from a front end](docs/frontends.md#mods-and-cheats-from-a-front-end-mac).
@@ -582,13 +583,24 @@ AetherNX exists because many people did years of careful work and gave it away. 
 
 Each project, with its authors and its license, is in [CREDITS.md](CREDITS.md).
 
+## Support the project
+
+AetherNX is free, made by one person in their own time, and every function stays free. If it lets you play your games, a donation keeps it going.
+
+<p align="center">
+  <a href="https://buymeacoffee.com/icosisenpai"><img alt="Support AetherNX on Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=1C1700"></a>&nbsp;
+  <a href="https://paypal.me/AlessioCosi"><img alt="Support AetherNX on PayPal" src="https://img.shields.io/badge/PayPal-003087?style=for-the-badge&amp;logo=paypal&amp;logoColor=FFFFFF"></a>
+</p>
+
+It helps as much to give the project a star, to say how a game runs for you (the game's Details → Compatibility → **Share…** fills in the report), or to correct a translation. The same links are in AetherNX, in Settings → General and in the Help menu. Where to ask for help: [Getting help](SUPPORT.md).
+
 ## Follow the project
 
 <p align="center">
   <a href="https://github.com/iCosiSenpai/AetherNX"><img alt="Star AetherNX on GitHub" src="https://img.shields.io/badge/Star-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=github&amp;logoColor=5FC7FF"></a>&nbsp;
   <a href="https://github.com/iCosiSenpai/AetherNX/issues"><img alt="Report a problem" src="https://img.shields.io/badge/Report%20a%20problem-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=github&amp;logoColor=5FC7FF"></a>&nbsp;
-  <a href="https://paypal.me/AlessioCosi"><img alt="Support AetherNX on PayPal" src="https://img.shields.io/badge/PayPal-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=paypal&amp;logoColor=5FC7FF"></a>&nbsp;
-  <a href="https://buymeacoffee.com/icosisenpai"><img alt="Support AetherNX on Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=buymeacoffee&amp;logoColor=5FC7FF"></a>
+  <a href="https://github.com/iCosiSenpai/AetherNX/discussions"><img alt="Discussions" src="https://img.shields.io/badge/Discussions-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=github&amp;logoColor=5FC7FF"></a>&nbsp;
+  <a href="https://github.com/iCosiSenpai/AetherNX/issues/new?template=compatibility_report.yml"><img alt="Say how a game runs for you" src="https://img.shields.io/badge/Report%20a%20game-1D5FA8?style=for-the-badge&amp;labelColor=24324D&amp;logo=github&amp;logoColor=5FC7FF"></a>
 </p>
 
 <details>
@@ -615,8 +627,6 @@ Each project, with its authors and its license, is in [CREDITS.md](CREDITS.md).
 **Name and logo.** "AetherNX", its logo, icons and artwork are not licensed: a fork of the engine takes a name of its own, and only the downloads on [Releases](https://github.com/iCosiSenpai/AetherNX/releases) are official ([TRADEMARKS.md](TRADEMARKS.md)).
 
 **Legal.** AetherNX is not affiliated with, endorsed or sponsored by Nintendo or any game publisher. Nintendo Switch is a trademark of Nintendo; game names belong to their owners and appear only to identify the games; the repository and the website show no picture of any game. The repository contains no game, no game data, no keys and no system firmware, and it does not tell you where to find them: use games you own and keys dumped from your own console, as the law where you live allows. You are responsible for how you use it.
-
-**Support.** AetherNX is free. If it lets you play your games, you can support it on [PayPal](https://paypal.me/AlessioCosi) or [Buy Me a Coffee](https://buymeacoffee.com/icosisenpai).
 
 <p align="center"><sub>© 2026 Alessio Cosi (iCosiSenpai) · Made on a Mac, for the games you own.</sub></p>
 

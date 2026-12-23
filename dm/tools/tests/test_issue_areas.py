@@ -108,7 +108,8 @@ class Labels(unittest.TestCase):
             self.assertEqual(self.names(title), set(), title)
 
     def test_forms_have_their_headings(self):
-        for form, heading, name in (('bug_report.yml', 'What happened', 'bug'), ('feature_request.yml', 'What is missing', 'enhancement'), ('game_request.yml', 'Survey and what happened', 'new game')):
+        for form, heading, name in (('bug_report.yml', 'What happened', 'bug'), ('feature_request.yml', 'What is missing', 'enhancement'), ('game_request.yml', 'Survey and what happened', 'new game'),
+                                    ('compatibility_report.yml', 'Engine and AetherNX version', 'compatibility')):
             self.assertIn(f'label: {heading}\n', (TEMPLATES / form).read_text(encoding='utf-8'))
             self.assertEqual(issue_areas.FORMS[heading], name)
         others = {f.name: f.read_text(encoding='utf-8') for f in TEMPLATES.glob('*_*.yml')}

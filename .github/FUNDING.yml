@@ -1,4 +1,5 @@
-# The Sponsor button on the repository page: the maintainer's donation pages (also in README.md and the launcher's Support section, dm/ios/Sources/SupportLinks.swift)
+# The Sponsor button on the repository page: the maintainer's donation pages (also in README.md, SUPPORT.md, Studio's Settings › General and Help menu (Links in studio/Sources/App.swift),
+# and the launcher's Support section, dm/ios/Sources/SupportLinks.swift). GitHub Sponsors (`github: iCosiSenpai`) goes here once the maintainer's profile there is approved
 buy_me_a_coffee: icosisenpai
 custom:
   - "https://paypal.me/AlessioCosi"

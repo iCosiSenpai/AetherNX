@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/iCosiSenpai/AetherNX/discussions
+    about: Ask how something works, or show what you did. No games, keys or firmware.
+  - name: Security problem
+    url: https://github.com/iCosiSenpai/AetherNX/security/advisories/new
+    about: Report it privately to the maintainer.
   - name: Building, packing and playing
     url: https://github.com/iCosiSenpai/AetherNX/blob/main/README.md
     about: How to pack an IPA or a Mac app, where saves and logs are, and the known issues.

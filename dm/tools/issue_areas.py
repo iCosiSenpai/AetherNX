@@ -2,7 +2,7 @@
 # Area labels for an issue, from its text (.github/workflows/issue-areas.yml applies them): the labels pr_areas.py gives pull requests, so that one filter finds both. An issue has no
 # changed paths. Its game is a title ID (or a name from the games table in its title); its area is a word in its title, and its platform a word in its title or the bug form's answer.
 # The rest of the body is not searched for areas: a report names scripts/build_ipa_from_nsp.py because that is how it was packed, not because the bug is there.
-# Its kind (bug, enhancement, new game) is the form it was filed with, or a title that says so; an issue that says neither stays without one for a person to sort: symptom words would match
+# Its kind (bug, enhancement, new game, compatibility) is the form it was filed with, or a title that says so; an issue that says neither stays without one for a person to sort: symptom words would match
 # "Crash Bandicoot".
 # The workflow runs this file from main and gives it only the issue's title and body, and every label comes from the rules here, so an issue's text cannot make up a label.
 # Usage: issue_areas.py [--root DIR] < issue.json   ({"title": ..., "body": ...}; DIR is main's checkout, default this repository)  → one line per label: name, color, description (tab-separated)
@@ -29,7 +29,7 @@ WORDS = {   # area → words in the title (regular expression, any case)
 }
 AREA_LABELS = {a[0]: a[1:3] for a in pr_areas.AREAS} | {pr_areas.CHAIN[0]: pr_areas.CHAIN[1:]}
 KIND_LABELS = pr_areas.KINDS | {pr_areas.NEW_GAME[0]: pr_areas.NEW_GAME[1:]}
-FORMS = {'What happened': 'bug', 'What is missing': 'enhancement', 'Survey and what happened': 'new game'}   # a heading only that form has (.github/ISSUE_TEMPLATE) → its kind
+FORMS = {'What happened': 'bug', 'What is missing': 'enhancement', 'Survey and what happened': 'new game', 'Engine and AetherNX version': 'compatibility'}   # a heading only that form has (.github/ISSUE_TEMPLATE) → its kind
 TITLE_KINDS = {   # kind → how a title without a form starts (regular expression, any case)
     'enhancement': r'^((scope )?proposal|feature request|suggestion|design|roadmap)\s*:|^feat\(',
     'new game': r'^(request:|\[patch\]|\[bring-?up\])',
