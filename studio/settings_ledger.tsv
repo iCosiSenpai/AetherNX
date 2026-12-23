@@ -43,6 +43,7 @@ studio	notifyBuilds	0.2.0	0.2.0		Notify me when a build finishes, not changed by
 studio	onlinePlay	1.3.0	1.3.0		Settings › Online, not changed by 2.1.0
 studio	pipelineArchive	0.1.0	0.1.0		keep the pipeline archive, Settings › Building, not changed
 studio	playLog	2.0.0	2.0.0		the play record of each game: a record, not a setting
+studio	playLogUnreadable	2.3.0	2.3.0		a play record this version could not read, kept aside: a record, not a setting
 studio	seenUpdates	0.2.0	0.2.0		which update was already shown: a record, not a setting
 studio	setupArtwork	2.0.0	2.0.0		the artwork choice of a first run that was quit: a record, cleared at Done
 studio	setupCompleted	0.2.0	0.2.0		the first run is done: a record, not a setting
