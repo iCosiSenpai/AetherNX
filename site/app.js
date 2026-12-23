@@ -35,6 +35,13 @@ function setup(shelf) {
   shelf.querySelectorAll('.spine button').forEach(b => { b.tabIndex = -1; });
   (current || shelf.querySelector('.spine'))?.querySelector('button').setAttribute('tabindex', '0');
 
+  // a filter can hide the spine that holds the shelf's one tab stop: give it to the first spine left
+  shelf.addEventListener('filterchange', () => {
+    const list = spines();
+    if (!list.length || list.some(s => s.querySelector('button').tabIndex === 0)) return;
+    list[0].querySelector('button').tabIndex = 0;
+  });
+
   shelf.addEventListener('pointerover', e => { const s = e.target.closest('.spine'); if (s && e.pointerType === 'mouse') pull(s, false); });
   shelf.addEventListener('click', e => { const s = e.target.closest('.spine'); if (s) pull(s, false); });
   shelf.addEventListener('focusin', e => { const s = e.target.closest('.spine'); if (s) pull(s, false); });
@@ -56,5 +63,6 @@ document.querySelectorAll('.filter button').forEach(button => {
   button.addEventListener('click', () => {
     document.querySelectorAll('.filter button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     wall.dataset.filter = button.dataset.filter;
+    wall.dispatchEvent(new Event('filterchange'));
   });
 });
