@@ -556,8 +556,8 @@ expect(codes["4 Module"]?.patches?.problem == .replacesModules && codes["7 Both"
 expect(codes["7 Both"]?.isUsable == true, "and the mod's file changes are still used")
 expect(codes["5 Nameless"]?.patches?.problem == .unnamedPatch("speed.ips") && codes["6 Empty"]?.patches?.problem == .noPatches, "a patch with no build ID, a folder with none")
 expect(CodePatches.fnv64(Data()) == "cbf29ce484222325" && CodePatches.fnv64(Data("a".utf8)) == "af63dc4c8601ec8c", "FNV-1a 64, as exefs_patch.py writes it")
-let taken = GameExtras.codeMods(GameExtras.mods(in: codeRoot, order: ["3 Top", "1 Speed"], titleID: title), off: ["2 Tree", "8 Hidden"])
-expect(taken.folders == ["\(codeRoot)/3 Top", "\(codeRoot)/1 Speed/exefs"], "a build takes the patches of the mods that are on, in their order \(taken.folders)")
+let codeTaken = GameExtras.codeMods(GameExtras.mods(in: codeRoot, order: ["3 Top", "1 Speed"], titleID: title), off: ["2 Tree", "8 Hidden"])
+expect(codeTaken.folders == ["\(codeRoot)/3 Top", "\(codeRoot)/1 Speed/exefs"], "a build takes the patches of the mods that are on, in their order \(codeTaken.folders)")
 expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtracted: true, language: nil, pipelineArchive: true, showFPS: false, macSigningIdentity: nil, extra: "--x",
                                codePatches: ["/m/a", "/m/b c"])?.suffix(5) == ["--exefs-patches", "/m/a", "--exefs-patches", "/m/b c", "--x"], "each folder is an option of the build")
 expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtracted: true, language: nil, pipelineArchive: true, showFPS: false, macSigningIdentity: nil, extra: "",
