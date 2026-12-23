@@ -574,6 +574,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Found on:** the host audit of 2026-12-17, from the code.
 - **Check:** `t_fs` (13) makes a 0x300-byte file and a 256-byte folder, lists, reads and renames them after a Commit and a new mount, and refuses a longer name.
 
+### An iPhone's save with two names that differ in case never came in on a Mac
+
+- **Symptom:** `[RED] save sync: bringing the cloud's save in failed (errno=17): playing on with this device's` at every start on the Mac, and nothing is sent either.
+- **Cause:** an iPhone's volume tells `A.sav` from `a.sav`, so the host there keeps both under their own names and packs them so. A Mac's volume takes them for one file, and unpacking stopped at the second (`EEXIST`).
+- **Fix:** `save_sync.c`, `open_beside`: the second file gets a name of its own (`.dm-case-<n>`) with the game's in the attribute, as `hle_fs.c` writes such a file itself. The Mac's next send packs it that way, which an iPhone reads too. Two entries of the very same path are still refused.
+- **Check:** `t_save_sync_metadata` (names that differ in case); the failure was seen with a save packed on a case-sensitive APFS image.
+- **Found on:** the audit of 2026-12-23, synthetic saves; no game known to do this.
+
 ### The first cloud save never arrived in a folder on an exFAT drive or a network share
 
 - **Symptom:** with the cloud saves folder on an exFAT or FAT drive, or a share without exclusive renames, each send ends in `[RED] save sync: sending to <folder>/<title ID>/save.dmsync failed (errno=45)` and the folder never holds a save.

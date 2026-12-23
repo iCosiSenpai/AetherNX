@@ -314,6 +314,26 @@ static int path_ok(const char *p) {
     }
 }
 
+// A file of a packed save whose name this volume takes for another's: an iPhone's volume tells "A" from "a", a Mac's does not, and the save has both. The second one gets a name of
+// its own and keeps the game's in the attribute, as hle_fs.c path_component does (its .dm-case-<n>); out becomes that name. The descriptor, or -1 (errno EEXIST for the very same
+// name: a damaged file with two entries of one path)
+static int open_beside(char *out, size_t cap) {
+    char *slash = strrchr(out, '/'), name[NAME_MAX + 1], **v; size_t n; int same = 0, fd = -1;
+    if (strlcpy(name, slash + 1, sizeof name) >= sizeof name) { errno = ENAMETOOLONG; return -1; }
+    *slash = 0; int r = names_of(out, &v, &n); *slash = '/';
+    if (r) return -1;
+    for (size_t i = 0; i < n; i++) same |= !strcmp(v[i], name);
+    free_names(v, n);
+    if (same) { errno = EEXIST; return -1; }
+    size_t at = (size_t)(slash + 1 - out);
+    for (unsigned k = 1000; k < 100000; k++) {   // above the numbers a save packed on a Mac has
+        if ((size_t)snprintf(out + at, cap - at, ".dm-case-%u", k) >= cap - at) { errno = ENAMETOOLONG; return -1; }
+        if ((fd = open(out, O_WRONLY | O_CREAT | O_EXCL, 0644)) >= 0 || errno != EEXIST) break;
+    }
+    if (fd >= 0 && setxattr(out, GUEST_NAME, name, strlen(name), 0, XATTR_NOFOLLOW)) { int e = errno; close(fd); errno = e; return -1; }
+    return fd;
+}
+
 int ss_read(const char *bundle, const char *into, ss_meta *m) {
     memset(m, 0, sizeof *m);
     FILE *f = fopen(bundle, "rb");
@@ -378,7 +398,8 @@ int ss_read(const char *bundle, const char *into, ss_meta *m) {
             if (h[0] == 1) { if (mkdirs(out)) { r = SS_READ_UNAVAILABLE; err = errno ? errno : EIO; goto done; } }
             else {
                 *strrchr(out, '/') = 0; int made = mkdirs(out); out[strlen(out)] = '/';
-                if (made || (fd = open(out, O_WRONLY | O_CREAT | O_EXCL, 0644)) < 0) { r = SS_READ_UNAVAILABLE; err = errno ? errno : EIO; goto done; }
+                if (!made && (fd = open(out, O_WRONLY | O_CREAT | O_EXCL, 0644)) < 0 && errno == EEXIST && !gl) fd = open_beside(out, sizeof out);
+                if (made || fd < 0) { r = SS_READ_UNAVAILABLE; err = errno ? errno : EIO; goto done; }
             }
             if (gl && setxattr(out, GUEST_NAME, guest, gl, 0, XATTR_NOFOLLOW)) { r = SS_READ_UNAVAILABLE; err = errno ? errno : EIO; goto done; }
         }

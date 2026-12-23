@@ -572,6 +572,42 @@ static void stale_part_cases(const char *folder) {
     rm_tree(dir);
 }
 
+// A save from an iPhone, whose volume tells "A.sav" from "a.sav": a Mac's does not, and the pull failed at the second one (EEXIST) at every start. Both come in, the second under
+// a name of its own with the game's in the attribute. Two entries of the very same path are still refused
+static void two_cases_bundle(const char *folder, const char *out, const char *first, const char *second) {
+    char p[PATH_MAX], rel[PATH_MAX]; struct stat st; uint8_t hdr[HDR] = {0}; uint32_t version = 1; ss_meta m = {0};
+    packer *k = calloc(1, sizeof *k); k->m = &m; k->out = fopen(out, "wb"); if (!k->out) abort();
+    fwrite(hdr, 1, HDR, k->out); CC_SHA256_Init(&k->sha);
+    for (int i = 0; i < 2; i++) {
+        snprintf(p, sizeof p, "%s/entry%d", folder, i); put(p, i ? "second" : "first"); if (lstat(p, &st)) abort();
+        snprintf(rel, sizeof rel, "save/%s", i ? second : first); if (pack_entry(k, p, rel, &st)) abort();
+        unlink(p);
+    }
+    uint8_t d[CC_SHA256_DIGEST_LENGTH]; CC_SHA256_Final(d, &k->sha); hex(d, m.hash);
+    fwrite(END, 1, sizeof END, k->out);
+    memcpy(hdr, MAGIC, 8); memcpy(hdr + 8, &version, 4); memcpy(hdr + 12, &k->entries, 4); memcpy(hdr + 16, m.hash, SS_HASH); memcpy(hdr + 56, "0100000000010000", 16);
+    fseeko(k->out, 0, SEEK_SET); fwrite(hdr, 1, HDR, k->out); fclose(k->out); free(k);
+}
+static void case_cases(const char *folder) {
+    const char *name = "names that differ in case";
+    char dir[PATH_MAX], b[PATH_MAX], into[PATH_MAX], p[PATH_MAX], guest[64], **v; size_t n = 0; ss_meta m; int first = 0, second = 0;
+    snprintf(dir, sizeof dir, "%s/cases", folder); rm_tree(dir); mkdirs(dir); snprintf(b, sizeof b, "%s/b.dmsync", dir); snprintf(into, sizeof into, "%s/in", dir);
+    two_cases_bundle(dir, b, "A.sav", "a.sav");
+    CHECK(!ss_read(b, into, &m) && m.files == 2, "the save is unpacked");
+    snprintf(p, sizeof p, "%s/save", into);
+    if (names_of(p, &v, &n)) n = 0;
+    for (size_t i = 0; i < n; i++) {
+        snprintf(p, sizeof p, "%s/save/%s", into, v[i]);
+        ssize_t g = getxattr(p, GUEST_NAME, guest, sizeof guest - 1, 0, 0); if (g < 0) g = (ssize_t)strlcpy(guest, v[i], sizeof guest); guest[g] = 0;
+        first += !strcmp(guest, "A.sav") && is(p, "first"); second += !strcmp(guest, "a.sav") && is(p, "second");
+    }
+    if (n) free_names(v, n);
+    CHECK(n == 2 && first == 1 && second == 1, "both files are there under the names the game gave them");
+    rm_tree(into); two_cases_bundle(dir, b, "A.sav", "A.sav");
+    CHECK(ss_read(b, into, &m) != SS_READ_OK, "two entries of one path are refused");
+    rm_tree(dir);
+}
+
 // A cloud saves folder on a volume that has no exclusive rename (checked on exFAT and FAT disk images: ENOTSUP): the first save arrives there, and one that is there already
 // is not replaced by a store that saw none
 static void no_excl_cases(const char *folder) {
@@ -1458,6 +1494,7 @@ int main(void) {
     concurrent_send_cases(folder);
     stale_part_cases(folder);
     no_excl_cases(folder);
+    case_cases(folder);
     conflict_cloud_backup_cases(folder);
     xattr_failure_cases(folder);
     start_backup_cases(folder);
