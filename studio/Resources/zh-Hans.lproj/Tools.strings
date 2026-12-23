@@ -589,3 +589,9 @@
 "companion.expires_today" = "签名将于 {date} 到期，剩余不到一天";
 "companion.note_same_end" = "签名仍于 {date} 到期：Xcode 使用了已有的描述文件。请在那天之后再次安装，以获得新的描述文件";
 "companion.timed_out" = "{tool} 在 {minutes} 分钟后仍未完成，已停止";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "基于 NX 18（7037a21b）、每个只针对一款游戏的补丁，没有许可证；使用自己的脚本，没有契约";
+"engines.reason_stonejing_nxnative" = "与 nxnative 同名的另一个项目：其着色器翻译器采用 GPL-3.0（third_party/eden），Metal 路径尚未完成（README.md:129），且没有发行版";
+"engines.blocked_alfaizusman_nxforge" = "一个接收游戏和密钥的 CI IPA 构建器，会将构建好的应用上传到文件托管网站";
+"engines.not_removed" = "无法将 {folder} 移到一旁（{reason}）：未移除任何内容";

@@ -590,3 +590,9 @@
 "companion.expires_today" = "De handtekening eindigt op {date}, over minder dan een dag";
 "companion.note_same_end" = "De handtekening eindigt nog steeds op {date}: Xcode gebruikte het profiel dat het al had. Installeer na die dag opnieuw voor een nieuw profiel";
 "companion.timed_out" = "{tool} was na {minutes} minuten niet klaar en is gestopt";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "patches voor telkens één game op NX 18 bij 7037a21b, zonder licentie; eigen scripts, geen contract";
+"engines.reason_stonejing_nxnative" = "een ander project met de naam van nxnative: de shadervertaler is GPL-3.0 (third_party/eden), het Metal-pad is niet af (README.md:129) en er zijn geen releases";
+"engines.blocked_alfaizusman_nxforge" = "een IPA-bouwer in CI die een game en sleutels aanneemt en de gebouwde app naar een bestandshost uploadt";
+"engines.not_removed" = "{folder} kon niet opzij worden gezet ({reason}): er is niets verwijderd";

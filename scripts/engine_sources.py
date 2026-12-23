@@ -61,10 +61,11 @@ def mng_home():   # MacNativeGames' folder, shared by its launcher and games (it
 
 # ---- the sources ----
 # kind: release (assets of a GitHub release) or git (a commit). verify: nxkit, ed25519-manifest, sparkle, sha256 (a checksum file), digest (GitHub's digest only).
-# pinned: the SHA-256 of the catalogued version's assets, read from the release's checksum file and GitHub's API on 2026-12-19, which agreed. unpack: zip, dmg,
+# pinned: the SHA-256 of the catalogued version's assets, read from the release's checksum file and GitHub's API on 2026-12-19 (SkywardRecomp 0.9.1 and
+# MacNativeGames 1.3.0: 2026-12-23), which agreed. unpack: zip, dmg,
 # tar. adapter: how a game is built (nxkit, nxnative, bowshot, recomp, open, none). telemetry: env for every run, files written before any run, and what was
 # found, with where.
-# size: bytes of the catalogued version's download as GitHub listed them on 2026-12-19 (a release: the assets install fetches; a git engine: the blobs
+# size: bytes of the catalogued version's download as GitHub listed them on 2026-12-19 or 2026-12-23 (a release: the assets install fetches; a git engine: the blobs
 # of its pinned tree, before git compresses them), so a front end can say how large a download is before it starts.
 
 NXNATIVE_FAMILY_NOTE = ("nxnative's packing writes the prewarm inbox's upload URL (dm/services/prewarm-inbox/endpoint.txt) into each app unless "
@@ -95,9 +96,9 @@ SOURCES = {
                    'sums': 'NativeNavi-{v}-arm64.dmg.sha256', 'unpack': 'dmg',
                    'pinned': {'0.1.0': {'NativeNavi-0.1.0-arm64.dmg': '2b79b90cc8ef0a28043d2be788652f4b3143314493c4d11a7014c08e8a48639a'}},
                    'adapter': 'open', 'telemetry': {'env': {}, 'files': [], 'note': 'none found; no prewarm inbox in the source it carries'}},
-    'skywardrecomp': {'repo': 'Ramasanjaya22/SkywardRecomp', 'size': 104770633, 'kind': 'release', 'verify': 'sha256', 'default': '0.9.0', 'tag': 'v{v}',
+    'skywardrecomp': {'repo': 'Ramasanjaya22/SkywardRecomp', 'size': 81413740, 'kind': 'release', 'verify': 'sha256', 'default': '0.9.1', 'tag': 'v{v}',
                       'asset': 'SkywardRecomp-v{v}-macOS.dmg', 'sums': 'SHA256SUMS', 'unpack': 'dmg',
-                      'pinned': {'0.9.0': {'SkywardRecomp-v0.9.0-macOS.dmg': 'b929638f12beb24b27ab56b5ffe38594878cc30304e755d9bbbc59d928ed6471'}},
+                      'pinned': {'0.9.1': {'SkywardRecomp-v0.9.1-macOS.dmg': '80f359cb1fab4de2d80a9104bf2e7a12199c7be78a1bb60a0e60fc1928bc473e'}},
                       'adapter': 'recomp', 'prepare': ['--prepare', '--game={input}', '--keys={keys}'], 'play': ['--play'], 'data_env': 'LARECOMP_DATA_ROOT',
                       'telemetry': {'env': {'LARECOMP_NO_UPDATE_CHECK': '1'}, 'files': [], 'note': 'an update check, off with LARECOMP_NO_UPDATE_CHECK (its recomplauncher.json)'}},
     'lasrecomp': {'repo': 'peiikai/LASRecomp', 'size': 107313602, 'kind': 'release', 'verify': 'digest', 'default': '0.6.4', 'tag': 'v{v}', 'asset': 'LAS.Recomp-v{v}-macOS.dmg', 'unpack': 'dmg',
@@ -107,12 +108,12 @@ SOURCES = {
                   'sums': 'sf2recomp-{v}-macos-arm64.tar.gz.sha256', 'unpack': 'tar',
                   'pinned': {'0.2.0': {'sf2recomp-0.2.0-macos-arm64.tar.gz': 'e1531784011dca34022135680d98e0a379584392d8e3367699e665e778c8a58f'}},
                   'adapter': 'none', 'telemetry': {'env': {}, 'files': [], 'note': 'none seen'}},
-    'macnativegames': {'repo': 'ly05010419/MacNativeGames', 'size': 294608042, 'kind': 'release', 'verify': 'sha256', 'default': '1.2.8', 'tag': 'launcher-v{v}', 'prerelease': True,
+    'macnativegames': {'repo': 'ly05010419/MacNativeGames', 'size': 310568770, 'kind': 'release', 'verify': 'sha256', 'default': '1.3.0', 'tag': 'launcher-v{v}', 'prerelease': True,
                        'asset': 'MNG-Launcher-{v}-macOS-arm64.zip', 'sums': 'MNG-Launcher-{v}-macOS-arm64.zip.sha256', 'unpack': 'zip',
-                       'pinned': {'1.2.8': {'MNG-Launcher-1.2.8-macOS-arm64.zip': '4d3ae6ed638c5888c14246f8fb30b97ce82f727d0c3b5064b538d94e0b19baf0'}},
+                       'pinned': {'1.3.0': {'MNG-Launcher-1.3.0-macOS-arm64.zip': '7bc272f1a081774926cd951e2502f52b0934738e98aba6699ad1d3798356b34e'}},
                        'adapter': 'open',
                        'telemetry': {'env': {}, 'files': [f'~/Library/Application Support/MacNativeGames/{n}' for n in MNG_OFF],
-                                     'note': 'usage statistics, build errors and crash reports are sent by default. At 714f84bf each is read at the moment of sending and '
+                                     'note': 'usage statistics, build errors and crash reports are sent by default. At 915810b1 each is read at the moment of sending and '
                                              'stops it: usage-stats-off (shared/runtime/mng_active.h mng_active_body, launcher UsageStats.body, checked 10 s after start '
                                              'and before the install id is even made), build-errors-off (tools/builder_jobs/build_errors.py report, error_reports.py), '
                                              'crash-reports-off (error_reports.py). Shader sharing asks first; the leaderboard and screenshot sharing are off until '
@@ -120,13 +121,13 @@ SOURCES = {
 }
 
 GIT_ENGINES: dict[str, dict] = {   # the nxnative family: no engine releases, a commit pinned by its full SHA
-    'nxnative': {'repo': 'seedds/nxnative', 'revision': '173427ead3b09caa643dca88b713a108c2ac99ea', 'size': 162184067, 'date': '2026-12-19'},
+    'nxnative': {'repo': 'seedds/nxnative', 'revision': 'd22f8e1bf9d5e437b1434a6a8f8260ec7183f115', 'size': 173108736, 'date': '2026-12-23'},
     'nx18': {'repo': 'kencalx/NX18', 'revision': '7037a21b7f878054ae5b5ffaaae270fc4e96e777', 'size': 906562348, 'tag': 'X2.0.3', 'date': '2026-12-15'},
     'kid-with-sword-remake': {'repo': 'cheemu21/kid-with-sword-remake', 'revision': 'ecc592a4c46704ac9fe9ea169ab6620cff9ccdc4', 'size': 726379930, 'tag': 'l10.5', 'date': '2026-12-01'},
     'no-lag-kart': {'repo': 'kingbumi31/no-lag-kart', 'revision': '033cbe594bf8e0553320bc1dc343869921b541d2', 'size': 686910428, 'date': '2026-11-15'},
-    'hooklink-engine': {'repo': 'dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0', 'size': 154393771, 'date': '2026-12-07',
+    'hooklink-engine': {'repo': 'dsi-hub/nxnative', 'revision': 'c7b4eac2ed849727c67aa451d5d21195169345f3', 'size': 172847370, 'date': '2026-12-22',
                         'branch': 'hooklink'},   # its default branch, main, is a copy of nxnative from before this work
-    'nxnative-nobc': {'repo': 'mianmuhammadse/nxnative-nobc', 'revision': 'f46dd8aab3248afd95086b936586be7ae2af2655', 'size': 152134042, 'date': '2026-12-13'},
+    'nxnative-nobc': {'repo': 'mianmuhammadse/nxnative-nobc', 'revision': 'b6b318b0454c546704f600022dbcd11d0a352cb0', 'size': 172873436, 'date': '2026-12-22'},
     'tonton-gamebox': {'repo': 'widmonstertony/nxnative', 'revision': 'b0a10bdb83a8cca199ee2fc87cfae3f8f9b0a553', 'size': 174422658, 'date': '2026-12-17'},
 }
 for _g in GIT_ENGINES.values():
@@ -1043,7 +1044,7 @@ def uninstall(engine_id, version=None):
                 try: os.rename(folder, trash)
                 except OSError as e:
                     for was, now in aside: os.rename(now, was)
-                    raise EngineError('remove', f'{folder} could not be moved aside ({e.strerror or e}): nothing was removed') from e
+                    raise EngineError('remove', T('engines.not_removed', folder=folder, reason=e.strerror or e)) from e
                 aside.append((folder, trash))
             st['versions'].pop(v, None)
             removed.append(v)

@@ -590,3 +590,9 @@
 "companion.expires_today" = "La firma scade il {date}, tra meno di un giorno";
 "companion.note_same_end" = "La firma scade ancora il {date}: Xcode ha usato il profilo che aveva già. Installa di nuovo dopo quel giorno per averne uno nuovo";
 "companion.timed_out" = "{tool} non aveva finito dopo {minutes} minuti ed è stato fermato";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "patch per un gioco ciascuna su NX 18 a 7037a21b, senza licenza; script propri, nessun contratto";
+"engines.reason_stonejing_nxnative" = "un altro progetto con il nome di nxnative: il suo traduttore di shader è GPL-3.0 (third_party/eden), il percorso Metal non è completo (README.md:129) e non ha release";
+"engines.blocked_alfaizusman_nxforge" = "un generatore di IPA in CI che riceve un gioco e delle chiavi e carica l'app creata su un servizio di hosting di file";
+"engines.not_removed" = "{folder} non si è potuta spostare da parte ({reason}): non è stato rimosso nulla";

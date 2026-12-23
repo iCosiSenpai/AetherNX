@@ -588,3 +588,9 @@
 "companion.expires_today" = "서명이 {date}에 끝나요. 하루도 남지 않았어요";
 "companion.note_same_end" = "서명은 여전히 {date}에 끝나요. Xcode가 이미 있던 프로파일을 사용했어요. 새 프로파일을 받으려면 그날이 지난 뒤에 다시 설치해 주세요";
 "companion.timed_out" = "{tool}이(가) {minutes}분이 지나도 끝나지 않아 중지했어요";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "NX 18(7037a21b)에 게임 하나씩 적용하는 패치로, 라이선스가 없음. 자체 스크립트, 계약 없음";
+"engines.reason_stonejing_nxnative" = "nxnative와 이름이 같은 다른 프로젝트. 셰이더 변환기는 GPL-3.0(third_party/eden), Metal 경로는 미완성(README.md:129)이며 릴리스가 없음";
+"engines.blocked_alfaizusman_nxforge" = "게임과 키를 받는 CI IPA 빌더로, 만든 앱을 파일 호스팅 서비스에 업로드해요";
+"engines.not_removed" = "{folder}을(를) 옮겨 둘 수 없었어요({reason}): 아무것도 제거하지 않았어요";

@@ -574,3 +574,7 @@ companion.note_same_end	-	date
 companion.timed_out	-	minutes,tool
 diagnose.cause_agreement	-	-
 diagnose.do_agreement	-	-
+engines.reason_ibuhs_ios	-	-
+engines.reason_stonejing_nxnative	-	-
+engines.blocked_alfaizusman_nxforge	-	-
+engines.not_removed	-	folder,reason

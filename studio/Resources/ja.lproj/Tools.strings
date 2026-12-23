@@ -590,3 +590,9 @@
 "companion.expires_today" = "署名は {date} に終了します（残り 1 日未満）";
 "companion.note_same_end" = "署名の終了日は {date} のままです。Xcode が手元のプロファイルを使いました。新しいものにするには、その日を過ぎてからもう一度インストールしてください";
 "companion.timed_out" = "{tool} は {minutes} 分たっても終わらなかったため、停止しました";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "NX 18（7037a21b）に対するゲーム1本ごとのパッチで、ライセンスがありません。独自のスクリプトで、コントラクトなし";
+"engines.reason_stonejing_nxnative" = "nxnativeと同名の別プロジェクト。シェーダートランスレータはGPL-3.0（third_party/eden）、Metalの経路は未完成（README.md:129）で、リリースがありません";
+"engines.blocked_alfaizusman_nxforge" = "ゲームとキーを受け取るCIのIPAビルダーで、作成したアプリをファイルホスティングサービスにアップロードします";
+"engines.not_removed" = "{folder}を退避できませんでした（{reason}）：何も削除していません";

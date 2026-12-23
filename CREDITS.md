@@ -44,7 +44,7 @@ Related projects are included as Git submodules, not copied: each stays a separa
 | `vendor/LumaNX` | [Xc1Ym/LumaNX](https://github.com/Xc1Ym/LumaNX) | MIT | Mac and iOS game library front end |
 | `vendor/NxLibrary` | [Bium23/NxLibrary](https://github.com/Bium23/NxLibrary) | MIT | Mac library front end |
 | `vendor/nx-os` | [tripathishubham1/nx-os](https://github.com/tripathishubham1/nx-os) | MIT | Console-style launcher for the Mac |
-| `vendor/game-decompilation-skill` | [lemiur/Game-Decompilation-Skill-For-Claude](https://github.com/lemiur/Game-Decompilation-Skill-For-Claude) | none stated | Matching-decompilation guides: matcher, orchestrator, permuter, code rules |
+| `vendor/game-decompilation-skill` | [Byrgenwerth-Labs/Game-Decompilation-Skill-For-Claude](https://github.com/Byrgenwerth-Labs/Game-Decompilation-Skill-For-Claude), by lemiur | none stated at the pinned commit; CC BY 4.0 since | Matching-decompilation guides: matcher, orchestrator, permuter, code rules |
 | `vendor/decomp-skills` | [Ketbome/decomp-skills](https://github.com/Ketbome/decomp-skills) | MIT | Matching-decompilation workflow guide |
 | `vendor/decompile-skill` | [coyang/decompile-skill](https://github.com/coyang/decompile-skill) | MIT | Evidence-linked C/C++ reconstruction from binaries |
 | `vendor/gba-matching-decomp-skill` | [FacundoMainere/gba-matching-decomp-skill](https://github.com/FacundoMainere/gba-matching-decomp-skill) | MIT | Game Boy Advance matching decompilation pipeline |

@@ -240,14 +240,14 @@ NXKIT = {
 
 NXNATIVE = {
     'id': 'nxnative', 'name': 'nxnative (seedds, command line)', 'role': 'generalist engine', 'verdict': 'a-pinned',
-    'source': {'url': 'https://github.com/seedds/nxnative', 'revision': '173427ead3b09caa643dca88b713a108c2ac99ea',
+    'source': {'url': 'https://github.com/seedds/nxnative', 'revision': 'd22f8e1bf9d5e437b1434a6a8f8260ec7183f115',
                'note': "HorizonNative's origin; no releases of its command line, so aethernx installs this commit, pinned by its full SHA"},
     'license': 'MIT', 'generations': [1, 2], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app', 'ipa'], '2': ['mac-app', 'ipa']},
     'platforms': ['macos', 'ios'], 'macos_min': '26.6',
     'requirements': ['Apple silicon, macOS 26.6 or later', 'Xcode 27.0 or later (27.2 tested) with the Metal toolchain; the iOS platform for an IPA',
                      "AetherNX's Python environment (./aethernx setup): the same packages its README asks for", 'prod.keys for Switch 1 packages'],
     'evidence': {'level': 'gameplay', 'by': 'source project',
-                 'note': "per game: its games table and game notes, and its README's list of 65 Switch 2 games that passed Mac gameplay testing; its own claims, "
+                 'note': "per game: its games table and game notes, and its README's list of 73 Switch 2 games that passed Mac gameplay testing; its own claims, "
                          "imported into scripts/verified_games.tsv"},
     'telemetry': 'its packing writes the prewarm inbox into every app by default: aethernx builds with DM_PREWARM_UPLOAD_URL set and empty, and removes an app that '
                  'still names an upload URL',
@@ -296,16 +296,16 @@ VARIANTS = [
                     'from': "the fork's README names update v917504; the main build is that version's row in this repository's profile"}],
      'output_suffix': ' (No Lag Kart)', 'work_suffix': '_nlk'},
     {'id': 'hooklink-engine', 'name': "HookLink's engine (dsi-hub/nxnative, Ocarina of Time on iPhone)", 'role': 'variant', 'verdict': 'a-gated',
-     'source': {'url': 'https://github.com/dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0',
+     'source': {'url': 'https://github.com/dsi-hub/nxnative', 'revision': 'c7b4eac2ed849727c67aa451d5d21195169345f3',
                 'note': "the hooklink branch HookLink's app resets to at every open; aethernx pins this commit instead and never runs that updater"},
      'license': 'MIT', 'generations': [2], 'inputs': ['dump', 'nup'], 'outputs': {'2': ['mac-app', 'ipa']}, 'platforms': ['macos', 'ios'], 'macos_min': '26.6',
      'requirements': ['as nxnative', 'its tests: an iPhone 18 Pro Max on iOS 27.2'],
-     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Ocarina of Time 1.1.1 on an iPhone 18 Pro Max, 60 fps by default, dips in busy areas (HookLink 6.0)'},
+     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Ocarina of Time 1.1.1 on an iPhone 18 Pro Max, 60 fps by default, dips in busy areas (HookLink 6.0; 7.0 ships this commit)'},
      'gates': {'ios_min': '27.2'},
      'allowlist': [{'title_id': '0400486024DEC000', 'main_build_id': 'e0f3ccfaf50065ae4ea01eb5aeb13b1a', 'version': 'v131072 (1.1.1)', 'from': "HookLink's README and this repository's profile"}],
      'output_suffix': ' (HookLink)', 'work_suffix': '_hooklink'},
     {'id': 'nxnative-nobc', 'name': 'nxnative-nobc (A16 iPhones)', 'role': 'variant', 'verdict': 'a-gated',
-     'source': {'url': 'https://github.com/mianmuhammadse/nxnative-nobc', 'revision': 'f46dd8aab3248afd95086b936586be7ae2af2655', 'note': 'branch no-bc: BC textures as ASTC, memory trimmed'},
+     'source': {'url': 'https://github.com/mianmuhammadse/nxnative-nobc', 'revision': 'b6b318b0454c546704f600022dbcd11d0a352cb0', 'note': 'branch no-bc: BC textures as ASTC, memory trimmed'},
      'license': 'MIT', 'generations': [1], 'inputs': ['packages', 'dump'], 'outputs': {'1': ['ipa']}, 'platforms': ['ios'], 'macos_min': '26.6',
      'requirements': ['as nxnative', 'an iPhone with an A16 chip (iPhone 14 Pro, iPhone 15) on iOS 26'],
      'evidence': {'level': 'declared', 'by': 'source project', 'note': 'README notes only: Metroid Dread and Breath of the Wild on an iPhone 15'},
@@ -358,7 +358,7 @@ PORTS = [
                    {'title_id': '0400486024DEC000', 'main_build_id': None, 'version': 'v0 (1.0.0), main 33fa6c2c…', 'from': 'its setup.json'}],
      'telemetry': 'none found', 'adapter': 'open'},
     {'id': 'macnativegames', 'name': 'MacNativeGames (MNG Launcher)', 'role': 'port', 'verdict': 'a-gated',
-     'source': {'url': 'https://github.com/ly05010419/MacNativeGames', 'revision': '714f84bf4fe2bf318741a621b797cb9989cdbe18', 'tag': 'launcher-v1.2.8'},
+     'source': {'url': 'https://github.com/ly05010419/MacNativeGames', 'revision': '915810b1c247b51ffb321baa6d087eff8e6b1c74', 'tag': 'launcher-v1.3.0'},
      'license': 'MIT (with LGPL ffmpeg and a disputed FXAA licence)', 'generations': [1, 2], 'inputs': ['packages', 'nup'], 'outputs': {'1': ['mac-app'], '2': ['mac-app']},
      'platforms': ['macos'], 'macos_min': '26.0',
      'requirements': ['Apple silicon', 'the exact game versions of each port (games/<id>/assets/expected-v*.json)', 'Mac only: on an iPhone its reports can be turned off only after install'],
@@ -366,7 +366,7 @@ PORTS = [
      'allowlist_from': 'verified games: a port exists only for the titles its README lists (scripts/verified_games.tsv)',
      'telemetry': 'usage statistics, build errors and crash reports are on by default: aethernx writes usage-stats-off, build-errors-off and crash-reports-off in '
                   '~/Library/Application Support/MacNativeGames before it first opens the launcher, and again before each opening (each is read at the moment of '
-                  'sending, so the first report is stopped too: shared/runtime/mng_active.h, tools/builder_jobs/build_errors.py and error_reports.py at 714f84bf)',
+                  'sending, so the first report is stopped too: shared/runtime/mng_active.h, tools/builder_jobs/build_errors.py and error_reports.py at 915810b1)',
      'adapter': 'open'},
     {'id': 'lasrecomp', 'name': "LAS Recomp (Link's Awakening)", 'role': 'port', 'verdict': 'a-deferred',
      'source': {'url': 'https://github.com/peiikai/LASRecomp', 'revision': 'fe4379481085f020b54e30228f308d8fbeb31291', 'tag': 'v0.6.4'},
@@ -377,9 +377,9 @@ PORTS = [
      'telemetry': 'an update check, off with LARECOMP_NO_UPDATE_CHECK=1 when aethernx opens it', 'adapter': 'open',
      'reason': T('engines.reason_lasrecomp')},
     {'id': 'skywardrecomp', 'name': 'SkywardRecomp (Skyward Sword HD 1.0.0)', 'role': 'port', 'verdict': 'a-deferred',
-     'source': {'url': 'https://github.com/Ramasanjaya22/SkywardRecomp', 'revision': 'eaccd1b16805967e528179aa883203047f566793', 'tag': 'v0.9.0'},
-     'license': 'MIT with a scope note', 'generations': [1], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app']}, 'platforms': ['macos'], 'macos_min': None,
-     'requirements': ['the 1.0.0 base game (v0), without its update', 'prod.keys for packages'],
+     'source': {'url': 'https://github.com/Ramasanjaya22/SkywardRecomp', 'revision': 'a1a74a0ef9258ad1fffeb788f18edfbfe6261c1e', 'tag': 'v0.9.1'},
+     'license': 'MIT with a scope note', 'generations': [1], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app']}, 'platforms': ['macos'], 'macos_min': '15.0',
+     'requirements': ['the 1.0.0 base game (v0), without its update', 'prod.keys for packages; none for a NUP'],
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'an experimental, unsigned Mac build; its own claims are of Windows'},
      'allowlist': [{'title_id': '01002DA013484000', 'main_build_id': None, 'version': 'v0 (1.0.0)', 'from': 'its recomplauncher.json'}],
      'telemetry': 'an update check, off with LARECOMP_NO_UPDATE_CHECK=1 in every run', 'adapter': 'recomp',
@@ -535,12 +535,21 @@ EXCLUDED = [   # (c): not offered; the reason cites what anyone can read at that
      'source': {'url': 'https://github.com/zkkzkk/nx-pocket', 'revision': '9c80cb793df2c2032e3f01153585a13150c7925d'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'an IPA and a Mac ZIP with SHA256SUMS'},
      'reason': T('engines.reason_nx_pocket')},
+    {'id': 'ibuhs-ios', 'name': 'iPhone ports on NX 18 (ibuhs)', 'role': 'variant', 'license': 'none for its patches (NX 18 is MIT)', 'generations': [1, 2],
+     'source': {'url': 'https://github.com/ibuhs/HogwartsiOS', 'revision': '17e0851cf1a443f58e50e7d4d607bcf51fb8efaa',
+                'note': 'one repository for each game, since 2026-12-19; read here: Hogwarts Legacy'},
+     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Hogwarts Legacy 1.0.5 on an iPhone Duo, 54.7 fps on average'},
+     'reason': T('engines.reason_ibuhs_ios')},
+    {'id': 'stonejing-nxnative', 'name': 'nxnative (stonejing, LLVM)', 'role': 'generalist engine', 'license': 'MIT (with GPL-3.0 third_party/eden)', 'generations': [1, 2],
+     'source': {'url': 'https://github.com/stonejing/nxnative', 'revision': '7bd21474bc7780960987b5571a723ce0f21b5f4a', 'note': "not a fork of seedds/nxnative, whose name it has"},
+     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Captain Toad at 60 fps on a Mac; the rest of its list is of Windows (README.md)'},
+     'reason': T('engines.reason_stonejing_nxnative')},
 ]
 for _x in EXCLUDED:
     _x.update(verdict='c', build=None, status='excluded')
 
 
-# Repositories never suggested, linked or downloaded (plan-context research 2026-12-19, §6: each checked from its metadata, no payload downloaded). A download
+# Repositories never suggested, linked or downloaded (plan-context research 2026-12-19, §6: each checked from its metadata, no payload downloaded; nxforge from its workflow, 2026-12-23). A download
 # whose URL names one of them is refused (engine_sources.check_url), and no record or verified game links one. Owner/name, compared without letter case.
 BLOCKLIST = [
     {'repo': 'wekwaka/tomodachi-life-ios', 'reason': T('engines.blocked_wekwaka_tomodachi_life_ios')},
@@ -563,6 +572,7 @@ BLOCKLIST = [
     {'repo': '2206871401/nxnative-ios-build', 'reason': T('engines.blocked_2206871401_nxnative_ios_build')},
     {'repo': 'Cyclops3420/nxnative-cloud-studio', 'reason': T('engines.blocked_cyclops3420_nxnative_cloud_studio')},
     {'repo': 'debeanz/nxkit', 'reason': T('engines.blocked_debeanz_nxkit')},
+    {'repo': 'alfaizusman/nxforge', 'reason': T('engines.blocked_alfaizusman_nxforge')},
     {'repo': 'inacio110/nxnativeintel-intel', 'reason': T('engines.blocked_inacio110_nxnativeintel_intel')},
 ]
 _BLOCKED = {b['repo'].casefold(): b for b in BLOCKLIST}
