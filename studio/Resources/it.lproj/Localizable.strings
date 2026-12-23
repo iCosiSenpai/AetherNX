@@ -1779,3 +1779,7 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode non ha ancora la piattaforma iOS, quindi non può compilare per un dispositivo.";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "In Xcode › Settings › Components fai clic su Get accanto a iOS, poi installa di nuovo.";
+
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "La build di %@ è in spostamento: gioca quando lo spostamento è finito.";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "Nella libreria c'è un'altra copia di %@: il salvataggio, il log e le impostazioni restano per quella.";

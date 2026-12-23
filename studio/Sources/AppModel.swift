@@ -343,7 +343,8 @@ final class AppModel {
         didSet { if buildQueue.isEmpty, queuePaused { queuePaused = false } }   // the pause was of these builds: one queued later starts by itself
     }
     private var pendingDeviceBuild: Game.ID?
-    /// A build the person said yes to waits for something first (Time Machine snapshots being removed): the queue holds until it started.
+    /// A build the person said yes to waits for something first (Time Machine snapshots being removed, the engine just installed for it being
+    /// read): the queue holds until it started.
     private var holdsQueue = false
     /// The queue waits after a job was stopped: the player stopped the work, so the next does not start by itself.
     private(set) var queuePaused = false
@@ -437,7 +438,14 @@ final class AppModel {
         }
         if let notice = job.notice { log(notice, kind: .info) }
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: ["engines", "install", id, "--progress", "json"], directory: engine) { [weak self] ok in
-            self?.engineChanged(id) { then?(ok) }   // what comes next reads the catalog with the engine in it
+            // The build it was installed for starts before the ones that wait: while the catalog was read, the next in the queue took its place
+            if then != nil { self?.holdsQueue = true }
+            self?.engineChanged(id) {   // what comes next reads the catalog with the engine in it
+                then?(ok)
+                guard then != nil else { return }
+                self?.holdsQueue = false
+                self?.startNextQueued()
+            }
         }
     }
 
@@ -685,9 +693,7 @@ final class AppModel {
                 scanFailure = nil
                 removalPlans = [:]   // measured again when shown (Details → Storage and Removal)
                 planGeneration += 1
-                var apps: [String: String] = [:]
-                for game in games { for app in game.macApps { apps[URL(filePath: app).standardizedFileURL.path] = PlayLog.key(for: game) } }
-                playLog.setKnownApps(apps)
+                playLog.setKnownApps(PlayLog.apps(of: games))
                 applyCloudSavesFolder()   // a game built since the last scan takes the library's cloud folder
                 if let id = selectedGameID, !games.contains(where: { $0.id == id }) { selectedGameID = nil }   // the game went away
             }
@@ -740,7 +746,7 @@ final class AppModel {
 
     /// Back Up Now: a copy of the game's save in its backups (SaveBackups).
     func backUpSave(_ game: Game) {
-        guard let dir = game.saveDir, !playLog.isRunning(game) else { return }
+        guard let dir = game.saveDir, !isOpen(game) else { return }
         do {
             let path = try SaveBackups.backUp(saveDir: dir)
             log(String(localized: "The save of \(game.name) is backed up: \((path as NSString).lastPathComponent)."), kind: .info)
@@ -759,7 +765,7 @@ final class AppModel {
             message: String(localized: "The save from \(when) takes the place of the one on this Mac, which is kept in the backups (set aside by a restore). With cloud saves on, the game sends it to iCloud Drive at its next start."),
             actionTitle: String(localized: "Restore")) { [weak self] in
             guard let self else { return }
-            guard !self.playLog.isRunning(game) else {
+            guard !self.isOpen(game) else {
                 self.errorMessage = String(localized: "Quit \(game.name), then restore its save.")
                 return
             }
@@ -788,7 +794,7 @@ final class AppModel {
     /// `aethernx move-build`: the game's build folder and the Mac apps beside it go to the builds folder, or back beside the game when none is set.
     func moveBuild(_ game: Game) {
         guard canStartJob, removingGameID != game.id, let engine, let target = game.workMovesTo else { return }
-        if let app = game.macApp, NSWorkspace.shared.runningApplications.contains(where: { $0.bundleURL?.standardizedFileURL.path == app }) {
+        if isOpen(game) {
             errorMessage = String(localized: "\(game.name) is open: quit it, then move its build.")
             return
         }
@@ -1100,7 +1106,8 @@ final class AppModel {
         guard !Library.isReadOnly else { return }
         let defaults = UserDefaults.standard
         // Off until the person chooses (Settings › Saves, Mods & Cheats): nothing is written to iCloud Drive or a game's settings before that
-        var folder = defaults.string(forKey: Pref.cloudSavesFolder) ?? ""
+        // Without the trailing slash an open panel gives a folder: with it, iCloud Drive › AetherNX chosen there was not known for what it is
+        var folder = CloudSaves.plain(defaults.string(forKey: Pref.cloudSavesFolder) ?? "")
         // The library's folder before the one layout was iCloud Drive › HorizonNative Saves: moved to AetherNX's root, once iCloud Drive is there
         if folder == CloudSaves.driveFolder(), !CloudSaves.preferredICloud().isEmpty {
             folder = CloudSaves.preferredICloud()
@@ -1108,8 +1115,7 @@ final class AppModel {
         }
         let settings = CloudPlanInput(folder: folder, automatic: CloudSaves.preferredICloud(),
                                       googleBase: defaults.string(forKey: Pref.cloudSavesGoogleDrive) ?? "",
-                                      fallbackOn: defaults.bool(forKey: Pref.cloudSavesFallback),
-                                      running: Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)))
+                                      fallbackOn: defaults.bool(forKey: Pref.cloudSavesFallback))
         let built = games.filter { $0.macApp != nil }
         // The library's cloud roots, made here: prepareRoot gives the folder its Finder icon through NSWorkspace, a main-thread API
         let google = CloudSaves.googleFolder(base: settings.googleBase)
@@ -1121,10 +1127,17 @@ final class AppModel {
         cloudApplyGeneration &+= 1
         let generation = cloudApplyGeneration
         // The folders are read, made and (for a legacy layout) moved off the main thread: iCloud Drive can be slow, and a folder that is
-        // only in the cloud is downloaded when it is read
+        // only in the cloud is downloaded when it is read. One plan at a time, and only the newest: two at once could give one game two folders,
+        // and one of an older choice that ended last wrote its routes over the newer one's
+        let earlier = cloudPlan
+        let plan = Task { () -> [String: String]? in
+            _ = await earlier?.value
+            guard generation == cloudApplyGeneration else { return nil }
+            return await Task.detached(priority: .utility) { Self.planCloudFolders(built, settings) }.value
+        }
+        cloudPlan = plan
         Task {
-            let targets = await Task.detached(priority: .utility) { Self.planCloudFolders(built, settings) }.value
-            guard generation == cloudApplyGeneration else { return }   // a newer apply (another scan, another choice) owns the result
+            guard let targets = await plan.value, generation == cloudApplyGeneration else { return }   // a newer apply (another scan, another choice) owns the result
             defer { publishManifests() }   // after the folders changed: each game folder of iCloud Drive › AetherNX says what the game is (docs/companion.md)
             guard !targets.isEmpty else { return }
             let changed = CloudSaves.applyLibraryFolders(targets)
@@ -1137,13 +1150,16 @@ final class AppModel {
     }
 
     @ObservationIgnored private var cloudApplyGeneration = 0
+    @ObservationIgnored private var cloudPlan: Task<[String: String]?, Never>?
 
     struct CloudPlanInput: Sendable {
         var folder: String
         var automatic: String
         var googleBase: String
         var fallbackOn: Bool
-        var running: Set<String>
+        /// Whether the app of a preferences domain runs, asked as each game's turn comes: a plan can wait minutes for iCloud Drive, and a game
+        /// started meanwhile had its save's folder moved while it played.
+        var isRunning: @Sendable (String) -> Bool = { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
     }
 
     /// Each built game's cloud folder under the library's choice, made where needed; the games' own routes are written here (CFPreferences is
@@ -1151,7 +1167,7 @@ final class AppModel {
     /// `domain` is the game app's preferences domain (a check passes throwaway ones).
     nonisolated static func planCloudFolders(_ games: [Game], _ input: CloudPlanInput,
                                              domain domainOf: (Game) -> String? = { CloudSaves.domain(for: $0) }) -> [String: String] {
-        let folder = input.folder
+        let folder = CloudSaves.plain(input.folder)
         let google = CloudSaves.googleFolder(base: input.googleBase)
         let managedRoots = [CloudSaves.automaticFolder(), CloudSaves.aetherFolder(), google].filter { !$0.isEmpty }
         let managed = managedRoots.contains(folder)
@@ -1162,7 +1178,7 @@ final class AppModel {
         var claimed: [String: String] = [:]
         // By title ID, so which of two games of one name keeps the plain name does not depend on the order of the scan
         for game in games.sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
-            guard let domain = domainOf(game), let id = game.titleId, !input.running.contains(domain) else { continue }
+            guard let domain = domainOf(game), let id = game.titleId, !input.isRunning(domain) else { continue }
             // The saves of the layout before, in the folder of this game and in the old iCloud Drive › HorizonNative Saves (one of the library's own)
             let legacy = CloudFolders.legacyFolders(titleID: id)
             let old = CloudSaves.setting(domain: domain)
@@ -1171,8 +1187,9 @@ final class AppModel {
                 // A folder chosen for this game stays as chosen (docs/frontends.md, The cloud saves folder). When it is a managed root itself
                 // (iCloud Drive › AetherNX, My Drive › AetherNX), an app that finds its own folder there by its marker is routed through that root:
                 // its save goes into its own folder of the root, and the choice is not rewritten into that folder
-                if managedRoots.contains(path), CloudSaves.supportsManagedFolders(game), CloudFolders.accessible(URL(fileURLWithPath: path)) {
-                    CloudSaves.routes(domain: domain, primary: path, fallback: nil)
+                let chosen = CloudSaves.plain(path)
+                if managedRoots.contains(chosen), CloudSaves.supportsManagedFolders(game), CloudFolders.accessible(URL(fileURLWithPath: chosen)) {
+                    CloudSaves.routes(domain: domain, primary: chosen, fallback: nil)
                 }
                 continue
             }
@@ -1193,8 +1210,12 @@ final class AppModel {
                 let target = CloudSaves.libraryTarget(folder, gameName: game.name, titleID: id, claimed: claimed)
                 if target != folder { claimed[target] = id.uppercased() }
                 if !target.isEmpty && rootThere && CloudSaves.makeFolder(target) {
-                    let settled = CloudFolders.settleGameFolder(URL(fileURLWithPath: target, isDirectory: true), titleID: id, extra: legacy)
-                    CloudSaves.noteSettlement(settled, titleID: id, folder: target)
+                    // Only a game's own folder takes in the saves of its older places. A folder picked by hand is every game's, also one in a folder
+                    // called AetherNX: the first game's saves were moved into it, and it was marked as that game's alone
+                    if target != folder {
+                        let settled = CloudFolders.settleGameFolder(URL(fileURLWithPath: target, isDirectory: true), titleID: id, extra: legacy)
+                        CloudSaves.noteSettlement(settled, titleID: id, folder: target)
+                    }
                     GameExtras.prepare(folder: target, game: game)
                 }
                 CloudSaves.routes(domain: domain, primary: nil, fallback: nil)
@@ -1323,6 +1344,11 @@ final class AppModel {
     /// `app`: the Mac app of the engine chosen for the game (EngineResolver); the first Mac app by default.
     func play(_ game: Game, app chosenApp: String? = nil) {
         guard removingGameID != game.id, let app = chosenApp ?? game.macApp, !startingGameIDs.contains(game.id) else { return }
+        // Its app is copied, then the original deleted: a game started meanwhile lost its app while it played
+        if let job = jobFor(game), job.isRunning, job.kind == .move {
+            errorMessage = String(localized: "The build of \(game.name) is being moved: play it once the move has ended.")
+            return
+        }
         // A game already open comes to the front as it is; one that starts plays online when online play is on and Nextendo takes it
         // (docs/online.md): what it needs goes into its environment only, which the app passes to the engine it starts.
         guard !playLog.isRunning(game) else { return open(app, environment: nil) }
@@ -1330,8 +1356,7 @@ final class AppModel {
         Task {
             await refreshExtras(of: [game], within: .seconds(5))   // the mods on and the cheats folder, as the game's folder holds them now
             let online = await nextendo.onlineStart(for: game)
-            startingGameIDs.remove(game.id)
-            open(app, environment: online.environment)
+            open(app, environment: online.environment) { self.startingGameIDs.remove(game.id) }
             if online.environment != nil { let playLog = playLog; nextendo.follow(game) { playLog.isRunning(game) } }   // the presence loop holds the play log, not the model
             if let notice = online.notice { errorMessage = notice }
         }
@@ -1340,12 +1365,18 @@ final class AppModel {
     /// Games whose start waits on Nextendo: a second Play does nothing meanwhile.
     private var startingGameIDs: Set<Game.ID> = []
 
-    private func open(_ app: String, environment: [String: String]?) {
+    /// The game runs, or Play was pressed and its app is not up yet (its mods are read, Nextendo is asked): its save, its files and its build are
+    /// left alone, as its app is about to use them.
+    func isOpen(_ game: Game) -> Bool { playLog.isRunning(game) || startingGameIDs.contains(game.id) }
+
+    /// `started`: the app is up, or could not be opened.
+    private func open(_ app: String, environment: [String: String]?, started: (@MainActor () -> Void)? = nil) {
         let configuration = NSWorkspace.OpenConfiguration()
         if let environment { configuration.environment = environment }
         NSWorkspace.shared.openApplication(at: URL(filePath: app), configuration: configuration) { _, error in
-            if let error {
-                Task { @MainActor in self.errorMessage = error.localizedDescription }
+            Task { @MainActor in
+                started?()
+                if let error { self.errorMessage = error.localizedDescription }
             }
         }
     }
@@ -1373,7 +1404,7 @@ final class AppModel {
     /// while the question was open.
     func confirmMoveToTrash(_ path: String, of game: Game? = nil, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
         confirmation = Confirmation(title: title, message: message, actionTitle: String(localized: "Move to Trash")) { [weak self] in
-            if let self, let game, self.jobFor(game)?.isRunning == true || self.playLog.isRunning(game) {
+            if let self, let game, self.jobFor(game)?.isRunning == true || self.isOpen(game) {
                 self.errorMessage = String(localized: "While the game is open or its build runs, nothing of it can be removed.")
                 return
             }
@@ -1479,9 +1510,9 @@ final class AppModel {
     func measure(_ game: Game) {
         guard removalPlans[game.id] == nil, !measuring.contains(game.id) else { return }
         measuring.insert(game.id)
-        let folders = libraryFolders, generation = planGeneration
+        let folders = libraryFolders, generation = planGeneration, others = games.filter { $0.id != game.id }
         Task {
-            let plan = await Task.detached(priority: .utility) { RemovalPlan.make(for: game, libraryFolders: folders) }.value
+            let plan = await Task.detached(priority: .utility) { RemovalPlan.make(for: game, libraryFolders: folders, others: others) }.value
             measuring.remove(game.id)
             if generation == planGeneration {
                 removalPlans[game.id] = plan
@@ -1492,17 +1523,23 @@ final class AppModel {
     }
 
     /// Removes the chosen parts of a game, to the Trash or for good. With the game files gone, its folder goes too when
-    /// nothing else is left in it, and a library folder that was only this game leaves the library.
+    /// nothing else is left in it, and a library folder that was only this game leaves the library. When the library has another copy of the
+    /// game, the one that goes leaves it the save, the log, the settings and the hours played, which the two share by their title ID.
     @discardableResult
-    func remove(_ items: [RemovalPlan.Item], of game: Game, permanently: Bool, forgetsGame: Bool) -> Bool {
+    func remove(_ asked: [RemovalPlan.Item], of game: Game, permanently: Bool, forgetsGame: Bool) -> Bool {
         guard removingGameID == nil, pendingDeviceBuild != game.id, jobFor(game)?.isRunning != true else { return false }
-        guard !RemovalPlan.needsConnectedBuildDisk(game, kinds: Set(items.map(\.kind))) else {
+        guard !RemovalPlan.needsConnectedBuildDisk(game, kinds: Set(asked.map(\.kind))) else {
             errorMessage = String(localized: "Connect the build disk to remove the selected items.")
             return false
         }
-        guard !playLog.isRunning(game) else {   // its app runs from the extracted files and writes the saves
+        guard !isOpen(game) else {   // its app runs from the extracted files and writes the saves
             errorMessage = String(localized: "\(game.name) is open: quit it before removing it.")
             return false
+        }
+        let hasCopy = Self.hasAnotherCopy(of: game, in: games)
+        let items = forgetsGame && hasCopy ? asked.filter { !RemovalPlan.Kind.ofTitle.contains($0.kind) } : asked
+        if items.count != asked.count {
+            log(String(localized: "The library has another copy of \(game.name): its save, its log and its settings stay for it."), kind: .info)
         }
         let requested = items.flatMap(\.paths)
         let paths = requested.filter(Self.isSafeToRemove)
@@ -1527,13 +1564,15 @@ final class AppModel {
                 if failures.isEmpty { libraryFolders.removeAll { RemovalPlan.canonical($0) == RemovalPlan.canonical(folder) } }
             }
             if failures.isEmpty && forgetsGame {
-                if let id = game.titleId, !games.contains(where: { $0.id != game.id && $0.titleId == id }) {
+                if let id = game.titleId, !hasCopy {
                     artwork.forget(id)
                     failures += await Self.discard([artwork.directory.appending(path: id).path], permanently: permanently)
                 }
                 if failures.isEmpty {
-                    playLog.forget(game)
-                    verdicts.set(nil, for: game)
+                    if !hasCopy {
+                        playLog.forget(game)
+                        verdicts.set(nil, for: game)
+                    }
                     lastSuccess[game.id] = nil
                     outcomes[game.id] = nil
                     buildQueue.removeAll { $0.gameID == game.id }
@@ -1550,6 +1589,12 @@ final class AppModel {
             rescan()
         }
         return true
+    }
+
+    /// Whether another entry of the library is the same title: a second copy of the game in another folder.
+    nonisolated static func hasAnotherCopy(of game: Game, in games: [Game]) -> Bool {
+        guard let id = game.titleId?.uppercased() else { return false }
+        return games.contains { $0.id != game.id && $0.titleId?.uppercased() == id }
     }
 
     /// The preference domains whose cached settings are cleared after a removal: those whose file in ~/Library/Preferences is gone (moved to the

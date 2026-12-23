@@ -1761,3 +1761,7 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode 还没有 iOS 平台，因此无法为设备构建。";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "在 Xcode › Settings › Components 中点按 iOS 旁边的 Get，然后再次安装。";
+
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "正在移动 %@ 的构建：移动完成后再玩。";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "资料库中还有 %@ 的另一份副本：它的存档、日志和设置会为那份副本保留。";

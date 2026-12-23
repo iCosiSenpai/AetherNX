@@ -1331,7 +1331,7 @@ var managedGame = game
 managedGame.macApps = [dc8App]
 let dc8Domain = "\(checkPreferences)/studio-check.dc8"
 CloudSaves.choose(googleRoot, domain: dc8Domain)
-_ = AppModel.planCloudFolders([managedGame], .init(folder: "", automatic: "", googleBase: "\(dc8)/Drive", fallbackOn: false, running: []), domain: { _ in dc8Domain })
+_ = AppModel.planCloudFolders([managedGame], .init(folder: "", automatic: "", googleBase: "\(dc8)/Drive", fallbackOn: false), domain: { _ in dc8Domain })
 expect(CloudSaves.setting(domain: dc8Domain) == .folder(googleRoot, inherited: false) && CloudSaves.savedRoots(domain: dc8Domain) == [googleRoot],
        "a managed root chosen for one game stays as chosen, and the app is routed through it (\(CloudSaves.setting(domain: dc8Domain)), \(CloudSaves.savedRoots(domain: dc8Domain)))")
 CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Domain)
@@ -1339,7 +1339,7 @@ CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Dom
 // A game that cannot have a folder of its own (both its names are marked for other games) is left as it was: never routed into another game's folder
 let takenRoot = "\(dc8)/Drive/AetherNX"
 for name in [CloudFolders.folderName(managedGame.name), CloudFolders.folderName(managedGame.name) + " [\(title)]"] { put("\(takenRoot)/\(name)/.aethernx-title", "0100000000990099\n") }
-let takenPlan = AppModel.planCloudFolders([managedGame], .init(folder: googleRoot, automatic: "", googleBase: "\(dc8)/Drive", fallbackOn: false, running: []), domain: { _ in dc8Domain })
+let takenPlan = AppModel.planCloudFolders([managedGame], .init(folder: googleRoot, automatic: "", googleBase: "\(dc8)/Drive", fallbackOn: false), domain: { _ in dc8Domain })
 expect(takenPlan.isEmpty && CloudSaves.setting(domain: dc8Domain) == .unset
        && (try? String(contentsOfFile: "\(takenRoot)/\(CloudFolders.folderName(managedGame.name))/.aethernx-title", encoding: .utf8)) == "0100000000990099\n",
        "a game whose folder names are other games' is not routed into one of them (\(takenPlan))")
@@ -2305,6 +2305,7 @@ case "$1 $2" in
   "engines --json") cat "$here/engines.json";;
   "engines updates") cat "$here/updates.json";;
   "engines update") cp "$here/updated.json" "$here/updates.json";;
+  "engines install") sleep 0.4;;
   "engines uninstall") echo '{"schema": 1, "engines": []}' > "$here/updates.json";;
   "devices --json") cat "$here/devices.json";;
   "companion status") cat "$here/status.json"; exit 1;;
@@ -2371,6 +2372,44 @@ func standInCalls(_ prefix: String) -> [String] {
     model.build(cedar, target: .mac)
     expect(await eventually { model.job?.gameID == cedar.id }, "so a build queued later starts by itself when the one before it ends")
     expect(await eventually { model.job?.isRunning != true && model.buildQueue.isEmpty }, "and ends")
+
+    // An engine installed for a build: that build goes before the ones that waited meanwhile (audit of 2.3.0)
+    let installedFirst = standInCalls("build ").count
+    model.installEngine("nxnative", for: alder, target: .mac) { ok in if ok { model.build(alder, target: .mac) } }
+    model.build(birch, target: .mac)
+    expect(await eventually { standInCalls("build ").count == installedFirst + 2 && model.job?.isRunning != true }, "an engine's install, its build and the queued one all run")
+    expect(standInCalls("build ").suffix(2).map { $0.contains("Alder") } == [true, false], "the build the engine was installed for is the first \(standInCalls("build ").suffix(2))")
+
+    // A game is not started while its build moves: the original of its app is deleted at the end
+    var moving = birch
+    moving.workMovesTo = "\(standIn)/moved/Birch/w"
+    moving.macApps = ["\(standIn)/none/Birch.app"]
+    model.moveBuild(moving)
+    model.play(moving)
+    expect(model.job?.kind == .move && model.errorMessage?.contains("Birch") == true && !model.isOpen(moving), "Play says that the build is moving, and starts nothing")
+    expect(await eventually { model.job?.isRunning != true }, "the move ends")
+    model.errorMessage = nil
+    model.dismissJob()
+
+    // One of two copies of a game removed with everything: what the two share by their title ID stays for the other
+    var copy = alder
+    copy.id = "\(standIn)/Alder copy"
+    copy.folder = copy.id
+    copy.titleId = birch.titleId   // the library's Birch is the other copy
+    put("\(copy.folder)/game.bin", "g"); put("\(standIn)/shared-save/save/slot.bin", "progress")
+    expect(AppModel.hasAnotherCopy(of: copy, in: model.games) && !AppModel.hasAnotherCopy(of: birch, in: model.games), "a second copy is known by its title ID, and a game is no copy of itself")
+    let everything = [RemovalPlan.Item(kind: .gameFiles, paths: ["\(copy.folder)/game.bin"], size: 1), RemovalPlan.Item(kind: .saves, paths: ["\(standIn)/shared-save"], size: 1)]
+    expect(model.remove(everything, of: copy, permanently: true, forgetsGame: true), "the copy is removed")
+    expect(await eventually { model.removingGameID == nil }, "and the removal ends")
+    expect(!fm.fileExists(atPath: "\(copy.folder)/game.bin") && read("\(standIn)/shared-save/save/slot.bin") == "progress", "its files go, the save the other copy plays stays")
+    expect(model.remove([everything[1]], of: copy, permanently: true, forgetsGame: false), "the save alone, asked for by name, still goes")
+    expect(await eventually { model.removingGameID == nil && !fm.fileExists(atPath: "\(standIn)/shared-save") }, "and is gone")
+
+    // A link's question does not take the place of the one on screen
+    model.confirmation = Confirmation(title: "mine", message: "", actionTitle: "OK") {}
+    StudioLinks.handle(.play(titleID: "0100000000A10000"), model: model, presentation: presentation, selection: presentation.selection) {}
+    expect(model.confirmation?.title == "mine", "a link from outside leaves the question being answered")
+    model.confirmation = nil
 
     // Settings › Engines: an engine's row after its Update, and after its removal
     await model.engineUpdates.check(engine: model.engine, refresh: true)
@@ -2496,6 +2535,130 @@ try StudioPresentation.copyWhole(URL(filePath: "\(root)/ipa/Game.ipa"), to: URL(
 expect((try? String(contentsOfFile: "\(root)/ipa/out/Game.ipa", encoding: .utf8)) == "new", "an exported IPA takes the place of the older one")
 expect((try? StudioPresentation.copyWhole(URL(filePath: "\(root)/ipa/none.ipa"), to: URL(filePath: "\(root)/ipa/out/None.ipa"))) == nil
        && (try? fm.contentsOfDirectory(atPath: "\(root)/ipa/out")) == ["Game.ipa"], "a copy that fails leaves nothing")
+
+// MARK: The state audit of 2.3.0 (plan-context/research/mandate-2026-12-23/state.md)
+
+// Another user's sync state, journal and backups lie beside the saves and are not part of them (dm/host/save_sync.c: <save>.sync, .pull, -backups, .lock)
+let syncedSave = "\(root)/sb-synced/\(title)"
+put("\(syncedSave)/save/slot.bin", "p1-a"); put("\(syncedSave)/save_user2/slot.bin", "p2-a"); put("\(syncedSave)/save_user2.size", "1 1\n")
+put("\(syncedSave)/save_user2.sync", "state a"); put("\(syncedSave)/save_user2.lock", ""); put("\(syncedSave)/save_user2-backups/2026-01-01 10.00.00 local/save/slot.bin", "p2-old")
+expect(SaveBackups.parts(saveDir: syncedSave) == ["save", "save_user2", "save_user2.size"], "a save's parts are the saves, their size notes and the user list \(SaveBackups.parts(saveDir: syncedSave))")
+let syncedBackup = try SaveBackups.backUp(saveDir: syncedSave, now: Date(timeIntervalSince1970: 1_900_000_200))
+put("\(syncedSave)/save_user2/slot.bin", "p2-b"); put("\(syncedSave)/save_user2.sync", "state b"); put("\(syncedSave)/save_user2-backups/2026-02-02 10.00.00 local/save/slot.bin", "p2-newer")
+put("\(syncedBackup)/save_user2.sync", "state a")   // as a backup made before this version has it
+if let entry = SaveBackups.list(saveDir: syncedSave).first(where: { $0.path == syncedBackup }) { _ = try SaveBackups.restore(entry, saveDir: syncedSave) }
+expect(read("\(syncedSave)/save_user2/slot.bin") == "p2-a" && read("\(syncedSave)/save_user2.sync") == "state b",
+       "a restore leaves the other user's sync state, so the restored save counts as changed and is sent, not replaced by the cloud's")
+expect(fm.fileExists(atPath: "\(syncedSave)/save_user2-backups/2026-02-02 10.00.00 local/save/slot.bin"), "and that user's own backups")
+put("\(syncedSave)/save_user2.pull", "kept")
+expect(SaveBackups.syncInterrupted(saveDir: syncedSave) && (try? SaveBackups.backUp(saveDir: syncedSave)) == nil, "a cut-off sync of another user's save waits for the next start too")
+try? fm.removeItem(atPath: "\(syncedSave)/save_user2.pull")
+// Back Up Now cut off half way
+put("\(syncedSave)/save-backups/\(SaveBackups.unfinishedPrefix)X/save/slot.bin", "half")
+expect(!SaveBackups.list(saveDir: syncedSave).contains { $0.name.hasPrefix(SaveBackups.unfinishedPrefix) }, "a copy that did not end is no backup")
+_ = try SaveBackups.backUp(saveDir: syncedSave, now: Date(timeIntervalSince1970: 1_900_000_300))
+expect(!entries("\(syncedSave)/save-backups").contains { $0.hasPrefix(SaveBackups.unfinishedPrefix) }, "and the next backup removes it")
+
+// A folder of iCloud Drive › AetherNX picked by hand for several games: the Danger Zone takes one game's part of it
+let sharedRoot = "\(root)/shared-cloud/AetherNX"
+put("\(sharedRoot)/Saves/\(title)/save.dmsync", "mine"); put("\(sharedRoot)/Saves/\(otherTitle)/save.dmsync", "another game's"); put("\(sharedRoot)/Stray/\(title)/save.dmsync", "own")
+expect(CloudSaves.holdsOtherTitles("\(sharedRoot)/Saves", titleID: title) && !CloudSaves.holdsOtherTitles("\(sharedRoot)/Stray", titleID: title), "a folder of several games' saves is told from a game's own")
+expect(RemovalPlan.cloudFolders(in: [sharedRoot], titleID: title) == ["\(sharedRoot)/Saves/\(title)", "\(sharedRoot)/Stray"],
+       "removing a game's iCloud saves never takes another game's \(RemovalPlan.cloudFolders(in: [sharedRoot], titleID: title))")
+// A hand-picked library folder inside one called AetherNX (the engine's own folder is) stays every game's
+var unmanaged = game
+unmanaged.macApps = []
+_ = AppModel.planCloudFolders([unmanaged], .init(folder: "\(sharedRoot)/Saves/", automatic: "", googleBase: "", fallbackOn: false, isRunning: { _ in false }), domain: { _ in dc8Domain })
+expect(!fm.fileExists(atPath: "\(sharedRoot)/Saves/\(CloudFolders.marker)") && read("\(sharedRoot)/Stray/\(title)/save.dmsync") == "own" && read("\(sharedRoot)/Saves/\(title)/save.dmsync") == "mine",
+       "no save is moved into it, and it is not marked as one game's")
+CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Domain)
+// The same root given with a panel's trailing slash is the managed root; a running game is left alone
+_ = AppModel.planCloudFolders([managedGame], .init(folder: "\(root)/slash/Drive/AetherNX/", automatic: "", googleBase: "\(root)/slash/Drive/", fallbackOn: false, isRunning: { _ in false }), domain: { _ in dc8Domain })
+expect(CloudSaves.savedRoots(domain: dc8Domain).isEmpty, "a root that is not there routes nothing")
+try? fm.createDirectory(atPath: "\(root)/slash/Drive/AetherNX", withIntermediateDirectories: true)
+let slashInput = AppModel.CloudPlanInput(folder: "\(root)/slash/Drive/AetherNX/", automatic: "", googleBase: "\(root)/slash/Drive/", fallbackOn: false, isRunning: { _ in false })
+var runningInput = slashInput
+runningInput.isRunning = { $0 == dc8Domain }
+expect(AppModel.planCloudFolders([managedGame], runningInput, domain: { _ in dc8Domain }).isEmpty && entries("\(root)/slash/Drive/AetherNX").isEmpty, "a game that runs when its turn comes keeps its folder and its route")
+expect(AppModel.planCloudFolders([managedGame], slashInput, domain: { _ in dc8Domain }).count == 1 && CloudSaves.savedRoots(domain: dc8Domain) == ["\(root)/slash/Drive/AetherNX"],
+       "a root picked in a panel, with its trailing slash, is known for the root it is \(CloudSaves.savedRoots(domain: dc8Domain))")
+CloudSaves.routes(domain: dc8Domain, primary: nil, fallback: nil); forget(dc8Domain)
+
+// D-G6, second half: game.json only in a cloud root of the layout, not in any folder whose parent is called AetherNX
+let gitHome = "\(root)/dg6"
+expect(GameManifest.folder(macSetting: .folder("\(gitHome)/AetherNX/saves", inherited: false), libraryFolder: "", gameName: "X", home: gitHome) == nil
+       && GameManifest.folder(macSetting: .folder("\(gitHome)/Dropbox/AetherNX/X", inherited: true), libraryFolder: "", gameName: "X", home: gitHome) == nil,
+       "a folder picked by hand in one called AetherNX gets no game.json, and no picture there is replaced")
+let gitAccount = "\(gitHome)/Library/CloudStorage/GoogleDrive-a@example.com"
+for name in ["My Drive/AetherNX", ".shortcut-targets-by-id", ".Trash"] { try? fm.createDirectory(atPath: "\(gitAccount)/\(name)", withIntermediateDirectories: true) }
+expect(GameManifest.folder(macSetting: .folder("\(gitAccount)/My Drive/AetherNX/X", inherited: true), libraryFolder: "", gameName: "X", home: gitHome) == "\(gitAccount)/My Drive/AetherNX/X",
+       "a game's folder in Google Drive › AetherNX does")
+expect(CloudSaves.isProviderRoot("\(gitHome)/My Drive/AetherNX", home: gitHome, googleBase: "\(gitHome)/My Drive/") && !CloudSaves.isProviderRoot("\(gitHome)/My Drive/AetherNX", home: gitHome, googleBase: "")
+       && !CloudSaves.isProviderRoot("AetherNX", home: gitHome, googleBase: ""), "and so does the My Drive chosen in Settings, wherever Google Drive mirrors it")
+try? fm.moveItem(atPath: "\(gitAccount)/My Drive", toPath: "\(gitAccount)/Mój dysk")
+expect(CloudSaves.googleAccounts(home: gitHome, volumes: "\(gitHome)/none").map(\.myDrive) == ["\(gitAccount)/Mój dysk"], "a My Drive in another language is found beside Google Drive's hidden folders")
+
+// An IPA another game of the library lists too: two game folders of one name share a folder of the builds folder
+var withIPA = game, besideIt = game
+withIPA.ipas = ["\(lib)/some.ipa", "\(lib)/mine.ipa"]
+put("\(lib)/mine.ipa", "PK")
+besideIt.id = "/l/other"; besideIt.titleId = otherTitle; besideIt.ipas = ["\(lib)/some.ipa"]
+expect(names(RemovalPlan.make(for: withIPA, libraryFolders: [], others: [besideIt]), .apps).filter { $0.hasSuffix(".ipa") } == ["mine.ipa"], "an IPA that may be another game's is not removed with this one")
+
+// Which game an open app is: the library's app, a copy of it elsewhere, another engine's app; never an app of someone else
+let elsewhereApp = "\(root)/copies/Applications/Stray.app"
+try? fm.createDirectory(atPath: "\(elsewhereApp)/Contents", withIntermediateDirectories: true)
+try? PropertyListSerialization.data(fromPropertyList: ["DMTitleID": title], format: .xml, options: 0).write(to: URL(filePath: "\(elsewhereApp)/Contents/Info.plist"))
+let withEngineApp = scanGame(#"{"id": "/l/a", "kind": "packages", "title_id": "\#(title)", "name": "A", "folder": "/l/a", "mac_apps": ["/l/a/A.app"], "capabilities": {"generation": 1, "engines": {"nxkit": {"mac": true, "ios": false, "apps": ["/l/a/A (nxkit).app"]}}}}"#)
+let known = PlayLog.apps(of: [withEngineApp])
+expect(known == ["/l/a/A.app": title, "/l/a/A (nxkit).app": title], "another engine's app is followed as the game's own \(known)")
+expect(PlayLog.key(ofAppAt: URL(filePath: elsewhereApp), bundleID: "io.github.icosisenpai.horizonnative.\(title.lowercased())", known: known) == title,
+       "a copy of the app in Applications is the game: its save is not restored under it")
+expect(PlayLog.key(ofAppAt: URL(filePath: elsewhereApp), bundleID: "com.example.other", known: known) == nil
+       && PlayLog.key(ofAppAt: URL(filePath: elsewhereApp), bundleID: "io.github.icosisenpai.horizonnative.x", known: ["/b": otherTitle]) == nil, "someone else's app is not, nor a game the library has not")
+
+// The play log with a record this version cannot read: the others stay, and the whole is kept aside
+let logDefaults = UserDefaults(suiteName: "\(checkPreferences)/studio-check.playlog")!
+let mixedLog = Data(#"{"0100000000990000": {"seconds": 3600, "sessions": 2, "days": {}}, "0100000000880000": {"seconds": "later format"}}"#.utf8)
+logDefaults.set(mixedLog, forKey: "playLog")
+expect(PlayLog.stored(in: logDefaults).mapValues(\.seconds) == [title: 3600] && logDefaults.data(forKey: PlayLog.unreadableKey) == mixedLog, "one unreadable record does not wipe every game's hours")
+logDefaults.set(Data("not JSON".utf8), forKey: "playLog")
+expect(PlayLog.stored(in: logDefaults).isEmpty && logDefaults.data(forKey: PlayLog.unreadableKey) == Data("not JSON".utf8), "a damaged log is kept aside before a new one is written")
+
+// A check of the engines dated in the future, made while the Mac's clock was wrong
+expect(EngineAutoUpdate.checkDue(enabled: true, lastCheck: Date().addingTimeInterval(400 * 86_400), now: Date(), idle: true, readOnly: false), "a check dated next year does not put the daily one off until then")
+
+// Online play turned off while Nextendo renews the sign-in: it is no sign-out, so the renewed tokens are kept
+@MainActor func renewalChecks() async {
+    let server = FakeNextendo(), store = MemoryNextendoSessionStore(signedIn(expires: -10))
+    server.answer("/api/oauth/token", [(200, #"{"access_token": "A2", "refresh_token": "R2", "expires_in": 3600}"#)])
+    let account = NextendoAccount(defaults: nextendoDefaults, store: store, send: { request in
+        try? await Task.sleep(for: .milliseconds(150))
+        return try await server.send(request)
+    })
+    let asking = Task { await account.refresh(force: true) }
+    try? await Task.sleep(for: .milliseconds(50))
+    account.setOn(false)
+    await asking.value
+    expect(account.session == nil && account.problem == nil && store.load()?.tokens.refresh == "R2", "the renewed sign-in is in the store, not in memory, and nothing went wrong")
+    account.setOn(true)
+}
+await renewalChecks()
+
+// A direction held on a controller when AetherNX goes behind (a game started) stops there: its release is never told
+@MainActor func gamepadChecks() async {
+    let pad = Gamepad()
+    var moves = 0
+    pad.onEvent = { if $0 == .left { moves += 1 } }
+    pad.hold(.left)
+    try? await Task.sleep(for: .milliseconds(700))
+    expect(moves >= 2, "a held direction repeats (\(moves))")
+    NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: nil)
+    let stopped = moves
+    try? await Task.sleep(for: .milliseconds(500))
+    expect(moves == stopped, "and stops once AetherNX is not in front (\(moves - stopped) more)")
+}
+await gamepadChecks()
 
 print("studio check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

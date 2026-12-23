@@ -256,6 +256,8 @@ enum StudioLinks {
         }
         showWindow()
         selection.selectedID = game.id
+        // A question of AetherNX's own on screen stays: a page that opens a link must not put its question in the place of the one being answered
+        guard model.confirmation == nil else { return }
         if case .play = link, presentation.action(for: game) == .play {
             model.confirmation = Confirmation(title: String(localized: "Start \(game.name)?"),
                                               message: String(localized: "A link from outside AetherNX asks to start this game. Nothing else is started."),

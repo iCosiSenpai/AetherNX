@@ -1761,3 +1761,7 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode에 아직 iOS 플랫폼이 없어서 기기용으로 빌드할 수 없어요.";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components에서 iOS 옆의 Get을 누른 다음 다시 설치해 주세요.";
+
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "%@의 빌드를 이동 중이에요. 이동이 끝난 뒤 플레이하세요.";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "보관함에 %@의 다른 사본이 있어요. 세이브 데이터, 로그, 설정은 그 사본을 위해 남겨 둬요.";

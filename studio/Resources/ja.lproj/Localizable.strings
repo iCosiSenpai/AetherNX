@@ -1762,3 +1762,7 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode にまだ iOS プラットフォームがないため、デバイス用にビルドできません。";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components で iOS の横の Get を押してから、もう一度インストールしてください。";
+
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "%@のビルドを移動中です。移動が終わってからプレイしてください。";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "ライブラリに%@の別のコピーがあります。セーブデータ、ログ、設定はそのコピーのために残します。";
