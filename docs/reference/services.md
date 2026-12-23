@@ -542,6 +542,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Found on:** the host audit of 2026-12-17, from the code.
 - **Check:** `t_fs` (13) makes a 0x300-byte file and a 256-byte folder, lists, reads and renames them after a Commit and a new mount, and refuses a longer name.
 
+### The first cloud save never arrived in a folder on an exFAT drive or a network share
+
+- **Symptom:** with the cloud saves folder on an exFAT or FAT drive, or a share without exclusive renames, each send ends in `[RED] save sync: sending to <folder>/<title ID>/save.dmsync failed (errno=45)` and the folder never holds a save.
+- **Cause:** the first store of a save publishes its part file with `renamex_np(RENAME_EXCL)`, so that a save another device sent meanwhile is not replaced. Those volumes answer `ENOTSUP`. A later store uses a plain `rename` after comparing the file, but there was never a first one.
+- **Fix:** `save_sync.c`, `rename_new`: on `ENOTSUP` the name is looked at first (`lstat`) and the part renamed only when nothing is there. The per-title folder lock, held by then, keeps this machine's other stores out; against another machine it is as strong as the compare a later store makes.
+- **Check:** `t_save_sync_metadata` ("a cloud folder without RENAME_EXCL") stores the first save with `RENAME_EXCL` answering `ENOTSUP`, and keeps a save, or an iCloud placeholder, that is there already. `renamex_np` was seen to answer `ENOTSUP` on exFAT and FAT32 disk images (macOS 27).
+- **Found on:** the audit of 2026-12-23; no game needed.
+
 ### Interrupted cloud sends left part files in the cloud folder
 
 - **Symptom:** files named `save.dmsync.<number>-<number>.nosync` collect in the game's cloud folder, each a whole packed save.

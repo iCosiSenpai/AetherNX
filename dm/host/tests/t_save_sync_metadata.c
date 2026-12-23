@@ -146,7 +146,9 @@ static int test_rename(const char *from, const char *to) {
     if (!r) crash_point();
     return r;
 }
+static int no_rename_excl;   // the folder is on a volume without RENAME_EXCL (exFAT, FAT, a network share): ENOTSUP, whatever is there
 static int test_renamex_np(const char *from, const char *to, unsigned flags) {
+    if (no_rename_excl && flags == RENAME_EXCL) { errno = ENOTSUP; return -1; }
     if (fail_stage_publish && strstr(from, "/.cloud-stage.")) {
         fail_stage_publish = 0; errno = EIO; return -1;
     }
@@ -567,6 +569,28 @@ static void stale_part_cases(const char *folder) {
     CHECK(ss_store_conditional(local, cf, &none) == SS_STORE_OK && is(cf, "packed save"), "the store goes through");
     CHECK(access(stale, F_OK) != 0, "a part file older than an hour is removed");
     CHECK(!access(fresh, F_OK) && !access(other, F_OK) && !access(odd, F_OK), "a part of a send under way, and files that are no part, stay");
+    rm_tree(dir);
+}
+
+// A cloud saves folder on a volume that has no exclusive rename (checked on exFAT and FAT disk images: ENOTSUP): the first save arrives there, and one that is there already
+// is not replaced by a store that saw none
+static void no_excl_cases(const char *folder) {
+    const char *name = "a cloud folder without RENAME_EXCL";
+    char dir[PATH_MAX], cf[PATH_MAX], local[PATH_MAX], ph[PATH_MAX];
+    snprintf(dir, sizeof dir, "%s/noexcl/0100000000010000", folder); rm_tree(dir); mkdirs(dir);
+    snprintf(cf, sizeof cf, "%s/save.dmsync", dir); snprintf(local, sizeof local, "%s/noexcl/packed", folder); put(local, "packed save");
+    snprintf(ph, sizeof ph, "%s/.save.dmsync.icloud", dir);
+    ss_cloud_id none = {0};
+    no_rename_excl = 1;
+    CHECK(ss_store_conditional(local, cf, &none) == SS_STORE_OK && is(cf, "packed save"), "the first save is stored");
+    put(cf, "another device's");
+    CHECK(ss_store_conditional(local, cf, &none) == SS_STORE_STALE && is(cf, "another device's"), "a save that came meanwhile is not replaced");
+    unlink(cf); put(ph, "listed");
+    CHECK(ss_store_conditional(local, cf, &none) == SS_STORE_STALE && access(cf, F_OK), "nor one that is only listed");
+    no_rename_excl = 0;
+    char **v; size_t n = 0, parts = 0;
+    if (!names_of(dir, &v, &n)) { for (size_t i = 0; i < n; i++) parts += ends(v[i], ".nosync"); free_names(v, n); }
+    CHECK(!parts, "no part file is left");
     rm_tree(dir);
 }
 
@@ -1433,6 +1457,7 @@ int main(void) {
     fetch_cases(folder);
     concurrent_send_cases(folder);
     stale_part_cases(folder);
+    no_excl_cases(folder);
     conflict_cloud_backup_cases(folder);
     xattr_failure_cases(folder);
     start_backup_cases(folder);

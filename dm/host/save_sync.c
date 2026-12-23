@@ -1707,6 +1707,16 @@ static void parts_prune(const char *dir, const char *base) {
     if (d) closedir(d);
 }
 
+// A rename that never replaces a file: 0, or -1 (errno EEXIST: there is one). exFAT, FAT and most network volumes have no RENAME_EXCL (ENOTSUP), and a cloud saves folder may
+// lie on one (a USB drive, a NAS): there the name is looked at first, under the folder lock the caller holds, which keeps every other store of this machine out
+static int rename_new(const char *from, const char *to) {
+    if (!renamex_np(from, to, RENAME_EXCL)) return 0;
+    if (errno != ENOTSUP) return -1;
+    struct stat st;
+    if (!lstat(to, &st)) { errno = EEXIST; return -1; }
+    return errno == ENOENT ? rename(from, to) : -1;
+}
+
 // Written beside the cloud file under a .nosync name (iCloud Drive does not upload those), then conditionally renamed under the per-title directory lock so a competing save is never overwritten
 int ss_store_conditional(const char *local, const char *cloud, const ss_cloud_id *expected) {
     static _Atomic unsigned seq;
@@ -1739,7 +1749,7 @@ int ss_store_conditional(const char *local, const char *cloud, const ss_cloud_id
     struct stat cur;
     if (!expected->present) {
         if (placeholder_path(cloud, ph, sizeof ph) && !lstat(ph, &cur)) res = SS_STORE_STALE;
-        else if (!renamex_np(part, cloud, RENAME_EXCL)) res = SS_STORE_OK;
+        else if (!rename_new(part, cloud)) res = SS_STORE_OK;
         else if (errno == EEXIST) res = SS_STORE_STALE;
         else err = errno;
     } else {
