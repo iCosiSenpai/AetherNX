@@ -288,7 +288,8 @@ int main(int argc, char **argv) {
     uint32_t send_to = 60; REQUIRE(h_sk_SetSockOpt(c, 0xffff, 0x1005, &send_to, sizeof send_to) == 0, "short SO_SNDTIMEO");
     g_game_errno = 115; long part = h_sk_Send(c, g_big, BIG, 0);
     CHECK(part > 0 && part < BIG && g_game_errno == 115, "a send its time limit ends gives the bytes it took");
-    CHECK(h_sk_Send(c, g_big, BIG, 0) == -1 && h_sk_GetLastError() == 11, "and one that took none is EAGAIN 11");
+    while ((more = h_sk_Send(c, g_big, BIG, 0)) > 0) part += more;   // the system may grow the buffers and take more meanwhile
+    CHECK(more == -1 && h_sk_GetLastError() == 11, "and one that took none is EAGAIN 11");
     CHECK(h_sk_SetSockOpt(c, 0xffff, 0x1005, none, sizeof none) == 0, "clear SO_SNDTIMEO");
     long at_once = h_sk_Send(c, g_big, BIG, 0x80);
     CHECK(at_once == -1 && h_sk_GetLastError() == 11, "MSG_DONTWAIT on a full buffer is EAGAIN 11");
