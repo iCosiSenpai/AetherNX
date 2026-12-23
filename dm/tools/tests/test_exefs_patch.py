@@ -115,6 +115,18 @@ class Readers(unittest.TestCase):
         self.assertFalse(ep.bid_match(BID[:15], BID[:32]))
         self.assertFalse(ep.bid_match('not_hex_at_all_16', BID[:32]))
 
+    def test_pchtxt_bytes(self):   # a mod's text in any script goes in as the file's own bytes, and a byte order mark does not hide the module's line
+        text = f'@nsobid-{BID}\n@enabled\n00000110 "caf\u00e9 \u65e5\u672c"\n'
+        want = (BID, [(0x10, 'caf\u00e9 \u65e5\u672c'.encode())])
+        self.assertEqual(ep.read_pchtxt(text.encode()), want)
+        self.assertEqual(ep.read_pchtxt(b'\xef\xbb\xbf' + text.encode()), want)
+        self.assertEqual(ep.read_pchtxt(f'@nsobid-{BID}\n@enabled\n00000110 "'.encode() + b'\x93\xfa"\n'), (BID, [(0x10, b'\x93\xfa')]))   # Shift-JIS
+        with tempfile.TemporaryDirectory() as root:   # one for another module holds no build up
+            with open(os.path.join(root, 'other.pchtxt'), 'w', encoding='utf-8') as f:
+                f.write(text)
+            self.assertEqual(ep.files_for([root], 'F' * 40), [])
+            self.assertEqual([r for _p, _h, r in ep.files_for([root], BID.lower())], [want[1]])
+
     def test_folder_rules_and_apply_fail_closed(self):
         with tempfile.TemporaryDirectory() as root:
             a, b, mod, badips = (os.path.join(root, n) for n in ('a', 'b', 'withmodule', 'badips'))

@@ -134,6 +134,14 @@ To enroll a cut for any game's own module:
 - **Check:** `dm/tools/tests/test_exefs_patch.py` tests IPS/IPS32/pchtxt parsing, fail-closed validation, `code_words`, end-to-end `patch_nso.py` rewriting (mod `x18` rewritten, inline data preserved, `.data` writes and `adrp` shifted by `mod_layout`), and `build_ipa_from_nsp.py` option/fingerprint wiring.
 - **Found on:** [The Legend of Zelda: Ocarina of Time](../../dm/games/0400486024DEC000/README.md#found-on-this-game) (PR #3158, issue #2294).
 
+### A pchtxt with text in another script stopped the build, or was passed over
+
+- **Symptom:** packing with `--exefs-patches` ends in `UnicodeEncodeError: 'latin-1' codec can't encode character`, also when the patch is for another game's module; or a `.pchtxt` saved by a Windows editor is not applied; or an accented letter a patch writes shows as a broken character in the game.
+- **Cause:** a string's characters were written as Latin-1, not as the file's bytes (UTF-8, or whatever the mod's author wrote), and a byte order mark before the first line hid its `@nsobid-`, so the file named no module.
+- **Fix:** `exefs_patch.py`, `read_pchtxt`: the byte order mark is dropped, and a string goes in as the bytes the file has.
+- **Check:** `test_exefs_patch.py` (`test_pchtxt_bytes`): UTF-8, Shift-JIS, a byte order mark, and a patch for another module.
+- **Found on:** the audit of 2026-12-23, synthetic files.
+
 ## Thread registers
 
 ### System register accesses through x18
