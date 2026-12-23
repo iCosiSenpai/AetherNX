@@ -1387,6 +1387,7 @@ def cmd_gather(args):
     paths = [Path(x).expanduser().resolve() for x in args.paths]
     if args.into: into = Path(args.into).expanduser().resolve()
     elif len(paths) == 1 and paths[0].is_dir(): into = paths[0]
+    elif len(paths) == 1 and not paths[0].exists(): raise CliError(T('cli.no_such_path', path=paths[0]))   # a mistyped folder, not a missing --into
     else: raise CliError(T('gather.no_into'))
     with contextlib.redirect_stdout(sys.stderr): plan = gather_plan(paths, into, args.copy)
     if args.dry_run:

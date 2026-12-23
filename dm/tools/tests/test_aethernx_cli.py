@@ -1283,3 +1283,9 @@ class Audit1223(Base):   # audit 2026-12-23, the command line
         games, errors = scan(self.root / 'Games')
         self.assertEqual((sorted(games), errors), (['Far', 'Stray'], []))
         self.assertEqual(sorted(Path(g['folder']).name for g in games.values()), ['FarLink', 'Stray'])
+
+    def test_gather_of_a_folder_that_is_not_there_says_so(self):
+        code, _, err = run('gather', str(self.root / 'gone'))
+        self.assertEqual((code, err), (1, f'aethernx: no such file or folder: {self.root / "gone"}\n'))
+        code, _, err = run('gather', str(self.folder / f'Stray [{self.TID}][v0].nsp'))   # a package alone has no library folder to gather into
+        self.assertEqual(code, 1); self.assertIn('--into', err)
