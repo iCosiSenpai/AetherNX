@@ -2455,14 +2455,14 @@ static size_t names_first(char (*names)[0x301], size_t n) {
 // 0, or -1 with errno set when a folder of the overlay cannot be read: nothing is kept. rest is already forward-slash and parent-normalized.
 // For an image base, only the physical overlay layers are materialized into h->snap; the sorted image child run is attached to h->img and streamed without copying or per-child lookups.
 static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
-    size_t cap = 64, nroots = 2; char (*names)[0x301] = malloc(cap * sizeof *names);
-    for (const char *p = m->overlay; *p; p++) nroots += *p == ':';   // the base and every mod folder
+    size_t cap = 64, nroots = 3; char (*names)[0x301] = malloc(cap * sizeof *names);
+    for (const char *p = m->overlay; *p; p++) nroots += *p == ':';   // the base, every mod folder, and the empty end of the list
     char (*all)[1024] = calloc(nroots, sizeof *all);
     char *parent = malloc(1024), *guest = malloc(0x301), *rel = malloc(2048), *resolved = malloc(1024);
     if (!names || !all || !parent || !guest || !rel || !resolved) die("rom overlay directory snapshot allocation failed");
     size_t nn = 0; int nr = 0, err = 0;
     if (!m->img) strlcpy(all[nr++], m->dir, sizeof all[0]);
-    for (const char *list = m->overlay; dm_path_list_next(&list, all[nr], sizeof all[0]); ) nr += *all[nr] != 0;
+    for (const char *list = m->overlay; (size_t)nr < nroots && dm_path_list_next(&list, all[nr], sizeof all[0]); ) nr += *all[nr] != 0;
     for (int ri = nr - 1; ri >= 0; ri--) {
         if (!root_path(all[ri], rest, parent, 1024)) continue;
         DIR *x = opendir(parent); if (!x) continue;
