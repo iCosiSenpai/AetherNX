@@ -1794,3 +1794,9 @@
 "In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "在遊戲的「詳細資訊」›「相容性」中，「分享」會在 GitHub 上打開已填好的回報。由你查看並親自送出。";
 "Checked from top to bottom" = "從頭到尾全面檢查";
 "Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "我們重新審查了存檔、建置、引擎、選單和翻譯，並修正了問題。完整列表見版本說明。";
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "正在搬移 %@ 的建置：搬移完成後再玩。";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "資料庫中還有 %@ 的另一份副本：它的存檔、記錄和設定會為那份副本保留。";
+
+/* Mods: a zip that cannot be read (2.3.0) */
+"%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "未加入 %@：無法在此讀取其檔案列表（zip 已損毀或超過 4 GB）。請在 Finder 中解壓縮後加入檔案夾。";

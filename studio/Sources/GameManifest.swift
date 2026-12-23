@@ -24,10 +24,11 @@ enum GameManifest {
     }
 
     /// The game's folder in iCloud Drive › AetherNX, or nil when it has none. `macSetting` is its Mac app's cloud saves setting (nil when the game is
-    /// not built for this Mac): that folder when it is a game folder of AetherNX. A game with no Mac app takes the folder the library's setting gives it.
+    /// not built for this Mac): that folder when it is in one of the cloud roots of the layout (CloudSaves.isProviderRoot). A folder picked by hand
+    /// elsewhere gets nothing, whatever the folder above it is called: the engine's own is called AetherNX, and an `icon.png` of the person's there
+    /// was removed for the game's `icon.jpg`. A game with no Mac app takes the folder the library's setting gives it.
     static func folder(macSetting: CloudSaves.Setting?, libraryFolder: String, gameName: String, titleID: String? = nil, claimed: [String: String] = [:],
                        home: String = NSHomeDirectory()) -> String? {
-        let aether = CloudSaves.aetherFolder(home: home)
         let candidate: String
         if let macSetting {
             guard let folder = macSetting.folder else { return nil }
@@ -36,9 +37,7 @@ enum GameManifest {
             candidate = CloudSaves.libraryTarget(libraryFolder, gameName: gameName, titleID: titleID, claimed: claimed, home: home)
         }
         let path = (candidate as NSString).standardizingPath
-        let parent = (path as NSString).deletingLastPathComponent
-        return !candidate.isEmpty && (parent == aether || parent == CloudSaves.automaticFolder(home: home)
-               || (parent as NSString).lastPathComponent == "AetherNX") ? path : nil
+        return !candidate.isEmpty && CloudSaves.isProviderRoot((path as NSString).deletingLastPathComponent, home: home) ? path : nil
     }
 
     /// The file's bytes: sorted keys, so two Macs with the same library write the same file.
@@ -103,14 +102,18 @@ extension AppModel {
             return (game.id, CloudSaves.setting(domain: domain))
         }, uniquingKeysWith: { first, _ in first })
         var claimed: [String: String] = [:]
+        /// Folders several games sync through (one picked by hand for all of them): no game's own, so no game.json says it is one's
+        var shared: Set<String> = []
         for game in games {
-            if let id = game.titleId, let folder = settings[game.id]?.folder { claimed[(folder as NSString).standardizingPath] = id.uppercased() }
+            guard let id = game.titleId?.uppercased(), let folder = settings[game.id]?.folder.map({ ($0 as NSString).standardizingPath }) else { continue }
+            if let other = claimed.updateValue(id, forKey: folder), other != id { shared.insert(folder) }
         }
         for game in (only ?? games).sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
             guard let id = game.titleId, game.macApp != nil || game.deviceInstall != nil || !game.ipas.isEmpty else { continue }
             let setting = game.macApp == nil ? nil : settings[game.id]
             if game.macApp != nil && setting == nil { continue }
-            guard let folder = GameManifest.folder(macSetting: setting, libraryFolder: library, gameName: game.name, titleID: id, claimed: claimed) else { continue }
+            guard let folder = GameManifest.folder(macSetting: setting, libraryFolder: library, gameName: game.name, titleID: id, claimed: claimed),
+                  !shared.contains(folder) else { continue }
             if setting == nil { claimed[folder] = id.uppercased() }
             // A game installed only on a device: its folder, with Mods and Cheats, made the first time (applyCloudSavesFolder makes the Mac apps')
             if game.macApp == nil, !FileManager.default.fileExists(atPath: folder) {

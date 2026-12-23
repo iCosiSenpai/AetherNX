@@ -68,7 +68,8 @@ enum CloudSaves {
     static func googleAccounts(home: String = NSHomeDirectory(), volumes: String = "/Volumes", fileManager fm: FileManager = .default) -> [GoogleAccount] {
         var found: [GoogleAccount] = []
         func myDrive(in folder: URL, account: String) {
-            let children = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+            // Google Drive keeps hidden folders of its own beside My Drive (`.shortcut-targets-by-id`, `.Trash`): none of them is a drive
+            let children = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? [])
                 .filter { $0.hasDirectoryPath }
             var named = children.filter { myDriveNames.contains($0.lastPathComponent) }
             if named.isEmpty {
@@ -76,14 +77,15 @@ enum CloudSaves {
                 let rest = children.filter { !otherDriveNames.contains($0.lastPathComponent) }
                 named = rest.count == 1 ? rest : []
             }
-            for drive in named where CloudFolders.accessible(drive, fileManager: fm) {
+            // Under the path given, not the resolved one a listing gives: the folders compared with it (isProviderRoot) are written that way
+            for drive in named.map({ folder.appendingPathComponent($0.lastPathComponent, isDirectory: true) }) where CloudFolders.accessible(drive, fileManager: fm) {
                 found.append(GoogleAccount(account: account, myDrive: drive.path))
             }
         }
         let storage = URL(fileURLWithPath: home).appendingPathComponent("Library/CloudStorage", isDirectory: true)
         for entry in ((try? fm.contentsOfDirectory(at: storage, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
         where entry.lastPathComponent.hasPrefix("GoogleDrive-") {
-            myDrive(in: entry, account: String(entry.lastPathComponent.dropFirst("GoogleDrive-".count)))
+            myDrive(in: storage.appendingPathComponent(entry.lastPathComponent, isDirectory: true), account: String(entry.lastPathComponent.dropFirst("GoogleDrive-".count)))
         }
         for mirror in ((try? fm.contentsOfDirectory(atPath: volumes)) ?? []).sorted() where mirror.hasPrefix("GoogleDrive") {
             myDrive(in: URL(fileURLWithPath: volumes).appendingPathComponent(mirror, isDirectory: true), account: mirror)
@@ -223,13 +225,15 @@ enum CloudSaves {
     }
 
     /// A cloud root of the layout: the iCloud container, iCloud Drive › AetherNX, or a Google Drive My Drive › AetherNX (or its mirror). A folder
-    /// the person picked by hand is none of them, and keeps its own layout (`libraryTarget`).
-    static func isProviderRoot(_ path: String, home: String = NSHomeDirectory()) -> Bool {
+    /// the person picked by hand is none of them, and keeps its own layout (`libraryTarget`), also when it is called AetherNX or is in a folder of
+    /// that name (the engine's own folder is). `googleBase`: the My Drive of Settings › Saves, which can be one Google Drive mirrors anywhere.
+    static func isProviderRoot(_ path: String, home: String = NSHomeDirectory(),
+                               googleBase: String = UserDefaults.standard.string(forKey: Pref.cloudSavesGoogleDrive) ?? "") -> Bool {
         let folder = plain(path)
         if folder == plain(automaticFolder(home: home)) || folder == plain(aetherFolder(home: home)) { return true }
         guard (folder as NSString).lastPathComponent == CloudFolders.rootName else { return false }
         let parent = (folder as NSString).deletingLastPathComponent
-        return googleAccounts(home: home).contains { plain($0.myDrive) == parent }
+        return (!googleBase.isEmpty && parent == plain(googleBase)) || googleAccounts(home: home).contains { plain($0.myDrive) == parent }
     }
 
     /// A path without a trailing slash, otherwise as given: the comparisons of folders the app got from the same source.
@@ -237,6 +241,16 @@ enum CloudSaves {
         var result = path
         while result.count > 1, result.hasSuffix("/") { result.removeLast() }
         return result
+    }
+
+    /// Whether a folder of an AetherNX folder holds the saves of another title than `titleID`: one picked by hand for several games (a "Saves" folder
+    /// made in iCloud Drive › AetherNX, where the panel opens), which is no single game's folder.
+    static func holdsOtherTitles(_ folder: String, titleID: String, fileManager fm: FileManager = .default) -> Bool {
+        ((try? fm.contentsOfDirectory(atPath: folder)) ?? []).contains { name in
+            var isFolder: ObjCBool = false
+            return CloudFolders.isTitleID(name.uppercased()) && name.uppercased() != titleID.uppercased()
+                && fm.fileExists(atPath: folder + "/" + name, isDirectory: &isFolder) && isFolder.boolValue
+        }
     }
 
     /// The title ID a game folder of iCloud Drive › AetherNX is for: its marker's (CloudFolders), else its game.json's. nil when it says none.

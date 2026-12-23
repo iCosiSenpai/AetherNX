@@ -336,6 +336,12 @@ enum CloudFolders {
             }
             guard present(entry.from) else { continue }
             if entry.asideFolder == nil, isSettledOriginal(entry.from, game: target, fm) { continue }   // copied, or chosen against, before
+            // The title's own place is not downloaded yet: whether the two are the same save is not known, so nothing is moved or asked now
+            if isWaiting(entry.to) {
+                result.waiting.append(entry.to.path)
+                if !requestDownload(entry.to, fileManager: fm) { result.refused.append(entry.to.path) }
+                continue
+            }
             do {
                 if present(entry.to) {
                     // A copy of an earlier run that stopped before the old copy was moved: the same bytes. Another save there: both stay,

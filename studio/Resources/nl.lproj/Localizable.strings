@@ -1794,3 +1794,9 @@
 "In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "In de details van een game, onder Compatibiliteit, opent Deel een ingevulde melding op GitHub. Je leest en verstuurt hem zelf.";
 "Checked from top to bottom" = "Van boven tot onder nagekeken";
 "Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "Saves, builds, engines, menu's en vertalingen zijn opnieuw nagekeken, en wat fout was is hersteld. De releasenotes noemen alles.";
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "De build van %@ wordt verplaatst: speel zodra dat klaar is.";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "In de bibliotheek staat nog een kopie van %@: de savegame, het logboek en de instellingen blijven daarvoor staan.";
+
+/* Mods: a zip that cannot be read (2.3.0) */
+"%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ is niet toegevoegd: de lijst met bestanden kon hier niet worden gelezen (een beschadigde zip, of een van meer dan 4 GB). Pak hem uit in de Finder en voeg de map toe.";

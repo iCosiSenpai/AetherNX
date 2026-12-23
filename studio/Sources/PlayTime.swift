@@ -48,8 +48,21 @@ final class PlayLog {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     private static let defaultsKey = "playLog"
 
+    /// The log as it was found when some of it could not be read, kept aside: the next save would have written over it.
+    static let unreadableKey = "playLogUnreadable"
+
+    /// The records kept under `playLog`. One that cannot be read (a later version's, a damaged one) leaves out itself only, and the whole is then
+    /// kept under `unreadableKey` as it was: before, the first game played after it replaced every game's hours with one record.
+    static func stored(in defaults: UserDefaults) -> [String: PlayRecord] {
+        guard let data = defaults.data(forKey: defaultsKey) else { return [:] }
+        let read = try? JSONDecoder().decode([String: GameCompatibility.Lossy<PlayRecord>].self, from: data)
+        let records = (read ?? [:]).compactMapValues(\.value)
+        if read == nil || records.count != read?.count { defaults.set(data, forKey: unreadableKey) }
+        return records
+    }
+
     init() {
-        records = (UserDefaults.standard.data(forKey: Self.defaultsKey)).flatMap { try? JSONDecoder().decode([String: PlayRecord].self, from: $0) } ?? [:]
+        records = Self.stored(in: .standard)
         let center = NSWorkspace.shared.notificationCenter
         observers.append(center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
@@ -72,8 +85,33 @@ final class PlayLog {
         for app in NSWorkspace.shared.runningApplications where running[app.processIdentifier] == nil { launched(app) }
     }
 
+    /// The game a running app is: the library's app at that path; else a copy of it kept elsewhere (dragged to Applications, say), told by its own
+    /// Info.plist, a bundle ID AetherNX gives and the title ID of a game in the library. The copy plays the same save: not followed, a game that
+    /// was open could have its save restored or removed under it, and its time was not counted.
+    nonisolated static func key(ofAppAt bundle: URL, bundleID: String?, known: [String: String]) -> String? {
+        if let key = known[bundle.standardizedFileURL.path] ?? known[bundle.resolvingSymlinksInPath().standardizedFileURL.path] { return key }
+        guard CloudSaves.gameAppDomain(bundleID) != nil, let info = NSDictionary(contentsOf: bundle.appending(path: "Contents/Info.plist")),
+              let id = (info["DMTitleID"] as? String)?.uppercased(), Game.isTitleID(id) else { return nil }
+        return known.values.first { $0.uppercased() == id }
+    }
+
+    /// Every Mac app of these games, by its path, with the game's key: HorizonNative's, and the ones other engines made (the scan lists those
+    /// under the engine, not among the game's own).
+    nonisolated static func apps(of games: [Game]) -> [String: String] {
+        var apps: [String: String] = [:]
+        for game in games {
+            for app in game.macApps + (game.capabilities?.engines.values.flatMap { $0.apps ?? [] } ?? []) {
+                let url = URL(filePath: app)
+                apps[url.standardizedFileURL.path] = key(for: game)
+                apps[url.resolvingSymlinksInPath().standardizedFileURL.path] = key(for: game)
+            }
+        }
+        return apps
+    }
+
     func launched(_ app: NSRunningApplication) {
-        guard let path = app.bundleURL?.standardizedFileURL.path, let key = knownApps[path], running[app.processIdentifier] == nil else { return }
+        guard running[app.processIdentifier] == nil, let bundle = app.bundleURL,
+              let key = Self.key(ofAppAt: bundle, bundleID: app.bundleIdentifier, known: knownApps) else { return }
         var record = records[key] ?? PlayRecord()
         let start = Self.start(launch: app.launchDate, lastCounted: record.lastPlayed, now: .now)
         running[app.processIdentifier] = (key, start.from)

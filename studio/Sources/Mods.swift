@@ -304,7 +304,8 @@ enum ModInstaller {
         try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
         var failures: [String] = []
         for url in urls {
-            var name = url.deletingPathExtension().lastPathComponent
+            // A folder's name is its own to the end ("Mod v1.2"); a file's loses its extension
+            var name = url.hasDirectoryPath || isDirectory(url) ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
             if ["romfs", "exefs"].contains(url.lastPathComponent.lowercased()) { name = url.deletingLastPathComponent().lastPathComponent }
             let dest = URL(filePath: folder).appending(path: name)
             if fm.fileExists(atPath: dest.path) {
@@ -317,7 +318,11 @@ enum ModInstaller {
                 if url.pathExtension.lowercased() == "zip" {
                     // A mod is a download from anywhere: its entries are read first (as the app updater reads its own archive), and a zip
                     // with a link, an absolute name or a ".." that would write outside the mod's folder is refused before ditto runs
-                    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), isSafeModArchive(data) else {
+                    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), let entries = UpdateCenter.zipEntries(data), !entries.isEmpty else {
+                        failures.append(String(localized: "\(url.lastPathComponent) was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder."))
+                        continue
+                    }
+                    guard isSafeModArchive(data) else {
                         failures.append(String(localized: "\(url.lastPathComponent) was not added: the archive holds links or names that point outside its folder."))
                         continue
                     }
@@ -354,6 +359,11 @@ enum ModInstaller {
             }
         }
         return failures
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        var directory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &directory) && directory.boolValue
     }
 
     /// Where a mod is copied before it takes its name: hidden (the mods list skips names that start with a dot), in the same folder, so the

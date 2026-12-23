@@ -61,7 +61,8 @@ final class PlayerVerdicts {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        all = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([String: PlayerVerdict].self, from: $0) } ?? [:]
+        // One by one: a verdict a later version wrote in a way this one does not read leaves out itself, not the others
+        all = (defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([String: GameCompatibility.Lossy<PlayerVerdict>].self, from: $0) } ?? [:]).compactMapValues(\.value)
     }
 
     func verdict(for game: Game) -> PlayerVerdict? { all[PlayLog.key(for: game)] }

@@ -85,10 +85,10 @@ final class NextendoAccount {
             load()
         } else {
             // Off is not a sign-out: the sign-in stays in the Keychain for when online play is on again (Sign Out ends it, with Nextendo too).
-            // Nothing of it stays in memory, and nothing reads or renews it, while online play is off
+            // Nothing of it stays in memory, and nothing reads or renews it, while online play is off. A renewal already asked for is not cut
+            // off: Nextendo has replaced the refresh token by then, and the sign-in in the Keychain would open nothing (freshTokens keeps it)
             webSession?.cancel()
             stopPresence()
-            renewal?.cancel()
             gameTokenRequest?.cancel()
             session = nil
             loaded = false
@@ -139,11 +139,16 @@ final class NextendoAccount {
             let code = try request.code(from: callback)
             let tokens = try await client.exchange(code: code, verifier: request.verifier)
             let profile = try? await client.profile(access: tokens.access)
-            save(NextendoSession(tokens: tokens, profile: profile))
+            let signedIn = NextendoSession(tokens: tokens, profile: profile)
+            guard isOn else {   // turned off while Nextendo answered: kept for when it is on again, not in memory, and nothing more is asked
+                store.save(signedIn)
+                return
+            }
+            save(signedIn)
             gameToken = nil
             try await check(client)
         } catch {
-            problem = Self.problem(error)
+            if isOn { problem = Self.problem(error) }   // turned off meanwhile: nothing went wrong
         }
     }
 
@@ -169,7 +174,7 @@ final class NextendoAccount {
         do {
             try await check(client)
         } catch {
-            problem = Self.problem(error)
+            if isOn { problem = Self.problem(error) }   // turned off meanwhile: nothing went wrong
         }
     }
 
@@ -197,6 +202,10 @@ final class NextendoAccount {
         defer { renewal = nil }
         do {
             let tokens = try await task.value
+            if !isOn, var kept = store.load(), kept.tokens == current {   // online play was turned off meanwhile, which is no sign-out
+                kept.tokens = tokens
+                store.save(kept)
+            }
             guard var session, session.tokens == current else { throw NextendoError.signedOut }
             session.tokens = tokens
             save(session)

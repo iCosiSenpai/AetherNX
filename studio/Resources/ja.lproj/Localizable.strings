@@ -1795,3 +1795,9 @@
 "In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "ゲームの詳細の「互換性」にある「共有」で、入力済みのレポートがGitHubに開きます。内容を確認し、自分で送信します。";
 "Checked from top to bottom" = "全体を総点検";
 "Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "セーブデータ、ビルド、エンジン、メニュー、翻訳をあらためて点検し、問題を修正しました。詳しくはリリースノートをご覧ください。";
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "%@のビルドを移動中です。移動が終わってからプレイしてください。";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "ライブラリに%@の別のコピーがあります。セーブデータ、ログ、設定はそのコピーのために残します。";
+
+/* Mods: a zip that cannot be read (2.3.0) */
+"%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@は追加されませんでした。ファイルの一覧を読み取れません（zipが壊れているか、4 GBを超えています）。Finderで展開してから、フォルダを追加してください。";

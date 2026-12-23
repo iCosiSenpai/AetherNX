@@ -1795,3 +1795,9 @@
 "In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "Dans les Détails d'un jeu, sous Compatibilité, Partager ouvre un rapport prérempli sur GitHub. Vous le relisez et l'envoyez vous-même.";
 "Checked from top to bottom" = "Vérifié de fond en comble";
 "Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "Sauvegardes, compilations, moteurs, menus et traductions ont été revérifiés, et ce qui n'allait pas est corrigé. Les notes de version donnent la liste complète.";
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "Le build de %@ est en cours de déplacement : jouez une fois le déplacement terminé.";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "La bibliothèque contient une autre copie de %@ : sa sauvegarde, son journal et ses réglages restent pour elle.";
+
+/* Mods: a zip that cannot be read (2.3.0) */
+"%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ n'a pas été ajouté : sa liste de fichiers n'a pas pu être lue ici (un zip endommagé, ou de plus de 4 Go). Décompressez-le dans le Finder et ajoutez le dossier.";
