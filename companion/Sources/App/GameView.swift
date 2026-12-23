@@ -383,17 +383,17 @@ private struct ModsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: mod.name)
                         if !mod.usable {
-                            Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
+                            Text(mod.hasCode ? "Code patches: they change when AetherNX on the Mac prepares the game again." : "No romfs or exefs folder inside: not a mod the engine can use.")
                                 .font(.footnote)
-                                .foregroundStyle(palette.warning)
+                                .foregroundStyle(mod.hasCode ? AnyShapeStyle(.secondary) : AnyShapeStyle(palette.warning))
                         } else if mod.hasCode {
-                            Text("Its file changes are used; its code patches are not.")
+                            Text("File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
-                .disabled(!mod.usable)
+                .disabled(!mod.usable && !mod.hasCode)
             }
             .onMove { from, to in Task { await store.moveMods(from: from, to: to, in: game) } }
         } header: {

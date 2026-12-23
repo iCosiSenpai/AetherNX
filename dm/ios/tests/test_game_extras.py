@@ -37,8 +37,8 @@ class GameExtrasTests(unittest.TestCase):
             self.assertIn('game extras: 0 failed', r.stdout)
 
     def test_same_rules_as_studio(self):
-        """A mod, its romfs and code folders, and a game's folder name, as Studio has them (studio/Sources/Mods.swift, CloudSaves.swift)."""
-        ours, mods = (IOS / 'Sources/GameExtras.swift').read_text(), (REPO / 'studio/Sources/Mods.swift').read_text()
+        """A mod, its romfs and code folders, and a game's folder name, as Studio has them (studio/Sources/Mods.swift, CodePatches.swift, CloudSaves.swift)."""
+        ours, mods = (IOS / 'Sources/GameExtras.swift').read_text(), (REPO / 'studio/Sources/Mods.swift').read_text() + (REPO / 'studio/Sources/CodePatches.swift').read_text()
         for pattern in (r'let candidates = (\[.*?\])', r'let code = (\[.*?\])'):
             with self.subTest(pattern=pattern):
                 self.assertEqual(re.search(pattern, ours)[1], re.search(pattern, mods)[1])

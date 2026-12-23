@@ -164,6 +164,7 @@ struct Chip: View {
         .foregroundStyle(palette.ink)
         .background(palette.control, in: .capsule)
         .lineLimit(1)
+        .accessibilityElement(children: .combine)   // one element: a label given to the chip would otherwise go to its symbol and its text, and be read twice
     }
 }
 

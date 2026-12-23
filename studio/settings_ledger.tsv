@@ -12,6 +12,7 @@ studio	ascKeyID	1.0.0	1.0.0		App Store Connect key details in Settings › Devic
 studio	ascKeyPath	1.0.0	1.0.0		App Store Connect key path in Settings › Devices, not changed by 2.1.0
 studio	asksBeforeBuild	2.1.0	2.1.0	asksBeforeBuild	
 studio	buildsFolder	1.2.0	1.2.0		the builds folder, set in Settings › Library and Setup, not changed
+studio	buildTimes	2.3.0	2.3.0		how long this Mac's builds took, for Prepare's estimate: a record, not a setting
 studio	checkUpdatesAtLaunch	0.2.0	0.2.0		Check for updates at launch, not changed by 2.1.0
 studio	cloudSavesFallback	1.2.0	1.2.0		the fallback of the cloud saves folder, reviewed with cloudSavesFolder
 studio	cloudSavesFolder	1.0.0	2.1.0	cloudSavesFolder	
@@ -42,6 +43,7 @@ studio	notifyBuilds	0.2.0	0.2.0		Notify me when a build finishes, not changed by
 studio	onlinePlay	1.3.0	1.3.0		Settings › Online, not changed by 2.1.0
 studio	pipelineArchive	0.1.0	0.1.0		keep the pipeline archive, Settings › Building, not changed
 studio	playLog	2.0.0	2.0.0		the play record of each game: a record, not a setting
+studio	playLogUnreadable	2.3.0	2.3.0		a play record this version could not read, kept aside: a record, not a setting
 studio	seenUpdates	0.2.0	0.2.0		which update was already shown: a record, not a setting
 studio	setupArtwork	2.0.0	2.0.0		the artwork choice of a first run that was quit: a record, cleared at Done
 studio	setupCompleted	0.2.0	0.2.0		the first run is done: a record, not a setting

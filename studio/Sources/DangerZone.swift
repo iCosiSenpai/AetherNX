@@ -43,6 +43,9 @@ struct RemovalPlan: Equatable {
         /// Ticked when the whole game goes; iCloud saves reach other devices, so they are left unless chosen.
         var inEverything: Bool { self != .iCloudSaves }
 
+        /// What a game has by its title ID and not by its folder: two copies of a game in the library share it.
+        static let ofTitle: Set<Kind> = [.saves, .iCloudSaves, .logsAndSettings]
+
         var removalTitle: LocalizedStringKey {
             switch self {
             case .gameFiles: "Remove Game Files…"
@@ -78,7 +81,9 @@ struct RemovalPlan: Equatable {
 
     /// What removing the game takes. `libraryFolders`: a game whose folder is a library folder itself (its packages at the top of it) shares that folder with
     /// other things, so only what is the game's own goes: its packages, and the apps that name its title ID; no archive or IPA merely lying there.
-    nonisolated static func make(for game: Game, libraryFolders: [String]) -> RemovalPlan {
+    /// `others`: the library's other games. An IPA one of them lists too is in nobody's plan: two game folders of one name share a folder of the
+    /// builds folder, and the IPA there may be the other's.
+    nonisolated static func make(for game: Game, libraryFolders: [String], others: [Game] = []) -> RemovalPlan {
         let fm = FileManager.default
         let folder = URL(filePath: game.folder)
         let isLibraryFolder = libraryFolders.contains { canonical($0) == canonical(game.folder) }
@@ -140,7 +145,8 @@ struct RemovalPlan: Equatable {
             let output = app.path.hasSuffix(".app") ? app.path : URL(filePath: app.path).deletingPathExtension().path
             apps += [app.path, output + ".key", output + ".key.partial"]
         }
-        if !isLibraryFolder { for ipa in game.ipas { apps += [ipa, ipa + ".idx"] } }
+        let foreign = Set(others.filter { $0.titleId?.uppercased() != game.titleId?.uppercased() }.flatMap(\.ipas))
+        if !isLibraryFolder { for ipa in game.ipas where !foreign.contains(ipa) { apps += [ipa, ipa + ".idx"] } }
 
         var domains: [String] = builtApps.compactMap(\.bundleID)
         if let id = game.titleId { domains.append("io.github.icosisenpai.horizonnative.\(id.lowercased())") }
@@ -160,9 +166,7 @@ struct RemovalPlan: Equatable {
         if let id = game.titleId {
             let roots = Set(domains.flatMap(CloudSaves.savedRoots(domain:))
                 + [CloudSaves.automaticFolder(home: home.path), CloudSaves.aetherFolder(home: home.path)])
-            cloud = roots.flatMap {
-                CloudFolders.knownGameFolders(in: URL(fileURLWithPath: $0), titleID: id).map(\.path)
-            }.sorted()
+            cloud = cloudFolders(in: roots, titleID: id)
         }
 
         let items = [
@@ -174,6 +178,13 @@ struct RemovalPlan: Equatable {
             item(.logsAndSettings, logs, domains: knownDomains),
         ].compactMap { $0 }
         return RemovalPlan(items: items, gameFolder: game.folder)
+    }
+
+    /// A game's folders in the cloud roots. Of a folder other games sync through too (CloudSaves.holdsOtherTitles), only this game's part: whole,
+    /// it took every game's save away from every device.
+    nonisolated static func cloudFolders(in roots: Set<String>, titleID id: String) -> [String] {
+        roots.flatMap { CloudFolders.knownGameFolders(in: URL(fileURLWithPath: $0), titleID: id).map(\.path) }
+            .map { CloudSaves.holdsOtherTitles($0, titleID: id) ? $0 + "/" + id.uppercased() : $0 }.sorted()
     }
 
     /// A preferences domain's file: ~/Library/Preferences/<domain>.plist.

@@ -537,12 +537,17 @@ def main(argv):
     import argparse
     ap = argparse.ArgumentParser(prog='aethernx companion', description='AetherNX Companion on an iPhone or iPad')
     sub = ap.add_subparsers(dest='cmd', required=True)
-    p = sub.add_parser('status', help='what the install guide needs, one item at a time'); p.add_argument('--json', action='store_true')
+    p = sub.add_parser('status', help='what the install guide needs, one item at a time'); p.add_argument('--json', action='store_true', help='as JSON: one item per step, with its state, reason and fix')
     p = sub.add_parser('install', help='build the Companion, sign it with your Apple team and install it on a paired iPhone or iPad')
-    p.add_argument('--device'); p.add_argument('--team'); p.add_argument('--progress', choices=('plain', 'json'), default='plain')
-    p.add_argument('--api-key'); p.add_argument('--api-key-id'); p.add_argument('--api-issuer')
+    p.add_argument('--device', help='the device: its UDID or its name (default: the only one connected; ./aethernx devices lists them)')
+    p.add_argument('--team', help='your Apple team ID (default: $AETHERNX_TEAM, else the team the Companion was last signed with, else the only one with a certificate on this Mac)')
+    p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line (docs/frontends.md)')
+    p.add_argument('--api-key', help='an App Store Connect API key file (AuthKey_<ID>.p8) for signing, when Xcode has no Apple ID signed in (default: $AETHERNX_ASC_KEY)')
+    p.add_argument('--api-key-id', help="the API key's ID (default: from the file's name, else $AETHERNX_ASC_KEY_ID)")
+    p.add_argument('--api-issuer', help="the API key's issuer ID (default: $AETHERNX_ASC_ISSUER)")
     p = sub.add_parser('ipa', help='an unsigned IPA of the Companion, for SideStore, AltStore or Sideloadly')
-    p.add_argument('--out'); p.add_argument('--progress', choices=('plain', 'json'), default='plain')
+    p.add_argument('--out', help='the IPA to write, or the folder to put it in (default: build/AetherNXCompanion-<version>-unsigned.ipa)')
+    p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line (docs/frontends.md)')
     args = ap.parse_args(argv)
     as_json = getattr(args, 'progress', None) == 'json'
     try:

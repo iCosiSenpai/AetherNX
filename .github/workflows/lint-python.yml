@@ -16,9 +16,10 @@ on:
 permissions:
   contents: read
 
+# A new commit on a pull request replaces its older run; a push to main never cancels, as in tests.yml and lint-c.yml (cancelling left main with no finished run)
 concurrency:
   group: lint-python-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:

@@ -53,7 +53,6 @@
 "It shows a pairing code" = "Toont een koppelcode";
 "It stopped with an error: AetherNX on the Mac says why." = "Gestopt door een fout: AetherNX op de Mac vertelt waarom.";
 "It was stopped on the Mac." = "Gestopt op de Mac.";
-"Its file changes are used; its code patches are not." = "De bestandswijzigingen worden gebruikt; de codepatches niet.";
 "Its folder is no longer in the library." = "De map staat niet meer in de bibliotheek.";
 "Its lines are not code: the engine skips it." = "De regels zijn geen code: de engine slaat het over.";
 "Last on the Mac" = "Laatste op de Mac";
@@ -71,7 +70,6 @@
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Geen cheatbestanden. Zet Atmosphère-cheatbestanden, genoemd naar de build-ID van de game (<build ID>.txt), in de map Cheats van deze game.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "Geen game.json hier: AetherNX op de Mac schrijft het bij de volgende bibliotheekscan, met de naam, versie en afbeelding van de game.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "Geen mods. Voeg ze toe op de Mac (pagina van de game → Mods → Voeg toe…), of zet de map van een mod, met daarin een map romfs, in Mods met de Bestanden-app.";
-"No romfs folder inside: not a mod the engine can use." = "Geen romfs-map erin: geen mod die de engine kan gebruiken.";
 "No cloud save" = "Geen cloudsavegame";
 "No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "Nog geen savegame in de cloud. De game stuurt er een na het volgende bewaren, zodra de map voor cloudsavegames ervan de map van deze game is.";
 "Not described" = "Geen beschrijving";
@@ -91,7 +89,6 @@
 "Paired" = "Gekoppeld";
 "Paired %@" = "Gekoppeld op %@";
 "Paired, not on this network now" = "Gekoppeld, nu niet op dit netwerk";
-"Patches the game's code (exefs): the engine does not run code mods." = "Patcht de code van de game (exefs): de engine voert geen codemods uit.";
 "Play" = "Speel";
 "Prebuilding the graphics pipelines" = "Grafische pipelines vooraf bouwen";
 "Preparing the Xcode project" = "Xcode-project voorbereiden";
@@ -275,3 +272,14 @@
 "On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "Op de Mac, in AetherNX: Instellingen › Savegames, mods en cheats › Cloudsavegames, en kies dan iCloud Drive › AetherNX.";
 "Pairing…" = "Koppelen…";
 "Paired with %@" = "Gekoppeld met %@";
+
+/* Code mods (2.3.0) */
+"Code patches: they change when AetherNX on the Mac prepares the game again." = "Codepatches: ze veranderen als AetherNX op de Mac de game opnieuw voorbereidt.";
+"No romfs or exefs folder inside: not a mod the engine can use." = "Geen map romfs of exefs erin: geen mod die de engine kan gebruiken.";
+"File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "Bestandswijzigingen gelden vanaf de volgende start; codepatches als AetherNX op de Mac de game opnieuw voorbereidt.";
+
+/* What's New 2.3.0 */
+"Code mods, from the Mac" = "Codemods, vanaf de Mac";
+"A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "De codepatches van een mod gaan in de game als AetherNX op de Mac hem installeert. Zet ze hier aan of uit en installeer de game daarna opnieuw.";
+"Clearer with VoiceOver" = "Duidelijker met VoiceOver";
+"Each game's mods and cheats are read once in the library, not twice." = "In de bibliotheek worden de mods en cheats van elke game één keer voorgelezen, niet twee keer.";

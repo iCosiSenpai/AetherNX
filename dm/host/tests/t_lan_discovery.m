@@ -195,8 +195,23 @@ static void check_answer(void) {
     CHECK(answers(json, "1111111111111111", VIOLET) == 0);
 }
 
+// A full room of typed addresses, as a person separates them: all 16 are taken as written. The list was cut at 255 characters
+static void check_typed_peers(void) {
+    char list[400] = ""; size_t n = 0;
+    for (int i = 0; i < 16; i++) n += (size_t)snprintf(list + n, sizeof list - n, "%s192.168.100.%d", i ? ", " : "", 101 + i);
+    setenv("DM_LAN_PEERS", list, 1);
+    lan_routes was = g_routes; g_routes = (lan_routes){0}; g_routes.nif = 1;
+    g_routes.ifs[0] = (lan_if){.index = 7, .addr = inet_addr("192.168.100.1"), .mask = inet_addr("255.255.255.0"), .wifi = 1};
+    parse_explicit();
+    int right = 0; for (int i = 0; i < g_nexplicit; i++) right += g_explicit[i] == htonl(0xc0a86465u + (uint32_t)i);
+    CHECK(n > 255 && g_nexplicit == 16 && right == 16);
+    unsetenv("DM_LAN_PEERS"); parse_explicit(); CHECK(g_nexplicit == 0);
+    g_routes = was;
+}
+
 int main(void) {
     @autoreleasepool {
+        check_typed_peers();
         check_control_data();
         check_lcid_set();
         check_match();

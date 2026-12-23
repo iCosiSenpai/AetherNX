@@ -13,6 +13,11 @@ class EnvSwitches(unittest.TestCase):
         r = subprocess.run([sys.executable, str(REPO / 'dm/tools/env_switches.py'), '--check'], cwd=REPO, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_metal4_default_says_what_the_launcher_resolves(self):   # settings.tsv: mem>=10?1:0 on iOS, 1 on the Mac (nvn_mtl.m pso4_on)
+        row = next(l for l in (REPO / 'docs/env_switches.tsv').read_text(encoding='utf-8').splitlines() if l.startswith('DM_PSO_MTL4\t'))
+        self.assertNotIn('default on both Mac and iOS', row)
+        self.assertIn('10 GB of memory or more', row)
+
 
 if __name__ == '__main__':
     unittest.main()

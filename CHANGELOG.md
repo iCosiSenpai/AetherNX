@@ -1,7 +1,19 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
 
+Code mods in your games, an idea of how long a build takes, a way to tell others how a game runs, and a second audit of everything.
+
+- **Code mods.** The code patches of the mods that are on (`.ips` named after the build ID, `.pchtxt`), such as a higher frame rate, go into the game's app when AetherNX prepares it, for the Mac and for iPhone and iPad. Mods and Cheats says for each mod whether its patches are in the app, wait for the next build, or are for another version, and **Prepare Again…** makes them agree. **Add…** takes patch files too. An app with code patches plays offline: Nextendo bans altered play ([docs/frontends.md](docs/frontends.md#code-mods)).
+- **How long a build takes.** Prepare says about how long, as the same build took last time, or going by the other first builds of this Mac.
+- **Say how a game runs for you.** Details › Compatibility › **Share…** opens a filled-in report on GitHub, which you read and send yourself. Nothing is sent by AetherNX.
+- **Support AetherNX** in Settings › General and in the Help menu: Buy Me a Coffee, PayPal, a star, a report.
+- **Your saves are safer.** Restoring a backup keeps the other local users' saves, which the cloud used to replace at the next start; removing a game's iCloud saves never touches the games that share its folder; with two copies of a game in the library, removing one leaves the other its save and hours; a game opened from Applications or made by another engine counts as open, so its save is not restored or removed under it; a backup cut off half way is no longer listed as a good one; cloud saves reach folders on exFAT drives and network shares; a save still downloading is waited for.
+- **In the games:** every mod folder counts, however many are on; the log no longer holds what you type in a game's keyboard; Finder's `.DS_Store` files in a save or a mod are not shown to the game; a blocking network send takes every byte, for local and online play; a Mii made in a game stays when another game makes one; a cheat's decimal value keeps its digits; patches with accented text or a byte order mark apply.
+- **Command line:** `build-mac -k KEYS FOLDER` works; `move-build` refuses a folder inside the build it moves; `install --engine auto --no-install` downloads nothing; a library with a link to one of its own games lists it once; an old Python is named as the problem before anything runs.
+- **Fixed in Studio:** Play waits while a game's build is being moved; a controller's held direction stops when a game takes the front; turning online play off keeps the Nextendo sign-in; two mods named "Mod v1.1" and "Mod v1.2" can both be added.
+- **Companion:** VoiceOver reads a game's mods and cheats once. **Website:** the games shelf can be reached with the keyboard after a filter.
+- **On GitHub:** discussions, a compatibility report form, [private security reports](SECURITY.md), a [code of conduct](CODE_OF_CONDUCT.md) and [where to get help](SUPPORT.md).
 - **No picture of a game in the repository or on the website.** The README's gallery lists the games by name with their notes, and the website's shelf draws a spine and a case for each with its name: captures belong to the games' publishers.
 
 ## 2.2.0

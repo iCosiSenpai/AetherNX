@@ -123,7 +123,7 @@ private struct CloudSavesRow: View {
 }
 
 /// The app's dm folder (a game of several programs, main.m: the running program's dm/p<N>): its launcher.json, and main's rewriter table with the build ID
-private func appDMFolder() -> URL? {
+func appDMFolder() -> URL? {
     getenv("DM_APP_DM").map { URL(fileURLWithPath: String(cString: $0)) } ?? Bundle.main.resourceURL?.appendingPathComponent("dm")
 }
 
@@ -178,12 +178,12 @@ private struct GameExtrasBox: View {
     }
 
     private func status(_ m: GameExtras.Mod, _ f: GameExtras.Folder) -> String {
-        if m.romfs == nil { return m.hasCode ? String(localized: "Code mod: not run") : String(localized: "No romfs folder") }
+        if m.romfs == nil { return m.hasCode ? String(localized: "Code patches: added by the Mac") : String(localized: "No romfs folder") }
         if f.stateWaiting { return String(localized: "Waiting for iCloud") }
         if m.off { return String(localized: "Off") }
         if m.waiting > 0 { return String(localized: "Downloading (\(m.waiting) files)") }
         if m.hasColon { return String(localized: "Not used: “:” in its path") }
-        return m.hasCode ? String(localized: "On (files only)") : String(localized: "On")
+        return m.hasCode && !GameOnline.hasCodePatches() ? String(localized: "On (files only)") : String(localized: "On")
     }
 
     private func cheats(_ f: GameExtras.Folder) -> String {

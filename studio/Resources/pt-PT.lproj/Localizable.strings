@@ -267,7 +267,6 @@
 "Copied" = "Copiado";
 "Copied (another disk)" = "Copiado (outro disco)";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "Copia ficheiros de batotas Atmosphère (.txt, com o nome do build ID do jogo) para a pasta Cheats do jogo.";
-"Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "Copia pastas de mods (cada uma com uma pasta romfs lá dentro), ou ficheiros .zip delas, para a pasta Mods do jogo.";
 "Copies the save into its backups; the save itself is not touched." = "Copia o jogo guardado para as cópias de segurança dele; o jogo guardado em si não é alterado.";
 "Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "Copia o jogo guardado, com os dados guardados do dispositivo e todos os utilizadores locais, para uma pasta à tua escolha. A cópia é verificada ficheiro a ficheiro.";
 "Copy" = "Copiar";
@@ -446,7 +445,6 @@
 "It holds parts of two games." = "Contém partes de dois jogos.";
 "Its %@ build is the one on this Mac." = "A compilação de %@ é a que está neste Mac.";
 "Its disk, %@, is not connected." = "O disco, %@, não está ligado.";
-"Its file changes are used; its code patches (exefs) are not." = "Os ficheiros que altera são usados; os patches de código (exefs) não.";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "O caminho desta pasta tem dois pontos (:), que a aplicação do jogo não aceita: muda o nome da pasta.";
 "Its folder: %@" = "A pasta: %@";
 "Its free space could not be read." = "Não foi possível ler o espaço livre.";
@@ -497,7 +495,6 @@
 "Mods" = "Mods";
 "Mods and Cheats" = "Mods e batotas";
 "Mods and cheats stay off while a game plays online: Nextendo bans altered play. They come back at the next start offline." = "Os mods e as batotas ficam desativados enquanto um jogo está online: a Nextendo proíbe o jogo alterado. Voltam no próximo arranque offline.";
-"Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild." = "Quando dois mods alteram o mesmo ficheiro, prevalece o que está mais acima na lista. As alterações aplicam-se no próximo arranque do jogo, sem recompilar.";
 "Mods need the game's title ID: build the game once." = "Os mods precisam do title ID do jogo: compila o jogo uma vez.";
 "Mods: a folder per mod in the game's Mods folder, with a romfs folder inside. Turn them on and off, and order them, in the game's Details. No rebuild: they apply at the game's next start." = "Mods: uma pasta por mod na pasta Mods do jogo, com uma pasta romfs lá dentro. Ativa-os, desativa-os e ordena-os nos Detalhes do jogo. Sem recompilar: aplicam-se no próximo arranque do jogo.";
 "More settings" = "Mais definições";
@@ -565,7 +562,6 @@
 "No mods yet" = "Ainda sem mods";
 "No paired iPhone or iPad." = "Nenhum iPhone ou iPad emparelhado.";
 "No profile yet: the first build studies the game" = "Ainda sem perfil: a primeira compilação estuda o jogo";
-"No romfs folder inside: not a mod the engine can use." = "Sem pasta romfs lá dentro: não é um mod que o motor possa usar.";
 "No save folder yet." = "Ainda sem pasta de jogos guardados.";
 "No save yet: the game writes one when it first saves." = "Ainda sem jogo guardado: o jogo cria um quando guardar pela primeira vez.";
 "No saved data of this game on this Mac." = "Não há dados guardados deste jogo neste Mac.";
@@ -637,7 +633,6 @@
 "Open the game when it is installed" = "Abrir o jogo quando estiver instalado";
 "Open the Website" = "Abrir o site";
 "Opens Activity" = "Abre Atividade";
-"Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "Abre a pesquisa do GameBanana para este jogo no teu navegador. Os mods de ficheiros (romfs) funcionam; os mods que precisam de um carregador ou alteram o código não.";
 "Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "Opcional, para iPhone e iPad: copia um jogo grande para o dispositivo por cabo à velocidade máxima, uma única vez, para que as instalações seguintes não o voltem a copiar.";
 "Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "Opcional, para iPhone e iPad: o certificado que assina as aplicações com a tua própria equipa Apple. O Xcode cria-o quando inicias sessão com o teu ID Apple.";
 "Optional, not found" = "Opcional, não encontrado";
@@ -652,7 +647,6 @@
 "Paired %@" = "Emparelhado em %@";
 "Paired Devices" = "Dispositivos emparelhados";
 "Pairing code %@" = "Código de emparelhamento %@";
-"Patches the game's code (exefs): the engine does not run code mods." = "Altera o código do jogo (exefs): o motor não executa mods de código.";
 "Paused after a stop" = "Em pausa após uma interrupção";
 "Paused on Nextendo" = "Em pausa na Nextendo";
 "Places the game's memory where Apple's systems allow it, as the console laid it out." = "Coloca a memória do jogo onde os sistemas da Apple o permitem, tal como a consola a organizava.";
@@ -1157,8 +1151,6 @@
 "It is extracted into a folder next to it." = "É descomprimido para uma pasta ao lado.";
 "Choose the nxkit release you downloaded: its folder or ZIP." = "Escolhe a versão do nxkit que descarregaste: a pasta ou o ZIP.";
 "With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "Com os ficheiros SHA256SUMS e SHA256SUMS.sig. O AetherNX verifica a assinatura antes de copiar o que quer que seja.";
-"Choose mod folders or .zip files of them." = "Escolhe pastas de mods ou ficheiros .zip com elas.";
-"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "Cada pasta de mod tem uma pasta romfs lá dentro. São copiadas para a pasta Mods do jogo.";
 "Choose Atmosphère cheat files (.txt)." = "Escolhe ficheiros de batotas do Atmosphère (.txt).";
 "Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "Cada um tem o nome do build ID do jogo. São copiados para a pasta Cheats do jogo.";
 "Choose the folder the saves sync through." = "Escolhe a pasta através da qual os jogos guardados se sincronizam.";
@@ -1721,8 +1713,6 @@
 "You said this of %@; you have %@ now." = "Disseste isto da versão %1$@; agora tens a %2$@.";
 "Hide the Text" = "Ocultar o texto";
 "Share…" = "Partilhar…";
-"What you say stays on this Mac." = "O que disseres fica neste Mac.";
-"This is all that is copied. Paste it where you like: AetherNX sends nothing." = "Isto é tudo o que é copiado. Cola-o onde quiseres: o AetherNX não envia nada.";
 "version not stated" = "versão não indicada";
 "device not stated" = "dispositivo não indicado";
 "Recorded by AetherNX" = "Registado pelo AetherNX";
@@ -1737,3 +1727,52 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "O Xcode ainda não tem a plataforma iOS, por isso não consegue compilar para um dispositivo.";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "Em Xcode › Settings › Components, carrega em Get ao lado de iOS e instala de novo.";
+
+/* Code mods, build times, compatibility reports, support (2.3.0) */
+"Copies mods into the game's Mods folder: folders with romfs or exefs inside, .zip files of them, or code patches (.ips, .pchtxt)." = "Copia os mods para a pasta Mods do jogo: pastas com romfs ou exefs dentro, os seus ficheiros .zip ou patches de código (.ips, .pchtxt).";
+"Mods higher in the list win when two change the same file. File changes apply at the game's next start; code patches when you prepare the game again, for iPhone and iPad too." = "Quando dois mods alteram o mesmo ficheiro, vale o que está mais acima. As alterações de ficheiros aplicam-se no próximo arranque do jogo; os patches de código, quando voltares a preparar o jogo, também para iPhone e iPad.";
+"Opens GameBanana's search for this game in your browser. File mods (romfs) and code patches (.ips, .pchtxt) work; mods that need a loader do not." = "Abre a pesquisa do GameBanana por este jogo no navegador. Os mods de ficheiros (romfs) e os patches de código (.ips, .pchtxt) funcionam; os que precisam de um loader, não.";
+"Choose mods: folders, .zip files of them, or code patches (.ips, .pchtxt)." = "Escolhe mods: pastas, ficheiros .zip ou patches (.ips, .pchtxt).";
+"A mod folder has a romfs or exefs folder inside. They are copied into the game's Mods folder." = "Uma pasta de mod tem dentro uma pasta romfs ou exefs. São copiadas para a pasta Mods do jogo.";
+"No romfs or exefs folder inside: not a mod the engine can use." = "Não há uma pasta romfs ou exefs lá dentro: não é um mod que o motor possa usar.";
+"It replaces whole modules of the game's code: only code patches (.ips, .pchtxt) can be used." = "Substitui módulos inteiros do código do jogo: só se podem usar patches de código (.ips, .pchtxt).";
+"%@ is not named by a build ID, so nothing says which code it patches: its code patches are left out." = "%@ não tem um build ID como nome, por isso não se sabe que código altera: os seus patches de código ficam de fora.";
+"Its exefs folder has no code patches (.ips, .pchtxt)." = "A sua pasta exefs não tem patches de código (.ips, .pchtxt).";
+"Its code patches are in the game's app." = "Os seus patches de código estão na app do jogo.";
+"Its code patches go in when you prepare the game." = "Os seus patches de código entram quando preparares o jogo.";
+"Its code patches are for another version of the game: they change nothing." = "Os seus patches de código são de outra versão do jogo: não alteram nada.";
+"Its code patches stay in the game's app until you prepare it again." = "Os seus patches de código ficam na app do jogo até o voltares a preparar.";
+"The game's app does not match the code patches that are on." = "A app do jogo não corresponde aos patches de código ativados.";
+"Prepare Again…" = "Preparar de novo…";
+"The code patches of your mods that are on go into this app." = "Os patches de código dos teus mods ativados entram nesta app.";
+"Downloading the mods of %@ from the cloud…" = "A descarregar da nuvem os mods de %@…";
+"The mods of %@ are still in the cloud and did not download. Check the connection and prepare the game again, or turn those mods off." = "Os mods de %@ ainda estão na nuvem e não foram descarregados. Verifica a ligação e volta a preparar o jogo, ou desativa esses mods.";
+"%@ starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online." = "%@ começa offline: a app tem patches de código dos teus mods, e a Nextendo bane jogo alterado. Para jogares online, desativa esses mods e volta a preparar o jogo.";
+"about %@, as last time" = "cerca de %@, como da última vez";
+"about %@, going by %lld first builds on this Mac" = "cerca de %1$@, com base em %2$lld primeiras compilações neste Mac";
+"Time" = "Tempo";
+"What you say stays on this Mac until you share it." = "O que dizes fica neste Mac até o partilhares.";
+"This is all that is shared. Copy it where you like, or open it as a report on GitHub: you read it there and send it yourself, with your GitHub account, and it is public." = "Isto é tudo o que é partilhado. Copia-o para onde quiseres ou abre-o como relatório no GitHub: lá lês e envias tu, com a tua conta do GitHub, e é público.";
+"Report on GitHub…" = "Comunicar no GitHub…";
+"Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what." = "Abre no navegador o formulário de compatibilidade do AetherNX com estas respostas. Os relatórios dizem a outros jogadores que jogos funcionam, e em quê.";
+"Support AetherNX" = "Apoia o AetherNX";
+"Donate" = "Fazer um donativo";
+"Without spending" = "Sem gastar";
+"Star on GitHub" = "Estrela no GitHub";
+"AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "O AetherNX é gratuito, feito por iCosiSenpai, e todas as funções continuam gratuitas. Um donativo mantém-no vivo; cada botão abre a sua página no navegador.";
+
+/* What's New 2.3.0 */
+"Code mods go into your games" = "Os mods de código entram nos teus jogos";
+"Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in." = "Os patches de código (.ips, .pchtxt) dos mods ativados passam a fazer parte da app quando preparas um jogo. Cada mod diz se os seus patches lá estão.";
+"How long a build takes" = "Quanto demora uma compilação";
+"Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds." = "Preparar diz mais ou menos quanto demora, com base nas compilações feitas neste Mac. As primeiras estimativas surgem depois de algumas compilações.";
+"Tell others how a game runs" = "Conta como funciona um jogo";
+"In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "Nos Detalhes de um jogo, em Compatibilidade, Partilhar abre um relatório já preenchido no GitHub. Lês e envias tu.";
+"Checked from top to bottom" = "Revisto de ponta a ponta";
+"Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "Jogos guardados, compilações, motores, menus e traduções foram revistos de novo, e o que estava errado foi corrigido. As notas de versão listam tudo.";
+/* State: a move, and two copies of a game (audit of 2.3.0) */
+"The build of %@ is being moved: play it once the move has ended." = "A compilação de %@ está a ser movida: joga quando terminar.";
+"The library has another copy of %@: its save, its log and its settings stay for it." = "A biblioteca tem outra cópia de %@: o jogo guardado, o registo e as definições ficam para ela.";
+
+/* Mods: a zip that cannot be read (2.3.0) */
+"%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ não foi adicionado: não foi possível ler aqui a sua lista de ficheiros (um zip danificado ou com mais de 4 GB). Descomprime-o no Finder e adiciona a pasta.";

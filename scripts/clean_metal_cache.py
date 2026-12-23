@@ -86,12 +86,14 @@ def clean(folder=None, idle_min=60, dry_run=False, now=None, starts=None, say=pr
     return n, size, kept, bad
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description="Remove the idle build folders Metal's pipeline archive compiler leaves in the user cache folder")
     ap.add_argument('--idle-min', type=float, default=60, help='remove a folder only when nothing in it changed for this many minutes (default 60)')
     ap.add_argument('--dry-run', action='store_true', help='list what would go, remove nothing')
     ap.add_argument('--dir', help="the folder that holds the gpuarchiver-* folders (default: com.apple.gpuarchiver in the user cache folder and in each built app's folder there)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+    if a.idle_min < 0: ap.error('--idle-min cannot be negative: it would remove the folders a running host is using')
+    if a.dir and not Path(a.dir).is_dir(): print(f'[RED] clean_metal_cache: {a.dir} is not a folder: nothing removed', file=sys.stderr); return 1   # a mistyped --dir was "removed 0", exit 0
     try: n, size, kept, bad = clean(a.dir, a.idle_min, a.dry_run)
     except OSError as e: print(f'[RED] clean_metal_cache: {e}: nothing removed', file=sys.stderr); return 1
     print(f'{"would remove" if a.dry_run else "removed"} {n} idle Metal build folders, {size / 1e9:.1f} GB; kept {kept} (changed in the last {a.idle_min:g} minutes '

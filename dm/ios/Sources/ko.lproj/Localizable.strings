@@ -52,7 +52,6 @@
 "Closes the menu; drag the controls, then Done resumes the game" = "메뉴를 닫아요. 컨트롤을 드래그한 다음 ‘완료’를 누르면 게임이 재개돼요";
 "Cloud saves" = "클라우드 세이브";
 "Cloud saves on" = "클라우드 세이브 켬";
-"Code mod: not run" = "코드 모드: 실행 안 함";
 "Confirm your e-mail address on nextendo.network to play online." = "온라인으로 플레이하려면 nextendo.network에서 이메일 주소를 인증하세요.";
 "Connected controllers" = "연결된 컨트롤러";
 "Connecting to Nextendo…" = "Nextendo에 연결하는 중…";
@@ -304,3 +303,7 @@
 "It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "아직 클라우드에 있고 다운로드를 요청했어요. 지금 시작하면 그것 없이 시작되고, 새 세이브가 옛 세이브 옆에 생겨요. 그래도 시작하거나, 기다렸다가 다시 시작하세요.";
 "Start Anyway" = "그래도 시작";
 "Wait" = "기다리기";
+
+/* Code mods (2.3.0) */
+"Code patches: added by the Mac" = "코드 패치: Mac에서 추가";
+"This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online." = "이 앱에 모드의 코드 패치가 들어 있고, Nextendo는 변조된 플레이를 금지해요. 온라인으로 하려면 Mac의 AetherNX에서 그 모드를 끄고 게임을 다시 설치해 주세요.";

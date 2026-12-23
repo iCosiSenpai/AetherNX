@@ -212,7 +212,7 @@ private struct VerdictEditor: View {
                     .controlSize(.small)
                     if showsShare { share(verdict) }
                 }
-                Text("What you say stays on this Mac.").font(.caption).foregroundStyle(.secondary)
+                Text("What you say stays on this Mac until you share it.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .onAppear { note = verdict?.note ?? "" }
@@ -253,7 +253,7 @@ private struct VerdictEditor: View {
     private func share(_ verdict: PlayerVerdict) -> some View {
         let text = PlayerVerdictText.share(verdict, game: game, mac: card?.here?.mac, engineName: engineName(verdict), appVersion: UpdateCenter.currentVersion)
         return VStack(alignment: .leading, spacing: 8) {
-            Text("This is all that is copied. Paste it where you like: AetherNX sends nothing.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("This is all that is shared. Copy it where you like, or open it as a report on GitHub: you read it there and send it yourself, with your GitHub account, and it is public.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Text(verbatim: text)
                 .font(.system(size: 12, design: .monospaced))
                 .textSelection(.enabled)
@@ -267,6 +267,10 @@ private struct VerdictEditor: View {
                     NSPasteboard.general.setString(text, forType: .string)
                     copied = true
                 } label: { if copied { Text("Copied") } else { Text("Copy") } }
+                Button("Report on GitHub…") {
+                    NSWorkspace.shared.open(PlayerVerdictText.report(verdict, game: game, mac: card?.here?.mac, engineName: engineName(verdict), appVersion: UpdateCenter.currentVersion))
+                }
+                .help(Text("Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what."))
                 if game.isExtracted {
                     Button("Make Bug Report…") { presentation.startJob(for: game) { model.makeBugReport(game) } }
                         .disabled(!model.canStartJob)

@@ -52,7 +52,6 @@
 "Closes the menu; drag the controls, then Done resumes the game" = "关闭菜单；拖移控件，然后轻点“完成”继续游戏";
 "Cloud saves" = "云存档";
 "Cloud saves on" = "云存档已开启";
-"Code mod: not run" = "代码模组：不运行";
 "Confirm your e-mail address on nextendo.network to play online." = "请在 nextendo.network 上确认你的电子邮件地址以进行在线游戏。";
 "Connected controllers" = "已连接的控制器";
 "Connecting to Nextendo…" = "正在连接到 Nextendo…";
@@ -304,3 +303,7 @@
 "It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "它仍在云端，已请求下载。现在开始会在没有它的情况下进行，新存档会和旧存档并存。仍然开始，或等待后重新开始。";
 "Start Anyway" = "仍然开始";
 "Wait" = "等待";
+
+/* Code mods (2.3.0) */
+"Code patches: added by the Mac" = "代码补丁：由 Mac 加入";
+"This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online." = "此 App 含有你的模组的代码补丁，而 Nextendo 会封禁经过修改的游戏。要在线游玩，请在 Mac 上的 AetherNX 中关闭这些模组并重新安装游戏。";

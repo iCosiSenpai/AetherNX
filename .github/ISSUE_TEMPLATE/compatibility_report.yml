@@ -1,0 +1,53 @@
+name: Compatibility report
+description: Say how a game runs for you, whether it works or not
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AetherNX Studio fills this form for you: the game's Details, Compatibility, **Share…**, **Report on GitHub…**. Read it, change what you like, and submit it.
+        Reports tell other players which games work and on what. For a crash or a wrong picture you want fixed, use the bug report, which asks for the logs.
+        Never attach game files, keys or anything extracted from a game.
+  - type: input
+    id: game
+    attributes:
+      label: Game, title ID and version
+      placeholder: "<game name>, <base game title ID>, <version>"
+    validations:
+      required: true
+  - type: input
+    id: result
+    attributes:
+      label: Result
+      description: "One of: Works well, Works with problems, Does not work."
+      placeholder: Works well
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      description: The Mac, iPhone or iPad you played on, with its chip, and its system version.
+      placeholder: Apple M2, MacBook Air, macOS 27.2
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Engine and AetherNX version
+      placeholder: HorizonNative (0696af07), AetherNX 2.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: How far you played, the frame rate if you know it, mods or cheats that were on, and what goes wrong.
+    validations:
+      required: false
+  - type: checkboxes
+    id: no-game-files
+    attributes:
+      label: No game files
+      options:
+        - label: Nothing attached here contains game files, keys or data extracted from a game.
+          required: true

@@ -281,6 +281,21 @@ int main(void) {
     front_reply = NULL;
     finalize(&keyboard);
 
+    printf("the log says how long a typed text is, never the text (a log goes into bug reports)\n");
+    {
+        FILE *log = tmpfile(); fflush(stderr); int err = dup(2); char seen[4096] = "";
+        if (!log || err < 0) { perror("log"); return 1; }
+        dup2(fileno(log), 2);
+        sdk_major = 16; sdk_workbuf_offset = 0; mkarg(1, 32, hero, 4); g_ret = 1; g_reply = "p\xC3\xA4ss word 1";
+        swkbd_show(&str, arg, stub);
+        setenv("DM_KBD", "scripted", 1); mkarg(1, 32, hero, 4); swkbd_show(&str, arg, stub); unsetenv("DM_KBD");
+        fflush(stderr); dup2(err, 2); close(err);
+        rewind(log); seen[fread(seen, 1, sizeof seen - 1, log)] = 0; fclose(log);
+        char *second = strchr(seen, '\n');
+        CHECK(!strstr(seen, "ss word") && strstr(seen, "initial (4 characters)") && strstr(seen, "OK (11 characters)"), "the typed text's length only: %s", seen);
+        CHECK(second && strstr(second, "initial 'Hero'") && strstr(second, "OK 'scripted'"), "a scripted text is shown: %s", seen);
+    }
+
     printf("%s: %d/%d\n", fails ? "FAILED" : "all passed", checks - fails, checks);
     return fails != 0;
 }

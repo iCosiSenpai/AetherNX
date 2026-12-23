@@ -72,7 +72,8 @@ static inline int fh_fd(uint64_t h) {
     return (int)(h - 1);
 }
 typedef struct {
-    char name[32]; char dir[1024]; char overlay[4096]; char commit[1024];
+    char name[32]; char dir[1024]; char commit[1024];
+    char *overlay;                   // the mod folders searched first, ':' between them ("" for none), never cut short: set_overlay, read under the path lock
     romfs_img *img;                  // non-NULL: dir is a RomFS image file
     int ro, immutable;
     int releasable;                  // save data, add-on content and cache storage release their names at Unmount
@@ -91,6 +92,10 @@ static int mnt_is(const mount_t *m, const char *s, size_t n) { return !m->releas
 static int mnt_named(const mount_t *m, const char *name) { return mnt_is(m, name, strlen(name)); }
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_path_lock = PTHREAD_MUTEX_INITIALIZER;
+static void set_overlay(mount_t *m, const char *list) {   // caller holds the path lock
+    char *copy = strdup(list); if (!copy) die("mod folder list allocation failed");
+    free(m->overlay); m->overlay = copy;
+}
 static void path_unlock(pthread_mutex_t **m) { pthread_mutex_unlock(*m); }
 #define PATH_LOCK() pthread_mutex_t *path_guard __attribute__((cleanup(path_unlock))) = &g_path_lock; pthread_mutex_lock(path_guard)
 static uint8_t g_fmode[MAX_HOST_FD];        // fd → open mode
@@ -266,7 +271,7 @@ static Result mount_impl(const char *name, const char *dir, int ro, int txn, int
     }
     if (!txn && back >= 0) {
         strlcpy(g_mnt[back].name, name, sizeof g_mnt[0].name);
-        strlcpy(g_mnt[back].overlay, ov, sizeof g_mnt[0].overlay);
+        set_overlay(&g_mnt[back], ov);
         g_mnt[back].released = 0;
         atomic_fetch_add(&g_mnt[back].mount_gen, 1);
         pthread_mutex_unlock(&g_lock);
@@ -279,7 +284,7 @@ static Result mount_impl(const char *name, const char *dir, int ro, int txn, int
     mount_t *m = &g_mnt[slot];
     strlcpy(m->name, name, sizeof m->name);
     m->ro = ro; m->immutable = immutable; m->releasable = releasable; m->released = 0;
-    strlcpy(m->overlay, ov, sizeof m->overlay);
+    set_overlay(m, ov);
     atomic_fetch_add(&m->mount_gen, 1);
     // The transaction directory cannot be set up (leftovers cannot be cleared / clone failed, which really happens on a full disk): do not exit; mount the committed directory read-only -- saves still read, every write fails, commits are no-ops, the committed version is untouched, and the front end is told
     // (each of these three failures used to call die: with the phone's storage full the game exited as soon as it mounted its saves)
@@ -391,6 +396,10 @@ static struct dirent *dir_next(DIR *d) {
     do { errno = 0; e = readdir(d); } while (e && (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")));
     return e;
 }
+// The files macOS leaves in folders of its own accord, which the guest never made: Finder's .DS_Store in a folder someone opened (the launcher has a Show Save in Finder), and the
+// ._<name> an exFAT drive keeps a file's attributes in
+static int finder_file(const char *name) { return !strcmp(name, ".DS_Store"); }
+static int macos_file(const char *name) { return finder_file(name) || !strncmp(name, "._", 2); }
 // Name index of the directories of immutable read-only mounts (RomFS, add-on content, system data): guest name → physical name, sorted by guest name.
 // The mount table is resident and an immutable mount does not change for the whole process, whereas read-only save mounts can see sibling commits and scan live.
 // The entry-by-entry comparison below calls getxattr on every entry of the parent directory for each path component:
@@ -486,17 +495,10 @@ static int root_path(const char *root, const char *rest, char *out, size_t n) {
     return 1;
 }
 static int rom_overlay_path(const mount_t *m, const char *rest, char *out, size_t n) {
-    char *roots = strdup(m->overlay);
-    if (!roots) die("rom overlay path allocation failed");
-    char *save = NULL;
-    for (char *root = strtok_r(roots, ":", &save); root; root = strtok_r(NULL, ":", &save)) {
-        char candidate[1024];
-        if (root_path(root, rest, candidate, sizeof candidate) && !access(candidate, F_OK)) {
-            strlcpy(out, candidate, n); free(roots); return 1;
-        }
-    }
+    const char *list = m->overlay; char root[1024], candidate[1024];
+    while (dm_path_list_next(&list, root, sizeof root))
+        if (*root && root_path(root, rest, candidate, sizeof candidate) && !access(candidate, F_OK)) { strlcpy(out, candidate, n); return 1; }
     int found = !m->img && root_path(m->dir, rest, out, n) && !access(out, F_OK);   // an image base is looked up by img_path
-    free(roots);
     if (found) return 1;
     errno = ENOENT; return 0;
 }
@@ -1713,10 +1715,9 @@ static void vf_roots_free(vf_root_list *l) {
 }
 static int vf_roots_add_spec(vf_root_list *l, const char *spec) {
     if (!spec || !*spec) return 1;
-    const char *p = spec;
-    while (*p) {
-        const char *col = strchr(p, ':');
-        size_t len = col ? (size_t)(col - p) : strlen(p);
+    char p[1024];
+    while (dm_path_list_next(&spec, p, sizeof p)) {
+        size_t len = strlen(p);
         while (len > 1 && p[len - 1] == '/') len--;
         if (len > 0) {
             int dup = 0;
@@ -1735,7 +1736,6 @@ static int vf_roots_add_spec(vf_root_list *l, const char *spec) {
                 for (size_t k = 0; k <= len; k++) { l->hash ^= (uint8_t)copy[k]; l->hash *= 1099511628211ull; }
             }
         }
-        p = col ? col + 1 : p + strlen(p);
     }
     return 1;
 }
@@ -1767,11 +1767,10 @@ static int vf_roots_collect(const char *mnt_overlay, vf_root_list *l) {
 }
 static int vf_overlay_has(const mount_t *m, const char *rest) {
     if (!m->overlay[0]) return 0;
-    char *roots = strdup(m->overlay), *save = NULL, hp[1024]; int found = 0;
-    if (!roots) return 0;
-    for (char *root = strtok_r(roots, ":", &save); root && !found; root = strtok_r(NULL, ":", &save))
-        found = root_path(root, rest, hp, sizeof hp) && !access(hp, F_OK);
-    free(roots); return found;
+    const char *list = m->overlay; char root[1024], hp[1024]; int found = 0;
+    while (!found && dm_path_list_next(&list, root, sizeof root))
+        found = *root && root_path(root, rest, hp, sizeof hp) && !access(hp, F_OK);
+    return found;
 }
 static int vf_base_has_loose(const romfs_img *img, const char *mnt_dir, const char *full) {
     if (img) return img_find(img, full) >= 0;
@@ -1934,7 +1933,7 @@ static int vf_open(const char *path, int mode, uint64_t *out) {
     int mi = -1, is_arh = 0;
     uint64_t mount_gen = 0, asrc = 0, an = 0, dsrc = 0, dn = 0;
     const romfs_img *img = NULL;
-    char stem[512], arh_rest[512], ard_rest[512], mnt_name[32], mnt_dir[1024], mnt_overlay[4096];
+    char stem[512], arh_rest[512], ard_rest[512], mnt_name[32], mnt_dir[1024], *mnt_overlay = NULL;
     char arh_hp[1024] = "", ard_hp[1024] = "";
     {
         PATH_LOCK();
@@ -1970,11 +1969,13 @@ static int vf_open(const char *path, int mode, uint64_t *out) {
         mount_gen = atomic_load(&m->mount_gen);
         strlcpy(mnt_name, m->name, sizeof mnt_name);
         strlcpy(mnt_dir, m->dir, sizeof mnt_dir);
-        strlcpy(mnt_overlay, m->overlay, sizeof mnt_overlay);
+        if (!(mnt_overlay = strdup(m->overlay))) return 0;
     }
 
     vf_root_list roots;
-    if (!vf_roots_collect(mnt_overlay, &roots)) return 0;
+    int have_roots = vf_roots_collect(mnt_overlay, &roots);
+    free(mnt_overlay);
+    if (!have_roots) return 0;
 
     // Fast path: check cached pair or negative cache
     pthread_mutex_lock(&g_vf_lock);
@@ -2334,10 +2335,21 @@ HLE_FORCE("_ZN2nn2fs29EnableIndividualFileDataCacheEPKcPvm", "fsp-srv read cache
 }
 HLE_FORCE("_ZN2nn2fs30DisableIndividualFileDataCacheEPKc", "fsp-srv read cache for one file; unused by the host", void, h_fs_DisableFileCache, const char *path) { (void)path; }
 HLE_FORCE("_ZN2nn2fs26DisableGlobalFileDataCacheEv", "fsp-srv global read cache; unused by the host (DRAGON QUEST XI S's nninitStartup turns it off again after its start-up thread)", void, h_fs_DisableGlobalCache, void) {}
+// rmdir for the guest: a folder that holds nothing but Finder's .DS_Store is empty to it
+static int guest_rmdir(const char *p) {
+    if (!rmdir(p)) return 0;
+    if (errno != ENOTEMPTY) return -1;
+    DIR *d = opendir(p); struct dirent *e; char f[1280]; int other = !d;
+    while (d && !other && (e = dir_next(d))) other = !finder_file(e->d_name);
+    if (d && errno) other = 1;
+    if (d) closedir(d);
+    if (!other && snprintf(f, sizeof f, "%s/.DS_Store", p) < (int)sizeof f && !unlink(f)) return rmdir(p);
+    errno = ENOTEMPTY; return -1;
+}
 // SDK 11 (Metroid Dread): delete an empty directory
 HLE_FORCE("_ZN2nn2fs15DeleteDirectoryEPKc", "fsp-srv → rmdir(2) (the directory must be empty)", Result, h_fs_DeleteDir, const char *path) { dm_thread_service_request();
     SDK_PATH(path, "_ZN2nn2fs15DeleteDirectoryEPKc", Result (*)(const char *), path);
-    HP_ACCESS(path, 0, 1); RW(); return rmdir(hp) ? save_path_error("rmdir", path) : RES_OK;
+    HP_ACCESS(path, 0, 1); RW(); return guest_rmdir(hp) ? save_path_error("rmdir", path) : RES_OK;
 }
 static Result rename_entry(const char *from, const char *to) {
     HP_ACCESS(from, 0, 1); RW(); char hp2[1024]; int ro_to = 0;
@@ -2380,7 +2392,7 @@ typedef struct dirh {
     const romfs_img *img; uint64_t img_first, img_count, img_pos;
     DirectoryEntry *snap; int64_t nsnap, psnap;
     const char **snap_sorted;
-    int mode;
+    int mode, hide;                  // hide: a writable mount's folder, whose .DS_Store the guest is not shown
     struct dirh *next, *prev;
 } dirh_t;
 // The open directory handles (a program restart closes those the old program left open: fs_restart_release)
@@ -2443,20 +2455,20 @@ static size_t names_first(char (*names)[0x301], size_t n) {
 // 0, or -1 with errno set when a folder of the overlay cannot be read: nothing is kept. rest is already forward-slash and parent-normalized.
 // For an image base, only the physical overlay layers are materialized into h->snap; the sorted image child run is attached to h->img and streamed without copying or per-child lookups.
 static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
-    char *roots = strdup(m->overlay);
-    size_t cap = 64; char (*names)[0x301] = malloc(cap * sizeof *names);
-    const char **all = calloc(65, sizeof *all);
+    size_t cap = 64, nroots = 3; char (*names)[0x301] = malloc(cap * sizeof *names);
+    for (const char *p = m->overlay; *p; p++) nroots += *p == ':';   // the base, every mod folder, and the empty end of the list
+    char (*all)[1024] = calloc(nroots, sizeof *all);
     char *parent = malloc(1024), *guest = malloc(0x301), *rel = malloc(2048), *resolved = malloc(1024);
-    if (!roots || !names || !all || !parent || !guest || !rel || !resolved) die("rom overlay directory snapshot allocation failed");
+    if (!names || !all || !parent || !guest || !rel || !resolved) die("rom overlay directory snapshot allocation failed");
     size_t nn = 0; int nr = 0, err = 0;
-    if (!m->img) all[nr++] = m->dir;
-    char *save = NULL;
-    for (char *root = strtok_r(roots, ":", &save); root && nr < 65; root = strtok_r(NULL, ":", &save)) all[nr++] = root;
+    if (!m->img) strlcpy(all[nr++], m->dir, sizeof all[0]);
+    for (const char *list = m->overlay; (size_t)nr < nroots && dm_path_list_next(&list, all[nr], sizeof all[0]); ) nr += *all[nr] != 0;
     for (int ri = nr - 1; ri >= 0; ri--) {
         if (!root_path(all[ri], rest, parent, 1024)) continue;
         DIR *x = opendir(parent); if (!x) continue;
         struct dirent *e;
         while ((e = dir_next(x))) {
+            if (ri >= !m->img && macos_file(e->d_name)) continue;   // a mod folder's, not the game's (which may hold one, from a developer's Mac)
             if (!guest_name(parent, e->d_name, guest, 0x301)) continue;
             if (nn == cap && !(names = realloc(names, (cap *= 2) * sizeof *names))) die("rom overlay directory snapshot allocation failed");
             strlcpy(names[nn++], guest, sizeof names[0]);
@@ -2491,7 +2503,7 @@ static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
         }
     }
 done:
-    free(resolved); free(rel); free(guest); free(parent); free(all); free(names); free(roots);
+    free(resolved); free(rel); free(guest); free(parent); free(all); free(names);
     errno = err; return err ? -1 : 0;
 }
 HLE_FORCE("_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci", "fsp-srv → opendir(3)", Result, h_fs_OpenDirectory, uint64_t *out, const char *path, int mode) { dm_thread_service_request();
@@ -2525,7 +2537,9 @@ HLE_FORCE("_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci", "fsp-srv → o
     dirh_t *h = calloc(1, sizeof *h);
     if (!h) { int e = errno; closedir(d); errno = e; return err_res("directory allocation", hp); }
     h->d = d; strlcpy(h->path, hp, sizeof h->path); h->mode = mode;
-    if (c) for (int i = 0; i < g_nmnt; i++) if (g_mnt[i].overlay[0] && mnt_is(&g_mnt[i], p, (size_t)(c - p))) {
+    if (c) for (int i = 0; i < g_nmnt; i++) if (mnt_is(&g_mnt[i], p, (size_t)(c - p))) {
+        h->hide = !g_mnt[i].immutable;
+        if (!g_mnt[i].overlay[0]) break;
         if (dir_snapshot(h, &g_mnt[i], rest)) { int err = errno; closedir(d); free(h); errno = err; return err_res("opendir", hp); }
         closedir(d); h->d = NULL;
         break;
@@ -2558,6 +2572,7 @@ HLE_FORCE("_ZN2nn2fs13ReadDirectoryEPlPNS0_14DirectoryEntryENS0_15DirectoryHandl
         if (!(e = dir_next(h->d))) { if (errno) { *count = n; return err_res("readdir", h->path); } break; }
         // a directory's type comes from d_type without stat; files need a size, taken with fstatat relative to the directory fd (following links, like the old stat)
         struct stat st; int isdir;
+        if (h->hide && finder_file(e->d_name)) continue;
         if (e->d_type == DT_DIR) isdir = 1;
         else { if (fstatat(dfd, e->d_name, &st, 0)) continue; isdir = S_ISDIR(st.st_mode); }
         if (!(h->mode & (isdir ? DIRMODE_DIR : DIRMODE_FILE))) continue;
@@ -2650,6 +2665,7 @@ HLE_FORCE("_ZN2nn2fs22GetDirectoryEntryCountEPlNS0_15DirectoryHandleE", "fsp-srv
     DIR *d = opendir(h->path); if (!d) return err_res("opendir", h->path);
     struct dirent *e;
     while ((e = dir_next(d))) {
+        if (h->hide && finder_file(e->d_name)) continue;
         char c[1280]; snprintf(c, sizeof c, "%s/%s", h->path, e->d_name);
         struct stat st; if (stat(c, &st)) continue;
         if (h->mode & (S_ISDIR(st.st_mode) ? DIRMODE_DIR : DIRMODE_FILE)) n++;

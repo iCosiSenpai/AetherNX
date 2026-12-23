@@ -1111,6 +1111,17 @@ class App(unittest.TestCase):
         self.assertEqual(p2.returncode, 7)
         self.assertEqual(self.host_run()['DM_ROMFS_OVERLAY'], f'/user/override:{expected_packed}')
 
+        # An app in a folder whose Finder name has a '/' (a ':' in the path): each ':' of the packed folders' paths is doubled (dm/host/path_list.h).
+        moved = self.tmp / 'Switch 1:2' / 'Modded.app'; moved.parent.mkdir()
+        shutil.copytree(app, moved, symlinks=True)
+        p3 = self.launch(app=moved)
+        p3.communicate(timeout=30)
+        self.assertEqual(p3.returncode, 7)
+        moved_mods = str(moved.resolve() / 'Contents/PlugIns/Mods.bundle/Contents/Resources/mods')
+        self.assertIn('Switch 1:2', moved_mods)
+        doubled = moved_mods.replace(':', '::')
+        self.assertEqual(self.host_run()['DM_ROMFS_OVERLAY'], f'{doubled}/000:{doubled}/001')
+
         # Editing an overlay file invalidates reuse and updates Mods.bundle.
         (m1 / 'sub/a.txt').write_text('updated-first')
         with contextlib.redirect_stdout(io.StringIO()) as out3:

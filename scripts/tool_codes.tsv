@@ -574,3 +574,6 @@ companion.note_same_end	-	date
 companion.timed_out	-	minutes,tool
 diagnose.cause_agreement	-	-
 diagnose.do_agreement	-	-
+move.inside_itself	-	folder,path
+cli.studio_build_failed	-	-
+cli.studio_open_failed	-	app

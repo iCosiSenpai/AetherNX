@@ -9,10 +9,18 @@ root="$(cd "$studio/.." && pwd -P)"
 version="$(tr -d '[:space:]' < "$root/VERSION")"
 build_number="$(git -C "$root" rev-list --count HEAD 2>/dev/null || echo 1)"
 identity=""
-if [ "${1:-}" = "--sign" ]; then identity="${2:?--sign needs an identity}"; fi
+case "${1:-}" in
+  "") ;;
+  --sign) identity="${2:?--sign needs an identity}"; [ "$#" -eq 2 ] || { echo "usage: studio/build.sh [--sign \"<identity>\"]" >&2; exit 2; } ;;
+  *) echo "usage: studio/build.sh [--sign \"<identity>\"]   (not: $*)" >&2; exit 2 ;;   # a mistyped --sign must not make an ad-hoc build that looks like a signed one
+esac
 
-app="$root/build/AetherNX.app"
-rm -rf "$app"
+# The app is made beside its final place and moved there once it is whole and signed: a compile that fails leaves the app that was there, not a folder with no program in it
+final="$root/build/AetherNX.app"
+mkdir -p "$root/build"
+staging="$(mktemp -d "$root/build/.AetherNX-building.XXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+app="$staging/AetherNX.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/$build_number/" "$studio/Info.plist" > "$app/Contents/Info.plist"
@@ -51,4 +59,6 @@ if [ -n "$identity" ]; then
 else
   codesign --force --sign - "$app"
 fi
-echo "Built $app"
+rm -rf "$final"
+mv "$app" "$final"
+echo "Built $final"

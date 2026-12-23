@@ -150,7 +150,7 @@ int main(void) {
         snprintf(q, sizeof q, "%s/o%s", ov, three[i]); create_empty_file(q);
     }
     CHECK(mount("ro", ro, 1) == RES_OK && mount("w", w, 0) == RES_OK && mount("ov", root, 1) == RES_OK, "mount a read-only folder, a writable one and one with an overlay");
-    strlcpy(g_mnt[g_nmnt - 1].overlay, ov, sizeof g_mnt[0].overlay);
+    set_overlay(&g_mnt[g_nmnt - 1], ov);
 
     for (int after = 0; after <= 1; after++) {
         fail_reading(ro, after); int opened = 0, before = read_failures;
@@ -186,7 +186,7 @@ int main(void) {
     snprintf(q, sizeof q, "%s/entry", ov); FILE *g = fopen(q, "w"); fputs("overlay!", g); fclose(g);
     snprintf(q, sizeof q, "%s/ENTRY", ov2); create_empty_file(q);
     snprintf(q, sizeof q, "%s/oa", ov2); create_empty_file(q);
-    snprintf(g_mnt[g_nmnt - 1].overlay, sizeof g_mnt[0].overlay, "%s:%s", ov, ov2);
+    { char both[2300]; snprintf(both, sizeof both, "%s:%s", ov, ov2); set_overlay(&g_mnt[g_nmnt - 1], both); }
     drop_indexes();   // a read-only folder's index is kept for the run: the folder just changed, which a game's never does
     dh = 0; count = 0; int once = 0, upper = 0, big = 0;
     CHECK(h_fs_OpenDirectory(&dh, "ov:/", DIRMODE_FILE) == RES_OK && h_fs_ReadDirectory(&count, ents, dh, 8) == RES_OK && count == 5,
@@ -410,6 +410,33 @@ int main(void) {
         snprintf(bp, sizeof bp, "%s/f00042", bov2_b); unlink(bp);
         snprintf(bp, sizeof bp, "%s/f00099", bov2_b); unlink(bp);
         rmdir(bov2_b); rmdir(bov2);
+    }
+
+    {   // What macOS leaves in a folder is not the guest's: Finder's .DS_Store in a writable mount (a save opened with Show Save in Finder), that and ._<name> in a mod folder
+        char only[1300]; int64_t n = -1, listed = -1; DirectoryEntry e[8]; uint64_t h = 0;
+        snprintf(q, sizeof q, "%s/.DS_Store", sub); create_empty_file(q);
+        CHECK(h_fs_OpenDirectory(&h, "w:/sub", DIRMODE_FILE) == RES_OK && h_fs_DirCount(&n, h) == RES_OK && h_fs_ReadDirectory(&listed, e, h, 8) == RES_OK && n == 3 && listed == 3,
+              "a writable folder counts and lists its three files, not Finder's");
+        if (h) h_fs_CloseDirectory(h);
+        CHECK(h_fs_DeleteDir("w:/sub") != RES_OK && !access(q, F_OK), "a folder with files in it is not deleted as empty");
+        snprintf(only, sizeof only, "%s/empty", w); mkdir(only, 0755); snprintf(q, sizeof q, "%s/.DS_Store", only); create_empty_file(q);
+        CHECK(h_fs_DeleteDir("w:/empty") == RES_OK && access(only, F_OK), "one with nothing but Finder's file is");
+        int m = 0; while (m < g_nmnt && !mnt_named(&g_mnt[m], "ov")) m++;
+        set_overlay(&g_mnt[m], ov);
+        const char *left[] = {".DS_Store", "._oa"};
+        for (int i = 0; i < 2; i++) { snprintf(q, sizeof q, "%s/%s", ov, left[i]); create_empty_file(q); }
+        snprintf(q, sizeof q, "%s/.DS_Store", root); create_empty_file(q); drop_indexes();
+        int own = 0, mod = 0; h = 0;
+        CHECK(h_fs_OpenDirectory(&h, "ov:/", DIRMODE_FILE) == RES_OK && h_fs_ReadDirectory(&listed, e, h, 8) == RES_OK, "a mod folder over the game's opens");
+        for (int64_t i = 0; i < listed; i++) { own += !strcmp(e[i].name, ".DS_Store"); mod += !strncmp(e[i].name, "._", 2); }
+        CHECK(own == 1 && !mod, "the game's own .DS_Store is listed, the mod folder's leftovers are not");
+        if (h) h_fs_CloseDirectory(h);
+        unlink(q); h = 0; own = 0; listed = 0; drop_indexes();
+        if (h_fs_OpenDirectory(&h, "ov:/", DIRMODE_FILE) == RES_OK) h_fs_ReadDirectory(&listed, e, h, 8);
+        for (int64_t i = 0; i < listed; i++) own += !strcmp(e[i].name, ".DS_Store");
+        CHECK(listed > 0 && !own, "and without it none is listed");
+        if (h) h_fs_CloseDirectory(h);
+        for (int i = 0; i < 2; i++) { snprintf(q, sizeof q, "%s/%s", ov, left[i]); unlink(q); }
     }
 
     fail_reading(sub, 1);

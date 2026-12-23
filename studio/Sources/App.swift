@@ -338,6 +338,11 @@ struct StudioCommands: Commands {
             Link("AetherNX on GitHub", destination: Links.repository)
             Link("Report a Problem", destination: Links.issues)
             Link("Release Notes", destination: Links.releases)
+            Divider()
+            Menu("Support AetherNX") {
+                Link(destination: Links.coffee) { Text(verbatim: "Buy Me a Coffee") }
+                Link(destination: Links.payPal) { Text(verbatim: "PayPal") }
+            }
         }
     }
 
@@ -356,5 +361,8 @@ enum Links {
     static let repository = URL(string: "https://github.com/iCosiSenpai/AetherNX")!
     static let issues = URL(string: "https://github.com/iCosiSenpai/AetherNX/issues")!
     static let releases = URL(string: "https://github.com/iCosiSenpai/AetherNX/releases")!
+    /// The maintainer's donation pages (also in README.md, .github/FUNDING.yml and dm/ios/Sources/SupportLinks.swift).
+    static let coffee = URL(string: "https://buymeacoffee.com/icosisenpai")!
+    static let payPal = URL(string: "https://paypal.me/AlessioCosi")!
     static let engineGit = "https://github.com/iCosiSenpai/AetherNX.git"
 }

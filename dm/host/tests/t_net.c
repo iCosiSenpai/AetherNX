@@ -48,6 +48,12 @@ static void *blocked_recv(void *p) {
     wait_arg *a = p; char b[8]; uint64_t t0 = ms_now();
     a->result = h_sk_Recv(a->fd, b, sizeof b, 0); a->error = h_sk_GetLastError(); a->took = ms_now() - t0; return NULL;
 }
+enum { BIG = 8 << 20 };   // more than the two sockets' buffers hold
+static uint8_t g_big[BIG];
+static void *blocked_send(void *p) {
+    wait_arg *a = p; uint64_t t0 = ms_now();
+    a->result = h_sk_Send(a->fd, g_big, BIG, 0); a->error = h_sk_GetLastError(); a->took = ms_now() - t0; return NULL;
+}
 static void *late_event(void *p) { dm_guest_sleep_ns(30000000); h_sk_EventFdWrite((int)(intptr_t)p, 1); return NULL; }
 static void *blocked_event_read(void *p) {
     wait_arg *a = p; unsigned long c; uint64_t t0 = ms_now();
@@ -272,6 +278,21 @@ int main(int argc, char **argv) {
     g_game_errno = 115;
     CHECK(h_sk_Recv(s, data, 5, 0x40) == 2 && !memcmp(data, "ab", 2) && g_game_errno == 115, "a partial MSG_WAITALL receive returns its bytes without clobbering the game's errno");
     CHECK(h_sk_SetSockOpt(s, 0xffff, 0x1006, none, sizeof none) == 0, "clear SO_RCVTIMEO");
+    for (int i = 0; i < BIG; i++) g_big[i] = (uint8_t)(i * 31 >> 7);
+    w = (wait_arg){.fd = c}; pthread_create(&th, NULL, blocked_send, &w); dm_guest_sleep_ns(50000000);   // nobody reads yet: the buffers are full
+    static uint8_t big_in[BIG]; long read_in = 0, more;
+    uint32_t read_to = 2000; h_sk_SetSockOpt(s, 0xffff, 0x1006, &read_to, sizeof read_to);
+    while (read_in < BIG && (more = h_sk_Recv(s, big_in + read_in, BIG - (unsigned long)read_in, 0)) > 0) read_in += more;
+    pthread_join(th, NULL); h_sk_SetSockOpt(s, 0xffff, 0x1006, none, sizeof none);
+    CHECK(w.result == BIG && read_in == BIG && !memcmp(g_big, big_in, BIG), "a blocking send takes all its bytes");
+    uint32_t send_to = 60; REQUIRE(h_sk_SetSockOpt(c, 0xffff, 0x1005, &send_to, sizeof send_to) == 0, "short SO_SNDTIMEO");
+    g_game_errno = 115; long part = h_sk_Send(c, g_big, BIG, 0);
+    CHECK(part > 0 && part < BIG && g_game_errno == 115, "a send its time limit ends gives the bytes it took");
+    CHECK(h_sk_Send(c, g_big, BIG, 0) == -1 && h_sk_GetLastError() == 11, "and one that took none is EAGAIN 11");
+    CHECK(h_sk_SetSockOpt(c, 0xffff, 0x1005, none, sizeof none) == 0, "clear SO_SNDTIMEO");
+    long at_once = h_sk_Send(c, g_big, BIG, 0x80);
+    CHECK(at_once == -1 && h_sk_GetLastError() == 11, "MSG_DONTWAIT on a full buffer is EAGAIN 11");
+    for (read_in = 0; read_in < part && (more = h_sk_Recv(s, big_in, sizeof big_in, 0)) > 0;) read_in += more;
     n = sizeof from; CHECK(h_sk_GetPeerName(c, from, &n) == 0 && port_of(from) == port_of(la), "GetPeerName");
     CHECK(h_sk_Close(s) == 0, "the server closes");
     dm_guest_sleep_ns(20000000);

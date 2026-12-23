@@ -1,6 +1,7 @@
 // A list of folders in one environment variable (DM_AOC_DIR): separated by ':', with "::" for a ':' that is part of a folder's path. macOS stores the '/' a Finder name
 // shows as ':' (a folder named "Switch 1/2" is "Switch 1:2"), so an app moved into such a folder had its packed add-on content split in two at that ':' and lost, with no
 // [RED] line naming why. The Mac launcher doubles each ':' of a path it puts in the list (dm/mac/launcher.c path_list_put); the iPhone app's paths have none.
+// The mod folder lists (DM_ROMFS_OVERLAY, DM_AOC_OVERLAY_<index>) are read the same way: the mods packed in an app in such a folder were lost too.
 #pragma once
 #include <stddef.h>
 #include <string.h>

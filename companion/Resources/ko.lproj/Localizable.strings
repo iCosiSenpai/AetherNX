@@ -53,7 +53,6 @@
 "It shows a pairing code" = "페어링 코드 표시 중";
 "It stopped with an error: AetherNX on the Mac says why." = "오류로 중단되었어요. 이유는 Mac의 AetherNX에 표시돼요.";
 "It was stopped on the Mac." = "Mac에서 중단되었어요.";
-"Its file changes are used; its code patches are not." = "파일 변경 사항은 사용되지만 코드 패치는 사용되지 않아요.";
 "Its folder is no longer in the library." = "폴더가 더 이상 보관함에 없어요.";
 "Its lines are not code: the engine skips it." = "내용이 코드가 아니어서 엔진이 이 파일을 건너뛰어요.";
 "Last on the Mac" = "Mac의 마지막 작업";
@@ -71,7 +70,6 @@
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "치트 파일이 없어요. 게임의 빌드 ID로 이름을 지정한 Atmosphère 치트 파일(<build ID>.txt)을 이 게임의 Cheats 폴더에 넣으세요.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "여기에 game.json이 없어요. Mac의 AetherNX가 다음에 보관함을 스캔할 때 게임 이름, 버전, 이미지와 함께 이 파일을 작성해요.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "모드가 없어요. Mac에서 추가하거나(게임 페이지 → 모드 → 추가…), ‘파일’ 앱으로 romfs 폴더가 들어 있는 모드 폴더를 Mods에 넣으세요.";
-"No romfs folder inside: not a mod the engine can use." = "안에 romfs 폴더가 없어요. 엔진이 사용할 수 있는 모드가 아니에요.";
 "No cloud save" = "클라우드 세이브 없음";
 "No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "아직 클라우드에 세이브 데이터가 없어요. 게임의 클라우드 세이브 폴더가 이 게임의 폴더이면, 다음에 저장한 후 게임이 세이브 데이터를 보내요.";
 "Not described" = "설명 없음";
@@ -91,7 +89,6 @@
 "Paired" = "페어링됨";
 "Paired %@" = "%@에 페어링됨";
 "Paired, not on this network now" = "페어링됨, 지금은 이 네트워크에 없음";
-"Patches the game's code (exefs): the engine does not run code mods." = "게임 코드(exefs)를 패치해요. 엔진은 코드 모드를 실행하지 않아요.";
 "Play" = "플레이";
 "Prebuilding the graphics pipelines" = "그래픽 파이프라인 사전 빌드 중";
 "Preparing the Xcode project" = "Xcode 프로젝트 준비 중";
@@ -275,3 +272,14 @@
 "On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "Mac의 AetherNX에서: 설정 › 세이브 데이터, 모드 및 치트 › 클라우드 세이브에서 iCloud Drive › AetherNX를 선택하세요.";
 "Pairing…" = "페어링 중…";
 "Paired with %@" = "%@와(과) 페어링됨";
+
+/* Code mods (2.3.0) */
+"Code patches: they change when AetherNX on the Mac prepares the game again." = "코드 패치: Mac의 AetherNX가 게임을 다시 준비할 때 바뀌어요.";
+"No romfs or exefs folder inside: not a mod the engine can use." = "안에 romfs나 exefs 폴더가 없어요. 엔진이 쓸 수 있는 모드가 아니에요.";
+"File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "파일 변경은 다음에 시작할 때, 코드 패치는 Mac의 AetherNX가 게임을 다시 준비할 때 적용돼요.";
+
+/* What's New 2.3.0 */
+"Code mods, from the Mac" = "Mac에서 넣는 코드 모드";
+"A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "모드의 코드 패치는 Mac의 AetherNX가 게임을 설치할 때 들어가요. 여기서 켜거나 끈 다음 게임을 다시 설치해 주세요.";
+"Clearer with VoiceOver" = "VoiceOver로 더 분명하게";
+"Each game's mods and cheats are read once in the library, not twice." = "라이브러리에서 각 게임의 모드와 치트를 두 번이 아니라 한 번만 읽어요.";

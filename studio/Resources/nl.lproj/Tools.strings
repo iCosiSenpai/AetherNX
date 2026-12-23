@@ -590,3 +590,6 @@
 "companion.expires_today" = "De handtekening eindigt op {date}, over minder dan een dag";
 "companion.note_same_end" = "De handtekening eindigt nog steeds op {date}: Xcode gebruikte het profiel dat het al had. Installeer na die dag opnieuw voor een nieuw profiel";
 "companion.timed_out" = "{tool} was na {minutes} minuten niet klaar en is gestopt";
+"move.inside_itself" = "{folder} staat in {path}, dat wordt verplaatst: kies een buildmap daarbuiten";
+"cli.studio_build_failed" = "AetherNX Studio kon niet worden gebouwd: de meldingen hierboven geven de reden (./aethernx doctor controleert Xcode en de tools)";
+"cli.studio_open_failed" = "kon {app} niet openen";

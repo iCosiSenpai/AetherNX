@@ -5,6 +5,7 @@
 // plugin, hle_exl.c dm_exl_mod_modules), a cheat that runs (master codes too); then one line that counts them, or says there are none. scripts/bug_report.py copies the block
 // into its report. The list is what the run starts with (an external cheat file change later logs its own "cheats:" line in hle_cheats.c).
 #include "hle.h"
+#include "path_list.h"
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
@@ -50,16 +51,14 @@ static int mods_exefs(const module_t *m) {
 // The folders of one overlay list (<dir>[:<dir>…]): a folder that is not there is a red line and is not counted
 static int mods_overlay(const char *what, const char *spec) {
     if (!spec || !*spec) return 0;
-    char *list = strdup(spec);
-    if (!list) return 0;
-    int n = 0;
-    for (char *save = NULL, *d = strtok_r(list, ":", &save); d; d = strtok_r(NULL, ":", &save)) {
+    int n = 0; char d[1024];
+    while (dm_path_list_next(&spec, d, sizeof d)) {
+        if (!*d) continue;
         struct stat st;
         if (stat(d, &st) || !S_ISDIR(st.st_mode)) { LOG("[RED] mods: %s %s is not a folder: nothing is read from it", what, d); continue; }
         LOG("mods: %s %s", what, d);
         n++;
     }
-    free(list);
     return n;
 }
 
