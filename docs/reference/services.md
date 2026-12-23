@@ -448,6 +448,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `t_fs` mounts 70 mod folders, over 4,096 bytes of paths: a file only the last one has is read and listed.
 - **Found on:** the audit of 2026-12-23, from the code.
 
+### The mods packed in a Mac app did nothing from a folder with a slash in its name
+
+- **Symptom:** a Mac app built with `--romfs-overlay` runs without its mods from a Finder folder such as "Switch 1/2": `[RED] mods: RomFS overlay …/Switch 1 is not a folder`.
+- **Cause:** macOS stores that `/` as `:`, the separator of `DM_ROMFS_OVERLAY`, so each packed folder's path was read as two. `DM_AOC_DIR` had the same fault with packed add-ons.
+- **Fix:** `launcher.c` (`packed_romfs_overlays`) doubles each `:` of those paths, and every reader of the mod folder lists (`hle_fs.c`, `hle_exl.c`, `hle_mods.c`) takes `::` for a `:` in a path (`path_list.h`).
+- **Check:** `t_fs` reads and lists a mod folder with `:` in its path; `test_nsp_mac_app` starts a modded app from "Switch 1:2". The player's own mod folders with `:` in their paths are still left out, as the mods' lists say.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Opening a large folder with an overlay set takes seconds
 
 - **Symptom:** with `DM_ROMFS_OVERLAY` set, `OpenDirectory` on a RomFS folder of tens of thousands of entries takes seconds, during which every other path call waits for the path lock.

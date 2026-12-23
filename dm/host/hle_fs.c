@@ -491,17 +491,10 @@ static int root_path(const char *root, const char *rest, char *out, size_t n) {
     return 1;
 }
 static int rom_overlay_path(const mount_t *m, const char *rest, char *out, size_t n) {
-    char *roots = strdup(m->overlay);
-    if (!roots) die("rom overlay path allocation failed");
-    char *save = NULL;
-    for (char *root = strtok_r(roots, ":", &save); root; root = strtok_r(NULL, ":", &save)) {
-        char candidate[1024];
-        if (root_path(root, rest, candidate, sizeof candidate) && !access(candidate, F_OK)) {
-            strlcpy(out, candidate, n); free(roots); return 1;
-        }
-    }
+    const char *list = m->overlay; char root[1024], candidate[1024];
+    while (dm_path_list_next(&list, root, sizeof root))
+        if (*root && root_path(root, rest, candidate, sizeof candidate) && !access(candidate, F_OK)) { strlcpy(out, candidate, n); return 1; }
     int found = !m->img && root_path(m->dir, rest, out, n) && !access(out, F_OK);   // an image base is looked up by img_path
-    free(roots);
     if (found) return 1;
     errno = ENOENT; return 0;
 }
@@ -1718,10 +1711,9 @@ static void vf_roots_free(vf_root_list *l) {
 }
 static int vf_roots_add_spec(vf_root_list *l, const char *spec) {
     if (!spec || !*spec) return 1;
-    const char *p = spec;
-    while (*p) {
-        const char *col = strchr(p, ':');
-        size_t len = col ? (size_t)(col - p) : strlen(p);
+    char p[1024];
+    while (dm_path_list_next(&spec, p, sizeof p)) {
+        size_t len = strlen(p);
         while (len > 1 && p[len - 1] == '/') len--;
         if (len > 0) {
             int dup = 0;
@@ -1740,7 +1732,6 @@ static int vf_roots_add_spec(vf_root_list *l, const char *spec) {
                 for (size_t k = 0; k <= len; k++) { l->hash ^= (uint8_t)copy[k]; l->hash *= 1099511628211ull; }
             }
         }
-        p = col ? col + 1 : p + strlen(p);
     }
     return 1;
 }
@@ -1772,11 +1763,10 @@ static int vf_roots_collect(const char *mnt_overlay, vf_root_list *l) {
 }
 static int vf_overlay_has(const mount_t *m, const char *rest) {
     if (!m->overlay[0]) return 0;
-    char *roots = strdup(m->overlay), *save = NULL, hp[1024]; int found = 0;
-    if (!roots) return 0;
-    for (char *root = strtok_r(roots, ":", &save); root && !found; root = strtok_r(NULL, ":", &save))
-        found = root_path(root, rest, hp, sizeof hp) && !access(hp, F_OK);
-    free(roots); return found;
+    const char *list = m->overlay; char root[1024], hp[1024]; int found = 0;
+    while (!found && dm_path_list_next(&list, root, sizeof root))
+        found = *root && root_path(root, rest, hp, sizeof hp) && !access(hp, F_OK);
+    return found;
 }
 static int vf_base_has_loose(const romfs_img *img, const char *mnt_dir, const char *full) {
     if (img) return img_find(img, full) >= 0;
@@ -2450,16 +2440,14 @@ static size_t names_first(char (*names)[0x301], size_t n) {
 // 0, or -1 with errno set when a folder of the overlay cannot be read: nothing is kept. rest is already forward-slash and parent-normalized.
 // For an image base, only the physical overlay layers are materialized into h->snap; the sorted image child run is attached to h->img and streamed without copying or per-child lookups.
 static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
-    char *roots = strdup(m->overlay);
     size_t cap = 64, nroots = 2; char (*names)[0x301] = malloc(cap * sizeof *names);
     for (const char *p = m->overlay; *p; p++) nroots += *p == ':';   // the base and every mod folder
-    const char **all = calloc(nroots, sizeof *all);
+    char (*all)[1024] = calloc(nroots, sizeof *all);
     char *parent = malloc(1024), *guest = malloc(0x301), *rel = malloc(2048), *resolved = malloc(1024);
-    if (!roots || !names || !all || !parent || !guest || !rel || !resolved) die("rom overlay directory snapshot allocation failed");
+    if (!names || !all || !parent || !guest || !rel || !resolved) die("rom overlay directory snapshot allocation failed");
     size_t nn = 0; int nr = 0, err = 0;
-    if (!m->img) all[nr++] = m->dir;
-    char *save = NULL;
-    for (char *root = strtok_r(roots, ":", &save); root; root = strtok_r(NULL, ":", &save)) all[nr++] = root;
+    if (!m->img) strlcpy(all[nr++], m->dir, sizeof all[0]);
+    for (const char *list = m->overlay; dm_path_list_next(&list, all[nr], sizeof all[0]); ) nr += *all[nr] != 0;
     for (int ri = nr - 1; ri >= 0; ri--) {
         if (!root_path(all[ri], rest, parent, 1024)) continue;
         DIR *x = opendir(parent); if (!x) continue;
@@ -2499,7 +2487,7 @@ static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
         }
     }
 done:
-    free(resolved); free(rel); free(guest); free(parent); free(all); free(names); free(roots);
+    free(resolved); free(rel); free(guest); free(parent); free(all); free(names);
     errno = err; return err ? -1 : 0;
 }
 HLE_FORCE("_ZN2nn2fs13OpenDirectoryEPNS0_15DirectoryHandleEPKci", "fsp-srv → opendir(3)", Result, h_fs_OpenDirectory, uint64_t *out, const char *path, int mode) { dm_thread_service_request();

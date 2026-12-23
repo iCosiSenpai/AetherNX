@@ -374,6 +374,15 @@ int main(void) {
         while (h_fs_ReadDirectory(&n, &e, dh, 1) == RES_OK && n == 1) seen += !strcmp(e.name, "last");
         CHECK(seen == 1, "and lists that file");
         h_fs_CloseDirectory(dh); g_nmnt = 0;
+        // a mod folder whose path holds ':' (packed in an app that sits in a Finder folder "Switch 1/2"), written "::", after one without
+        char one[1100], two[1200]; snprintf(one, sizeof one, "%s/Mods 1:2", root); mkdir(one, 0755);
+        snprintf(fn, sizeof fn, "%s/colon", one); put(fn, "from Mods 1:2");
+        snprintf(two, sizeof two, "%s/Mods 1::2", root); snprintf(list, sizeof list, "%s:%s", mod, two); setenv("DM_ROMFS_OVERLAY", list, 1);
+        CHECK(h_fs_MountRom("mods2", NULL, 0) == RES_OK && read_fs("mods2:/colon", got, sizeof got) && !strcmp(got, "from Mods 1:2") && read_fs("mods2:/last", got, sizeof got), "a mod folder with ':' in its path is read, and the one before it");
+        dh = 0; seen = 0; CHECK(h_fs_OpenDirectory(&dh, "mods2:/", DIRMODE_FILE) == RES_OK, "their folder opens");
+        while (h_fs_ReadDirectory(&n, &e, dh, 1) == RES_OK && n == 1) seen += !strcmp(e.name, "last") || !strcmp(e.name, "colon");
+        CHECK(seen == 2, "and lists the files of both");
+        h_fs_CloseDirectory(dh); g_nmnt = 0;
     }
     unsetenv("DM_ROMFS_OVERLAY");
     {   // game files that are neither a folder nor a file (a stale path, a fifo) stop the rom mount with a FATAL line, in a child so the abort does not end this test
