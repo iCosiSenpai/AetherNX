@@ -589,3 +589,6 @@
 "companion.expires_today" = "签名将于 {date} 到期，剩余不到一天";
 "companion.note_same_end" = "签名仍于 {date} 到期：Xcode 使用了已有的描述文件。请在那天之后再次安装，以获得新的描述文件";
 "companion.timed_out" = "{tool} 在 {minutes} 分钟后仍未完成，已停止";
+"move.inside_itself" = "{folder} 位于正在移动的 {path} 之内：请选择它之外的构建文件夹";
+"cli.studio_build_failed" = "无法构建 AetherNX Studio：原因见上面的消息（./aethernx doctor 会检查 Xcode 和工具）";
+"cli.studio_open_failed" = "无法打开 {app}";

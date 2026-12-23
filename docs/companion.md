@@ -48,7 +48,7 @@ Studio tells you the day the signature ends, and gives a single gentle notice tw
 
 Apple's pages: the limits of a free account are in [Apple's comparison of memberships](https://developer.apple.com/support/compare-memberships/), and the trust step and its need for internet are in [Apple's support article on VPN & Device Management](https://support.apple.com/en-us/118254) (that article names enterprise apps: a free account's developer is listed under Developer App).
 
-The command line has the same steps for a script or a terminal: `./aethernx companion status [--json]` (one item per step, with its state, reason and fix), `./aethernx companion install [--device <UDID or name>] [--team <ID>] [--progress json]`, and `./aethernx companion ipa [--out <file>]`. The JSON contracts are in [Front ends](frontends.md#installing-on-a-device).
+The command line has the same steps for a script or a terminal: `./aethernx companion status [--json]` (one item per step, with its state, reason and fix), `./aethernx companion install [--device <UDID or name>] [--team <ID>] [--progress json] [--api-key <AuthKey_….p8> --api-key-id <ID> --api-issuer <ID>]` (the API key is for a Mac whose Xcode has no Apple ID signed in), and `./aethernx companion ipa [--out <file>]`. The JSON contracts are in [Front ends](frontends.md#installing-on-a-device).
 
 ## What iOS allows
 

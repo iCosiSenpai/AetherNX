@@ -589,3 +589,6 @@
 "diagnose.do_quit_copy" = "Quit the other copy, then open the game again.";
 "diagnose.do_saves" = "Look at the game's saves and backups.";
 "diagnose.do_report" = "Make a bug report: it collects the logs on this Mac, and only you decide whether to share it.";
+"move.inside_itself" = "{folder} is inside {path}, which is being moved: choose a builds folder outside it";
+"cli.studio_build_failed" = "AetherNX Studio could not be built: the messages above say why (./aethernx doctor checks Xcode and the tools)";
+"cli.studio_open_failed" = "could not open {app}";

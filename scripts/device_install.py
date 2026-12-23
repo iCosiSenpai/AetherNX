@@ -462,6 +462,7 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
     DM_PREWARM_UPLOAD_URL empty: its prepared project, and the app signed from it, must then name no prewarm upload URL, or nothing is signed or installed"""
     environ = dict(os.environ if environ is None else environ)
     work = Path(work)
+    auth = api_key_args(api_key or environ.get('AETHERNX_ASC_KEY'), api_key_id or environ.get('AETHERNX_ASC_KEY_ID'), api_issuer or environ.get('AETHERNX_ASC_ISSUER'))   # a wrong option is said before anything is asked of the device or the keychain
     dev = pick_device(list_devices(), device)
     last = remembered(work)
     has_image = files == 'auto' and dev['connection'] == 'network' and device_has_image(dev, last.get('bundle_id'), work)
@@ -476,7 +477,6 @@ def install(folder, work, *, build_args, keys=None, device=None, team=None, file
         else:
             report.say(T('install.files_inside_network'))
     team = pick_team(team or environ.get('AETHERNX_TEAM') or environ.get('DM_TEAM_ID'), saved=last.get('team'))
-    auth = api_key_args(api_key or environ.get('AETHERNX_ASC_KEY'), api_key_id or environ.get('AETHERNX_ASC_KEY_ID'), api_issuer or environ.get('AETHERNX_ASC_ISSUER'))
     report.say(T('install.installing_cable' if dev['connection'] == 'cable' else 'install.installing_network', device=dev['name'], model=dev['model'] or dev['kind'],
                  os=dev['os'], team=team))
 

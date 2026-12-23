@@ -574,3 +574,6 @@
 "companion.expires_today" = "La firma termina el {date}, en menos de un día";
 "companion.note_same_end" = "La firma sigue terminando el {date}: Xcode ha usado el perfil que ya tenía. Instala de nuevo después de ese día para tener uno nuevo";
 "companion.timed_out" = "{tool} no había terminado después de {minutes} minutos y se ha detenido";
+"move.inside_itself" = "{folder} está dentro de {path}, que se está moviendo: elige una carpeta de compilaciones fuera de ella";
+"cli.studio_build_failed" = "No se pudo compilar AetherNX Studio: los mensajes de arriba explican por qué (./aethernx doctor revisa Xcode y las herramientas)";
+"cli.studio_open_failed" = "no se pudo abrir {app}";

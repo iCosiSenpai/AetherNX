@@ -1163,3 +1163,129 @@ class SecondRead(Signals, Base):
         with mock.patch.object(device_install, 'install', side_effect=device_install.InstallError('no device')):   # said once
             _, out, _ = run('install', str(self.folder), '--progress', 'json')
         self.assertEqual([json.loads(line)['msg'] for line in out.splitlines()], ['[RED] no device'])
+
+
+class Audit1223(Base):   # audit 2026-12-23, the command line
+    TID = '0100000000990000'
+
+    def setUp(self):
+        super().setUp()
+        self.folder = self.root / 'Games' / 'Stray'
+        nsp(self.folder / f'Stray [{self.TID}][v0].nsp')
+        self.keys = self.root / 'prod.keys'; self.keys.write_text('')
+
+    def test_an_old_name_of_a_target_takes_the_keys_before_the_folder(self):   # build-mac -k KEYS FOLDER: the folder was taken to be the next word, and -k lost its keys
+        for argv in (['build-mac', '-k', str(self.keys), str(self.folder)], ['build-mac', str(self.folder), '-k', str(self.keys)]):
+            with self.subTest(argv=argv), mock.patch.object(cli.os, 'execv') as execv:
+                cli.main(argv)
+            cmd = execv.call_args.args[1]
+            self.assertEqual((cmd[cmd.index('--platform') + 1], cmd[cmd.index('-k') + 1]), ('mac-app', str(self.keys)))
+        with mock.patch.object(cli.os, 'execv') as execv: cli.main(['build-mac', str(self.folder), '--target', 'ios'])   # an explicit target after it still wins
+        self.assertEqual(execv.call_args.args[1][execv.call_args.args[1].index('--platform') + 1], 'ios')
+
+    def test_a_build_folder_is_not_moved_into_itself(self):   # the copy went on, nested deeper each time, until the path was too long
+        work = self.folder / f'{self.TID}_build'
+        (work / 'extract/v0').mkdir(parents=True); (work / 'extract/v0/RomFS.img').write_bytes(os.urandom(1000))
+        before = cli.tree_listing(work)
+        for to in (work, work / 'extract', self.folder / 'Stray.app'):
+            app(self.folder / 'Stray.app', self.TID) if to.name == 'Stray.app' and not to.exists() else None
+            with self.subTest(to=to):
+                code, _, err = run('move-build', str(self.folder), '--to', str(to))
+                self.assertEqual(code, 1); self.assertIn('is inside', err)
+                self.assertEqual(cli.tree_listing(work), before)
+        self.assertEqual(sorted(p.name for p in work.iterdir()), ['extract'])   # no partial copy left
+
+    def test_a_python_too_old_for_the_packing_code_says_so_before_any_work(self):   # a TypeError out of an import, and for unpack after every archive was extracted
+        with zipfile.ZipFile(self.root / 'Set.zip', 'w') as z: z.writestr(f'Stray [{self.TID}][v0].nsp', b'PFS0' + bytes(12))
+        for argv in (['scan', str(self.root)], ['unpack', str(self.root / 'Set.zip'), '--out', str(self.root / 'out')], ['gather', str(self.folder)], ['move-build', str(self.folder)]):
+            with self.subTest(argv=argv), mock.patch.object(cli.sys, 'version_info', (3, 9, 6, 'final', 0)):
+                code, _, err = run(*argv)
+            self.assertEqual(code, 1); self.assertIn('Python 3.12 or later is needed', err)
+        self.assertFalse((self.root / 'out').exists())
+        with mock.patch.object(cli.sys, 'version_info', (3, 9, 6, 'final', 0)):
+            self.assertEqual(run('version')[0], 0)   # what needs none of it answers
+
+    def test_decomp_init_and_lift_say_what_is_missing(self):
+        code, _, err = run('decomp-init', str(self.root / 'gone'))
+        self.assertEqual((code, err), (1, f'aethernx: no such folder: {self.root / "gone"}\n'))   # not "[Errno 2] No such file or directory: …"
+        nxrt = self.root / 'repo/vendor/nxrt/tools'; nxrt.mkdir(parents=True); (nxrt / 'gen.py').write_text('')
+        (self.folder / f'{self.TID}_build/extract/v0/ExeFS').mkdir(parents=True); (self.folder / f'{self.TID}_build/extract/v0/ExeFS/main').write_bytes(b'x')
+        (self.folder / f'{self.TID}_build/extract/v0/secret').write_bytes(b'x')
+        import types
+        with mock.patch.object(cli, 'ROOT', self.root / 'repo'), mock.patch.dict(sys.modules, {'unicorn': types.ModuleType('unicorn')}), mock.patch.object(cli.subprocess, 'run') as run_:
+            for module in ('../secret', '../../v0/secret', 'sub/main'):
+                code, _, err = run('lift', str(self.folder), '--module', module)
+                self.assertEqual(code, 1); self.assertIn('no module', err)
+        run_.assert_not_called()
+
+    def test_studio_says_when_its_build_fails_and_does_not_open_half_an_app(self):
+        root = self.root / 'repo'; (root / 'build/AetherNX.app/Contents').mkdir(parents=True)   # what a build that stopped after its first step left
+        calls = []
+        def fake(cmd, **k):
+            calls.append(cmd[0]); return subprocess.CompletedProcess(cmd, 1 if cmd[0] == 'bash' else 0)
+        with mock.patch.object(cli, 'ROOT', root), mock.patch.object(cli.subprocess, 'run', fake):
+            code, _, err = run('studio')
+        self.assertEqual((code, calls), (1, ['bash'])); self.assertIn('could not be built', err); self.assertNotIn('Traceback', err)
+        exe = root / 'build/AetherNX.app/Contents/MacOS/AetherNX'; exe.parent.mkdir(); exe.write_bytes(b'x')   # a whole app is opened, not built again
+        calls.clear()
+        with mock.patch.object(cli, 'ROOT', root), mock.patch.object(cli.subprocess, 'run', fake):
+            self.assertEqual(run('studio')[0], 0)
+        self.assertEqual(calls, ['open'])
+
+    def test_the_studio_build_script_refuses_what_it_does_not_know(self):   # --sing made an ad-hoc build that looked like the signed one
+        script = REPO / 'studio/build.sh'
+        for argv, code in (([], None), (['--sing', 'x'], 2), (['--sign'], 1), (['--sign', 'x', 'y'], 2), (['--help'], 2)):
+            if code is None: continue   # a build: the build job of tests.yml runs it
+            with self.subTest(argv=argv):
+                r = subprocess.run(['bash', str(script), *argv], capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, code, r.stderr); self.assertNotIn('Compiling', r.stdout)
+
+    def test_every_option_of_the_companion_command_says_what_it_does(self):
+        import companion_install
+        for sub in ('status', 'install', 'ipa'):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit): companion_install.main([sub, '-h'])
+            for line in out.getvalue().splitlines():
+                m = re.match(r'  (--[a-z-]+)', line)
+                if m: self.assertTrue(out.getvalue().split(m[1], 1)[1].split('\n', 2)[0].strip() or out.getvalue().split(m[1], 1)[1].split('\n', 2)[1].strip(), f'{sub} {m[1]} has no help text')
+
+    def test_a_push_to_main_cancels_no_workflow_run(self):   # tests.yml and lint-c.yml say why: cancelling left main with no finished run for 87 commits
+        for name in ('tests', 'lint-c', 'lint-python'):
+            text = (REPO / '.github/workflows' / f'{name}.yml').read_text()
+            self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", text, name)
+
+    def test_install_with_an_engine_auto_and_no_install_downloads_nothing(self):   # the flag went to the packing script, after the engine had been downloaded and installed
+        import engine_sources
+        for engine_arg, code in (('auto', 'cli.engine_recommended_missing'), ('nxnative', 'cli.engine_not_installed')):
+            with self.subTest(engine=engine_arg), mock.patch.object(cli, 'recommended_engine', return_value=('nxnative', 'a test')), \
+                    mock.patch.object(cli.engine_adapters, 'is_installed', return_value=False), mock.patch.object(engine_sources, 'gate'), \
+                    mock.patch.object(cli.engine_adapters, 'install_with_events') as download, mock.patch.object(device_install, 'install') as install:
+                c, out, err = run('install', str(self.folder), '--engine', engine_arg, '--no-install', '--progress', 'json')
+            self.assertEqual(c, 1); download.assert_not_called(); install.assert_not_called()
+            last = json.loads(out.splitlines()[-1])
+            self.assertEqual((last['ev'], last['msg'].startswith('[RED] '), last['msg_i18n']['code']), ('say', True, code))
+            self.assertIn('./aethernx engines install nxnative', err)
+        with mock.patch.object(cli, 'recommended_engine', return_value=('horizonnative', 'a test')), mock.patch.object(device_install, 'install', return_value=0) as install:
+            self.assertEqual(run('install', str(self.folder), '--engine', 'auto', '--no-install')[0], 0)
+        self.assertNotIn('--no-install', install.call_args.kwargs['build_args'])
+
+    def test_an_api_key_option_that_cannot_work_is_said_before_the_device_is_asked(self):   # the certificate was asked for first, and the install said "no certificate" for a mistyped option
+        with mock.patch.object(device_install, 'list_devices', side_effect=AssertionError('the device was asked')) as devices:
+            for argv, why in ((['--api-key-id', 'X'], '--api-key'), (['--api-key', str(self.root / 'AuthKey_ABC.p8')], 'no such API key')):
+                code, _, err = run('install', str(self.folder), *argv)
+                self.assertEqual(code, 1); self.assertIn(why, err)
+        devices.assert_not_called()
+
+    def test_a_link_to_a_game_folder_in_its_own_library_is_not_a_second_game(self):   # Studio listed it twice, each with the one build folder
+        (self.root / 'Games' / 'Alias').symlink_to(self.folder)
+        other = self.root / 'Elsewhere' / 'Far'; nsp(other / 'Far [0100000000AA0000][v0].nsp')
+        (self.root / 'Games' / 'FarLink').symlink_to(other)   # a link to a folder outside the library is its one entry, under the library's name for it
+        games, errors = scan(self.root / 'Games')
+        self.assertEqual((sorted(games), errors), (['Far', 'Stray'], []))
+        self.assertEqual(sorted(Path(g['folder']).name for g in games.values()), ['FarLink', 'Stray'])
+
+    def test_gather_of_a_folder_that_is_not_there_says_so(self):
+        code, _, err = run('gather', str(self.root / 'gone'))
+        self.assertEqual((code, err), (1, f'aethernx: no such file or folder: {self.root / "gone"}\n'))
+        code, _, err = run('gather', str(self.folder / f'Stray [{self.TID}][v0].nsp'))   # a package alone has no library folder to gather into
+        self.assertEqual(code, 1); self.assertIn('--into', err)

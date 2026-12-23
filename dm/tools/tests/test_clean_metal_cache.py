@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # scripts/clean_metal_cache.py: which of Metal's build folders go, on a fake cache folder (no real Metal state is touched)
+import io
 import fcntl, importlib.util, os, tempfile, unittest
 from pathlib import Path
 from unittest import mock
@@ -79,6 +80,13 @@ class CleanTest(unittest.TestCase):
                 folder(Path(td), 'gpuarchiver-aaaaaa', NOW - 5 * 3600)
                 self.assertRaises(OSError, cmc.clean, td, now=NOW)   # nothing is removed without the process list
                 self.assertTrue((Path(td) / 'gpuarchiver-aaaaaa').exists())
+
+    def test_a_folder_that_is_not_there_and_a_negative_idle_time_are_refused(self):   # "removed 0 idle Metal build folders" and exit 0 for a mistyped --dir
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(cmc.sys, 'stderr', new=io.StringIO()) as err:
+            self.assertEqual(cmc.main(['--dir', str(Path(td) / 'gone')]), 1)
+            self.assertIn('is not a folder', err.getvalue())
+            with self.assertRaises(SystemExit): cmc.main(['--dir', td, '--idle-min', '-5'])
+            self.assertEqual(cmc.main(['--dir', td, '--dry-run']), 0)
 
 
 if __name__ == '__main__':
