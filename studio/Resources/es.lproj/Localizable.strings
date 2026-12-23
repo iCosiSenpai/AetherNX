@@ -331,7 +331,7 @@
 "Everything a build needs is in place." = "Está todo lo que necesita una compilación.";
 "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build." = "Todo lo que AetherNX guarda del juego en este Mac: tu progreso, los pipelines de shaders que ha creado mientras jugabas, su env.txt y los DLC añadidos después de la compilación.";
 "Everything is up to date" = "Todo está actualizado";
-"Everything on this Mac is ticked: untick what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "Todo lo que hay en este Mac está marcado: desmarca lo que deba quedarse. Primero se hace una copia de la partida guardada. Las partidas guardadas en iCloud se quedan, porque llegan a tus otros dispositivos.";
+"Everything on this Mac is checked: uncheck what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "Todo lo que hay en este Mac está marcado: desmarca lo que deba quedarse. Primero se hace una copia de la partida guardada. Las partidas guardadas en iCloud se quedan, porque llegan a tus otros dispositivos.";
 "Exit code %d" = "Código de salida %d";
 "Export" = "Exportar";
 "Export a copy" = "Exportar una copia";
@@ -388,7 +388,7 @@
 "Hidden Games" = "Juegos ocultos";
 "Hidden games that are no longer in the library: %lld" = "Juegos ocultos que ya no están en la biblioteca: %lld";
 "Hide from Library" = "Ocultar de la biblioteca";
-"Hide from the Library: the files, the build and the saves stay" = "Ocultar de la biblioteca: los archivos, la compilación y las partidas guardadas se quedan";
+"Hide from Library: the files, the build and the saves stay" = "Ocultar de la biblioteca: los archivos, la compilación y las partidas guardadas se quedan";
 "Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it." = "Oculta el juego y conserva todos los archivos, o traslada los archivos del juego a la papelera y deja que AetherNX lo olvide.";
 "Hides the game and keeps its files, or moves its files to the Trash and forgets it." = "Oculta el juego y conserva sus archivos, o traslada sus archivos a la papelera y lo olvida.";
 "Hides this notice until something newer is out" = "Oculta este aviso hasta que salga algo más reciente";
@@ -476,7 +476,6 @@
 "Looking for devices…" = "Buscando dispositivos…";
 "Lower" = "Más abajo";
 "Mac" = "Mac";
-"Mac App" = "App para Mac";
 "Mac Apps" = "Apps para Mac";
 "Mac only" = "Solo Mac";
 "macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOS no permite que AetherNX muestre notificaciones. Permítelas en Ajustes del Sistema › Notificaciones › AetherNX.";
@@ -484,7 +483,6 @@
 "Made with Back Up Now" = "Creada con “Realizar copia de seguridad ahora”";
 "Make" = "Crear";
 "Make a bug report" = "Crear un informe de errores";
-"Make Bug Report…" = "Crear informe de errores…";
 "Make this the device that Install puts games on" = "Hacer que Instalar ponga los juegos en este dispositivo";
 "Making a bug report" = "Creando un informe de errores";
 "Making function tables" = "Creando las tablas de funciones";
@@ -747,7 +745,6 @@
 "Show Build Folder" = "Mostrar carpeta de compilación";
 "Show developer tools" = "Mostrar herramientas para desarrolladores";
 "Show Fewer" = "Mostrar menos";
-"Show Folder" = "Mostrar carpeta";
 "Show in Finder" = "Mostrar en el Finder";
 "Show Library" = "Mostrar biblioteca";
 "Show Progress" = "Mostrar progreso";
@@ -891,8 +888,8 @@
 "The save of %@ is now the one from %@." = "La partida guardada de %1$@ es ahora la del %2$@.";
 "The save was not exported, so nothing was removed: %@" = "La partida guardada no se ha exportado, así que no se ha eliminado nada: %@";
 "The save was not exported: %@" = "La partida guardada no se ha exportado: %@";
-"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador (%@). Tú eliges cuáles; al principio no hay ninguno marcado.";
-"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador. Tú eliges cuáles; al principio no hay ninguno marcado.";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is checked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador (%@). Tú eliges cuáles; al principio no hay ninguno marcado.";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is checked at first." = "Las partidas guardadas, las partidas guardadas en iCloud, el registro y los ajustes del lanzador. Tú eliges cuáles; al principio no hay ninguno marcado.";
 "The setup check did not run: %@" = "La comprobación de la configuración no se ha ejecutado: %@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "La traducción de shaders ha cambiado: los shaders de cada juego se vuelven a traducir en su próxima compilación, que esa vez tarda más.";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "Los shaders se prueban con una versión del compilador de Metal de Apple: otra podría dar imágenes incorrectas, así que la compilación la comprueba.";
@@ -928,7 +925,7 @@
 "This sign-in does not allow online play. Sign in again and allow it." = "Este inicio de sesión no permite el juego en línea. Vuelve a iniciar sesión y permítelo.";
 "This version of AetherNX cannot read this entry of the scan: %@" = "Esta versión de AetherNX no puede leer esta entrada del análisis: %@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "Esta versión de AetherNX aún no está registrada en Nextendo, así que no puede iniciar sesión.";
-"Tick what goes; nothing is ticked at first. The game's files and its build stay." = "Marca lo que se elimina; al principio no hay nada marcado. Los archivos del juego y su compilación se quedan.";
+"Check what to remove; nothing is checked at first. The game's files and its build stay." = "Marca lo que se elimina; al principio no hay nada marcado. Los archivos del juego y su compilación se quedan.";
 "Time left: %@" = "Tiempo restante: %@";
 "Title" = "Título";
 "Title ID" = "Title ID";
@@ -1015,7 +1012,6 @@
 "Each theme is a whole way of moving through the same library: its own navigation, Home and pages. Your games, builds, saves and settings are the same in all four." = "Cada tema es una forma completa de moverse por la misma biblioteca: su propia navegación, su Inicio y sus páginas. Tus juegos, compilaciones, partidas guardadas y ajustes son los mismos en los cuatro.";
 "Filtering" = "Filtros activos";
 "Filters and Order" = "Filtros y orden";
-"Filters and order" = "Filtros y orden";
 "Full-window artwork, made for a controller" = "Imágenes a toda la ventana, pensadas para jugar con mando";
 "Home" = "Inicio";
 "In use" = "En uso";
@@ -1051,10 +1047,10 @@
 "Controller button" = "Botón del mando";
 "Keyboard" = "Teclado";
 "Space" = "Espacio";
-"Folders not recognised as games: %lld" = "Carpetas no reconocidas como juegos: %lld";
+"Folders not recognized as games: %lld" = "Carpetas no reconocidas como juegos: %lld";
 "Last Played" = "Jugado por última vez";
 "Manage Builds" = "Gestionar compilaciones";
-"Not known" = "Desconocido";
+"Unknown" = "Desconocido";
 "Play Time" = "Tiempo de juego";
 "Show Covers Only" = "Mostrar solo las carátulas";
 "Show the Full List" = "Mostrar la lista completa";
@@ -1390,7 +1386,7 @@
 "Play as soon as it is ready" = "Jugar en cuanto esté listo";
 "The game opens by itself when the build ends." = "El juego se abre solo cuando termina la compilación.";
 "These choices are kept for this game only." = "Estas opciones se guardan solo para este juego.";
-"Use Those of Settings" = "Usar las de Ajustes";
+"Use the Choices in Settings" = "Usar las de Ajustes";
 "Options" = "Opciones";
 "This engine has its own build settings: language, shaders and files are its own choice." = "Este motor tiene sus propios ajustes: decide él mismo el idioma, los shaders y los archivos.";
 "little: the game's files are unpacked already" = "poco: los archivos del juego ya están extraídos";
@@ -1517,13 +1513,13 @@
 "Device: %@" = "Dispositivo: %@";
 "The save names no device" = "El guardado no indica ningún dispositivo";
 "Size: %@" = "Tamaño: %@";
-"Keep this save" = "Quedarse con este guardado";
+"Keep This Save" = "Quedarse con este guardado";
 "Nothing was changed: the chosen save could not be copied and checked." = "No se cambió nada: el guardado elegido no se pudo copiar y comprobar.";
 "Both saves are where they were: the chosen save could not be put in its place." = "Los dos guardados siguen donde estaban: el elegido no se pudo colocar en su sitio.";
 "The chosen save is in place, but an old copy could not be moved out of its place: it stays there." = "El guardado elegido está en su sitio, pero una copia antigua no se pudo mover de su carpeta: sigue allí.";
 "The saves no longer differ, so there is nothing to choose." = "Los guardados ya no difieren, así que no hay nada que elegir.";
 "The game reads the save in %@ until you choose which one to keep." = "El juego lee el guardado en %@ hasta que elijas cuál quedarte.";
-"Choose which save to keep…" = "Elegir qué guardado quedarse…";
+"Choose Which Save to Keep…" = "Elegir qué guardado quedarse…";
 "A save of this game is in both places. Choose which one to keep." = "Un guardado de este juego está en dos sitios. Elige cuál quedarte.";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "Un guardado de este juego todavía no está en este Mac, y no se está descargando: el servicio en la nube no aceptó la solicitud. Comprueba que tenga la sesión iniciada y esté sincronizando.";
 "Saves of games that are not in your library: %lld" = "Guardados de juegos que no están en tu biblioteca: %lld";
@@ -1592,7 +1588,7 @@
 "The team's profile cannot carry the Increased Memory Limit." = "El perfil del equipo no puede incluir el límite de memoria ampliado.";
 "Install again: the guide leaves it out." = "Vuelve a instalar: la guía prescindirá de él.";
 "The team cannot use the iCloud container." = "El equipo no puede usar el contenedor de iCloud.";
-"Xcode stopped with an error this guide does not recognise." = "Xcode se detuvo con un error que esta guía no reconoce.";
+"Xcode stopped with an error this guide does not recognize." = "Xcode se detuvo con un error que esta guía no reconoce.";
 "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "Abre la salida completa (el archivo de registro que indica el mensaje), o usa el IPA: abre “¿Sin firma en este Mac? Usa el IPA”.";
 "%lld paired" = "Dispositivos enlazados: %lld";
 
@@ -1632,7 +1628,7 @@
 "Subtle" = "Sutil";
 "Ambient Light" = "Luz ambiental";
 "Light and motion" = "Luz y movimiento";
-"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina a su manera el juego destacado: los colores del juego y haces de luz en Next-Gen Console, una franja de luz limpia en Apple Premium, un foco con polvo de oro en Luxury Gaming, el sol entre las hojas en Neo Japanese. Se detiene mientras hay un juego en marcha, en el Modo de bajo consumo y cuando Movimiento no está en Completo.";
+"Each theme lights the featured game in its own way: the game's colors and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "Cada tema ilumina a su manera el juego destacado: los colores del juego y haces de luz en Next-Gen Console, una franja de luz limpia en Apple Premium, un foco con polvo de oro en Luxury Gaming, el sol entre las hojas en Neo Japanese. Se detiene mientras hay un juego en marcha, en el Modo de bajo consumo y cuando Movimiento no está en Completo.";
 
 /* Engines (2026-12-22b): the games an engine covers, and how its role names them */
 "Variant" = "Variante";
@@ -1656,7 +1652,7 @@
 
 /* What's New in 2.2.0 */
 "Light on the banner, in every theme" = "Luz en el banner, en todos los temas";
-"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "El juego destacado se ilumina con sus propios colores y la luz se mueve: haces, polvo de oro, sol entre las hojas. También sigue el puntero.";
+"The featured game is lit in its own colors, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "El juego destacado se ilumina con sus propios colores y la luz se mueve: haces, polvo de oro, sol entre las hojas. También sigue el puntero.";
 "A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew." = "Una guía instala AetherNX Companion en tu iPhone o iPad con una cuenta de Apple gratuita: comprueba cada paso y te avisa de cuándo renovar.";
 "Each engine says which game it is for, or opens the list of its games. An engine you rolled back stays where you put it." = "Cada motor dice para qué juego es, o abre la lista de sus juegos. Un motor que has revertido se queda en esa versión.";
 "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "Quién ha probado esta versión del juego, en qué dispositivo y hasta dónde ha llegado. Si nadie la ha probado, lo dice, y puedes añadir tu propia nota.";
@@ -1778,3 +1774,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ no se ha añadido: no se puede leer aquí su lista de archivos (un zip dañado o de más de 4 GB). Descomprímelo en el Finder y añade la carpeta.";
+"Make Bug Report" = "Crear informe de errores";

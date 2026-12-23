@@ -20,7 +20,7 @@ struct SavesDetails: View {
     @State private var exportNote: ExportNote?
     @State private var showsAllBackups = false
 
-    private var isRunning: Bool { model.playLog.isRunning(game) }
+    private var isRunning: Bool { model.isOpen(game) }   // also while it is starting: the save is read then
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -68,7 +68,7 @@ struct SavesDetails: View {
                     }
                 }
                 if snapshot.otherUsers > 0 {
-                    Text("This save has \(snapshot.otherUsers) more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.")
+                    Text("This save has \(snapshot.otherUsers) more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -120,7 +120,7 @@ struct SavesDetails: View {
             if snapshot.conflicts.count > 1, let folder = snapshot.cloudSaveFolder {
                 Text("The game reads the save in \(CloudSaves.displayName(folder)) until you choose which one to keep.")
                     .font(.caption).foregroundStyle(.paletteWarning).fixedSize(horizontal: false, vertical: true)
-                Button("Choose which save to keep…") { presentation.saveChoice = game.id }
+                Button("Choose Which Save to Keep…") { presentation.saveChoice = game.id }
                     .buttonStyle(StudioControlButtonStyle())
                     .disabled(isRunning || changingCloud || Library.isReadOnly)
                 if isRunning {
@@ -416,8 +416,8 @@ private struct SavesSnapshot {
                     snapshot.newest = newestChange(in: save)
                 }
                 snapshot.hasSave = SaveBackups.hasSave(saveDir: dir)
-                snapshot.otherUsers = ((try? fm.contentsOfDirectory(atPath: dir)) ?? []).filter { $0.hasPrefix("save_user") }.count
-                snapshot.pullPending = fm.fileExists(atPath: (dir as NSString).appendingPathComponent("save.pull"))
+                snapshot.otherUsers = ((try? fm.contentsOfDirectory(atPath: dir)) ?? []).filter { SaveBackups.userSaves.contains($0) }.count
+                snapshot.pullPending = SaveBackups.syncInterrupted(saveDir: dir)
                 snapshot.backups = SaveBackups.list(saveDir: dir)
             }
             snapshot.hasMacApp = game.macApp != nil

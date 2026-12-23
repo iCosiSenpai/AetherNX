@@ -269,7 +269,7 @@
 			<string>Exported %1$lld files to %2$@, checked against the save.</string>
 		</dict>
 	</dict>
-	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<key>Folders not recognized as games: %lld. The first one says: %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@folders@</string>
@@ -280,9 +280,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>A folder is not recognised as a game. It says: %2$@</string>
+			<string>A folder is not recognized as a game. It says: %2$@</string>
 			<key>other</key>
-			<string>Folders not recognised as games: %1$lld. The first one says: %2$@</string>
+			<string>Folders not recognized as games: %1$lld. The first one says: %2$@</string>
 		</dict>
 	</dict>
 	<key>Replace %lld cheat files?</key>
@@ -301,7 +301,7 @@
 			<string>Replace %lld cheat files?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -312,9 +312,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>This save has %lld more local user on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</string>
+			<string>This save has %lld more local user on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</string>
 			<key>other</key>
-			<string>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</string>
+			<string>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</string>
 		</dict>
 	</dict>
 </dict>

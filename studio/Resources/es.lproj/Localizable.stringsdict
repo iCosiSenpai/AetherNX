@@ -303,7 +303,7 @@
 			<string>Se han exportado %1$lld archivos a %2$@, comprobados con la partida guardada.</string>
 		</dict>
 	</dict>
-	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<key>Folders not recognized as games: %lld. The first one says: %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@folders@</string>
@@ -339,7 +339,7 @@
 			<string>¿Sustituir %lld archivos de trucos?</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -350,11 +350,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>many</key>
-			<string>Esta partida guardada tiene %lld usuarios locales más en este Mac. Las partidas en la nube solo llevan la partida del primer usuario; las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
+			<string>Esta partida guardada tiene %lld usuarios locales más en este Mac. La partida de cada usuario se sincroniza por separado, y las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
 			<key>one</key>
-			<string>Esta partida guardada tiene %lld usuario local más en este Mac. Las partidas en la nube solo llevan la partida del primer usuario; las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
+			<string>Esta partida guardada tiene %lld usuario local más en este Mac. La partida de cada usuario se sincroniza por separado, y las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
 			<key>other</key>
-			<string>Esta partida guardada tiene %lld usuarios locales más en este Mac. Las partidas en la nube solo llevan la partida del primer usuario; las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
+			<string>Esta partida guardada tiene %lld usuarios locales más en este Mac. La partida de cada usuario se sincroniza por separado, y las copias de seguridad y las exportaciones desde aquí los conservan todos.</string>
 		</dict>
 	</dict>
 </dict>

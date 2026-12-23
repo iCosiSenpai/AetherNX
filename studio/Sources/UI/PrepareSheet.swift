@@ -199,7 +199,7 @@ struct PrepareSheet: View {
                 HStack {
                     Text("These choices are kept for this game only.").foregroundStyle(palette.secondary)
                     Spacer(minLength: 8)
-                    Button("Use Those of Settings") { draft.options = BuildOptions.settings() }
+                    Button("Use the Choices in Settings") { draft.options = BuildOptions.settings() }
                 }
                 .font(.callout)
             }

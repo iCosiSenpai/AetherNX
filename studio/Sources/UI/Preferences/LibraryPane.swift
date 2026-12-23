@@ -75,7 +75,7 @@ struct PreferencesLibraryPane: View {
         } else if let failure = model.scanFailure {
             PreferenceNote(.problem, verbatim: Redaction.redact(failure))
         } else if let first = model.scanErrors.first {
-            PreferenceNote(.warning, text: Text("Folders not recognised as games: \(model.scanErrors.count). The first one says: \(Redaction.redact(first.message))"))
+            PreferenceNote(.warning, text: Text("Folders not recognized as games: \(model.scanErrors.count). The first one says: \(Redaction.redact(first.message))"))
         } else if model.engine != nil, !model.libraryFolders.isEmpty {
             PreferenceNote(.info, text: Text("Games in the library: \(model.games.count)"))
         }

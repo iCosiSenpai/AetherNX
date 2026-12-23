@@ -65,7 +65,7 @@ struct SetupLibraryStep: View {
                 note(Text(verbatim: Redaction.redact(failure)), symbol: "exclamationmark.triangle.fill")
                     .transition(.move(edge: .top).combined(with: .opacity))
             } else if let first = model.scanErrors.first {
-                note(Text("Folders not recognised as games: \(model.scanErrors.count). The first one says: \(Redaction.redact(first.message))"),
+                note(Text("Folders not recognized as games: \(model.scanErrors.count). The first one says: \(Redaction.redact(first.message))"),
                      symbol: "exclamationmark.triangle.fill")
                     .transition(.move(edge: .top).combined(with: .opacity))
             }

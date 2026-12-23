@@ -85,12 +85,18 @@ struct ApplePremiumBanner: View {
     @State private var tint: ArtworkTint?
     private var lightPath: String? { motion.ambient == .bannerLight ? GameArtwork.widePath(game, model: model) : nil }
 
+    private func isBlocked(_ action: GameAction) -> Bool {
+        if case .resolve = action { return true }
+        return false
+    }
+
     var body: some View {
         let facts = presentation.facts(for: game)
         let action = presentation.action(for: game)
         VStack(alignment: .leading, spacing: 0) {
             Group {
-                if facts.lastPlayedDay != nil { Text("Continue Playing") } else { Text("Start Playing") }
+                // Not "Start Playing" over a game that cannot be played yet (it needs keys, or its destination is not supported): the banner just features it
+                if !action.isActionable || isBlocked(action) { Text("Featured") } else if facts.lastPlayedDay != nil { Text("Continue Playing") } else { Text("Start Playing") }
             }
             .font(ThemeFont.system(12, weight: 650))
             .tracking(2)

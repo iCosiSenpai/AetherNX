@@ -221,7 +221,7 @@ struct LuxuryGamingStats: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(item.label))
-        .accessibilityValue(item.value.map { Text(verbatim: $0) } ?? Text("Not known"))
+        .accessibilityValue(item.value.map { Text(verbatim: $0) } ?? Text("Unknown"))
     }
 }
 

@@ -332,7 +332,7 @@ struct StudioCommands: Commands {
             .disabled(isFirstRun || model.setup != nil)
             Button("Requirements…") { showSettings(.requirements) }
                 .disabled(isFirstRun)
-            Button("Make Bug Report…") { if let game = model.selectedGame { model.makeBugReport(game) } }
+            Button("Make Bug Report") { if let game = model.selectedGame { model.makeBugReport(game) } }
                 .disabled(model.selectedGame?.isExtracted != true || !model.canStartJob)
             Divider()
             Link("AetherNX on GitHub", destination: Links.repository)

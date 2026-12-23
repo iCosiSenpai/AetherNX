@@ -133,8 +133,8 @@ struct StorageDetails: View {
                        available: true, unavailable: "", mode: .library)
             Divider()
             removalRow(systemImage: "externaldrive.badge.xmark", title: "Delete Saved Data…",
-                       detail: measured([.saves, .iCloudSaves, .logsAndSettings]).map { Text("The saves, the iCloud saves, the log and the launcher's settings (\($0)). You choose which; none is ticked at first.") }
-                                ?? Text("The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first."),
+                       detail: measured([.saves, .iCloudSaves, .logsAndSettings]).map { Text("The saves, the iCloud saves, the log and the launcher's settings (\($0)). You choose which; none is checked at first.") }
+                                ?? Text("The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is checked at first."),
                        available: has([.saves, .iCloudSaves, .logsAndSettings]), unavailable: "No saved data of this game on this Mac.", mode: .data)
             Divider()
             removalRow(systemImage: "trash", title: "Remove Everything…",
@@ -283,7 +283,7 @@ struct RemovalPlanSheet: View {
             header
             if mode == .library, hideFromLibrary != nil {
                 Picker(selection: $hides) {
-                    Text("Hide from the Library: the files, the build and the saves stay").tag(true)
+                    Text("Hide from Library: the files, the build and the saves stay").tag(true)
                     Text("Move the Game Files to Trash: AetherNX forgets the game").tag(false)
                 } label: {
                     Text("Remove from Library")
@@ -351,8 +351,8 @@ struct RemovalPlanSheet: View {
                 case .build: Text("The build folder and the built apps go. The saves, the log and the game's files stay; the next build starts from scratch.")
                 case .library: hideFromLibrary == nil ? Text("The game's files go to the Trash, and AetherNX forgets the game.")
                                                       : Text("Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it.")
-                case .data: Text("Tick what goes; nothing is ticked at first. The game's files and its build stay.")
-                case .everything: Text("Everything on this Mac is ticked: untick what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices.")
+                case .data: Text("Check what to remove; nothing is checked at first. The game's files and its build stay.")
+                case .everything: Text("Everything on this Mac is checked: uncheck what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices.")
                 }
             }
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

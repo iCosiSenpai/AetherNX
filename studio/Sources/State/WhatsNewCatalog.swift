@@ -57,7 +57,7 @@ enum WhatsNewCatalog {
         ]),
         WhatsNewRelease(version: "2.2.0", highlights: [
             WhatsNewHighlight(symbol: "sparkles", title: "Light on the banner, in every theme",
-                              text: "The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too.",
+                              text: "The featured game is lit in its own colors, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too.",
                               opens: .appearance),
             WhatsNewHighlight(symbol: "iphone.and.arrow.forward", title: "Install the Companion step by step",
                               text: "A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew.",

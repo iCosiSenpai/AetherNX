@@ -336,7 +336,7 @@
 "Everything a build needs is in place." = "构建所需的一切均已就位。";
 "Everything AetherNX keeps for the game on this Mac: your progress, the shader pipelines it made while you played, its env.txt and DLC added after the build." = "AetherNX 在这台 Mac 上为该游戏保留的所有内容：你的进度、游玩时生成的着色器管线、其 env.txt 以及构建后添加的 DLC。";
 "Everything is up to date" = "所有内容均为最新";
-"Everything on this Mac is ticked: untick what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "这台 Mac 上的所有内容都已勾选：取消勾选要保留的内容。会先创建存档副本。iCloud 存档会保留，因为它们会同步到你的其他设备。";
+"Everything on this Mac is checked: uncheck what should stay. A copy of the save is made first. The iCloud saves stay, since they reach your other devices." = "这台 Mac 上的所有内容都已勾选：取消勾选要保留的内容。会先创建存档副本。iCloud 存档会保留，因为它们会同步到你的其他设备。";
 "Exit code %d" = "退出代码 %d";
 "Export" = "导出";
 "Export a copy" = "导出副本";
@@ -393,7 +393,7 @@
 "Hidden Games" = "隐藏的游戏";
 "Hidden games that are no longer in the library: %lld" = "已不在资料库中的隐藏游戏：%lld";
 "Hide from Library" = "从资料库中隐藏";
-"Hide from the Library: the files, the build and the saves stay" = "从资料库中隐藏：文件、构建和存档会保留";
+"Hide from Library: the files, the build and the saves stay" = "从资料库中隐藏：文件、构建和存档会保留";
 "Hide the game and keep every file, or move the game's files to the Trash and let AetherNX forget it." = "隐藏游戏并保留所有文件，或者将游戏文件移到废纸篓，并让 AetherNX 不再记住它。";
 "Hides the game and keeps its files, or moves its files to the Trash and forgets it." = "隐藏游戏并保留其文件，或者将其文件移到废纸篓并不再记住它。";
 "Hides this notice until something newer is out" = "隐藏此通知，直到有更新的版本推出";
@@ -481,7 +481,6 @@
 "Looking for devices…" = "正在查找设备…";
 "Lower" = "较低";
 "Mac" = "Mac";
-"Mac App" = "Mac App";
 "Mac Apps" = "Mac App";
 "Mac only" = "仅限 Mac";
 "macOS does not let AetherNX show notifications. Allow them in System Settings › Notifications › AetherNX." = "macOS 不允许 AetherNX 显示通知。在“系统设置”›“通知”›“AetherNX”中允许通知。";
@@ -489,7 +488,6 @@
 "Made with Back Up Now" = "通过“立即备份”创建";
 "Make" = "创建";
 "Make a bug report" = "创建错误报告";
-"Make Bug Report…" = "创建错误报告…";
 "Make this the device that Install puts games on" = "将此设备设为“安装”的目标设备";
 "Making a bug report" = "正在创建错误报告";
 "Making function tables" = "正在创建函数表";
@@ -752,7 +750,6 @@
 "Show Build Folder" = "显示构建文件夹";
 "Show developer tools" = "显示开发者工具";
 "Show Fewer" = "显示更少";
-"Show Folder" = "显示文件夹";
 "Show in Finder" = "在访达中显示";
 "Show Library" = "显示资料库";
 "Show Progress" = "显示进度";
@@ -896,8 +893,8 @@
 "The save of %@ is now the one from %@." = "%@ 的存档现已替换为 %@ 的存档。";
 "The save was not exported, so nothing was removed: %@" = "存档未导出，因此未移除任何内容：%@";
 "The save was not exported: %@" = "存档未导出：%@";
-"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is ticked at first." = "存档、iCloud 存档、日志和启动器设置（%@）。由你选择要移除哪些；初始时均未勾选。";
-"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is ticked at first." = "存档、iCloud 存档、日志和启动器设置。由你选择要移除哪些；初始时均未勾选。";
+"The saves, the iCloud saves, the log and the launcher's settings (%@). You choose which; none is checked at first." = "存档、iCloud 存档、日志和启动器设置（%@）。由你选择要移除哪些；初始时均未勾选。";
+"The saves, the iCloud saves, the log and the launcher's settings. You choose which; none is checked at first." = "存档、iCloud 存档、日志和启动器设置。由你选择要移除哪些；初始时均未勾选。";
 "The setup check did not run: %@" = "环境检查未运行：%@";
 "The shader translation changed: each game's shaders are translated again at its next build, which takes longer once." = "着色器转换已更改：每款游戏的着色器会在下次构建时重新转换，这一次会耗时更长。";
 "The shaders are tested with one version of Apple's Metal compiler: another one could make wrong pictures, so the build checks it." = "着色器使用 Apple Metal 编译器的某一版本测试：其他版本可能导致画面错误，因此构建会检查它。";
@@ -933,7 +930,7 @@
 "This sign-in does not allow online play. Sign in again and allow it." = "本次登录未允许在线游戏。请重新登录并允许。";
 "This version of AetherNX cannot read this entry of the scan: %@" = "此版本的 AetherNX 无法读取扫描中的这个条目：%@";
 "This version of AetherNX is not registered with Nextendo yet, so it cannot sign in." = "此版本的 AetherNX 尚未在 Nextendo 注册，因此无法登录。";
-"Tick what goes; nothing is ticked at first. The game's files and its build stay." = "勾选要移除的内容；初始时均未勾选。游戏文件及其构建会保留。";
+"Check what to remove; nothing is checked at first. The game's files and its build stay." = "勾选要移除的内容；初始时均未勾选。游戏文件及其构建会保留。";
 "Time left: %@" = "剩余时间：%@";
 "Title" = "标题";
 "Title ID" = "Title ID";
@@ -1021,7 +1018,6 @@
 "Each theme is a whole way of moving through the same library: its own navigation, Home and pages. Your games, builds, saves and settings are the same in all four." = "每个主题都是浏览同一资料库的完整方式：有自己的导航、主页和页面。你的游戏、构建、存档和设置在四个主题中都相同。";
 "Filtering" = "已过滤";
 "Filters and Order" = "过滤与排序";
-"Filters and order" = "过滤与排序";
 "Full-window artwork, made for a controller" = "全窗口插图，专为控制器设计";
 "Home" = "主页";
 "In use" = "使用中";
@@ -1059,11 +1055,11 @@
 "Controller button" = "控制器按钮";
 "Keyboard" = "键盘";
 "Space" = "空格";
-"Folders not recognised as games: %lld" = "未识别为游戏的文件夹：%lld";
+"Folders not recognized as games: %lld" = "未识别为游戏的文件夹：%lld";
 /* Four themes (2026-12-18): the themes' own strings */
 "Last Played" = "上次游玩";
 "Manage Builds" = "管理构建";
-"Not known" = "未知";
+"Unknown" = "未知";
 "Play Time" = "游玩时间";
 "Show Covers Only" = "仅显示封面";
 "Show the Full List" = "显示完整列表";
@@ -1413,7 +1409,7 @@
 "Play as soon as it is ready" = "准备好后立即开始玩";
 "The game opens by itself when the build ends." = "构建结束后，游戏会自动打开。";
 "These choices are kept for this game only." = "这些选择只用于这个游戏。";
-"Use Those of Settings" = "使用设置中的选择";
+"Use the Choices in Settings" = "使用设置中的选择";
 "Options" = "选项";
 "This engine has its own build settings: language, shaders and files are its own choice." = "此引擎有自己的构建设置：语言、着色器和文件由它自行决定。";
 "little: the game's files are unpacked already" = "很少：游戏文件已提取";
@@ -1540,13 +1536,13 @@
 "Device: %@" = "设备：%@";
 "The save names no device" = "存档中没有设备信息";
 "Size: %@" = "大小：%@";
-"Keep this save" = "保留这份存档";
+"Keep This Save" = "保留这份存档";
 "Nothing was changed: the chosen save could not be copied and checked." = "未做任何更改：无法复制并校验所选存档。";
 "Both saves are where they were: the chosen save could not be put in its place." = "两份存档仍在原处：无法把所选存档放到位。";
 "The chosen save is in place, but an old copy could not be moved out of its place: it stays there." = "所选存档已放到位，但旧副本无法从其文件夹移出，它仍留在原处。";
 "The saves no longer differ, so there is nothing to choose." = "存档已不再不同，因此无需选择。";
 "The game reads the save in %@ until you choose which one to keep." = "在选择保留哪一份之前，游戏读取的是 %@ 中的存档。";
-"Choose which save to keep…" = "选择保留哪份存档…";
+"Choose Which Save to Keep…" = "选择保留哪份存档…";
 "A save of this game is in both places. Choose which one to keep." = "这款游戏的一份存档在两个位置。请选择要保留的那份。";
 "A save of this game is not on this Mac yet, and it is not downloading: the cloud service did not take the request. Check that it is signed in and syncing." = "这款游戏的存档还不在这台 Mac 上，也没有在下载：云服务没有接受请求。请检查它是否已登录并正在同步。";
 "Saves of games that are not in your library: %lld" = "不在你的资料库中的游戏的存档：%lld";
@@ -1615,7 +1611,7 @@
 "The team's profile cannot carry the Increased Memory Limit." = "团队的描述文件无法包含已提高的内存限制。";
 "Install again: the guide leaves it out." = "请重新安装：指南会不使用它。";
 "The team cannot use the iCloud container." = "该团队无法使用 iCloud 容器。";
-"Xcode stopped with an error this guide does not recognise." = "Xcode 因本指南无法识别的错误而停止。";
+"Xcode stopped with an error this guide does not recognize." = "Xcode 因本指南无法识别的错误而停止。";
 "Open the whole output (the log file the message names), or use the IPA instead: open “No signing on this Mac? Use the IPA”." = "请打开完整输出（消息中提到的日志文件），或改用 IPA：打开“无法在这台 Mac 上签名？使用 IPA”。";
 "%lld paired" = "已配对的设备：%lld";
 
@@ -1655,7 +1651,7 @@
 "Subtle" = "柔和";
 "Ambient Light" = "环境光";
 "Light and motion" = "光与动效";
-"Each theme lights the featured game in its own way: the game's colours and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "每个主题都以自己的方式照亮精选游戏：Next-Gen Console 用游戏的色彩和光束，Apple Premium 用一道干净的光带，Luxury Gaming 用带金色微尘的聚光灯，Neo Japanese 用叶间的阳光。游戏运行时、低电量模式下，以及“动效”未设为“完整”时，光会静止。";
+"Each theme lights the featured game in its own way: the game's colors and beams in Next-Gen Console, a clean band of light in Apple Premium, a spotlight with gold dust in Luxury Gaming, sun through the leaves in Neo Japanese. It rests while a game runs, in Low Power Mode and with Motion below Full." = "每个主题都以自己的方式照亮精选游戏：Next-Gen Console 用游戏的色彩和光束，Apple Premium 用一道干净的光带，Luxury Gaming 用带金色微尘的聚光灯，Neo Japanese 用叶间的阳光。游戏运行时、低电量模式下，以及“动效”未设为“完整”时，光会静止。";
 
 /* Engines (2026-12-22b): the games an engine covers, and how its role names them */
 "Variant" = "变体";
@@ -1679,7 +1675,7 @@
 
 /* What's New in 2.2.0 */
 "Light on the banner, in every theme" = "每个主题的横幅都有光";
-"The featured game is lit in its own colours, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "精选游戏以自己的色彩被照亮，光会移动：光束、金色微尘、叶间的阳光。它也会跟随指针。";
+"The featured game is lit in its own colors, and the light moves: beams, gold dust, sun through the leaves. It follows the pointer too." = "精选游戏以自己的色彩被照亮，光会移动：光束、金色微尘、叶间的阳光。它也会跟随指针。";
 "A guide puts AetherNX Companion on your iPhone or iPad with a free Apple Account: it checks each step and tells you when to renew." = "引导你用免费的 Apple 账户把 AetherNX Companion 装到 iPhone 或 iPad：逐步检查，并提醒你何时续期。";
 "Each engine says which game it is for, or opens the list of its games. An engine you rolled back stays where you put it." = "每个引擎都会写明适用的游戏，或打开它的游戏列表。你回滚的引擎会停留在那个版本。";
 "Who tried this version of the game, on which device and how far it got. A game nobody tried says so, and you can add your own note." = "谁试过这个版本的游戏、在哪台设备上、进行到了哪里。没人试过时会如实写明，你也可以加上自己的备注。";
@@ -1800,3 +1796,4 @@
 
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "未添加 %@：无法在此读取其文件列表（zip 已损坏或超过 4 GB）。请在访达中解压后添加文件夹。";
+"Make Bug Report" = "创建错误报告";

@@ -165,7 +165,7 @@ struct RemedyButton {
         case .saves: return section("Saves…", .saves)
         case .report:
             guard let game, game.isBuildable, game.isExtracted else { return nil }
-            return RemedyButton(title: "Make Bug Report…", isEnabled: model.canStartJob) { presentation.startJob(for: game) { model.makeBugReport(game) } }
+            return RemedyButton(title: "Make Bug Report", isEnabled: model.canStartJob) { presentation.startJob(for: game) { model.makeBugReport(game) } }
         case nil: return nil
         }
     }

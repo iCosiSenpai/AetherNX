@@ -235,7 +235,7 @@
 			<string>已将 %1$lld 个文件导出到 %2$@，并已与存档进行比对。</string>
 		</dict>
 	</dict>
-	<key>Folders not recognised as games: %lld. The first one says: %@</key>
+	<key>Folders not recognized as games: %lld. The first one says: %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@folders@</string>
@@ -263,7 +263,7 @@
 			<string>要替换 %lld 个金手指文件吗？</string>
 		</dict>
 	</dict>
-	<key>This save has %lld more local users on this Mac. Cloud saves carry the first user's save only; backups and exports here keep them all.</key>
+	<key>This save has %lld more local users on this Mac. Each user's save syncs on its own, and backups and exports here keep them all.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@users@</string>
@@ -274,7 +274,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>此存档在这台 Mac 上还有 %lld 个其他本地用户。云存档仅同步第一个用户的存档；此处的备份和导出会保留所有用户。</string>
+			<string>此存档在这台 Mac 上还有 %lld 个其他本地用户。每个用户的存档各自同步；此处的备份和导出会保留所有用户。</string>
 		</dict>
 	</dict>
 </dict>
