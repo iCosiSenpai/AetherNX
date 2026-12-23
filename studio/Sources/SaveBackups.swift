@@ -21,11 +21,15 @@ enum SaveBackups {
 
     static func isPrimaryPart(_ name: String) -> Bool { primaryParts.contains(name) }
 
-    /// Another local user's save (`save_user2`, its size note) or the users' registry (`save.users`).
+    /// Another local user's save (`save_user2` … `save_user8`, its size note) or the users' registry (`save.users`). Exactly these: the cloud sync
+    /// keeps each user's state, journal and backups beside the save (`save_user2.sync`, `save_user2.pull`, `save_user2-backups`), and they are not
+    /// the save. An old state put back with an old save says that nothing changed on this Mac, and the next start brought the cloud's save over it.
     static func isUserPart(_ name: String) -> Bool {
-        if name.hasSuffix(".work") || name.hasSuffix(".new") { return false }
-        return name.hasPrefix("save_user") || (name.hasPrefix("save") && name.hasSuffix(".users"))
+        name == "save.users" || userSaves.contains(name.hasSuffix(".size") ? String(name.dropLast(5)) : name)
     }
+
+    /// The other local users' save folders.
+    static let userSaves: Set<String> = Set((2...8).map { "save_user\($0)" })
 
     /// How a restore moves a file or folder: FileManager's, or a test's that fails on purpose.
     nonisolated(unsafe) static var move: (_ from: String, _ to: String) throws -> Void = { try FileManager.default.moveItem(atPath: $0, toPath: $1) }
@@ -52,10 +56,10 @@ enum SaveBackups {
 
     static func folder(saveDir: String) -> String { (saveDir as NSString).appendingPathComponent("save-backups") }
 
-    /// A cloud sync of the save was cut off (its note `save.pull` waits for the game's next start, which puts the save back): the save folder is not
-    /// copied, exported or replaced until then.
+    /// A cloud sync of a user's save was cut off (its note, `save.pull` or `save_user2.pull`, waits for the game's next start, which puts the save
+    /// back): the save folder is not copied, exported or replaced until then.
     static func syncInterrupted(saveDir: String) -> Bool {
-        FileManager.default.fileExists(atPath: (saveDir as NSString).appendingPathComponent("save.pull"))
+        (["save"] + userSaves).contains { FileManager.default.fileExists(atPath: (saveDir as NSString).appendingPathComponent($0 + ".pull")) }
     }
 
     /// "2026-11-13 21.40.05": the engine's stamp (backup_dir), local time.
@@ -91,29 +95,40 @@ enum SaveBackups {
         }
     }
 
-    /// A new backup folder `<now> <kind>`, numbered when one of that second exists (the engine's backup_dir does the same).
-    private static func newFolder(saveDir: String, kind: Backup.Kind, now: Date) throws -> String {
+    /// A new backup's name `<now> <kind>`, numbered when one of that second exists (the engine's backup_dir does the same); the backups folder is made.
+    private static func newName(saveDir: String, kind: Backup.Kind, now: Date) throws -> String {
         let dir = folder(saveDir: saveDir)
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let base = (dir as NSString).appendingPathComponent("\(stamp.string(from: now)) \(kind.rawValue)")
         var path = base, k = 2
         while FileManager.default.fileExists(atPath: path) { path = "\(base) \(k)"; k += 1 }
-        try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
         return path
     }
 
+    /// Where Back Up Now copies: a hidden folder of the backups folder, which no list shows.
+    static let unfinishedPrefix = ".aethernx-copying-"
+
     /// Back Up Now: copies of every part of the save (every local user's, and the users' registry) into `<now> manual`. The save itself is not touched.
+    /// The copy takes its name once it is whole: one that a quit or a power cut ended half way is never listed as a backup, and the next one removes it.
     @discardableResult
     static func backUp(saveDir: String, now: Date = .now) throws -> String {
         guard hasSave(saveDir: saveDir) else { throw Failure.noSave }
         guard !syncInterrupted(saveDir: saveDir) else { throw Failure.interruptedSync }   // the folder holds the engine's way back: copy nothing of a half-synced save
-        let path = try newFolder(saveDir: saveDir, kind: .manual, now: now)
+        let fm = FileManager.default
+        let path = try newName(saveDir: saveDir, kind: .manual, now: now)
+        let dir = folder(saveDir: saveDir)
+        for name in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] where name.hasPrefix(unfinishedPrefix) {
+            try? fm.removeItem(atPath: (dir as NSString).appendingPathComponent(name))
+        }
+        let copying = (dir as NSString).appendingPathComponent(unfinishedPrefix + UUID().uuidString)
         do {
+            try fm.createDirectory(atPath: copying, withIntermediateDirectories: false)
             for name in parts(saveDir: saveDir) {
-                try FileManager.default.copyItem(atPath: (saveDir as NSString).appendingPathComponent(name), toPath: (path as NSString).appendingPathComponent(name))
+                try fm.copyItem(atPath: (saveDir as NSString).appendingPathComponent(name), toPath: (copying as NSString).appendingPathComponent(name))
             }
+            try fm.moveItem(atPath: copying, toPath: path)
         } catch {
-            try? FileManager.default.removeItem(atPath: path)
+            try? fm.removeItem(atPath: copying)
             throw error
         }
         return path
@@ -121,7 +136,7 @@ enum SaveBackups {
 
     /// Puts a backup back as the game's save. This Mac's save goes first to `<now> before restore` (moved, not copied), then copies of the backup's
     /// parts take its place, dated now: the cloud sync sends them at the next start, since only this Mac's save changed (or, if iCloud Drive's
-    /// changed too, the newer one wins, and this is the newer). Refused while a cut-off sync's note (`save.pull`) waits for the next start.
+    /// changed too, the newer one wins, and this is the newer). Refused while a cut-off sync's note (`syncInterrupted`) waits for the next start.
     ///
     /// What is replaced is what the backup speaks for: the first user's save and the device save always; the other users' saves and the
     /// registry when the backup holds any of them (a manual backup does; the engine's hold the first user's save only, and leave the others as
@@ -141,7 +156,8 @@ enum SaveBackups {
         defer { try? fm.removeItem(atPath: staging) }
         for name in incoming { try fm.copyItem(atPath: (backup.path as NSString).appendingPathComponent(name), toPath: (staging as NSString).appendingPathComponent(name)) }
         touch(staging, now: now)
-        let kept: String? = replaced.isEmpty ? nil : try newFolder(saveDir: saveDir, kind: .beforeRestore, now: now)
+        let kept: String? = replaced.isEmpty ? nil : try newName(saveDir: saveDir, kind: .beforeRestore, now: now)
+        if let kept { try fm.createDirectory(atPath: kept, withIntermediateDirectories: false) }
         var setAside: [String] = [], placed: [String] = []
         do {
             for name in replaced {
