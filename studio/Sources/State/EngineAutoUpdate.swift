@@ -93,7 +93,8 @@ enum EngineAutoUpdate {
     static func checkDue(enabled: Bool, lastCheck: Date?, now: Date, idle: Bool, readOnly: Bool) -> Bool {
         guard enabled, idle, !readOnly else { return false }
         guard let lastCheck else { return true }
-        return now.timeIntervalSince(lastCheck) >= interval
+        let passed = now.timeIntervalSince(lastCheck)
+        return passed >= interval || passed < 0   // a check of a day to come was made while the Mac's clock was wrong: it puts nothing off
     }
 
     /// The updates the automatic path installs: an update that is there, that the engines command says it may install by itself, and that
