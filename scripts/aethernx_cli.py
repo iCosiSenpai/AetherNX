@@ -8,7 +8,9 @@
   engines [--json]                    the engines a game can be built with; engines install|verify nxkit, engines link <variant> (scripts/engine_adapters.py)
   devices [--json]                    the iPhones and iPads paired with this Mac, and the Apple teams it can sign with
   install <game folder> [--device D]  build a game, sign it with your Apple team and install it on a paired iPhone or iPad
-  move-build <game folder> [--here]   move a game's build folder and Mac apps to the builds folder ($AETHERNX_BUILDS), or back beside the game
+  move-build <game folder> [--to DIR | --here]  move a game's build folder and Mac apps to the builds folder ($AETHERNX_BUILDS), or back beside the game
+  gather <folders|packages> [--into DIR]  put each game's base, updates and DLC together, one folder per game in a library folder (--copy, --dry-run)
+  companion status|install|ipa        AetherNX Companion on an iPhone or iPad (scripts/companion_install.py, docs/companion.md)
   decomp-init <game folder>           function and symbol tables of an extracted game, with a C++ starter project
   lift <game folder>                  translate an extracted module to C with nxrt (vendor/nxrt)
   compatibility <folder|title ID>     what is known of a game: who recorded it running, with which version, engine and device (scripts/compatibility.py)
@@ -64,6 +66,7 @@ TARGETS = {
     'ios-slim': ['--platform', 'ios', '--romfs', 'separate', '--keep-extracted'],   # the image stays for the one-time copy to the phone (the build refuses --romfs separate without it)
     'xcode': ['--prepare-xcode', '--keep-extracted'],
 }
+NEEDS_PYTHON_312 = ('scan', 'unpack', 'build', 'install', 'move-build', 'gather', 'decomp-init', 'lift')
 ALIASES = {'build-mac': 'mac', 'build-ios': 'ios', 'build-ios-slim': 'ios-slim', 'prepare-xcode': 'xcode'}
 HORIZON_SUPPORT = Path.home() / 'Library' / 'Application Support' / 'HorizonNative'
 HORIZON_LOGS = Path.home() / 'Library' / 'Logs' / 'HorizonNative'
@@ -524,9 +527,10 @@ def scan_library(roots, keys=None):
                    'profile': False, 'archives': [file_entry(a)], 'notes': [T('scan.archived')],
                    'capabilities': engine_adapters.capabilities(None, 'archives', False)}
                   for a in entries if a.is_file() and is_archive(a) and not (root / archive_stem(a)).is_dir()]
-        for folder in subdirs:
-            if folder in seen: continue
-            seen.add(folder)
+        for folder in sorted(subdirs, key=lambda d: d.is_symlink()):   # the folder itself before a link to it
+            real = folder.resolve()   # a link to a game's folder, in the library that holds the folder itself, is not a second game
+            if folder in seen or real in seen: continue
+            seen.add(folder); seen.add(real)
             try: g = scan_game(folder, keys)
             except CliError as e: errors.append({'folder': str(folder), 'message': cli_text(e)}); continue
             except Exception as e:   # an unexpected failure in one folder must not hide the others
@@ -881,6 +885,8 @@ def install_with_engine(args, rest, folder):
     nxnative-family engine makes the Xcode project this install signs"""
     import device_install as di
     import engine_sources
+    no_install = '--no-install' in rest   # as build --engine auto takes it: it is this tool's, and the packing script would refuse it
+    rest = [a for a in rest if a != '--no-install']
     as_json = args.progress == 'json'
     ev = engine_adapters.Events(as_json, n=3)
     with contextlib.redirect_stdout(sys.stderr): g = scan_game(folder, keys_given(args))
@@ -899,6 +905,10 @@ def install_with_engine(args, rest, folder):
     try: engine_sources.gate(engine, g)   # a gated variant only for its title and main build, before anything is downloaded
     except engine_adapters.EngineError as e: raise CliError(cli_text(e)) from e
     if not engine_adapters.is_installed(engine):
+        if no_install:   # it would download and install what the person said not to
+            msg = T('cli.engine_recommended_missing' if args.engine == 'auto' else 'cli.engine_not_installed', engine=engine)
+            if as_json: ev.say(messages.wrap('[RED] ', msg))
+            print(f'aethernx: {msg}', file=sys.stderr); return 1
         code = engine_adapters.install_with_events(engine, ev)
         if code != 0: return code
     place = wanted_work(folder, g['title_id']).parent
@@ -1134,6 +1144,7 @@ def cmd_move_build(args):
     moves = [(src, dst)] + [(a, dst.parent / a.name) for a in beside]
     for a, b in moves:
         if b.exists() or b.is_symlink(): raise CliError(T('move.in_the_way', path=b))
+        if under(b, a): raise CliError(T('move.inside_itself', folder=b.parent, path=a))   # a copy of a folder into itself goes on until the path is too long
     for a in beside:
         if a.suffix == '.app' and processes_inside(a): raise CliError(T('move.app_open', app=a.name))
     try:
@@ -1483,6 +1494,7 @@ def demangle(names):
 
 
 def extracted_exefs(folder):
+    if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))   # not "[Errno 2] No such file or directory: …"
     with contextlib.redirect_stdout(sys.stderr):
         g = scan_game(folder)
     if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
@@ -1555,7 +1567,7 @@ def cmd_lift(args):
     except ImportError: raise CliError(T('decomp.no_unicorn', python=sys.executable)) from None
     g, _, exefs = extracted_exefs(Path(args.folder).expanduser().resolve())
     nso_path = exefs / args.module
-    if not nso_path.is_file(): raise CliError(T('decomp.no_module', module=args.module, folder=exefs))
+    if Path(args.module).name != args.module or not nso_path.is_file(): raise CliError(T('decomp.no_module', module=args.module, folder=exefs))
     out = Path(g['work_dir']) / 'decomp' / 'lifted' / args.module
     out.mkdir(parents=True, exist_ok=True)
     base = '0x7000000000' if args.module == 'rtld' else '0x7100000000'
@@ -1864,9 +1876,9 @@ def cmd_doctor(args):
 
 def cmd_studio(args):
     app = ROOT / 'build' / 'AetherNX.app'
-    if args.rebuild or not app.is_dir():
-        subprocess.run(['bash', str(ROOT / 'studio' / 'build.sh')], check=True)
-    subprocess.run(['open', str(app)], check=True)
+    if args.rebuild or not (app / 'Contents' / 'MacOS' / 'AetherNX').is_file():   # a folder alone is no app: a build that stopped halfway leaves one
+        if subprocess.run(['bash', str(ROOT / 'studio' / 'build.sh')]).returncode: raise CliError(T('cli.studio_build_failed'))   # its compiler's messages are above
+    if subprocess.run(['open', str(app)]).returncode: raise CliError(T('cli.studio_open_failed', app=app))
     return 0
 
 
@@ -1885,7 +1897,7 @@ def main(argv=None):
     if argv and argv[0] == 'companion':   # its own subcommands (status, install, ipa): scripts/companion_install.py, docs/companion.md
         import companion_install
         return companion_install.main(argv[1:])
-    if argv and argv[0] in ALIASES: argv = ['build', *argv[1:2], '--target', ALIASES[argv[0]], *argv[2:]]
+    if argv and argv[0] in ALIASES: argv = ['build', '--target', ALIASES[argv[0]], *argv[1:]]   # before the rest: a later --target still wins, and -k KEYS may come first
     ap = argparse.ArgumentParser(prog='aethernx', description=f'AetherNX {VERSION}: native Mac, iPhone and iPad apps of the Switch games you own.', allow_abbrev=False,
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog='Run ./aethernx <command> -h for the options of a command.')
     ap.add_argument('--version', action='version', version=f'AetherNX {VERSION}')
@@ -1969,6 +1981,9 @@ def main(argv=None):
     if args.cmd in (None, 'help'): ap.print_help(); return 0
     if args.cmd == 'version': print(f'AetherNX {VERSION}'); return 0
     try:
+        # The packing code uses what Python 3.12 has: on an older one (the python3 of Xcode is 3.9) these commands stopped on a TypeError of an import, and unpack only after
+        # it had extracted every archive. setup, doctor and the rest that need none of it answer on any Python
+        if args.cmd in NEEDS_PYTHON_312 and sys.version_info < (3, 12): raise CliError(T('setup.python_too_old', version=platform.python_version(), path=sys.executable))
         if args.cmd == 'build': return cmd_build(args, rest)
         if args.cmd == 'install': return cmd_install(args, rest)
         return {'devices': cmd_devices, 'report': cmd_report, 'compatibility': cmd_compatibility, 'diagnose': cmd_diagnose, 'scan': cmd_scan, 'unpack': cmd_unpack, 'decomp-init': cmd_decomp_init, 'lift': cmd_lift, 'setup': cmd_setup,
