@@ -272,7 +272,6 @@
 "Copied" = "Gekopieerd";
 "Copied (another disk)" = "Gekopieerd (andere schijf)";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "Kopieert Atmosphère-cheatbestanden (.txt, genoemd naar de build-ID van de game) naar de map Cheats van de game.";
-"Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "Kopieert modmappen (elk met een romfs-map erin) of .zip-bestanden ervan naar de map Mods van de game.";
 "Copies the save into its backups; the save itself is not touched." = "Kopieert de savegame naar de reservekopieën ervan; de savegame zelf wordt niet aangeraakt.";
 "Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "Kopieert de savegame, met de apparaatsavegame en elke lokale gebruiker, naar een map die je kiest. De kopie wordt bestand voor bestand gecontroleerd.";
 "Copy" = "Kopieer";
@@ -451,7 +450,6 @@
 "It holds parts of two games." = "Het bevat delen van twee games.";
 "Its %@ build is the one on this Mac." = "Op deze Mac staat de build met %@.";
 "Its disk, %@, is not connected." = "De schijf (%@) is niet aangesloten.";
-"Its file changes are used; its code patches (exefs) are not." = "De bestandswijzigingen worden gebruikt; de codepatches (exefs) niet.";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "Het pad van de map bevat een dubbele punt (:), die de game-app niet aankan: geef de map een andere naam.";
 "Its folder: %@" = "De map: %@";
 "Its free space could not be read." = "De vrije ruimte kon niet worden gelezen.";
@@ -503,7 +501,6 @@
 "Mods" = "Mods";
 "Mods and Cheats" = "Mods en cheats";
 "Mods and cheats stay off while a game plays online: Nextendo bans altered play. They come back at the next start offline." = "Mods en cheats blijven uit zolang een game online speelt: Nextendo verbant aangepast spel. Ze komen terug bij de volgende offline start.";
-"Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild." = "Mods hoger in de lijst winnen als twee mods hetzelfde bestand wijzigen. Wijzigingen gelden bij de volgende start van de game, zonder opnieuw te bouwen.";
 "Mods need the game's title ID: build the game once." = "Mods hebben de title-ID van de game nodig: bouw de game één keer.";
 "Mods: a folder per mod in the game's Mods folder, with a romfs folder inside. Turn them on and off, and order them, in the game's Details. No rebuild: they apply at the game's next start." = "Mods: één map per mod in de map Mods van de game, met daarin een romfs-map. Zet ze aan en uit en orden ze in de Details van de game. Niet opnieuw bouwen: ze gelden bij de volgende start van de game.";
 "More settings" = "Meer instellingen";
@@ -571,7 +568,6 @@
 "No mods yet" = "Nog geen mods";
 "No paired iPhone or iPad." = "Geen gekoppelde iPhone of iPad.";
 "No profile yet: the first build studies the game" = "Nog geen profiel: de eerste build bestudeert de game";
-"No romfs folder inside: not a mod the engine can use." = "Geen romfs-map erin: geen mod die de engine kan gebruiken.";
 "No save folder yet." = "Nog geen savegamemap.";
 "No save yet: the game writes one when it first saves." = "Nog geen savegame: de game schrijft er een als hij voor het eerst bewaart.";
 "No saved data of this game on this Mac." = "Geen bewaarde gegevens van deze game op deze Mac.";
@@ -643,7 +639,6 @@
 "Open the game when it is installed" = "Open de game als hij is geïnstalleerd";
 "Open the Website" = "Open de website";
 "Opens Activity" = "Opent Activiteit";
-"Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "Opent de zoekfunctie van GameBanana voor deze game in je browser. Bestandsmods (romfs) werken; mods die een loader nodig hebben of de code patchen, niet.";
 "Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "Optioneel, voor iPhone en iPad: kopieert een grote game één keer op volle snelheid via de kabel naar het apparaat, zodat latere installaties hem niet opnieuw kopiëren.";
 "Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "Optioneel, voor iPhone en iPad: het certificaat dat de apps ondertekent met je eigen Apple-team. Xcode maakt het als je inlogt met je Apple ID.";
 "Optional, not found" = "Optioneel, niet gevonden";
@@ -658,7 +653,6 @@
 "Paired %@" = "Gekoppeld op %@";
 "Paired Devices" = "Gekoppelde apparaten";
 "Pairing code %@" = "Koppelcode %@";
-"Patches the game's code (exefs): the engine does not run code mods." = "Patcht de code van de game (exefs): de engine voert geen codemods uit.";
 "Paused after a stop" = "Gepauzeerd na een stop";
 "Paused on Nextendo" = "Gepauzeerd op Nextendo";
 "Places the game's memory where Apple's systems allow it, as the console laid it out." = "Plaatst het geheugen van de game waar de systemen van Apple dat toestaan, zoals de console het indeelde.";
@@ -1175,8 +1169,6 @@
 "It is extracted into a folder next to it." = "Het wordt uitgepakt in een map ernaast.";
 "Choose the nxkit release you downloaded: its folder or ZIP." = "Kies de nxkit-release die je hebt gedownload: de map of het ZIP-bestand.";
 "With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "Met de SHA256SUMS en SHA256SUMS.sig ervan. AetherNX controleert de handtekening voordat er iets wordt gekopieerd.";
-"Choose mod folders or .zip files of them." = "Kies modmappen of .zip-bestanden ervan.";
-"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "Elke modmap heeft daarin een romfs-map. Ze worden gekopieerd naar de map Mods van de game.";
 "Choose Atmosphère cheat files (.txt)." = "Kies Atmosphère-cheatbestanden (.txt).";
 "Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "Elk bestand is genoemd naar de build-ID van de game. Ze worden gekopieerd naar de map Cheats van de game.";
 "Choose the folder the saves sync through." = "Kies de map waarlangs de savegames synchroniseren.";
@@ -1746,8 +1738,6 @@
 "You said this of %@; you have %@ now." = "Dit zei je over versie %1$@; nu heb je %2$@.";
 "Hide the Text" = "Verberg de tekst";
 "Share…" = "Deel…";
-"What you say stays on this Mac." = "Wat je zegt, blijft op deze Mac.";
-"This is all that is copied. Paste it where you like: AetherNX sends nothing." = "Dit is alles wat wordt gekopieerd. Plak het waar je wilt: AetherNX verstuurt niets.";
 "version not stated" = "versie niet vermeld";
 "device not stated" = "apparaat niet vermeld";
 "Recorded by AetherNX" = "Vastgelegd door AetherNX";
@@ -1761,3 +1751,36 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode heeft het iOS-platform nog niet en kan daarom niet voor een apparaat bouwen.";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "Klik in Xcode › Settings › Components naast iOS op Get en installeer dan opnieuw.";
+
+/* Code mods, build times, compatibility reports, support (2.3.0) */
+"Copies mods into the game's Mods folder: folders with romfs or exefs inside, .zip files of them, or code patches (.ips, .pchtxt)." = "Kopieert mods naar de map Mods van de game: mappen met romfs of exefs erin, .zip-bestanden daarvan of codepatches (.ips, .pchtxt).";
+"Mods higher in the list win when two change the same file. File changes apply at the game's next start; code patches when you prepare the game again, for iPhone and iPad too." = "Mods hoger in de lijst winnen als twee hetzelfde bestand wijzigen. Bestandswijzigingen gelden vanaf de volgende start van de game; codepatches zodra je de game opnieuw voorbereidt, ook voor iPhone en iPad.";
+"Opens GameBanana's search for this game in your browser. File mods (romfs) and code patches (.ips, .pchtxt) work; mods that need a loader do not." = "Opent de zoekfunctie van GameBanana voor deze game in je browser. Bestandsmods (romfs) en codepatches (.ips, .pchtxt) werken; mods die een loader nodig hebben niet.";
+"Choose mods: folders, .zip files of them, or code patches (.ips, .pchtxt)." = "Kies mods: mappen, .zip-bestanden of patches (.ips, .pchtxt).";
+"A mod folder has a romfs or exefs folder inside. They are copied into the game's Mods folder." = "Een modmap bevat een map romfs of exefs. Ze worden naar de map Mods van de game gekopieerd.";
+"No romfs or exefs folder inside: not a mod the engine can use." = "Geen map romfs of exefs erin: geen mod die de engine kan gebruiken.";
+"It replaces whole modules of the game's code: only code patches (.ips, .pchtxt) can be used." = "Hij vervangt hele modules van de gamecode: alleen codepatches (.ips, .pchtxt) zijn bruikbaar.";
+"%@ is not named by a build ID, so nothing says which code it patches: its code patches are left out." = "%@ heeft geen build-ID als naam, dus is onbekend welke code het patcht: de codepatches worden weggelaten.";
+"Its exefs folder has no code patches (.ips, .pchtxt)." = "De map exefs bevat geen codepatches (.ips, .pchtxt).";
+"Its code patches are in the game's app." = "De codepatches zitten in de app van de game.";
+"Its code patches go in when you prepare the game." = "De codepatches gaan erin als je de game voorbereidt.";
+"Its code patches are for another version of the game: they change nothing." = "De codepatches zijn voor een andere versie van de game: ze veranderen niets.";
+"Its code patches stay in the game's app until you prepare it again." = "De codepatches blijven in de app van de game tot je hem opnieuw voorbereidt.";
+"The game's app does not match the code patches that are on." = "De app van de game komt niet overeen met de codepatches die aan staan.";
+"Prepare Again…" = "Opnieuw voorbereiden…";
+"The code patches of your mods that are on go into this app." = "De codepatches van je mods die aan staan gaan in deze app.";
+"Downloading the mods of %@ from the cloud…" = "Mods van %@ downloaden uit de cloud…";
+"The mods of %@ are still in the cloud and did not download. Check the connection and prepare the game again, or turn those mods off." = "De mods van %@ staan nog in de cloud en zijn niet gedownload. Controleer de verbinding en bereid de game opnieuw voor, of zet die mods uit.";
+"%@ starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online." = "%@ start offline: de app bevat codepatches van je mods en Nextendo verbant aangepast spelen. Zet die mods uit en bereid de game opnieuw voor om online te spelen.";
+"about %@, as last time" = "ongeveer %@, zoals de vorige keer";
+"about %@, going by %lld first builds on this Mac" = "ongeveer %1$@, op basis van %2$lld eerste builds op deze Mac";
+"Time" = "Tijd";
+"What you say stays on this Mac until you share it." = "Wat je zegt blijft op deze Mac tot je het deelt.";
+"This is all that is shared. Copy it where you like, or open it as a report on GitHub: you read it there and send it yourself, with your GitHub account, and it is public." = "Dit is alles wat wordt gedeeld. Kopieer het waarheen je wilt, of open het als melding op GitHub: daar lees je het en verstuur je het zelf, met je GitHub-account, en het is openbaar.";
+"Report on GitHub…" = "Melden op GitHub…";
+"Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what." = "Opent het compatibiliteitsformulier van AetherNX in je browser met deze antwoorden. Meldingen vertellen andere spelers welke games werken, en waarop.";
+"Support AetherNX" = "Steun AetherNX";
+"Donate" = "Doneren";
+"Without spending" = "Zonder geld";
+"Star on GitHub" = "Ster op GitHub";
+"AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX is gratis, gemaakt door iCosiSenpai, en elke functie blijft gratis. Een donatie houdt het gaande; elke knop opent zijn pagina in je browser.";

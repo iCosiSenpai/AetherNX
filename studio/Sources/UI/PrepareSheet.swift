@@ -11,6 +11,8 @@ struct PrepareSheet: View {
     @Bindable var draft: PrepareDraft
     let game: Game
     @State private var space: Storage.Space?
+    @State private var times = BuildTimes.all()
+    @State private var codeMods = 0
 
     var body: some View {
         let problem = draft.problem(for: game)
@@ -42,6 +44,7 @@ struct PrepareSheet: View {
         .task {
             let path = game.workDir ?? (model.buildsFolder.isEmpty ? game.folder : model.buildsFolder)
             space = await Task.detached { Storage.space(at: path) }.value
+            codeMods = await Task.detached { GameExtras.codeModsAreInCloud(for: game) ? 0 : GameExtras.codeMods(for: game).folders.count }.value
         }
     }
 
@@ -189,6 +192,9 @@ struct PrepareSheet: View {
                 }
                 .prepareRow(.playWhenReady, draft)
             }
+            if codeMods > 0, draft.usesBuiltIn(game) {
+                PreferenceNote(.info, "The code patches of your mods that are on go into this app.")
+            }
             if draft.options != BuildOptions.settings() {
                 HStack {
                     Text("These choices are kept for this game only.").foregroundStyle(palette.secondary)
@@ -209,6 +215,9 @@ struct PrepareSheet: View {
     private var spaceSection: some View {
         let work = game.workDir ?? (model.buildsFolder.isEmpty ? game.folder : model.buildsFolder)
         let need = game.isExtracted ? nil : Optional(game.firstBuildSpace)
+        let engine = draft.choice(for: game).engine
+        let time = BuildTimes.estimate(game: PlayLog.key(for: game), target: draft.target, engine: engine == EngineRecord.builtIn ? nil : engine,
+                                       first: !game.isExtracted, input: game.buildInput, from: times)
         return Section {
             LabeledContent("Build folder") { PreferencePath(work) }
             LabeledContent("Space") {
@@ -217,6 +226,9 @@ struct PrepareSheet: View {
                     if let space { Text(verbatim: "·"); Text("\(space.free.fileSize) free") }
                 }
                 .monospacedDigit()
+            }
+            if let time {
+                LabeledContent("Time") { Text(verbatim: BuildTimes.text(time)).monospacedDigit() }
             }
             if let need, let space, space.free < need {
                 PreferenceNote(.warning, space.withPurgeable >= need

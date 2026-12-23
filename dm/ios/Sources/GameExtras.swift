@@ -137,7 +137,8 @@ enum GameExtras {
         }
     }
 
-    /// One mod of the Mods folder, by Studio's rules: a folder with a `romfs` folder inside (or Atmosphère's layout). Code mods (`exefs`) do not run.
+    /// One mod of the Mods folder, by Studio's rules: a folder with a `romfs` folder inside (or Atmosphère's layout). Its code
+    /// patches (`exefs`) are part of the app: Studio's build bakes them in, and nothing here adds them.
     struct Mod: Equatable {
         let name: String
         let path: String
@@ -157,13 +158,14 @@ enum GameExtras {
     static func mods(in modsFolder: String, state: ModState, titleID: String) -> [Mod] {
         let fm = FileManager.default
         let candidates = ["romfs", "atmosphere/contents/\(titleID)/romfs", "atmosphere/contents/\(titleID.lowercased())/romfs", "contents/\(titleID)/romfs", "\(titleID)/romfs"]
-        let code = ["exefs", "atmosphere/contents/\(titleID)/exefs", "atmosphere/exefs_patches"]
+        let code = ["exefs", "atmosphere/contents/\(titleID)/exefs", "atmosphere/contents/\(titleID.lowercased())/exefs", "contents/\(titleID)/exefs", "\(titleID)/exefs", "atmosphere/exefs_patches", "exefs_patches"]
         var found: [Mod] = []
         for name in (try? fm.contentsOfDirectory(atPath: modsFolder)) ?? [] where !name.hasPrefix(".") {
             let path = (modsFolder as NSString).appendingPathComponent(name)
             guard isDirectory(path) else { continue }
             let romfs = candidates.map { (path as NSString).appendingPathComponent($0) }.first { fm.fileExists(atPath: $0) }
-            found.append(Mod(name: name, path: path, romfs: romfs, hasCode: code.contains { fm.fileExists(atPath: (path as NSString).appendingPathComponent($0)) },
+            found.append(Mod(name: name, path: path, romfs: romfs, hasCode: code.contains { fm.fileExists(atPath: (path as NSString).appendingPathComponent($0)) }
+                                 || ((try? fm.contentsOfDirectory(atPath: path)) ?? []).contains { !$0.hasPrefix(".") && ($0.lowercased().hasSuffix(".ips") || $0.lowercased().hasSuffix(".pchtxt")) },
                              off: state.off.contains(name)))
         }
         return found.sorted { a, b in
@@ -317,11 +319,11 @@ enum GameExtras {
     /// Logs each mod left out of a start, and why.
     static func report(_ f: Folder, log: (String) -> Void) {
         for m in f.mods where !f.stateWaiting {
-            if m.romfs == nil { log("\(m.hasCode ? "[RED] " : "")launcher: mod \(m.name) left out: \(m.hasCode ? "it patches the game's code (exefs), which the engine does not run" : "it has no romfs folder")") }
+            if m.romfs == nil { log("launcher: mod \(m.name) left out: \(m.hasCode ? "its code patches (exefs) are part of the app when AetherNX builds it with them; it has no romfs folder" : "it has no romfs folder")") }
             else if m.off { log("launcher: mod \(m.name) is off") }
             else if m.waiting > 0 { log("[RED] launcher: mod \(m.name) left out: \(m.waiting) of its files are not on this device yet (iCloud); asked for") }
             else if m.hasColon { log("[RED] launcher: mod \(m.name) left out: DM_ROMFS_OVERLAY separates folders with ':', and its path has one") }
-            else if m.hasCode { log("[RED] launcher: mod \(m.name): its file changes are used, its code patches (exefs) are not") }
+            else if m.hasCode { log("launcher: mod \(m.name): its file changes are used; its code patches (exefs) are part of the app when AetherNX builds it with them") }
         }
     }
 

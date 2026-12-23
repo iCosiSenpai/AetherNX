@@ -1,7 +1,7 @@
 import Foundation
 
 /// One mod of a game's Mods folder, by Studio's rules (studio/Sources/Mods.swift): a folder with a `romfs` folder inside, or Atmosphère's layout.
-/// Code mods (`exefs`) do not run.
+/// Its code patches (`exefs`) are part of the game's app: Studio's build bakes them in.
 struct Mod: Identifiable, Equatable, Sendable {
     var name: String
     var url: URL
@@ -156,9 +156,11 @@ enum LibraryReader {
             let mod = folder.appending(path: name)
             guard !name.hasPrefix("."), FileAccess.isDirectory(mod) else { return nil }
             let romfs = ["romfs", "atmosphere/contents/\(titleId)/romfs", "atmosphere/contents/\(titleId.lowercased())/romfs", "contents/\(titleId)/romfs", "\(titleId)/romfs"]
-            let code = ["exefs", "atmosphere/contents/\(titleId)/exefs", "atmosphere/exefs_patches"]
+            let code = ["exefs", "atmosphere/contents/\(titleId)/exefs", "atmosphere/contents/\(titleId.lowercased())/exefs", "contents/\(titleId)/exefs", "\(titleId)/exefs", "atmosphere/exefs_patches", "exefs_patches"]
+            // Patch files at the mod's top are its code too (Studio's CodePatches.of)
+            let patches = FileAccess.list(mod).names.contains { !$0.hasPrefix(".") && ($0.lowercased().hasSuffix(".ips") || $0.lowercased().hasSuffix(".pchtxt")) }
             return Mod(name: name, url: mod, usable: romfs.contains { fm.fileExists(atPath: mod.appending(path: $0).path) },
-                       hasCode: code.contains { fm.fileExists(atPath: mod.appending(path: $0).path) })
+                       hasCode: patches || code.contains { fm.fileExists(atPath: mod.appending(path: $0).path) })
         }
     }
 

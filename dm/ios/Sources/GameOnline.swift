@@ -138,6 +138,10 @@ import UIKit
             case .notListed: return .asAlways
             default: return .offline(found.summary)
             }
+            // The host leaves mods and cheats out online (hle_online.c); code patches are in the rewritten modules and cannot be
+            guard !Self.hasCodePatches() else {
+                return .offline(String(localized: "This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online."))
+            }
             let tokens = try await freshTokens(client)
             let token = try await currentGameToken(client, access: tokens.access, lasting: 4 * 3600)
             let account = try await client.onlineStatus(gameToken: token.token)
@@ -156,6 +160,16 @@ import UIKit
             let why = Self.message(error) ?? NextendoError.unavailable.message
             problem = why
             return .offline(why)
+        }
+    }
+
+    /// The build baked code patches into a module: it leaves `<module>.exefs.tsv` beside it (patch_nso.py), in the app's dm folder or a program's in it.
+    static func hasCodePatches(in folder: URL? = appDMFolder()) -> Bool {
+        guard let folder else { return false }
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.contains { $0.hasSuffix(".exefs.tsv") } || names.filter { $0.hasPrefix("p") && $0.dropFirst().allSatisfy(\.isNumber) }.contains { program in
+            ((try? fm.contentsOfDirectory(atPath: folder.appendingPathComponent(program).path)) ?? []).contains { $0.hasSuffix(".exefs.tsv") }
         }
     }
 

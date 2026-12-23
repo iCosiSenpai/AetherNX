@@ -12,6 +12,7 @@ studio	ascKeyID	1.0.0	1.0.0		App Store Connect key details in Settings › Devic
 studio	ascKeyPath	1.0.0	1.0.0		App Store Connect key path in Settings › Devices, not changed by 2.1.0
 studio	asksBeforeBuild	2.1.0	2.1.0	asksBeforeBuild	
 studio	buildsFolder	1.2.0	1.2.0		the builds folder, set in Settings › Library and Setup, not changed
+studio	buildTimes	2.3.0	2.3.0		how long this Mac's builds took, for Prepare's estimate: a record, not a setting
 studio	checkUpdatesAtLaunch	0.2.0	0.2.0		Check for updates at launch, not changed by 2.1.0
 studio	cloudSavesFallback	1.2.0	1.2.0		the fallback of the cloud saves folder, reviewed with cloudSavesFolder
 studio	cloudSavesFolder	1.0.0	2.1.0	cloudSavesFolder	

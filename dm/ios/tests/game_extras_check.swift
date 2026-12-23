@@ -92,7 +92,7 @@ import Foundation
         var lines: [String] = []
         GameExtras.apply(cloud: game, titleID: tid, buildID: build) { lines.append($0) }
         expect(env("DM_ROMFS_OVERLAY") == "\(game)/Mods/Big Head Mode/atmosphere/contents/\(tid)/romfs:\(game)/Mods/Both/romfs:\(game)/Mods/HD Textures/romfs" && env("DM_CHEATS") == "\(game)/Cheats", "Play sets the overlay and the cheats folder")
-        expect(lines.contains { $0.hasPrefix("[RED] launcher: mod Code Only left out") } && lines.contains { $0.hasPrefix("[RED] launcher: mod Pending left out: 1 of its files") } && lines.contains { $0.contains("3 mod(s) on") }, "it logs what it left out, and why")
+        expect(lines.contains { $0.hasPrefix("launcher: mod Code Only left out: its code patches (exefs) are part of the app") } && lines.contains { $0.hasPrefix("[RED] launcher: mod Pending left out: 1 of its files") } && lines.contains { $0.contains("3 mod(s) on") }, "it logs what it left out, and why")
         make("\(game)/Mods/mods.json", #"{ "format" : 1, "off" : ["Big Head Mode", "Both", "HD Textures"] }"#)
         GameExtras.apply(cloud: game, titleID: tid, buildID: build) { _ in }
         expect(env("DM_ROMFS_OVERLAY") == nil && env("DM_CHEATS") == "\(game)/Cheats", "with every mod off, the overlay it set goes")

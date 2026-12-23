@@ -53,7 +53,6 @@
 "It shows a pairing code" = "ペアリングコードを表示中";
 "It stopped with an error: AetherNX on the Mac says why." = "エラーで停止しました。理由はMacのAetherNXに表示されます。";
 "It was stopped on the Mac." = "Macで停止されました。";
-"Its file changes are used; its code patches are not." = "ファイルの変更は使用されますが、コードパッチは使用されません。";
 "Its folder is no longer in the library." = "そのフォルダはもうライブラリにありません。";
 "Its lines are not code: the engine skips it." = "行がコードではないため、エンジンはスキップします。";
 "Last on the Mac" = "Macでの最後のジョブ";
@@ -71,7 +70,6 @@
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "チートファイルがありません。ゲームのビルドIDの名前を付けたAtmosphèreのチートファイル（<build ID>.txt）を、このゲームのCheatsフォルダに入れてください。";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "ここにgame.jsonがありません。MacのAetherNXが次回ライブラリをスキャンするときに、ゲームの名前、バージョン、画像とともに書き込みます。";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "Modがありません。Macで追加するか（ゲームのページ →「Mod」→「追加…」）、「ファイル」Appで、中にromfsフォルダがあるModのフォルダをModsに入れてください。";
-"No romfs folder inside: not a mod the engine can use." = "romfsフォルダが含まれていません。エンジンで使用できるModではありません。";
 "No cloud save" = "クラウドセーブなし";
 "No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "クラウドにはまだセーブデータがありません。ゲームの「クラウドセーブ」のフォルダがこのゲームのフォルダになっていれば、次回セーブした後にゲームが送信します。";
 "Not described" = "説明なし";
@@ -91,7 +89,6 @@
 "Paired" = "ペアリング済み";
 "Paired %@" = "%@にペアリング";
 "Paired, not on this network now" = "ペアリング済み、現在このネットワーク上にはありません";
-"Patches the game's code (exefs): the engine does not run code mods." = "ゲームのコード（exefs）にパッチを当てます。エンジンはコードModを実行しません。";
 "Play" = "プレイ";
 "Prebuilding the graphics pipelines" = "グラフィックスパイプラインを事前作成中";
 "Preparing the Xcode project" = "Xcodeプロジェクトを準備中";
@@ -275,3 +272,8 @@
 "On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "MacのAetherNXの「設定」›「セーブデータ、Mod、チート」›「クラウドセーブ」で、iCloud Drive › AetherNXを選択してください。";
 "Pairing…" = "ペアリング中…";
 "Paired with %@" = "%@とペアリング済み";
+
+/* Code mods (2.3.0) */
+"Code patches: they change when AetherNX on the Mac prepares the game again." = "コードパッチ：MacのAetherNXがゲームをもう一度準備したときに変わります。";
+"No romfs or exefs folder inside: not a mod the engine can use." = "romfsフォルダもexefsフォルダも含まれていません。エンジンで使用できるModではありません。";
+"File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "ファイルの変更は次回起動時に、コードパッチはMacのAetherNXがゲームをもう一度準備したときに適用されます。";

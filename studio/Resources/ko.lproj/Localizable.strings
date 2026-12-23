@@ -272,7 +272,6 @@
 "Copied" = "복사";
 "Copied (another disk)" = "복사(다른 디스크)";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "Atmosphère 치트 파일(게임의 빌드 ID로 이름이 지정된 .txt)을 게임의 Cheats 폴더로 복사해요.";
-"Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "모드 폴더(각각 안에 romfs 폴더가 있음) 또는 그 .zip 파일을 게임의 Mods 폴더로 복사해요.";
 "Copies the save into its backups; the save itself is not touched." = "세이브 데이터를 백업으로 복사해요. 세이브 데이터 자체는 건드리지 않아요.";
 "Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "기기 세이브 데이터와 모든 로컬 사용자를 포함한 세이브 데이터를 선택한 폴더로 복사해요. 사본은 파일 단위로 확인해요.";
 "Copy" = "복사";
@@ -451,7 +450,6 @@
 "It holds parts of two games." = "두 게임의 일부가 들어 있어요.";
 "Its %@ build is the one on this Mac." = "이 Mac에 있는 것은 %@ 빌드예요.";
 "Its disk, %@, is not connected." = "해당 디스크 %@이(가) 연결되어 있지 않아요.";
-"Its file changes are used; its code patches (exefs) are not." = "파일 변경 사항은 사용되지만 코드 패치(exefs)는 사용되지 않아요.";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "폴더 경로에 콜론(:)이 있어 게임 앱에서 사용할 수 없어요. 폴더 이름을 변경하세요.";
 "Its folder: %@" = "폴더: %@";
 "Its free space could not be read." = "사용 가능한 공간을 읽을 수 없었어요.";
@@ -503,7 +501,6 @@
 "Mods" = "모드";
 "Mods and Cheats" = "모드 및 치트";
 "Mods and cheats stay off while a game plays online: Nextendo bans altered play. They come back at the next start offline." = "게임이 온라인으로 플레이되는 동안에는 모드와 치트가 꺼져 있어요. Nextendo는 변조된 플레이를 금지해요. 다음에 오프라인으로 시작하면 다시 켜져요.";
-"Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild." = "두 모드가 같은 파일을 변경하면 목록에서 위에 있는 모드가 우선해요. 변경 사항은 다시 빌드할 필요 없이 게임을 다음에 시작할 때 적용돼요.";
 "Mods need the game's title ID: build the game once." = "모드를 사용하려면 게임의 타이틀 ID가 필요해요. 게임을 한 번 빌드하세요.";
 "Mods: a folder per mod in the game's Mods folder, with a romfs folder inside. Turn them on and off, and order them, in the game's Details. No rebuild: they apply at the game's next start." = "모드: 게임의 Mods 폴더에 모드마다 폴더를 하나씩 두고, 그 안에 romfs 폴더를 넣으세요. 게임의 세부사항에서 켜고 끄거나 순서를 정할 수 있어요. 다시 빌드할 필요 없이 게임을 다음에 시작할 때 적용돼요.";
 "More settings" = "추가 설정";
@@ -571,7 +568,6 @@
 "No mods yet" = "아직 모드 없음";
 "No paired iPhone or iPad." = "페어링된 iPhone 또는 iPad가 없어요.";
 "No profile yet: the first build studies the game" = "아직 프로필 없음: 첫 빌드에서 게임을 분석해요";
-"No romfs folder inside: not a mod the engine can use." = "안에 romfs 폴더가 없어요. 엔진에서 사용할 수 있는 모드가 아니에요.";
 "No save folder yet." = "아직 세이브 데이터 폴더가 없어요.";
 "No save yet: the game writes one when it first saves." = "아직 세이브 데이터가 없어요. 게임이 처음 저장할 때 만들어져요.";
 "No saved data of this game on this Mac." = "이 Mac에 이 게임의 저장된 데이터가 없어요.";
@@ -643,7 +639,6 @@
 "Open the game when it is installed" = "설치되면 게임 열기";
 "Open the Website" = "웹 사이트 열기";
 "Opens Activity" = "‘활동’을 열어요";
-"Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "브라우저에서 이 게임에 대한 GameBanana 검색을 열어요. 파일 모드(romfs)는 작동하지만, 로더가 필요하거나 코드를 패치하는 모드는 작동하지 않아요.";
 "Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "선택 사항, iPhone 및 iPad용: 큰 게임을 케이블로 최대 속도로 기기에 한 번 복사하므로, 이후 설치할 때 다시 복사하지 않아요.";
 "Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "선택 사항, iPhone 및 iPad용: 사용자의 Apple 팀으로 앱에 서명하는 인증서. Apple 계정으로 Xcode에 로그인하면 Xcode가 만들어요.";
 "Optional, not found" = "선택 사항, 찾을 수 없음";
@@ -658,7 +653,6 @@
 "Paired %@" = "%@에 페어링됨";
 "Paired Devices" = "페어링된 기기";
 "Pairing code %@" = "페어링 코드 %@";
-"Patches the game's code (exefs): the engine does not run code mods." = "게임 코드(exefs)를 패치해요. 엔진은 코드 모드를 실행하지 않아요.";
 "Paused after a stop" = "중단 후 일시 정지됨";
 "Paused on Nextendo" = "Nextendo에서 일시 중지됨";
 "Places the game's memory where Apple's systems allow it, as the console laid it out." = "콘솔이 배치한 대로, Apple 시스템이 허용하는 위치에 게임 메모리를 배치해요.";
@@ -1175,8 +1169,6 @@
 "It is extracted into a folder next to it." = "압축 파일 옆의 폴더에 추출돼요.";
 "Choose the nxkit release you downloaded: its folder or ZIP." = "다운로드한 nxkit 릴리스를 선택하세요: 폴더 또는 ZIP.";
 "With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "SHA256SUMS 및 SHA256SUMS.sig 포함. AetherNX는 무엇이든 복사하기 전에 서명을 확인해요.";
-"Choose mod folders or .zip files of them." = "모드 폴더 또는 모드 .zip 파일을 선택하세요.";
-"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "각 모드 폴더 안에는 romfs 폴더가 있어요. 게임의 Mods 폴더로 복사돼요.";
 "Choose Atmosphère cheat files (.txt)." = "Atmosphère 치트 파일(.txt)을 선택하세요.";
 "Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "각 파일은 게임의 빌드 ID로 이름이 지정되어 있어요. 게임의 Cheats 폴더로 복사돼요.";
 "Choose the folder the saves sync through." = "세이브 데이터를 동기화할 폴더를 선택하세요.";
@@ -1746,8 +1738,6 @@
 "You said this of %@; you have %@ now." = "버전 %1$@에 대해 남긴 말이에요. 지금 버전은 %2$@이에요.";
 "Hide the Text" = "텍스트 숨기기";
 "Share…" = "공유…";
-"What you say stays on this Mac." = "남긴 말은 이 Mac에만 저장돼요.";
-"This is all that is copied. Paste it where you like: AetherNX sends nothing." = "복사되는 것은 이게 전부예요. 원하는 곳에 붙여넣으세요. AetherNX는 아무것도 보내지 않아요.";
 "version not stated" = "버전 표시 없음";
 "device not stated" = "기기 표시 없음";
 "Recorded by AetherNX" = "AetherNX가 기록함";
@@ -1761,3 +1751,36 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode에 아직 iOS 플랫폼이 없어서 기기용으로 빌드할 수 없어요.";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components에서 iOS 옆의 Get을 누른 다음 다시 설치해 주세요.";
+
+/* Code mods, build times, compatibility reports, support (2.3.0) */
+"Copies mods into the game's Mods folder: folders with romfs or exefs inside, .zip files of them, or code patches (.ips, .pchtxt)." = "모드를 게임의 Mods 폴더로 복사해요. romfs나 exefs가 든 폴더, 그 .zip 파일, 코드 패치(.ips, .pchtxt)를 쓸 수 있어요.";
+"Mods higher in the list win when two change the same file. File changes apply at the game's next start; code patches when you prepare the game again, for iPhone and iPad too." = "두 모드가 같은 파일을 바꾸면 목록에서 위에 있는 모드가 우선해요. 파일 변경은 게임을 다음에 시작할 때, 코드 패치는 게임을 다시 준비할 때 적용돼요. iPhone과 iPad도 같아요.";
+"Opens GameBanana's search for this game in your browser. File mods (romfs) and code patches (.ips, .pchtxt) work; mods that need a loader do not." = "브라우저에서 이 게임의 GameBanana 검색을 열어요. 파일 모드(romfs)와 코드 패치(.ips, .pchtxt)는 작동하고, 로더가 필요한 모드는 작동하지 않아요.";
+"Choose mods: folders, .zip files of them, or code patches (.ips, .pchtxt)." = "모드 선택: 폴더, .zip 파일 또는 코드 패치(.ips, .pchtxt).";
+"A mod folder has a romfs or exefs folder inside. They are copied into the game's Mods folder." = "모드 폴더 안에는 romfs나 exefs 폴더가 있어요. 게임의 Mods 폴더로 복사돼요.";
+"No romfs or exefs folder inside: not a mod the engine can use." = "안에 romfs나 exefs 폴더가 없어요. 엔진이 쓸 수 있는 모드가 아니에요.";
+"It replaces whole modules of the game's code: only code patches (.ips, .pchtxt) can be used." = "게임 코드의 모듈을 통째로 바꾸는 모드예요. 코드 패치(.ips, .pchtxt)만 쓸 수 있어요.";
+"%@ is not named by a build ID, so nothing says which code it patches: its code patches are left out." = "%@의 이름이 빌드 ID가 아니라서 어느 코드를 패치하는지 알 수 없어요. 이 모드의 코드 패치는 빼요.";
+"Its exefs folder has no code patches (.ips, .pchtxt)." = "exefs 폴더에 코드 패치(.ips, .pchtxt)가 없어요.";
+"Its code patches are in the game's app." = "코드 패치가 게임 앱에 들어 있어요.";
+"Its code patches go in when you prepare the game." = "코드 패치는 게임을 준비할 때 들어가요.";
+"Its code patches are for another version of the game: they change nothing." = "코드 패치가 게임의 다른 버전용이라 아무것도 바뀌지 않아요.";
+"Its code patches stay in the game's app until you prepare it again." = "코드 패치는 게임을 다시 준비할 때까지 앱에 남아 있어요.";
+"The game's app does not match the code patches that are on." = "게임 앱이 켜 둔 코드 패치와 맞지 않아요.";
+"Prepare Again…" = "다시 준비…";
+"The code patches of your mods that are on go into this app." = "켜 둔 모드의 코드 패치가 이 앱에 들어가요.";
+"Downloading the mods of %@ from the cloud…" = "%@의 모드를 클라우드에서 다운로드하는 중…";
+"The mods of %@ are still in the cloud and did not download. Check the connection and prepare the game again, or turn those mods off." = "%@의 모드가 아직 클라우드에 있고 다운로드되지 않았어요. 연결을 확인하고 게임을 다시 준비하거나 그 모드를 꺼 주세요.";
+"%@ starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online." = "%@이(가) 오프라인으로 시작해요. 앱에 모드의 코드 패치가 들어 있고, Nextendo는 변조된 플레이를 금지해요. 온라인으로 하려면 그 모드를 끄고 게임을 다시 준비해 주세요.";
+"about %@, as last time" = "약 %@, 지난번 기준";
+"about %@, going by %lld first builds on this Mac" = "약 %1$@, 이 Mac의 첫 빌드 %2$lld회 기준";
+"Time" = "시간";
+"What you say stays on this Mac until you share it." = "공유하기 전까지는 이 Mac에만 남아요.";
+"This is all that is shared. Copy it where you like, or open it as a report on GitHub: you read it there and send it yourself, with your GitHub account, and it is public." = "공유되는 내용은 이게 전부예요. 원하는 곳에 복사하거나 GitHub 보고서로 열어 보세요. 거기서 읽고 자신의 GitHub 계정으로 직접 보내며, 내용은 공개돼요.";
+"Report on GitHub…" = "GitHub에 보고…";
+"Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what." = "이 답변이 채워진 AetherNX 호환성 양식을 브라우저에서 열어요. 보고서는 어떤 게임이 어디서 되는지 다른 플레이어에게 알려 줘요.";
+"Support AetherNX" = "AetherNX 후원";
+"Donate" = "후원하기";
+"Without spending" = "돈 들이지 않고";
+"Star on GitHub" = "GitHub에서 별 주기";
+"AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX는 iCosiSenpai가 만든 무료 앱이고, 모든 기능은 계속 무료예요. 후원은 개발을 이어 가게 해 줘요. 각 버튼은 브라우저에서 해당 페이지를 열어요.";

@@ -52,7 +52,6 @@
 "Closes the menu; drag the controls, then Done resumes the game" = "メニューを閉じます。コントロールをドラッグし、「完了」でゲームを再開します";
 "Cloud saves" = "クラウドセーブ";
 "Cloud saves on" = "クラウドセーブ：オン";
-"Code mod: not run" = "コードMod：実行されません";
 "Confirm your e-mail address on nextendo.network to play online." = "オンラインでプレイするには、nextendo.networkでメールアドレスを確認してください。";
 "Connected controllers" = "接続中のコントローラ";
 "Connecting to Nextendo…" = "Nextendoに接続中…";
@@ -304,3 +303,7 @@
 "It is still in the cloud and its download is asked for. Starting now begins without it, and the new save would sit beside the old one. Start anyway, or wait and start again." = "まだクラウドにあり、ダウンロードを要求しています。今開始すると、それなしで始まり、新しいセーブデータが古いものの隣にできます。このまま開始するか、待ってから開始し直してください。";
 "Start Anyway" = "このまま開始";
 "Wait" = "待つ";
+
+/* Code mods (2.3.0) */
+"Code patches: added by the Mac" = "コードパッチ：Macで追加";
+"This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online." = "このAppにはModのコードパッチが含まれており、Nextendoは改変されたプレイを禁止しています。オンラインで遊ぶには、MacのAetherNXでそれらのModをオフにして、ゲームをもう一度インストールしてください。";

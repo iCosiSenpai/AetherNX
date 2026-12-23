@@ -113,6 +113,25 @@ struct PreferencesGeneralPane: View {
             } footer: {
                 Text("Shows the setup of the first launch again, each step from what is set now: nothing is erased. Help › Setup Assistant… does the same.")
             }
+
+            Section {
+                LabeledContent("Donate") {
+                    HStack(spacing: 10) {
+                        Button { NSWorkspace.shared.open(Links.coffee) } label: { Text(verbatim: "Buy Me a Coffee") }
+                        Button { NSWorkspace.shared.open(Links.payPal) } label: { Text(verbatim: "PayPal") }
+                    }
+                }
+                LabeledContent("Without spending") {
+                    HStack(spacing: 10) {
+                        Button("Star on GitHub") { NSWorkspace.shared.open(Links.repository) }
+                        Button("Report a Problem") { NSWorkspace.shared.open(Links.issues) }
+                    }
+                }
+            } header: {
+                Text("Support AetherNX")
+            } footer: {
+                Text("AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser.")
+            }
         }
         .task(id: artwork.art.count) { await measureArtwork() }
         .task { await readNotifications() }

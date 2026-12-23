@@ -1052,11 +1052,21 @@ final class AppModel {
             }
             return
         }
+        // The code patches of the mods that are on go into the app (CodePatches): the built-in engine bakes them in, another one has no such option.
+        // One that is in iCloud Drive only is brought here first, off the main thread
+        var code = GameExtras.CodeMods()
+        if engineID == nil || engineID == EngineRecord.builtIn {
+            guard !GameExtras.codeModsAreInCloud(for: game) else {
+                fetchCodeMods(game) { [weak self] in self?.startConfirmed(game, target: target, onDevice: udid, engine: engineID, options: options) }
+                return
+            }
+            code = GameExtras.codeMods(for: game)
+        }
         guard let args = Self.buildArguments(folder: game.folder, target: target, keys: game.requiresKeys && keys.isUsable ? keys.path : nil,
                                              keepExtracted: options.keepExtracted, language: options.language,
                                              pipelineArchive: options.pipelineArchive, showFPS: options.showFPS,
                                              macSigningIdentity: defaults.string(forKey: Pref.macSigningIdentity), extra: defaults.string(forKey: Pref.extraArguments) ?? "",
-                                             install: install, engine: engineID) else {
+                                             install: install, engine: engineID, codePatches: code.folders) else {
             fail(String(localized: "The extra build options in Settings › Building have a quote that is not closed."), settings: .building)
             return
         }
@@ -1069,8 +1079,17 @@ final class AppModel {
             log(job.notice ?? "", kind: .info)
         }
         if defaults.bool(forKey: Pref.notifyBuilds) { Notifier.requestPermission() }
+        let builder = engineID == EngineResolver.followRecommendation ? game.capabilities?.recommendation(for: target == .mac ? .mac : .iPhone)?.engine : engineID
+        let began = ProcessInfo.processInfo.systemUptime   // stands still while the Mac sleeps
         startJob(job, executable: engine.appending(path: "aethernx"), arguments: args, directory: engine, environment: environment) { [weak self] ok in
             guard let self else { return }
+            if ok, job.phaseCount == 1 {   // a build that downloaded its engine first says nothing of the next one
+                BuildTimes.add(BuildTime(game: PlayLog.key(for: game), target: target.rawValue, engine: builder == EngineRecord.builtIn ? nil : builder,
+                                         first: !game.isExtracted, input: game.buildInput, seconds: ProcessInfo.processInfo.systemUptime - began, date: .now))
+            }
+            if ok, target == .mac, let domain = CloudSaves.domain(for: game) {
+                GameExtras.set(code.hashes.isEmpty ? nil : code.hashes.sorted(), for: GameExtras.offeredKey, domain: domain)
+            }
             if ok, target == .mac { self.log(String(localized: "\(game.name) is ready: press Play."), kind: .info) }
             if ok, target == .mac, options.playWhenReady { self.playAfterScan = game.id }   // the scan after this job finds the new app
             if ok, target == .device { self.log(String(localized: "\(game.name) is on \(deviceName)."), kind: .info) }
@@ -1079,6 +1098,21 @@ final class AppModel {
                 Notifier.post(title: ok ? ready : String(localized: "The build of \(game.name) stopped"),
                               body: ok ? (target == .mac ? String(localized: "Open AetherNX and press Play.") : job.title) : (job.failureMessage ?? ""))
             }
+        }
+    }
+
+    /// Reads the mods' list and code patches that are in the cloud only, then starts the build; the queue waits for it. When they do not come, the
+    /// build does not start without them: it would make an app that lacks what the person turned on.
+    private func fetchCodeMods(_ game: Game, then start: @escaping @MainActor () -> Void) {
+        holdsQueue = true
+        log(String(localized: "Downloading the mods of \(game.name) from the cloud…"), kind: .info)
+        Task {
+            await GameExtras.run(within: .seconds(60)) { _ = GameExtras.codeMods(for: game) }
+            holdsQueue = false
+            if GameExtras.codeModsAreInCloud(for: game) {
+                errorMessage = String(localized: "The mods of \(game.name) are still in the cloud and did not download. Check the connection and prepare the game again, or turn those mods off.")
+            } else { start() }
+            startNextQueued()
         }
     }
 
@@ -1329,7 +1363,11 @@ final class AppModel {
         startingGameIDs.insert(game.id)
         Task {
             await refreshExtras(of: [game], within: .seconds(5))   // the mods on and the cheats folder, as the game's folder holds them now
-            let online = await nextendo.onlineStart(for: game)
+            var online = await nextendo.onlineStart(for: game)
+            // Mods and cheats stay off online; code patches are part of the app and cannot be, so such an app starts offline
+            if online.environment != nil, await Task.detached(operation: { !CodePatches.baked(inApp: app).isEmpty }).value {
+                online = NextendoAccount.OnlineStart(notice: String(localized: "\(game.name) starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online."))
+            }
             startingGameIDs.remove(game.id)
             open(app, environment: online.environment)
             if online.environment != nil { let playLog = playLog; nextendo.follow(game) { playLog.isRunning(game) } }   // the presence loop holds the play log, not the model
@@ -1684,7 +1722,7 @@ extension JSONDecoder {
 extension AppModel {
     /// `./aethernx build` with the settings of Settings › Building, for one target; nil when the extra options have a quote that is not closed.
     nonisolated static func buildArguments(folder: String, target: BuildTarget, keys: String?, keepExtracted: Bool, language: String?, pipelineArchive: Bool, showFPS: Bool,
-                                           macSigningIdentity: String?, extra: String, install: InstallOptions? = nil, engine: String? = nil) -> [String]? {
+                                           macSigningIdentity: String?, extra: String, install: InstallOptions? = nil, engine: String? = nil, codePatches: [String] = []) -> [String]? {
         guard let extraWords = splitArguments(extra) else { return nil }
         if let engine, !engine.isEmpty, engine != EngineRecord.builtIn {
             // Another engine, or the recommended one (`auto`, docs/engines.md): its own build, output and work folder; the built-in engine's
@@ -1717,6 +1755,7 @@ extension AppModel {
         if !pipelineArchive { args += ["--gpu", "none"] }
         if target == .ios || target == .iosSlim || target == .device { args.append(showFPS ? "--show-fps" : "--no-show-fps") }
         if target == .mac, let macSigningIdentity, !macSigningIdentity.isEmpty { args += ["--mac-sign", macSigningIdentity] }
+        for folder in codePatches { args += ["--exefs-patches", folder] }
         return args + extraWords
     }
 

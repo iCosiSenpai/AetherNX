@@ -53,7 +53,6 @@
 "It shows a pairing code" = "Ele mostra um código de emparelhamento";
 "It stopped with an error: AetherNX on the Mac says why." = "Parou com um erro: o AetherNX no Mac explica o motivo.";
 "It was stopped on the Mac." = "Foi interrompida no Mac.";
-"Its file changes are used; its code patches are not." = "As alterações de arquivos dele são usadas; os patches de código, não.";
 "Its folder is no longer in the library." = "A pasta não está mais na biblioteca.";
 "Its lines are not code: the engine skips it." = "As linhas não são código: o motor as ignora.";
 "Last on the Mac" = "Última no Mac";
@@ -71,7 +70,6 @@
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "Nenhum arquivo de trapaças. Coloque arquivos de trapaças do Atmosphère, com o nome do build ID do jogo (<build ID>.txt), na pasta Cheats deste jogo.";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "Não há game.json aqui: o AetherNX no Mac o grava na próxima varredura da biblioteca, com o nome, a versão e a imagem do jogo.";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "Nenhum mod. Adicione-os no Mac (página do jogo → Mods → Adicionar…) ou coloque a pasta de um mod, com uma pasta romfs dentro, em Mods com o app Arquivos.";
-"No romfs folder inside: not a mod the engine can use." = "Não há pasta romfs dentro: não é um mod que o motor possa usar.";
 "No cloud save" = "Nenhum salvamento na nuvem";
 "No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "Ainda não há salvamento na nuvem. O jogo envia um depois do próximo salvamento, quando a pasta de Salvamentos na nuvem dele for a pasta deste jogo.";
 "Not described" = "Sem descrição";
@@ -91,7 +89,6 @@
 "Paired" = "Emparelhado";
 "Paired %@" = "Emparelhado em %@";
 "Paired, not on this network now" = "Emparelhados, fora desta rede agora";
-"Patches the game's code (exefs): the engine does not run code mods." = "Altera o código do jogo (exefs): o motor não executa mods de código.";
 "Play" = "Jogar";
 "Prebuilding the graphics pipelines" = "Pré-compilando os pipelines gráficos";
 "Preparing the Xcode project" = "Preparando o projeto do Xcode";
@@ -275,3 +272,8 @@
 "On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "No Mac, no AetherNX: Ajustes › Salvamentos, mods e trapaças › Salvamentos na nuvem e escolha iCloud Drive › AetherNX.";
 "Pairing…" = "Emparelhando…";
 "Paired with %@" = "Emparelhado com %@";
+
+/* Code mods (2.3.0) */
+"Code patches: they change when AetherNX on the Mac prepares the game again." = "Patches de código: mudam quando o AetherNX no Mac prepara o jogo de novo.";
+"No romfs or exefs folder inside: not a mod the engine can use." = "Não há uma pasta romfs ou exefs dentro: não é um mod que o motor possa usar.";
+"File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "As mudanças de arquivos valem na próxima abertura; os patches de código, quando o AetherNX no Mac prepara o jogo de novo.";

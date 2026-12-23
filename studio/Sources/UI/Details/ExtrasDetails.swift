@@ -3,10 +3,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The game's mods and cheats, kept beside its save (its folder in the cloud folder it syncs through, else on this Mac; GameExtras). The
-/// Mac app reads what is on at its next start, with no rebuild: after each change `refreshExtras` writes it into the app's preferences.
+/// Mac app reads the file changes that are on at its next start, with no rebuild: after each change `refreshExtras` writes them into the app's
+/// preferences. Code patches are part of the app: each mod says whether its patches are in it, and Prepare Again puts it right.
 /// The folders are read off the main thread, again after each change and when AetherNX comes to the front.
 struct ExtrasDetails: View {
     @Environment(AppModel.self) private var model
+    @Environment(StudioPresentation.self) private var presentation
     let game: Game
 
     @State private var snapshot: ExtrasSnapshot?
@@ -22,7 +24,7 @@ struct ExtrasDetails: View {
             cheats
         }
         .task(id: ReloadKey(game: game, reloads: reloads, extras: model.extrasRevision)) {
-            snapshot = await ExtrasSnapshot.read(game: game)
+            snapshot = await ExtrasSnapshot.read(game: game, app: presentation.engine(for: game, at: .mac).app)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reloads += 1 }
         .alert(trashing.map { String(localized: "Move the mod “\($0.name)” to the Trash?") } ?? "", isPresented: Binding(get: { trashing != nil }, set: { if !$0 { trashing = nil } }),
@@ -63,12 +65,12 @@ struct ExtrasDetails: View {
                 let off = Set(snapshot.state.off)
                 DetailsItemRow(systemImage: "puzzlepiece.extension",
                                title: snapshot.mods.isEmpty ? Text("No mods yet")
-                                                            : Text("\(snapshot.mods.filter { !off.contains($0.name) && $0.romfs != nil }.count) of \(snapshot.mods.count) on"),
+                                                            : Text("\(snapshot.mods.filter { !off.contains($0.name) && $0.isUsable }.count) of \(snapshot.mods.count) on"),
                                detail: Text(verbatim: CloudSaves.displayName(folder))) {
                     if working { ProgressView().controlSize(.small) }
                     Button("Add…") { addMods(into: folder) }
                         .disabled(working || Library.isReadOnly)
-                        .help("Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder.")
+                        .help("Copies mods into the game's Mods folder: folders with romfs or exefs inside, .zip files of them, or code patches (.ips, .pchtxt).")
                     Button("Show in Finder") { reveal(folder) }
                 }
                 ForEach(Array(snapshot.mods.enumerated()), id: \.element.id) { index, mod in
@@ -76,9 +78,10 @@ struct ExtrasDetails: View {
                     modRow(mod, isOn: !off.contains(mod.name), index: index, snapshot: snapshot)
                 }
                 if !snapshot.mods.isEmpty {
-                    Text("Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild.")
+                    Text("Mods higher in the list win when two change the same file. File changes apply at the game's next start; code patches when you prepare the game again, for iPhone and iPad too.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
+                if snapshot.needsBuild { rebuildRow }
                 if model.nextendo.isOn {
                     Text("Mods and cheats stay off while a game plays online: Nextendo bans altered play. They come back at the next start offline.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -91,7 +94,7 @@ struct ExtrasDetails: View {
                     Spacer()
                 }
                 .font(.system(size: 13))
-                .help("Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not.")
+                .help("Opens GameBanana's search for this game in your browser. File mods (romfs) and code patches (.ips, .pchtxt) work; mods that need a loader do not.")
             } else {
                 ProgressView().controlSize(.small)
             }
@@ -100,22 +103,21 @@ struct ExtrasDetails: View {
 
     private func modRow(_ mod: GameExtras.Mod, isOn: Bool, index: Int, snapshot: ExtrasSnapshot) -> some View {
         HStack(alignment: .center, spacing: 10) {
-            Toggle(isOn: Binding(get: { isOn && mod.romfs != nil }, set: { setOn(mod, $0, snapshot: snapshot) })) {
+            Toggle(isOn: Binding(get: { isOn && mod.isUsable }, set: { setOn(mod, $0, snapshot: snapshot) })) {
                 Text(verbatim: mod.name)
             }
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
-            .disabled(mod.romfs == nil || working || Library.isReadOnly)
+            .disabled(!mod.isUsable || working || Library.isReadOnly)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: mod.name).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
-                if mod.romfs == nil {
-                    Text(mod.hasCode ? "Patches the game's code (exefs): the engine does not run code mods." : "No romfs folder inside: not a mod the engine can use.")
-                        .font(.caption).foregroundStyle(.paletteWarning)
-                } else if mod.hasCode {
-                    Text("Its file changes are used; its code patches (exefs) are not.").font(.caption).foregroundStyle(.secondary)
-                } else if mod.romfs?.contains(":") == true {
-                    Text("Its folder's path has a colon (:), which the game app cannot take: rename the folder.").font(.caption).foregroundStyle(.paletteWarning)
+                if mod.romfs == nil, mod.patches == nil {
+                    caption("No romfs or exefs folder inside: not a mod the engine can use.", warns: true)
+                } else if mod.romfs?.contains(":") == true || mod.patches?.problem == .colon {
+                    caption("Its folder's path has a colon (:), which the game app cannot take: rename the folder.", warns: true)
+                } else if let patches = mod.patches {
+                    codeCaption(patches, isOn: isOn, snapshot: snapshot)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -138,6 +140,39 @@ struct ExtrasDetails: View {
         }
         .buttonStyle(.borderless)
         .font(.system(size: 13))
+    }
+
+    private func caption(_ key: LocalizedStringKey, warns: Bool = false) -> some View {
+        Text(key).font(.caption).foregroundStyle(warns ? AnyShapeStyle(.paletteWarning) : AnyShapeStyle(.secondary)).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Where a mod's code patches stand: in the app, waiting for a build, or of no use to this version.
+    @ViewBuilder private func codeCaption(_ patches: CodePatches, isOn: Bool, snapshot: ExtrasSnapshot) -> some View {
+        switch patches.problem {
+        case .replacesModules: caption("It replaces whole modules of the game's code: only code patches (.ips, .pchtxt) can be used.", warns: true)
+        case .unnamedPatch(let name): caption("\(name) is not named by a build ID, so nothing says which code it patches: its code patches are left out.", warns: true)
+        case .noPatches: caption("Its exefs folder has no code patches (.ips, .pchtxt).", warns: true)
+        case .colon: EmptyView()   // said above
+        case nil:
+            switch patches.standing(isOn: isOn, baked: snapshot.baked, offered: snapshot.offered) {
+            case .applied: caption("Its code patches are in the game's app.")
+            case .nextBuild: caption("Its code patches go in when you prepare the game.")
+            case .otherVersion: caption("Its code patches are for another version of the game: they change nothing.", warns: true)
+            case .leavesAtNextBuild: caption("Its code patches stay in the game's app until you prepare it again.")
+            case .off: EmptyView()
+            }
+        }
+    }
+
+    /// The Mac app and the mods that are on disagree: the button makes them agree.
+    private var rebuildRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Label("The game's app does not match the code patches that are on.", systemImage: "arrow.triangle.2.circlepath")
+                .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("Prepare Again…") { presentation.prepare(game, target: .mac) }
+                .disabled(!model.canQueueBuild || !game.isBuildable)
+        }
     }
 
     private func setOn(_ mod: GameExtras.Mod, _ on: Bool, snapshot: ExtrasSnapshot) {
@@ -180,12 +215,12 @@ struct ExtrasDetails: View {
 
     private func addMods(into folder: String) {
         guard prepareFolder(folder) else { return }
-        let panel = StudioPanel.open(message: String(localized: "Choose mod folders or .zip files of them."),
-                                     detail: String(localized: "Each mod folder has a romfs folder inside. They are copied into the game's Mods folder."))
+        let panel = StudioPanel.open(message: String(localized: "Choose mods: folders, .zip files of them, or code patches (.ips, .pchtxt)."),
+                                     detail: String(localized: "A mod folder has a romfs or exefs folder inside. They are copied into the game's Mods folder."))
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.folder, .zip]
+        panel.allowedContentTypes = [.folder, .zip] + ["ips", "pchtxt"].compactMap { UTType(filenameExtension: $0) }
         panel.prompt = String(localized: "Add")
         Task {
             let urls = await DetailsFolderPanel.run(panel)
@@ -321,8 +356,21 @@ private struct ExtrasSnapshot {
     var state = GameExtras.ModState(order: [], off: [])
     var mods: [GameExtras.Mod] = []
     var cheats: [GameExtras.CheatFile] = []
+    /// The code patches the game's Mac app has, and the ones its last build was given.
+    var baked: Set<String> = []
+    var offered: Set<String> = []
+    var hasApp = false
 
-    static func read(game: Game) async -> ExtrasSnapshot {
+    /// A mod that is on waits for a build, or one that is off is still in the app.
+    var needsBuild: Bool {
+        guard hasApp else { return false }
+        return mods.contains { mod in
+            guard let patches = mod.patches, patches.isUsable else { return false }
+            return [.nextBuild, .leavesAtNextBuild].contains(patches.standing(isOn: !state.off.contains(mod.name), baked: baked, offered: offered))
+        }
+    }
+
+    static func read(game: Game, app: String?) async -> ExtrasSnapshot {
         await Task.detached(priority: .utility) {
             var snapshot = ExtrasSnapshot()
             guard let id = game.titleId, let domain = CloudSaves.domain(for: game), let base = GameExtras.folder(for: game) else { return snapshot }
@@ -331,6 +379,11 @@ private struct ExtrasSnapshot {
             snapshot.modsFolder = folder
             snapshot.state = GameExtras.modState(modsFolder: folder, domain: domain)
             snapshot.mods = GameExtras.mods(in: folder, order: snapshot.state.order, titleID: id)
+            if let app {
+                snapshot.hasApp = true
+                snapshot.baked = CodePatches.baked(inApp: app)
+                snapshot.offered = Set(GameExtras.strings(GameExtras.offeredKey, domain: domain))
+            }
             let cheats = GameExtras.cheatsFolder(in: base)
             snapshot.cheatsFolder = cheats
             snapshot.cheats = GameExtras.cheatFiles(in: cheats, titleID: id)

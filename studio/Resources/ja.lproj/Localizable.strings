@@ -272,7 +272,6 @@
 "Copied" = "コピー";
 "Copied (another disk)" = "コピー（別のディスク）";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "Atmosphèreのチートファイル（ゲームのビルドIDを名前に持つ.txt）を、ゲームのCheatsフォルダにコピーします。";
-"Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "Modフォルダ（それぞれ中にromfsフォルダがあるもの）またはその.zipファイルを、ゲームのModsフォルダにコピーします。";
 "Copies the save into its backups; the save itself is not touched." = "セーブデータをバックアップにコピーします。セーブデータ自体は変更されません。";
 "Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "セーブデータを、デバイスセーブデータとすべてのローカルユーザのものも含めて、選択したフォルダにコピーします。コピーは1ファイルずつ確認されます。";
 "Copy" = "コピー";
@@ -451,7 +450,6 @@
 "It holds parts of two games." = "2本のゲームの構成ファイルが含まれています。";
 "Its %@ build is the one on this Mac." = "このMacにあるビルドは%@で作成されたものです。";
 "Its disk, %@, is not connected." = "ディスク「%@」が接続されていません。";
-"Its file changes are used; its code patches (exefs) are not." = "ファイルの変更は使用されますが、コードパッチ（exefs）は使用されません。";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "フォルダのパスにコロン（:）が含まれていますが、ゲームのAppでは使用できません。フォルダの名前を変更してください。";
 "Its folder: %@" = "フォルダ：%@";
 "Its free space could not be read." = "空き容量を読み取れませんでした。";
@@ -503,7 +501,6 @@
 "Mods" = "Mod";
 "Mods and Cheats" = "Modとチート";
 "Mods and cheats stay off while a game plays online: Nextendo bans altered play. They come back at the next start offline." = "オンラインでプレイ中は、Modとチートはオフのままです。Nextendoは改変されたプレイを禁止しています。次回オフラインで起動すると元に戻ります。";
-"Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild." = "2つのModが同じファイルを変更する場合は、リストの上にあるModが優先されます。変更はゲームの次回起動時に適用され、再ビルドは不要です。";
 "Mods need the game's title ID: build the game once." = "ModにはゲームのタイトルIDが必要です。ゲームを一度ビルドしてください。";
 "Mods: a folder per mod in the game's Mods folder, with a romfs folder inside. Turn them on and off, and order them, in the game's Details. No rebuild: they apply at the game's next start." = "Mod：ゲームのModsフォルダ内にModごとに1つのフォルダを置き、その中にromfsフォルダを入れます。オン/オフと順序はゲームの「詳細」で設定します。再ビルドは不要で、ゲームの次回起動時に適用されます。";
 "More settings" = "その他の設定";
@@ -571,7 +568,6 @@
 "No mods yet" = "Modはまだありません";
 "No paired iPhone or iPad." = "ペアリングされたiPhoneまたはiPadはありません。";
 "No profile yet: the first build studies the game" = "プロファイルはまだありません：最初のビルドでゲームを調査します";
-"No romfs folder inside: not a mod the engine can use." = "romfsフォルダが含まれていません。エンジンで使用できるModではありません。";
 "No save folder yet." = "セーブデータフォルダはまだありません。";
 "No save yet: the game writes one when it first saves." = "セーブデータはまだありません。ゲームで最初にセーブしたときに書き込まれます。";
 "No saved data of this game on this Mac." = "このMacにはこのゲームのセーブデータがありません。";
@@ -643,7 +639,6 @@
 "Open the game when it is installed" = "インストール後にゲームを開く";
 "Open the Website" = "Webサイトを開く";
 "Opens Activity" = "「アクティビティ」を開きます";
-"Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "ブラウザでこのゲームのGameBanana検索を開きます。ファイルMod（romfs）は動作しますが、ローダが必要なModやコードにパッチを当てるModは動作しません。";
 "Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "iPhoneとiPad用（オプション）：大きなゲームをケーブル経由で最高速度でデバイスに1回だけコピーし、以降のインストールで再度コピーしないようにします。";
 "Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "iPhoneとiPad用（オプション）：ご自身のAppleチームでAppに署名する証明書です。XcodeにAppleアカウントでサインインすると作成されます。";
 "Optional, not found" = "オプション、見つかりません";
@@ -658,7 +653,6 @@
 "Paired %@" = "%@にペアリング";
 "Paired Devices" = "ペアリング済みのデバイス";
 "Pairing code %@" = "ペアリングコード%@";
-"Patches the game's code (exefs): the engine does not run code mods." = "ゲームのコード（exefs）にパッチを当てます。エンジンはコードModを実行しません。";
 "Paused after a stop" = "停止後に一時停止中";
 "Paused on Nextendo" = "Nextendoで一時停止中";
 "Places the game's memory where Apple's systems allow it, as the console laid it out." = "ゲーム機と同じレイアウトで、Appleのシステムが許可する場所にゲームのメモリを配置します。";
@@ -1175,8 +1169,6 @@
 "It is extracted into a folder next to it." = "アーカイブの隣のフォルダに展開されます。";
 "Choose the nxkit release you downloaded: its folder or ZIP." = "ダウンロードしたnxkitのリリース（フォルダまたはZIP）を選択してください。";
 "With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "SHA256SUMSとSHA256SUMS.sigも含まれている必要があります。AetherNXは、何かをコピーする前に署名を確認します。";
-"Choose mod folders or .zip files of them." = "Modフォルダまたはその.zipファイルを選択してください。";
-"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "各Modフォルダの中にはromfsフォルダがあります。ゲームのModsフォルダにコピーされます。";
 "Choose Atmosphère cheat files (.txt)." = "Atmosphèreのチートファイル（.txt）を選択してください。";
 "Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "各ファイルにはゲームのビルドIDが名前として付けられています。ゲームのCheatsフォルダにコピーされます。";
 "Choose the folder the saves sync through." = "セーブデータの同期に使用するフォルダを選択してください。";
@@ -1747,8 +1739,6 @@
 "You said this of %@; you have %@ now." = "これはバージョン%1$@についてのコメントです。現在のバージョンは%2$@です。";
 "Hide the Text" = "テキストを隠す";
 "Share…" = "共有…";
-"What you say stays on this Mac." = "ここに書いたことはこのMacの中だけに残ります。";
-"This is all that is copied. Paste it where you like: AetherNX sends nothing." = "コピーされるのはこれだけです。好きな場所に貼り付けてください。AetherNXは何も送信しません。";
 "version not stated" = "バージョンの記載なし";
 "device not stated" = "デバイスの記載なし";
 "Recorded by AetherNX" = "AetherNXによる記録";
@@ -1762,3 +1752,36 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode にまだ iOS プラットフォームがないため、デバイス用にビルドできません。";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "Xcode › Settings › Components で iOS の横の Get を押してから、もう一度インストールしてください。";
+
+/* Code mods, build times, compatibility reports, support (2.3.0) */
+"Copies mods into the game's Mods folder: folders with romfs or exefs inside, .zip files of them, or code patches (.ips, .pchtxt)." = "ModをゲームのModsフォルダにコピーします。romfsまたはexefsが入ったフォルダ、その.zipファイル、コードパッチ（.ips、.pchtxt）に対応しています。";
+"Mods higher in the list win when two change the same file. File changes apply at the game's next start; code patches when you prepare the game again, for iPhone and iPad too." = "2つのModが同じファイルを変更する場合は、リストの上にあるModが優先されます。ファイルの変更はゲームの次回起動時に、コードパッチはゲームをもう一度準備したときに適用されます（iPhoneとiPadも同様です）。";
+"Opens GameBanana's search for this game in your browser. File mods (romfs) and code patches (.ips, .pchtxt) work; mods that need a loader do not." = "ブラウザでこのゲームのGameBanana検索を開きます。ファイルMod（romfs）とコードパッチ（.ips、.pchtxt）は動作しますが、ローダが必要なModは動作しません。";
+"Choose mods: folders, .zip files of them, or code patches (.ips, .pchtxt)." = "Modを選択：フォルダ、.zipファイル、コードパッチ（.ips、.pchtxt）。";
+"A mod folder has a romfs or exefs folder inside. They are copied into the game's Mods folder." = "Modフォルダの中にはromfsまたはexefsフォルダがあります。ゲームのModsフォルダにコピーされます。";
+"No romfs or exefs folder inside: not a mod the engine can use." = "romfsフォルダもexefsフォルダも含まれていません。エンジンで使用できるModではありません。";
+"It replaces whole modules of the game's code: only code patches (.ips, .pchtxt) can be used." = "ゲームのコードをモジュールごと置き換えるModです。使用できるのはコードパッチ（.ips、.pchtxt）だけです。";
+"%@ is not named by a build ID, so nothing says which code it patches: its code patches are left out." = "%@の名前がビルドIDではないため、どのコードのパッチか判別できません。このModのコードパッチは使用されません。";
+"Its exefs folder has no code patches (.ips, .pchtxt)." = "exefsフォルダにコードパッチ（.ips、.pchtxt）がありません。";
+"Its code patches are in the game's app." = "コードパッチはゲームのAppに組み込まれています。";
+"Its code patches go in when you prepare the game." = "コードパッチはゲームを準備したときに組み込まれます。";
+"Its code patches are for another version of the game: they change nothing." = "コードパッチはゲームの別バージョン用のため、何も変わりません。";
+"Its code patches stay in the game's app until you prepare it again." = "コードパッチは、もう一度準備するまでゲームのAppに残ります。";
+"The game's app does not match the code patches that are on." = "ゲームのAppが、オンになっているコードパッチと一致していません。";
+"Prepare Again…" = "もう一度準備…";
+"The code patches of your mods that are on go into this app." = "オンになっているModのコードパッチが、このAppに組み込まれます。";
+"Downloading the mods of %@ from the cloud…" = "%@のModをクラウドからダウンロード中…";
+"The mods of %@ are still in the cloud and did not download. Check the connection and prepare the game again, or turn those mods off." = "%@のModはまだクラウドにあり、ダウンロードできませんでした。接続を確認してゲームをもう一度準備するか、それらのModをオフにしてください。";
+"%@ starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online." = "%@はオフラインで起動します。AppにModのコードパッチが含まれており、Nextendoは改変されたプレイを禁止しています。オンラインで遊ぶには、それらのModをオフにしてゲームをもう一度準備してください。";
+"about %@, as last time" = "約%@（前回と同じ）";
+"about %@, going by %lld first builds on this Mac" = "約%1$@（このMacでの初回ビルド%2$lld件から推定）";
+"Time" = "所要時間";
+"What you say stays on this Mac until you share it." = "ここに書いたことは、共有するまでこのMacの中だけに残ります。";
+"This is all that is shared. Copy it where you like, or open it as a report on GitHub: you read it there and send it yourself, with your GitHub account, and it is public." = "共有されるのはこれだけです。好きな場所にコピーするか、GitHubのレポートとして開けます。GitHubで内容を確認し、自分のGitHubアカウントで送信します。レポートは公開されます。";
+"Report on GitHub…" = "GitHubで報告…";
+"Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what." = "AetherNXの互換性フォームを、この回答が入った状態でブラウザに開きます。レポートは、どのゲームがどの機種で動くかをほかのプレイヤーに伝えます。";
+"Support AetherNX" = "AetherNXを支援";
+"Donate" = "寄付";
+"Without spending" = "お金をかけずに";
+"Star on GitHub" = "GitHubでスター";
+"AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNXはiCosiSenpaiが作る無料のAppで、すべての機能はこれからも無料です。寄付は開発の継続を支えます。各ボタンはブラウザでページを開きます。";

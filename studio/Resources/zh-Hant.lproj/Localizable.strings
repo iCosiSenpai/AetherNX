@@ -272,7 +272,6 @@
 "Copied" = "拷貝";
 "Copied (another disk)" = "拷貝（其他磁碟）";
 "Copies Atmosphère cheat files (.txt, named by the game's build ID) into the game's Cheats folder." = "將 Atmosphère 金手指檔案（.txt，以遊戲的建置 ID 命名）拷貝到遊戲的 Cheats 檔案夾。";
-"Copies mod folders (each with a romfs folder inside) or .zip files of them into the game's Mods folder." = "將模組檔案夾（每個內含 romfs 檔案夾）或其 .zip 檔拷貝到遊戲的 Mods 檔案夾。";
 "Copies the save into its backups; the save itself is not touched." = "將存檔拷貝到其備份中；存檔本身不受影響。";
 "Copies the save, with its device save and every local user, into a folder you choose. The copy is checked file by file." = "將存檔連同其裝置存檔與所有本機使用者，拷貝到你選擇的檔案夾。複本會逐一檔案檢查。";
 "Copy" = "拷貝";
@@ -451,7 +450,6 @@
 "It holds parts of two games." = "它包含兩款遊戲的部分內容。";
 "Its %@ build is the one on this Mac." = "這部 Mac 上的是其 %@ 建置。";
 "Its disk, %@, is not connected." = "其所在磁碟 %@ 未連接。";
-"Its file changes are used; its code patches (exefs) are not." = "會使用其檔案變更；但不會使用其程式碼修補（exefs）。";
 "Its folder's path has a colon (:), which the game app cannot take: rename the folder." = "其檔案夾路徑包含冒號（:），遊戲 App 無法接受：請重新命名檔案夾。";
 "Its folder: %@" = "其檔案夾：%@";
 "Its free space could not be read." = "無法讀取其可用空間。";
@@ -503,7 +501,6 @@
 "Mods" = "模組";
 "Mods and Cheats" = "模組與金手指";
 "Mods and cheats stay off while a game plays online: Nextendo bans altered play. They come back at the next start offline." = "遊戲在線上遊玩時，模組與金手指會保持關閉：Nextendo 禁止以修改過的內容遊玩。下次以離線模式啟動時會恢復。";
-"Mods higher in the list win when two change the same file. Changes apply at the game's next start, with no rebuild." = "兩個模組更改同一檔案時，列表中較上方的模組優先。變更會在遊戲下次啟動時套用，無需重新建置。";
 "Mods need the game's title ID: build the game once." = "模組需要遊戲的 Title ID：請先建置遊戲一次。";
 "Mods: a folder per mod in the game's Mods folder, with a romfs folder inside. Turn them on and off, and order them, in the game's Details. No rebuild: they apply at the game's next start." = "模組：在遊戲的 Mods 檔案夾中每個模組一個檔案夾，內含 romfs 檔案夾。在遊戲的「詳細資訊」中開啟、關閉模組並排列順序。無需重新建置：模組會在遊戲下次啟動時套用。";
 "More settings" = "更多設定";
@@ -571,7 +568,6 @@
 "No mods yet" = "尚無模組";
 "No paired iPhone or iPad." = "沒有已配對的 iPhone 或 iPad。";
 "No profile yet: the first build studies the game" = "尚無設定檔：首次建置會分析遊戲";
-"No romfs folder inside: not a mod the engine can use." = "內部沒有 romfs 檔案夾：不是引擎可使用的模組。";
 "No save folder yet." = "尚無存檔檔案夾。";
 "No save yet: the game writes one when it first saves." = "尚無存檔：遊戲首次存檔時會寫入。";
 "No saved data of this game on this Mac." = "這部 Mac 上沒有此遊戲的存檔。";
@@ -643,7 +639,6 @@
 "Open the game when it is installed" = "安裝完成後打開遊戲";
 "Open the Website" = "打開網站";
 "Opens Activity" = "打開「活動」";
-"Opens GameBanana's search for this game in your browser. File mods (romfs) work; mods that need a loader or patch the code do not." = "在瀏覽器中打開 GameBanana 對此遊戲的搜尋結果。檔案模組（romfs）可以使用；需要載入器或修補程式碼的模組則無法使用。";
 "Optional, for iPhone and iPad: copies a large game to the device over the cable at full speed, once, so later installs do not copy it again." = "選用，適用於 iPhone 與 iPad：透過連接線以全速將大型遊戲拷貝到裝置一次，之後的安裝就不必再次拷貝。";
 "Optional, for iPhone and iPad: the certificate that signs the apps with your own Apple team. Xcode makes it when you sign in with your Apple ID." = "選用，適用於 iPhone 與 iPad：以你自己的 Apple 團隊簽署 App 的憑證。以你的 Apple 帳號登入 Xcode 時，Xcode 會建立此憑證。";
 "Optional, not found" = "選用，找不到";
@@ -658,7 +653,6 @@
 "Paired %@" = "於 %@ 配對";
 "Paired Devices" = "已配對的裝置";
 "Pairing code %@" = "配對碼 %@";
-"Patches the game's code (exefs): the engine does not run code mods." = "修補遊戲的程式碼（exefs）：引擎不執行程式碼模組。";
 "Paused after a stop" = "停止後已暫停";
 "Paused on Nextendo" = "在 Nextendo 上已暫停";
 "Places the game's memory where Apple's systems allow it, as the console laid it out." = "依主機的配置方式，將遊戲的記憶體放在 Apple 系統允許的位置。";
@@ -1175,8 +1169,6 @@
 "It is extracted into a folder next to it." = "會解壓縮到其旁邊的檔案夾中。";
 "Choose the nxkit release you downloaded: its folder or ZIP." = "選擇你下載的 nxkit 發行版本：其檔案夾或 ZIP。";
 "With its SHA256SUMS and SHA256SUMS.sig. AetherNX checks the signature before anything is copied." = "需包含其 SHA256SUMS 與 SHA256SUMS.sig。AetherNX 會在拷貝任何內容前檢查簽名。";
-"Choose mod folders or .zip files of them." = "選擇模組檔案夾或其 .zip 檔。";
-"Each mod folder has a romfs folder inside. They are copied into the game's Mods folder." = "每個模組檔案夾內都有一個 romfs 檔案夾。它們會被拷貝到遊戲的 Mods 檔案夾。";
 "Choose Atmosphère cheat files (.txt)." = "選擇 Atmosphère 金手指檔案（.txt）。";
 "Each one is named by the game's build ID. They are copied into the game's Cheats folder." = "每個檔案都以遊戲的建置 ID 命名。它們會被拷貝到遊戲的 Cheats 檔案夾。";
 "Choose the folder the saves sync through." = "選擇用於同步存檔的檔案夾。";
@@ -1746,8 +1738,6 @@
 "You said this of %@; you have %@ now." = "這是你對版本 %1$@ 的評價；你現在的版本是 %2$@。";
 "Hide the Text" = "隱藏文字";
 "Share…" = "分享…";
-"What you say stays on this Mac." = "你說的話只保存在這部 Mac 上。";
-"This is all that is copied. Paste it where you like: AetherNX sends nothing." = "拷貝的就是這些。想貼到哪裡都行：AetherNX 不會傳送任何內容。";
 "version not stated" = "未註明版本";
 "device not stated" = "未註明裝置";
 "Recorded by AetherNX" = "由 AetherNX 記錄";
@@ -1761,3 +1751,36 @@
 /* The Companion's guide: Xcode without the iOS platform (audit of 2.2.0) */
 "Xcode does not have the iOS platform yet, so it cannot build for a device." = "Xcode 還沒有 iOS 平台，因此無法為裝置建置。";
 "In Xcode › Settings › Components, press Get next to iOS, then install again." = "在 Xcode › Settings › Components 中按 iOS 旁邊的 Get，然後再次安裝。";
+
+/* Code mods, build times, compatibility reports, support (2.3.0) */
+"Copies mods into the game's Mods folder: folders with romfs or exefs inside, .zip files of them, or code patches (.ips, .pchtxt)." = "將模組拷貝到遊戲的 Mods 檔案夾：內含 romfs 或 exefs 的檔案夾、其 .zip 檔案，或程式碼修補檔（.ips、.pchtxt）。";
+"Mods higher in the list win when two change the same file. File changes apply at the game's next start; code patches when you prepare the game again, for iPhone and iPad too." = "兩個模組更改同一個檔案時，列表中較上方的優先。檔案更改會在遊戲下次啟動時生效；程式碼修補會在你重新準備遊戲後生效，iPhone 和 iPad 也一樣。";
+"Opens GameBanana's search for this game in your browser. File mods (romfs) and code patches (.ips, .pchtxt) work; mods that need a loader do not." = "在瀏覽器中打開 GameBanana 對此遊戲的搜尋。檔案模組（romfs）和程式碼修補（.ips、.pchtxt）可用；需要載入器的模組不可用。";
+"Choose mods: folders, .zip files of them, or code patches (.ips, .pchtxt)." = "選擇模組：檔案夾、.zip 檔案或程式碼修補檔（.ips、.pchtxt）。";
+"A mod folder has a romfs or exefs folder inside. They are copied into the game's Mods folder." = "模組檔案夾內含 romfs 或 exefs 檔案夾。它們會被拷貝到遊戲的 Mods 檔案夾。";
+"No romfs or exefs folder inside: not a mod the engine can use." = "其中沒有 romfs 或 exefs 檔案夾：不是引擎可用的模組。";
+"It replaces whole modules of the game's code: only code patches (.ips, .pchtxt) can be used." = "它會取代遊戲程式碼的整個模組檔：只能使用程式碼修補檔（.ips、.pchtxt）。";
+"%@ is not named by a build ID, so nothing says which code it patches: its code patches are left out." = "%@ 未以 build ID 命名，無法得知它修補哪段程式碼：其程式碼修補不會被使用。";
+"Its exefs folder has no code patches (.ips, .pchtxt)." = "其 exefs 檔案夾中沒有程式碼修補檔（.ips、.pchtxt）。";
+"Its code patches are in the game's app." = "其程式碼修補已在遊戲的 App 中。";
+"Its code patches go in when you prepare the game." = "其程式碼修補會在你準備遊戲時加入。";
+"Its code patches are for another version of the game: they change nothing." = "其程式碼修補適用於遊戲的其他版本：不會改變任何內容。";
+"Its code patches stay in the game's app until you prepare it again." = "其程式碼修補會留在遊戲的 App 中，直到你重新準備遊戲。";
+"The game's app does not match the code patches that are on." = "遊戲的 App 與已開啟的程式碼修補不一致。";
+"Prepare Again…" = "重新準備…";
+"The code patches of your mods that are on go into this app." = "你已開啟的模組的程式碼修補會加入此 App。";
+"Downloading the mods of %@ from the cloud…" = "正在從雲端下載 %@ 的模組…";
+"The mods of %@ are still in the cloud and did not download. Check the connection and prepare the game again, or turn those mods off." = "%@ 的模組仍在雲端，未能下載。請檢查網路連線並重新準備遊戲，或關閉這些模組。";
+"%@ starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online." = "%@ 以離線方式啟動：其 App 含有你的模組的程式碼修補，而 Nextendo 會封禁經過修改的遊戲。要線上遊玩，請關閉這些模組並重新準備遊戲。";
+"about %@, as last time" = "約 %@，與上次相同";
+"about %@, going by %lld first builds on this Mac" = "約 %1$@，依據此 Mac 上的 %2$lld 次首次建置";
+"Time" = "時間";
+"What you say stays on this Mac until you share it." = "你所說的內容會留在這部 Mac 上，直到你分享。";
+"This is all that is shared. Copy it where you like, or open it as a report on GitHub: you read it there and send it yourself, with your GitHub account, and it is public." = "分享的內容僅此而已。你可以拷貝到任何地方，或在 GitHub 上以報告形式打開：你在那裡查看並用自己的 GitHub 帳號親自送出，內容是公開的。";
+"Report on GitHub…" = "在 GitHub 上回報…";
+"Opens AetherNX's compatibility form in your browser with these answers in it. Reports tell other players which games work, on what." = "在瀏覽器中打開已填入這些回答的 AetherNX 相容性表單。回報會告訴其他玩家哪些遊戲能在什麼裝置上執行。";
+"Support AetherNX" = "支持 AetherNX";
+"Donate" = "捐款";
+"Without spending" = "無需花費";
+"Star on GitHub" = "在 GitHub 上加星號";
+"AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX 由 iCosiSenpai 製作，免費使用，所有功能都將維持免費。捐款能讓它持續發展；每個按鈕都會在瀏覽器中打開對應頁面。";

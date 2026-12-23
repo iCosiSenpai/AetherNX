@@ -8,7 +8,8 @@ import SwiftUI
 /// `mods.folders`, the RomFS folders of the mods that are on, in priority order, which become DM_ROMFS_OVERLAY, and `cheats.folder`, which becomes
 /// DM_CHEATS. Studio keeps the order and the mods turned off in `mods.order` and `mods.off`, and writes `mods.folders` from them and the folder's
 /// contents whenever either changes. Engine semantics: a mod is a folder with a `romfs` folder in it (Atmosphère's layout, `atmosphere/contents/<title
-/// ID>/romfs`, works too); files in it replace the game's own at the same path, the first mod that has a file wins. Code mods (`exefs`) do not run.
+/// ID>/romfs`, works too); files in it replace the game's own at the same path, the first mod that has a file wins. A mod's code patches (`.ips`,
+/// `.pchtxt`) are part of the app: a build bakes those of the mods that are on into the game's code (CodePatches), so they change with the next build.
 enum GameExtras {
     static let ordersKey = "mods.order"
     static let offKey = "mods.off"
@@ -21,7 +22,13 @@ enum GameExtras {
         let path: String
         /// The folder that replaces the game's files; nil when the mod has none (a code-only mod, or a folder that is not a mod).
         let romfs: String?
+        /// The mod changes the game's code: patches, or whole modules.
         let hasCode: Bool
+        /// Its code patches, which a build can bake in; nil when it has none.
+        var patches: CodePatches?
+
+        /// The mod has something the engine uses: files at the next start, or code patches at the next build.
+        var isUsable: Bool { romfs != nil || patches?.isUsable == true }
     }
 
     struct CheatFile: Identifiable, Hashable {
@@ -143,8 +150,8 @@ enum GameExtras {
             guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { continue }
             let candidates = ["romfs", "atmosphere/contents/\(titleID)/romfs", "atmosphere/contents/\(titleID.lowercased())/romfs", "contents/\(titleID)/romfs", "\(titleID)/romfs"]
             let romfs = candidates.map { (path as NSString).appendingPathComponent($0) }.first { fm.fileExists(atPath: $0) }
-            let code = ["exefs", "atmosphere/contents/\(titleID)/exefs", "atmosphere/exefs_patches"].contains { fm.fileExists(atPath: (path as NSString).appendingPathComponent($0)) }
-            found.append(Mod(name: name, path: path, romfs: romfs, hasCode: code))
+            let patches = CodePatches.of(mod: path, titleID: titleID)
+            found.append(Mod(name: name, path: path, romfs: romfs, hasCode: patches != nil, patches: patches))
         }
         return found.sorted { a, b in
             let ia = order.firstIndex(of: a.name) ?? Int.max, ib = order.firstIndex(of: b.name) ?? Int.max
@@ -192,6 +199,53 @@ enum GameExtras {
 }
 
 extension GameExtras {
+    /// The hashes of the code patches the game's last Mac build was given, in its app's preferences: with what the app has (CodePatches.baked), they
+    /// tell a patch that waits for a build from one made for another version.
+    static let offeredKey = "mods.codeOffered"
+
+    /// The code patches a build of the game takes: those of the mods that are on, in the mods' order.
+    struct CodeMods: Equatable, Sendable {
+        var folders: [String] = []
+        var hashes: Set<String> = []
+    }
+
+    static func codeMods(_ mods: [Mod], off: Set<String>) -> CodeMods {
+        var result = CodeMods()
+        for mod in mods where !off.contains(mod.name) {
+            guard let patches = mod.patches, patches.isUsable else { continue }
+            result.folders += patches.folders
+            result.hashes.formUnion(patches.hashes)
+        }
+        return result
+    }
+
+    /// The same, read from the game's folder.
+    nonisolated static func codeMods(for game: Game) -> CodeMods {
+        guard let id = game.titleId, let domain = CloudSaves.domain(for: game), let base = folder(for: game) else { return CodeMods() }
+        let folder = modsFolder(in: base)
+        let state = modState(modsFolder: folder, domain: domain)
+        return codeMods(mods(in: folder, order: state.order, titleID: id), off: Set(state.off))
+    }
+
+    /// The mods' list or a patch is in the cloud only: reading it waits for its download.
+    nonisolated static func codeModsAreInCloud(for game: Game) -> Bool {
+        guard let base = folder(for: game) else { return false }
+        let folder = modsFolder(in: base)
+        if isDataless((folder as NSString).appendingPathComponent(stateFile)) { return true }
+        guard let tree = FileManager.default.enumerator(atPath: folder) else { return false }
+        for case let path as String in tree {
+            if (path as NSString).lastPathComponent.lowercased() == "romfs" { tree.skipDescendants(); continue }
+            if CodePatches.isPatchFile((path as NSString).lastPathComponent), isDataless((folder as NSString).appendingPathComponent(path)) { return true }
+        }
+        return false
+    }
+
+    /// A file whose contents the file provider has not brought to this Mac (looking does not bring them).
+    nonisolated static func isDataless(_ path: String) -> Bool {
+        var info = stat()
+        return lstat(path, &info) == 0 && info.st_flags & UInt32(SF_DATALESS) != 0
+    }
+
     /// Writes what the game's Mac app reads at its next start: its mods on, in order, and its cheats folder. It reads the game's folders, which
     /// can be in iCloud Drive: a file that is not on this Mac is downloaded when it is read, for as long as that takes.
     nonisolated static func refresh(_ game: Game) {
@@ -251,7 +305,7 @@ enum ModInstaller {
         var failures: [String] = []
         for url in urls {
             var name = url.deletingPathExtension().lastPathComponent
-            if url.lastPathComponent.lowercased() == "romfs" { name = url.deletingLastPathComponent().lastPathComponent }
+            if ["romfs", "exefs"].contains(url.lastPathComponent.lowercased()) { name = url.deletingLastPathComponent().lastPathComponent }
             let dest = URL(filePath: folder).appending(path: name)
             if fm.fileExists(atPath: dest.path) {
                 failures.append(String(localized: "A mod named \(name) is already there: remove it first, or rename the new one."))
@@ -274,17 +328,21 @@ enum ModInstaller {
                     if p.terminationStatus != 0 { throw CocoaError(.fileReadCorruptFile) }
                     // A zip of one folder: its content is the mod
                     let inside = (try? fm.contentsOfDirectory(atPath: partial.path).filter { !$0.hasPrefix(".") && $0 != "__MACOSX" }) ?? []
-                    if inside.count == 1, inside[0].lowercased() != "romfs", let sub = Optional(partial.appending(path: inside[0])),
-                       fm.fileExists(atPath: sub.appending(path: "romfs").path) {
+                    if inside.count == 1, !["romfs", "exefs", "atmosphere"].contains(inside[0].lowercased()), let sub = Optional(partial.appending(path: inside[0])),
+                       ["romfs", "exefs"].contains(where: { fm.fileExists(atPath: sub.appending(path: $0).path) }) || CodePatches.holdsPatches(sub.path) {
                         let tmp = partial.deletingLastPathComponent().appending(path: ".\(name).tmp")
                         try? fm.removeItem(at: tmp)
                         try fm.moveItem(at: sub, to: tmp)
                         try fm.removeItem(at: partial)
                         try fm.moveItem(at: tmp, to: partial)
                     }
-                } else if url.lastPathComponent.lowercased() == "romfs" {
+                } else if ["romfs", "exefs"].contains(url.lastPathComponent.lowercased()) {
                     try fm.createDirectory(at: partial, withIntermediateDirectories: true)
-                    try fm.copyItem(at: url, to: partial.appending(path: "romfs"))
+                    try fm.copyItem(at: url, to: partial.appending(path: url.lastPathComponent.lowercased()))
+                } else if CodePatches.isPatchFile(url.lastPathComponent) {
+                    let exefs = partial.appending(path: "exefs")
+                    try fm.createDirectory(at: exefs, withIntermediateDirectories: true)
+                    try fm.copyItem(at: url, to: exefs.appending(path: url.lastPathComponent))
                 } else {
                     try fm.copyItem(at: url, to: partial)
                 }

@@ -53,7 +53,6 @@
 "It shows a pairing code" = "正在顯示配對碼";
 "It stopped with an error: AetherNX on the Mac says why." = "因錯誤而停止：Mac 上的 AetherNX 會說明原因。";
 "It was stopped on the Mac." = "已在 Mac 上停止。";
-"Its file changes are used; its code patches are not." = "會使用其檔案修改，但不會使用其程式碼修補。";
 "Its folder is no longer in the library." = "其檔案夾已不在資料庫中。";
 "Its lines are not code: the engine skips it." = "其內容並非程式碼：引擎會略過它。";
 "Last on the Mac" = "Mac 上最近的工作";
@@ -71,7 +70,6 @@
 "No cheat files. Put Atmosphère cheat files, named by the game's build ID (<build ID>.txt), in this game's Cheats folder." = "沒有金手指檔案。請將以遊戲建置 ID 命名的 Atmosphère 金手指檔案（<build ID>.txt）放入此遊戲的 Cheats 檔案夾。";
 "No game.json here: AetherNX on the Mac writes it at its next library scan, with the game's name, version and picture." = "這裡沒有 game.json：Mac 上的 AetherNX 會在下次掃描資料庫時寫入它，內含遊戲的名稱、版本與圖片。";
 "No mods. Add them on the Mac (the game's page → Mods → Add…), or put a mod's folder, with a romfs folder inside, in Mods with the Files app." = "沒有模組。請在 Mac 上加入（遊戲頁面 →「模組」→「加入…」），或使用「檔案」App 將內含 romfs 檔案夾的模組檔案夾放入 Mods。";
-"No romfs folder inside: not a mod the engine can use." = "內部沒有 romfs 檔案夾：不是引擎可以使用的模組。";
 "No cloud save" = "沒有雲端存檔";
 "No save in the cloud yet. The game sends one after it next saves, once its Cloud saves folder is this game's folder." = "雲端尚無存檔。當遊戲的雲端存檔檔案夾設為此遊戲的檔案夾後，遊戲會在下次存檔後傳送一份。";
 "Not described" = "無說明";
@@ -91,7 +89,6 @@
 "Paired" = "已配對";
 "Paired %@" = "於 %@ 配對";
 "Paired, not on this network now" = "已配對，目前不在此網路上";
-"Patches the game's code (exefs): the engine does not run code mods." = "修補遊戲的程式碼（exefs）：引擎不會執行程式碼模組。";
 "Play" = "開始遊戲";
 "Prebuilding the graphics pipelines" = "正在預先建置圖形管線";
 "Preparing the Xcode project" = "正在準備 Xcode 專案";
@@ -275,3 +272,8 @@
 "On the Mac, in AetherNX: Settings › Saves, Mods & Cheats › Cloud Saves, then choose iCloud Drive › AetherNX." = "在 Mac 上的 AetherNX 中：「設定」›「存檔、模組與金手指」›「雲端存檔」，然後選擇 iCloud Drive › AetherNX。";
 "Pairing…" = "正在配對…";
 "Paired with %@" = "已與 %@ 配對";
+
+/* Code mods (2.3.0) */
+"Code patches: they change when AetherNX on the Mac prepares the game again." = "程式碼修補：在 Mac 上的 AetherNX 重新準備遊戲時更改。";
+"No romfs or exefs folder inside: not a mod the engine can use." = "其中沒有 romfs 或 exefs 檔案夾：不是引擎可用的模組。";
+"File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "檔案更改在下次啟動時生效；程式碼修補在 Mac 上的 AetherNX 重新準備遊戲後生效。";

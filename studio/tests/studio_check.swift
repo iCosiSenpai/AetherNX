@@ -529,6 +529,73 @@ expect(mods.first { $0.name == "A Skin" }?.romfs?.hasSuffix("atmosphere/contents
 expect(mods.first { $0.name == "C Code" }.map { $0.romfs == nil && $0.hasCode } == true && mods.first { $0.name == "D Both" }?.hasCode == true, "code mods are told apart")
 let overlay = GameExtras.overlay(mods, off: ["A Skin"])
 expect(overlay == ["\(modsRoot)/B Music/romfs", "\(modsRoot)/D Both/romfs"], "the overlay: the mods on that have a romfs, in order \(overlay)")
+
+// MARK: Code mods
+
+let buildID = "0123456789ABCDEF0123456789ABCDEF"
+let codeRoot = "\(root)/code-check/Mods"
+func patch(_ path: String, _ text: String = "PATCHEOF") {
+    let file = "\(codeRoot)/\(path)"
+    try? fm.createDirectory(atPath: (file as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+    try? text.write(toFile: file, atomically: true, encoding: .utf8)
+}
+patch("1 Speed/exefs/\(buildID).ips")
+patch("2 Tree/atmosphere/exefs_patches/Sixty/\(buildID).ips", "PATCH2EOF")
+patch("3 Top/60fps.pchtxt", "@nsobid-\(buildID)\n")
+patch("4 Module/exefs/main", "NSO0")
+patch("5 Nameless/exefs/speed.ips")
+patch("6 Empty/exefs/readme.txt")
+patch("7 Both/romfs/x.bin")
+patch("7 Both/exefs/subsdk3", "NSO0")
+patch("8 Hidden/exefs/._\(buildID).ips")
+patch("8 Hidden/exefs/\(buildID).ips", "PATCH8EOF")
+let codes = Dictionary(uniqueKeysWithValues: GameExtras.mods(in: codeRoot, order: [], titleID: title).map { ($0.name, $0) })
+expect(["1 Speed", "2 Tree", "3 Top", "8 Hidden"].allSatisfy { codes[$0]?.isUsable == true && codes[$0]?.romfs == nil }, "patches in exefs, in Atmosphère's tree and at the top are used")
+expect(codes["8 Hidden"]?.patches?.hashes == [CodePatches.fnv64(Data("PATCH8EOF".utf8))], "a hidden copy is no patch")
+expect(codes["4 Module"]?.patches?.problem == .replacesModules && codes["7 Both"]?.patches?.problem == .replacesModules, "a whole module is refused, as the build refuses it")
+expect(codes["7 Both"]?.isUsable == true, "and the mod's file changes are still used")
+expect(codes["5 Nameless"]?.patches?.problem == .unnamedPatch("speed.ips") && codes["6 Empty"]?.patches?.problem == .noPatches, "a patch with no build ID, a folder with none")
+expect(CodePatches.fnv64(Data()) == "cbf29ce484222325" && CodePatches.fnv64(Data("a".utf8)) == "af63dc4c8601ec8c", "FNV-1a 64, as exefs_patch.py writes it")
+let taken = GameExtras.codeMods(GameExtras.mods(in: codeRoot, order: ["3 Top", "1 Speed"], titleID: title), off: ["2 Tree", "8 Hidden"])
+expect(taken.folders == ["\(codeRoot)/3 Top", "\(codeRoot)/1 Speed/exefs"], "a build takes the patches of the mods that are on, in their order \(taken.folders)")
+expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtracted: true, language: nil, pipelineArchive: true, showFPS: false, macSigningIdentity: nil, extra: "--x",
+                               codePatches: ["/m/a", "/m/b c"])?.suffix(5) == ["--exefs-patches", "/m/a", "--exefs-patches", "/m/b c", "--x"], "each folder is an option of the build")
+expect(AppModel.buildArguments(folder: "/g", target: .mac, keys: nil, keepExtracted: true, language: nil, pipelineArchive: true, showFPS: false, macSigningIdentity: nil, extra: "",
+                               engine: "nxkit", codePatches: ["/m/a"])?.contains("--exefs-patches") == false, "another engine does not get an option it does not know")
+let speed = codes["1 Speed"]!.patches!, speedHash = speed.hashes
+expect(speed.standing(isOn: true, baked: [], offered: []) == .nextBuild && speed.standing(isOn: true, baked: speedHash, offered: speedHash) == .applied
+       && speed.standing(isOn: true, baked: [], offered: speedHash) == .otherVersion && speed.standing(isOn: false, baked: speedHash, offered: speedHash) == .leavesAtNextBuild
+       && speed.standing(isOn: false, baked: [], offered: speedHash) == .off, "where a mod's patches stand for the app")
+let patchedApp = "\(root)/code-check/Game.app/Contents/Resources/patched"
+try? fm.createDirectory(atPath: patchedApp, withIntermediateDirectories: true)
+expect(CodePatches.baked(inApp: "\(root)/code-check/Game.app").isEmpty, "an app without patches")
+try? "# main \(buildID): ExeFS code patches\n\(speedHash.first!)\tspeed.ips\t/x/speed.ips\n".write(toFile: patchedApp + "/main.exefs.tsv", atomically: true, encoding: .utf8)
+expect(CodePatches.baked(inApp: "\(root)/code-check/Game.app") == speedHash, "what an app has, from the build's own table")
+
+// MARK: Build times
+
+func took(_ game: String, _ seconds: Double, first: Bool = true, input: Int64 = 1_000, engine: String? = nil) -> BuildTime {
+    BuildTime(game: game, target: "mac", engine: engine, first: first, input: input, seconds: seconds, date: .now)
+}
+func estimate(_ game: String, first: Bool = true, input: Int64 = 1_000, engine: String? = nil, _ times: [BuildTime]) -> BuildTimes.Estimate? {
+    BuildTimes.estimate(game: game, target: .mac, engine: engine, first: first, input: input, from: times)
+}
+expect(estimate("A", []) == nil && estimate("A", [took("B", 60)]) == nil, "one other game says nothing")
+expect(estimate("A", [took("A", 60), took("A", 90)]) == .lastTime(90), "the same build, the last time")
+expect(estimate("A", first: false, [took("A", 600), took("B", 60, first: false), took("C", 60, first: false)]) == nil, "a first build does not stand for the next ones, nor other games' rebuilds")
+expect(estimate("A", input: 2_000, [took("B", 60), took("C", 120), took("D", 600)]) == .fromOthers(240, count: 3), "the middle rate of the others, by size")
+expect(estimate("A", engine: "nxkit", [took("B", 60), took("C", 120)]) == nil, "another engine's builds do not count")
+
+// MARK: A compatibility report
+
+let said = PlayerVerdict(word: .problems, note: "60 fps + a glitch & \(NSHomeDirectory())/x", date: .now, version: "1.2.1", engine: "horizonnative", commit: "0696af07aa", made: nil)
+let form = PlayerVerdictText.report(said, game: game, mac: nil, engineName: "HorizonNative", appVersion: "2.3.0")
+let answers = Dictionary(uniqueKeysWithValues: (URLComponents(url: form, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+expect(form.host() == "github.com" && form.path() == "/iCosiSenpai/AetherNX/issues/new" && answers["template"] == "compatibility_report.yml", "the report opens the form \(form)")
+expect(answers["result"] == "Works with problems" && answers["engine"] == "HorizonNative (0696af07), AetherNX 2.3.0" && answers["device"] == nil, "with the answers in it \(answers)")
+expect(answers["notes"]?.hasPrefix("60 fps + a glitch & ") == true && !form.absoluteString.contains("+") && !(answers["notes"] ?? NSHomeDirectory()).contains(NSHomeDirectory()),
+       "the player's words as written, without the home folder")
+
 try? fm.createDirectory(atPath: "\(root)/mods-check/Cheats", withIntermediateDirectories: true)
 try? "[Infinite HP]\n04000000 00000000 00000063\n{Master}\n[Max Gold]\n".write(toFile: "\(root)/mods-check/Cheats/0123456789ABCDEF.txt", atomically: true, encoding: .utf8)
 expect(GameExtras.cheatFiles(in: "\(root)/mods-check/Cheats", titleID: title).map(\.cheats) == [3], "a cheat file and how many cheats it has")
