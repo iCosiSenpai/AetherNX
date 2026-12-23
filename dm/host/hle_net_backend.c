@@ -809,14 +809,18 @@ long dm_net_send(int guest, const void *buf, unsigned long len, int flags, const
     net_ref r; if (net_borrow(guest, &r)) return -1;
     if (r.type == 2 && len > NET_UDP_MAX) { close(r.fd); return net_error(90); }   // EMSGSIZE
     uint64_t start = net_ms();
+    // A blocking stream send returns once it has taken all the bytes, as FreeBSD's sosend does: the native descriptor never blocks and takes what its buffer has room for. A time
+    // limit after the first bytes gives their count, with the errno left as it was; any other error is the call's
+    int whole = r.type == 1 && !r.nonblock && !(flags & NX_MSG_DONTWAIT); size_t total = 0;
     if (!dm_net_lan_isolated()) {
         long result;
         for (;;) {
-            result = addr ? sendto(r.fd, buf, len, hostflags, (struct sockaddr *)&a, sizeof a) : send(r.fd, buf, len, hostflags); int err = errno;
-            if (result >= 0) break;
+            const char *p = buf ? (const char *)buf + total : NULL;
+            result = addr ? sendto(r.fd, p, len - total, hostflags, (struct sockaddr *)&a, sizeof a) : send(r.fd, p, len - total, hostflags); int err = errno;
+            if (result >= 0) { total += (size_t)result; result = (long)total; if (whole && result && total < len) continue; break; }
             if (err != EAGAIN || r.nonblock || (flags & NX_MSG_DONTWAIT)) { result = net_error(net_errno(err)); break; }
             int w = net_wait(&r, POLLOUT, r.send_ms, start);
-            if (w) { result = net_error(w); break; }
+            if (w) { result = w == 11 && total ? (long)total : net_error(w); break; }
         }
         close(r.fd); return result;
     }
@@ -831,7 +835,7 @@ long dm_net_send(int guest, const void *buf, unsigned long len, int flags, const
     for (;;) {
         if (want && !fetched) { npeers = net_fanout_peers(peers, DM_NET_LAN_PEER_CAP); fetched = 1; }
         net_slot *s = net_lock_slot(&r);
-        if (!s) break;
+        if (!s) { result = -1; break; }
         if (!addr && s->connection == NET_BROADCAST_PEER && !fetched) {
             uint32_t conn_bcast = s->conn_addr;
             pthread_mutex_unlock(&g_net_lock);
@@ -839,13 +843,13 @@ long dm_net_send(int guest, const void *buf, unsigned long len, int flags, const
             want = 1;
             continue;
         }
-        result = net_send_lan_locked(r.fd, s, buf, len, hostflags, addr ? &a : NULL, index, broadcast, bcast_if, peers, npeers);
+        result = net_send_lan_locked(r.fd, s, buf ? (const char *)buf + total : NULL, len - total, hostflags, addr ? &a : NULL, index, broadcast, bcast_if, peers, npeers);
         int err = errno;
         pthread_mutex_unlock(&g_net_lock);
-        if (result >= 0) break;
+        if (result >= 0) { total += (size_t)result; result = (long)total; if (whole && result && total < len) continue; break; }
         if (err != EAGAIN || r.nonblock || (flags & NX_MSG_DONTWAIT)) { result = net_error(net_errno(err)); break; }
         int w = net_wait(&r, POLLOUT, r.send_ms, start);
-        if (w) { result = net_error(w); break; }
+        if (w) { result = w == 11 && total ? (long)total : net_error(w); break; }
     }
     close(r.fd); return result;
 }

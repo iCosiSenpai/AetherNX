@@ -1936,6 +1936,14 @@ Other games with a built-in IPv4 LAN mode can reuse this backend when their Swit
 - **Check:** `t_net` provides a thread-local `__errno_location` cell and verifies failed `SendTo` (97), empty `MSG_DONTWAIT` `Recv` (11), direct guest `errno` reads via `GetLastError` / `GetLastErrno`, `SetLastErrno`, pointer-returning `GetHostEntByName` and resolver failures (100), empty non-blocking `EventFdRead` (11), and that succeeding `POLLNVAL` `Poll` and partial `MSG_WAITALL` `Recv` leave `errno` untouched (also under ASan/UBSan and TSan).
 - **Found on:** [Super Mario Bros. Wonder](../../dm/games/010015100B514000/README.md) 1.2.1, on an iPhone, with the network transport from the PR author's fork (PR #3433). With guest errno synced, its online sign-in, room creation and room search went through; this revised implementation on `main` is verified by the unit and sanitizer tests above and has not yet been run in an online game session on this head.
 
+### Network mode: a blocking send returned before it had sent everything
+
+- **Symptom:** in `DM_NETWORK=lan` or online play, a large message on a blocking TCP socket arrives cut short: `Send` (or `Write`, `SendMsg`) gives back fewer bytes than it was handed, and a game that does not send the rest leaves the other side waiting.
+- **Cause:** Horizon's sockets are FreeBSD's, whose blocking stream send waits until it has taken every byte. The host's native sockets never block, so one native call takes what the send buffer has room for, and `dm_net_send` returned that count.
+- **Fix:** `hle_net_backend.c`, `dm_net_send`: on a stream that blocks (no `O_NONBLOCK`, no `MSG_DONTWAIT`) it goes on until all bytes are taken. `SO_SNDTIMEO` running out after the first bytes gives their count, and any other error is the call's, as FreeBSD's `kern_sendit` has it.
+- **Check:** `t_net` and `t_net --online` send 8 MiB to a peer that reads late, then a send cut by its time limit, one with a full buffer, and `MSG_DONTWAIT`.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Network mode: `RecvMsg` and `SendMsg`
 
 - **Symptom:** in network mode, a game that uses gRPC (`nn::npln`) connects its TCP socket, then gets nowhere: every read and write fails, and the request ends as UNAVAILABLE (Super Mario Bros. Wonder shows 2321-4992 in its online menu).
