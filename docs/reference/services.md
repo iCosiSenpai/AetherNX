@@ -183,6 +183,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `dm/host/tests/t_fs.c` checks a repeat mount on the same save. `t_fs_case.c` checks that a writable mount cannot replace the same read-only name. The Mac 60 fps run completed both campaign autosaves.
 - **Found on:** [DOOM Eternal](../../dm/games/0100B1A00D8CE000/README.md).
 
+### A game listed the files macOS leaves in a folder
+
+- **Symptom:** after a save folder was opened in Finder (the launcher's Show Save in Finder), or with a mod folder that was, a game that lists that folder finds a file named `.DS_Store` it does not know, and cannot delete a folder it has emptied. An exFAT drive adds `._<name>` files to a mod folder. Nintendo Switch Sports Resort crashes on such a stranger in its own folders (`romfs_image.py`, `ARTIFACTS`).
+- **Cause:** `ReadDirectory` and `GetDirectoryEntryCount` gave every host entry. Cloud saves have always left `.DS_Store` out.
+- **Fix:** `hle_fs.c`: a writable mount's folders are listed and counted without `.DS_Store`, and `DeleteDirectory` takes a folder holding only that for empty (`guest_rmdir`). A mod folder's layer leaves out `.DS_Store` and `._*`. The game's own files are listed as they are: some games ship a `.DS_Store`.
+- **Check:** `t_fs_directory`: the listing, the count and the delete in a writable mount, and a mod folder over a game folder that has a `.DS_Store` of its own.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Saves named before backslash paths
 
 - **Symptom:** after a rebuild, a game shows every file of its file select as new, while its save folder holds names that start with a backslash (`\savedata0.bin`, `\screenshot0.bin`).
@@ -440,6 +448,22 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Fix:** `dir_next` in `hle_fs.c` gives the next entry without `.` and `..`, and NULL with `errno` 0 at the end or set on a failure; the name index, the path walk, the recursive delete and clean, `ReadDirectory`, `GetDirectoryEntryCount` and the overlay snapshot (`OpenDirectory`) use it and fail on a failure. A name index that could not be read is not kept, so the next lookup reads the folder again. `make -C dm/host/tests GAME=<id> fs-directory` (`t_fs_directory`) fails a folder's reading at once and after one entry in each of them.
 - **Found on:** a code audit's reproduction with an injected `EIO` (2026-11-13); no game log has shown it.
 
+### With many mods on, the last ones changed nothing
+
+- **Symptom:** with a few dozen mods on, those lowest in the order do nothing, although the start's `mods:` lines list every one of them.
+- **Cause:** a mount kept its `DM_ROMFS_OVERLAY` (or `DM_AOC_OVERLAY_<index>`) list in 4,096 bytes and cut the rest without a word: about 30 folders under an iCloud Drive path. The report reads the variable itself, so it showed them all. A listing of a folder also stopped at 64 mod folders.
+- **Fix:** `hle_fs.c`: the mount holds the whole list (`set_overlay`), and `dir_snapshot` takes every folder of it.
+- **Check:** `t_fs` mounts 70 mod folders, over 4,096 bytes of paths: a file only the last one has is read and listed.
+- **Found on:** the audit of 2026-12-23, from the code.
+
+### The mods packed in a Mac app did nothing from a folder with a slash in its name
+
+- **Symptom:** a Mac app built with `--romfs-overlay` runs without its mods from a Finder folder such as "Switch 1/2": `[RED] mods: RomFS overlay …/Switch 1 is not a folder`.
+- **Cause:** macOS stores that `/` as `:`, the separator of `DM_ROMFS_OVERLAY`, so each packed folder's path was read as two. `DM_AOC_DIR` had the same fault with packed add-ons.
+- **Fix:** `launcher.c` (`packed_romfs_overlays`) doubles each `:` of those paths, and every reader of the mod folder lists (`hle_fs.c`, `hle_exl.c`, `hle_mods.c`) takes `::` for a `:` in a path (`path_list.h`).
+- **Check:** `t_fs` reads and lists a mod folder with `:` in its path; `test_nsp_mac_app` starts a modded app from "Switch 1:2". The player's own mod folders with `:` in their paths are still left out, as the mods' lists say.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Opening a large folder with an overlay set takes seconds
 
 - **Symptom:** with `DM_ROMFS_OVERLAY` set, `OpenDirectory` on a RomFS folder of tens of thousands of entries takes seconds, during which every other path call waits for the path lock.
@@ -461,6 +485,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Fix:** `hle_fs.c` (`vf_open`, `vf_build_pair`; the index format in `arh1.h`) virtualizes an ARH1 `.arh`/`.ard` pair on demand on read-only mounts when mod folders exist (`m->overlay`, then `DM_ROMFS_OVERLAY`, then `DM_AOC_OVERLAY_<index>` sorted numerically, deduplicated with trailing slashes stripped). Before allocating any cache entry, `vf_open` verifies that both base files exist, neither is replaced whole in the mount's overlay, and the index begins with `"arh1"`. The index read, recursive `FTS_LOGICAL` mod walk, and table patching run off `g_path_lock` and `g_vf_lock`: each non-empty mod file matching an ARH1 entry (exact or lowercase) that the base RomFS does not have loose is appended past the archive's end (16-byte aligned, XBC1 flag cleared, expanded size 0; empty files are skipped with a `[RED]` line). Virtual archives live in a bounded refcounted LRU cache (`VF_CACHE_MAX = 16`) with a separate bounded negative-lookup ring (`VF_NEG_MAX = 64`), growable generation-checked handles (`VF_HANDLE`, bit 57), and a bounded refcounted mod-file FD cache (`VF_MOD_FD_MAX = 16`): probing missing or non-ARH1 files never aborts, `Unmount` invalidates cached pairs and flushes idle FDs while pinning any still-open handles until `CloseFile`, and `DM_FSLOG` records the guest archive path.
 - **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_fs_archive`: synthetic encrypted ARH1 indexes and archives covering precedence, case-insensitive lookup, empty-remainder trie paths, empty-file skip, trailing slashes, symlinks, whole-file override suppression, `MountAddOnContent` with `DM_AOC_OVERLAY_<n>`, 195 missing/non-ARH1 probes, >16 simultaneous open archives with cache eviction and bounded mod FDs, and `Unmount`/remount lifetimes.
 - **Found on:** [Xenoblade Chronicles 3](../../dm/games/010074F013262000/README.md#found-on-this-game) (upstream PR #3153): 12 base members (29.6 MB) and 8 per DLC archive replaced on Apple M6 at 60 fps (16.62 ms p50). Xenoblade Chronicles 2's Switch 2 Edition (`0400E95004038001`) keeps the Torna add-on's files in the base's `bf2.arh`, where Switch mods for that add-on land.
+
+### A Mii made in one game was lost to another running beside it
+
+- **Symptom:** with two games open on the Mac, a Mii one of them made is gone after the other makes one, and a save that names it finds none.
+- **Cause:** every game keeps its new Miis in the one `<DM_SYSTEM_DIR>/host/MiiDatabase.dat`, read once at its start and written whole from its own copy.
+- **Fix:** `hle_mii.c`: before it writes, `mii_host_save` takes a lock beside the file and adds the Miis that came in since (`mii_host_merge`), after its own, so that the places a game was given stand.
+- **Check:** `t_mii` puts another game's Mii in the file between two `AppendMii` calls.
+- **Found on:** the audit of 2026-12-23, from the code.
 
 ### System data stand-in for the MiiModel archive
 
@@ -541,6 +573,22 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Fix:** a name longer than `NAME_MAX` gets a physical name of its own (`.dm-case-N`) with the game's name in the `org.d2rmobile.guest-name` attribute, the way a case collision does (`path_component`). Listing, opening, renaming and the cloud's packed save use the game's name. A name over 0x300 bytes is still refused, as on Horizon.
 - **Found on:** the host audit of 2026-12-17, from the code.
 - **Check:** `t_fs` (13) makes a 0x300-byte file and a 256-byte folder, lists, reads and renames them after a Commit and a new mount, and refuses a longer name.
+
+### An iPhone's save with two names that differ in case never came in on a Mac
+
+- **Symptom:** `[RED] save sync: bringing the cloud's save in failed (errno=17): playing on with this device's` at every start on the Mac, and nothing is sent either.
+- **Cause:** an iPhone's volume tells `A.sav` from `a.sav`, so the host there keeps both under their own names and packs them so. A Mac's volume takes them for one file, and unpacking stopped at the second (`EEXIST`).
+- **Fix:** `save_sync.c`, `open_beside`: the second file gets a name of its own (`.dm-case-<n>`) with the game's in the attribute, as `hle_fs.c` writes such a file itself. The Mac's next send packs it that way, which an iPhone reads too. Two entries of the very same path are still refused.
+- **Check:** `t_save_sync_metadata` (names that differ in case); the failure was seen with a save packed on a case-sensitive APFS image.
+- **Found on:** the audit of 2026-12-23, synthetic saves; no game known to do this.
+
+### The first cloud save never arrived in a folder on an exFAT drive or a network share
+
+- **Symptom:** with the cloud saves folder on an exFAT or FAT drive, or a share without exclusive renames, each send ends in `[RED] save sync: sending to <folder>/<title ID>/save.dmsync failed (errno=45)` and the folder never holds a save.
+- **Cause:** the first store of a save publishes its part file with `renamex_np(RENAME_EXCL)`, so that a save another device sent meanwhile is not replaced. Those volumes answer `ENOTSUP`. A later store uses a plain `rename` after comparing the file, but there was never a first one.
+- **Fix:** `save_sync.c`, `rename_new`: on `ENOTSUP` the name is looked at first (`lstat`) and the part renamed only when nothing is there. The per-title folder lock, held by then, keeps this machine's other stores out; against another machine it is as strong as the compare a later store makes.
+- **Check:** `t_save_sync_metadata` ("a cloud folder without RENAME_EXCL") stores the first save with `RENAME_EXCL` answering `ENOTSUP`, and keeps a save, or an iCloud placeholder, that is there already. `renamex_np` was seen to answer `ENOTSUP` on exFAT and FAT32 disk images (macOS 27).
+- **Found on:** the audit of 2026-12-23; no game needed.
 
 ### Interrupted cloud sends left part files in the cloud folder
 
@@ -1444,11 +1492,18 @@ Most service calls can be found before they crash, before the first boot or the 
 
 ### The software keyboard reads the SDK's work buffer
 
-- **Symptom:** `CRASH sig=11` in `swkbd_u16_to_u8` under `swkbd_show` when the player opens the world-name keyboard. On SDK 18 and later: the keyboard opens without the text the game set (`swkbd: title '…' initial '' limit …` while the game had called `SetInitialText`).
+- **Symptom:** `CRASH sig=11` in `swkbd_u16_to_u8` under `swkbd_show` when the player opens the world-name keyboard. On SDK 18 and later: the keyboard opens without the text the game set (`swkbd: title '…' initial (0 characters) limit …` while the game had called `SetInitialText`).
 - **Cause** — The host read the initial-text work-buffer pointer from `ShowKeyboardArg+0x4d0`, while `KeyboardConfig` grew across SDK versions and moved `ShowKeyboardArg.workBuf`: `+0x3e0` on SDK 1 (Rayman Legends 1.3.1), `+0x400` on SDK 3–5 (Manual Samuel 3.5.3, Mario Kart 8 Deluxe 4.4.0, Minecraft 4.4.1, OKAMI HD 4.5.0, Cuphead 5.5.0), `+0x4d0` on SDK 6–16 (Fire Emblem: Three Houses 6.5.0 through Super Mario Bros. Wonder 16.2.12), and `+0x518` on SDK 18–22 (LEGO Voyagers 18.3.2, Kirby and the Forgotten Land Switch 2 Edition 19.3.7, Pokémon Friends 19.3.11, LOLLIPOP CHAINSAW RePOP 20.5.17, Ocarina of Time Switch 2 22.2.8). Reading past an older struct dereferenced stack or heap garbage (`CRASH sig=11` on Minecraft); reading `+0x4d0` on SDK 18+ landed in bytes `MakePreset` cleared and dropped the initial text.
 - **Fix** — `loader.c` (`dm_sdk_swkbd_workbuf_offset`) decodes `ShowKeyboardArg.workBuf`'s byte offset directly from the mapped SDK's `nn::swkbd::SetInitialText` and `SetInitialTextUtf8` exports (requiring their `+0x3c0`/`+0x3c4` base register and `>= 0x3c8` 64-bit load offset to be unique and consistent; verified across 162 SDK binaries from 1.3.1 through 22.2.8). `hle_swkbd.c` uses that decoded offset first, falls back to the verified SDK-version table (`1 → +0x3e0`, `3–5 → +0x400`, `6–16 → +0x4d0`, `18+ → +0x518`) when no SDK module exposes it, and fails closed (logging `[RED]` and skipping initial text) on an unknown SDK (`0`) or unverified boundary (`2`, `17`) rather than reading past an older struct.
 - **Found on** — [Minecraft: Nintendo Switch Edition](../../dm/games/01006BD001E06000/README.md). SDK 18 and later: Pokémon Friends (`010008C01E742000`, SDK 19.3.11, a provisional profile; no game note in the repository) renaming the player, upstream issue #3546.
 - **Check** — `t_symbols` exercises `dm_sdk_swkbd_workbuf_offset` across synthetic SDK 1/3–5/6–16/18+/future code and mismatch/ambiguity/bounds failures; `t_swkbd` checks the decoded offset, SDK 1/4/16/19 fallbacks, and fail-closed handling (with an exact-sized heap buffer under ASan) for SDK `0`, `2` and `17`.
+
+### What the player typed stood in the log
+
+- **Symptom:** the game's log has the text of every keyboard box in clear (`swkbd: … → OK '…'`), a password for a game's own account service among them, and `scripts/bug_report.py` puts that log in its zip.
+- **Fix:** `hle_swkbd.c`, `log_text`: the lines give the text's length, for the initial text too. A scripted run (`DM_KBD`) still shows it.
+- **Check:** `t_swkbd` reads the log of a typed and of a scripted text.
+- **Found on:** the audit of 2026-12-23, from the code.
 
 ### The inline keyboard as a resident library applet
 
@@ -1775,6 +1830,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_online` and `t_net --online`. `t_online` covers the settings, the name rules, the id token's claims, both `addrinfo` layouts through the network mode's resolver, the TLS refusals and the built-in certificates. The offline tests link `tests/online_stub.c`, so their paths stay as they were.
 - **Found on:** no game yet. Mario Kart 8 Deluxe 4.0.1 and Mario Kart World 1.8.0 are the first targets; their game files were not on the test Mac on 2026-11-29.
 
+### The last typed address of a full room was dropped
+
+- **Symptom:** with 15 or 16 addresses in the launcher's peers field (`DM_LAN_PEERS`), separated by a comma and a space, the last devices are never asked: `lan: explicit peers 15: …`.
+- **Cause:** the list was copied into 256 bytes. Cut inside an address, the rest could read as another device's.
+- **Fix:** `lan_discovery.m` reads the whole list.
+- **Check:** `t_lan_discovery`: 16 addresses, 270 characters.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Local wireless over the local network
 
 - **Symptom:** before it, a game's local wireless mode found no one and could make no room: `ldn::Initialize` failed and the state stayed "none", as on a console with its wireless off.
@@ -1919,6 +1982,14 @@ Other games with a built-in IPv4 LAN mode can reuse this backend when their Swit
 - **Fix:** in network mode, `dm_sk_errno` and `dm_sk_set_errno` in `hle_net.c` resolve `__errno_location` once (`pthread_once`) and read/write the calling thread's `*__errno_location()` alongside `t_skerr`, always with no host mutex held. Every socket hook—including `GetLastError`, `GetLastErrno`, `nnsocketGetLastErrno`, `nnsocketSetLastErrno`, `GetHostEntByName`, and resolver cuts—shares that single store without per-hook wrappers; `hle_net.c`'s fallback errors (`EventFdRead` EAGAIN and `ENETDOWN`) use Linux errno numbers (11 and 100) in network mode, and `hle_net_backend.c`'s `POLLNVAL` borrow and partial `MSG_WAITALL` receive no longer overwrite errno on succeeding calls. Offline nothing changes, and a game without `__errno_location` keeps only the host's copy.
 - **Check:** `t_net` provides a thread-local `__errno_location` cell and verifies failed `SendTo` (97), empty `MSG_DONTWAIT` `Recv` (11), direct guest `errno` reads via `GetLastError` / `GetLastErrno`, `SetLastErrno`, pointer-returning `GetHostEntByName` and resolver failures (100), empty non-blocking `EventFdRead` (11), and that succeeding `POLLNVAL` `Poll` and partial `MSG_WAITALL` `Recv` leave `errno` untouched (also under ASan/UBSan and TSan).
 - **Found on:** [Super Mario Bros. Wonder](../../dm/games/010015100B514000/README.md) 1.2.1, on an iPhone, with the network transport from the PR author's fork (PR #3433). With guest errno synced, its online sign-in, room creation and room search went through; this revised implementation on `main` is verified by the unit and sanitizer tests above and has not yet been run in an online game session on this head.
+
+### Network mode: a blocking send returned before it had sent everything
+
+- **Symptom:** in `DM_NETWORK=lan` or online play, a large message on a blocking TCP socket arrives cut short: `Send` (or `Write`, `SendMsg`) gives back fewer bytes than it was handed, and a game that does not send the rest leaves the other side waiting.
+- **Cause:** Horizon's sockets are FreeBSD's, whose blocking stream send waits until it has taken every byte. The host's native sockets never block, so one native call takes what the send buffer has room for, and `dm_net_send` returned that count.
+- **Fix:** `hle_net_backend.c`, `dm_net_send`: on a stream that blocks (no `O_NONBLOCK`, no `MSG_DONTWAIT`) it goes on until all bytes are taken. `SO_SNDTIMEO` running out after the first bytes gives their count, and any other error is the call's, as FreeBSD's `kern_sendit` has it.
+- **Check:** `t_net` and `t_net --online` send 8 MiB to a peer that reads late, then a send cut by its time limit, one with a full buffer, and `MSG_DONTWAIT`.
+- **Found on:** the audit of 2026-12-23, from the code.
 
 ### Network mode: `RecvMsg` and `SendMsg`
 
@@ -2319,6 +2390,14 @@ Other games with a built-in IPv4 LAN mode can reuse this backend when their Swit
 - **Found on:** [Mario Tennis Fever](../../dm/games/0400D4201C6EA000/README.md) (SDK 20.5.17). Kirby's Dream Buffet, upstream issue #1569, logged the old take-over's `[RED] more than 16 font engines with a small work buffer`; its later crash is not shown to follow from it.
 
 ## C library, time and random numbers
+
+### A time past the calendar gave a random date
+
+- **Symptom:** `nn::time::ToCalendarTime` of a time no calendar holds (a "never" kept as the largest `PosixTime`) answers success with a date, a zone name and an offset left from other calls.
+- **Cause:** `localtime_r` gives up on such a time and leaves its result unset, and the host copied it out; a year over 32,767 was cut to 16 bits.
+- **Fix:** `hle_time.c` answers `ResultOverflowed` (module 116, description 201), as the time service does, and writes nothing.
+- **Check:** `t_time`: both ends of a `PosixTime`, and a year no 16-bit field holds.
+- **Found on:** the audit of 2026-12-23, from the code.
 
 ### Time zone rules, calendar conversion and the network clock
 

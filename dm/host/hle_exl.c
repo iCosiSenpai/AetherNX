@@ -7,6 +7,7 @@
 // verified against build_id via code_write.h) is refused with a red line, as a cheat's code write is (hle_cheats.c). Mac only: iOS code pages are signed and cannot be written.
 #include "hle.h"
 #include "code_write.h"
+#include "path_list.h"
 #include <ctype.h>
 #include <dirent.h>
 #include <libkern/OSCacheControl.h>
@@ -262,9 +263,9 @@ int dm_exl_mod_modules(const char **names, int n, int room) {
 #endif
     const char *ov = getenv("DM_ROMFS_OVERLAY");
     if (!ov || !*ov || n < 1) return n;
-    char *list = strdup(ov); if (!list) return n;
-    for (char *save = NULL, *rd = strtok_r(list, ":", &save); rd; rd = strtok_r(NULL, ":", &save)) {
-        char root[1024]; strlcpy(root, rd, sizeof root);
+    char root[1024];
+    while (dm_path_list_next(&ov, root, sizeof root)) {
+        if (!*root) continue;
         size_t l = strlen(root); while (l > 1 && root[l - 1] == '/') root[--l] = 0;
         char *sl = strrchr(root, '/'); if (sl && !strcasecmp(sl + 1, "romfs")) *sl = 0;   // <mod>/romfs → <mod>; a mod whose files are in the folder itself stays as it is
         char exefs[1100], f[1300];
@@ -320,6 +321,5 @@ int dm_exl_mod_modules(const char **names, int n, int room) {
         }
         for (int j = 0; j < nf; j++) free(found[j]);
     }
-    free(list);
     return n;
 }

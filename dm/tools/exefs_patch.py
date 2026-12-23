@@ -122,7 +122,7 @@ def parse_pchtxt(text: str) -> tuple[str, list[tuple[int, bytes]] | None]:
                 if c == '\\' and k + 1 < len(rest):
                     k += 1
                     c = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0'}.get(rest[k], rest[k])
-                buf += c.encode('latin1')
+                buf += c.encode('utf-8', 'surrogateescape')   # the bytes the file has: read_pchtxt keeps those that are no UTF-8
                 k += 1
             if k >= len(rest):
                 return bid, None
@@ -141,6 +141,11 @@ def parse_pchtxt(text: str) -> tuple[str, list[tuple[int, bytes]] | None]:
         if at >= 0 and b:
             out.append((at, b))
     return bid, out
+
+
+def read_pchtxt(data: bytes) -> tuple[str, list[tuple[int, bytes]] | None]:
+    """parse_pchtxt for a file's bytes: a byte order mark (Windows editors) is no part of the first line, and a string's bytes are written as they are in the file."""
+    return parse_pchtxt(data.decode('utf-8-sig', 'surrogateescape'))
 
 
 def bid_match(file_hex: str, module_hex: str) -> bool:
@@ -227,7 +232,7 @@ def files_for(dirs: list[str], module_bid: str) -> list[tuple[str, str, list[tup
                 with open(p, 'rb') as f:
                     data = f.read()
                 if low.endswith('.pchtxt'):
-                    bid, recs = parse_pchtxt(data.decode('utf-8', 'replace'))
+                    bid, recs = read_pchtxt(data)
                     if not bid_match(bid, module_bid):
                         continue
                     if recs is None:

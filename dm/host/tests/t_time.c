@@ -56,6 +56,11 @@ static void check_utc_libc(void) {
     Result (*cal)(CalendarTime *, CalendarAdditionalInfo *, const int64_t *) = hook("_ZN2nn4time14ToCalendarTimeEPNS0_12CalendarTimeEPNS0_22CalendarAdditionalInfoERKNS0_9PosixTimeE");
     CalendarTime ct; CalendarAdditionalInfo ai;
     CHECK(cal && cal(&ct, &ai, &save) == RES_OK && ct.day == 16 && ct.hour == 1 && ct.minute == 44 && ai.offset == 9 * 3600, "ToCalendarTime converts in the host zone (01:44 KST)");
+    int64_t never[] = {INT64_MAX, INT64_MIN, 253402300800000ll};   // the ends of a PosixTime, and a year no 16-bit field holds
+    for (int i = 0; i < 3; i++) {
+        CalendarTime ct0 = ct; CalendarAdditionalInfo ai0 = ai;
+        CHECK(cal && cal(&ct0, &ai0, &never[i]) == TIME_RES_OVERFLOWED && !memcmp(&ct0, &ct, sizeof ct) && !memcmp(&ai0, &ai, sizeof ai), "a time past the calendar is ResultOverflowed, nothing written");
+    }
     setenv("TZ", "UTC", 1); tzset();
 }
 // The SDK's detail:: periodic benefit claim, as guest_sym finds it: records what the host's public entry passed on and answers 7

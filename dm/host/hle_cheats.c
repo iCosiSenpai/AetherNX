@@ -1282,13 +1282,21 @@ static int value_set_locked(cheat_t *c, const char *text) {
         raw = v;
     }
     if (errno || end == text || (end && *end && !isspace((unsigned char)*end))) return -1;
-    if ((c->has_min && d < c->vmin) || (c->has_max && d > c->vmax)) return -1;
+    if ((c->has_min && !(d >= c->vmin)) || (c->has_max && !(d <= c->vmax))) return -1;   // "nan" is in no range
     int per = w == 8 ? 2 : 1;
     for (int k = 0; k + per <= c->nvw; k += per) {
         if (per == 2) { c->ins[c->vw[k]] = (uint32_t)(raw >> 32); c->ins[c->vw[k + 1]] = (uint32_t)raw; }
         else c->ins[c->vw[k]] = (uint32_t)raw;
     }
     return 0;
+}
+
+// A float as the shortest decimal text that reads back as the same value: %g alone keeps 6 digits, so 1234567 came back from <build>.values as 1234570
+static void float_text(double v, int f32, char *out, size_t n) {
+    for (int digits = 6; ; digits++) {
+        snprintf(out, n, "%.*g", digits, v);
+        if (digits >= (f32 ? 9 : 17) || (f32 ? strtof(out, NULL) == (float)v : strtod(out, NULL) == v)) return;
+    }
 }
 
 // The current value of an ask cheat as text in its type ("" when it takes none)
@@ -1298,8 +1306,8 @@ static void value_get(const cheat_t *c, char *out, size_t n) {
     if (!c->ask || !w || !c->nvw) return;
     uint64_t raw = w == 8 && c->nvw >= 2 ? ((uint64_t)c->ins[c->vw[0]] << 32) | c->ins[c->vw[1]] : c->ins[c->vw[0]] & width_mask(w);
     char k = c->type[0];
-    if (k == 'f' && w == 4) { uint32_t u = (uint32_t)raw; float f; memcpy(&f, &u, 4); snprintf(out, n, "%g", f); }
-    else if (k == 'f') { double v; memcpy(&v, &raw, 8); snprintf(out, n, "%g", v); }
+    if (k == 'f' && w == 4) { uint32_t u = (uint32_t)raw; float f; memcpy(&f, &u, 4); float_text(f, 1, out, n); }
+    else if (k == 'f') { double v; memcpy(&v, &raw, 8); float_text(v, 0, out, n); }
     else if (k == 's') { int sh = 64 - 8 * (int)w; snprintf(out, n, "%lld", (long long)((int64_t)(raw << sh) >> sh)); }
     else snprintf(out, n, "%llu", (unsigned long long)raw);
 }
@@ -1372,9 +1380,10 @@ static int name_hex16(const char *name) {
     return 1;
 }
 
-static char g_cand[CAND_MAX][2048]; static int g_ncand;
+static char g_cand[CAND_MAX + 1][2048]; static int g_ncand;
 
-// Collect the .txt files of one folder (case-insensitive suffix, .enabled ignored), deduped by path
+// Collect the .txt files of one folder (case-insensitive suffix, .enabled ignored), deduped by path. The last place is
+// this build's own file's: one folder may serve many games, and past CAND_MAX files it was not found
 static void collect_dir(const char *dir_) {
     DIR *d = opendir(dir_);
     if (!d) return;
@@ -1382,7 +1391,7 @@ static void collect_dir(const char *dir_) {
     while ((e = readdir(d))) {
         size_t n = strlen(e->d_name);
         if (n < 5 || strcasecmp(e->d_name + n - 4, ".txt")) continue;
-        if (g_ncand >= CAND_MAX) break;
+        if (g_ncand >= CAND_MAX + name_is_build(e->d_name, g_build)) continue;
         char *p = g_cand[g_ncand];
         snprintf(p, 2048, "%s/%s", dir_, e->d_name);
         int dup = 0;

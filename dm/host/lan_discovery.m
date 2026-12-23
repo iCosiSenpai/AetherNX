@@ -68,7 +68,7 @@ static pthread_mutex_t g_route_lock = PTHREAD_MUTEX_INITIALIZER;
 static lan_routes g_routes;
 static uint32_t g_explicit[DM_LAN_PEER_CAP];
 static int g_nexplicit;
-static char g_explicit_logged[256];        // the last "explicit peers" line, so each change logs once
+static char g_explicit_logged[20 + DM_LAN_PEER_CAP * (INET_ADDRSTRLEN + 1)];        // the last "explicit peers" line, so each change logs once
 static int g_explicit_said;
 static uint32_t g_cached[DM_LAN_PEER_CAP];
 static int g_ncached;
@@ -213,9 +213,8 @@ static void ensure_instance(void) {
 static void parse_explicit(void) {
     g_nexplicit = 0;
     const char *s = getenv("DM_LAN_PEERS");
-    if (s && *s) {
-        char buf[256];
-        snprintf(buf, sizeof buf, "%s", s);
+    char *buf = s && *s ? strdup(s) : NULL;   // whole: cut at 255 characters, a full room lost its last address, or kept a part of it that reads as another
+    if (buf) {
         char *save = NULL;
         for (char *tok = strtok_r(buf, ",; \t", &save); tok && g_nexplicit < DM_LAN_PEER_CAP; tok = strtok_r(NULL, ",; \t", &save)) {
             struct in_addr a;
@@ -228,8 +227,9 @@ static void parse_explicit(void) {
             for (int i = 0; i < g_nexplicit; i++) if (g_explicit[i] == a.s_addr) seen = 1;
             if (!seen) g_explicit[g_nexplicit++] = a.s_addr;
         }
+        free(buf);
     }
-    char line[256];
+    char line[20 + DM_LAN_PEER_CAP * (INET_ADDRSTRLEN + 1)];
     int n = snprintf(line, sizeof line, "%d", g_nexplicit);
     for (int i = 0; i < g_nexplicit && n > 0 && n < (int)sizeof line; i++) {
         char ip[INET_ADDRSTRLEN];
@@ -1174,7 +1174,7 @@ void dm_lan_apply_saved_peers(void) {
             CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("launcher.DM_LAN_PEERS"), domain);
             if (value) {
                 if (CFGetTypeID(value) == CFStringGetTypeID()) {
-                    char buf[256];
+                    char buf[1024];
                     if (CFStringGetCString((CFStringRef)value, buf, sizeof buf, kCFStringEncodingUTF8) && buf[0]) setenv("DM_LAN_PEERS", buf, 0);
                 }
                 CFRelease(value);

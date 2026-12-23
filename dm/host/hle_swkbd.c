@@ -79,6 +79,14 @@ static size_t swkbd_workbuf_offset(void) {
     return 0;   // fail closed: unknown SDK (0) or unverified boundary (2, 17) must not read past an older layout
 }
 
+// What the log says of a text the player typed, or that the game had from one: its length, never the text. It may be an address or a password for the game's own account service, and
+// the log goes into bug reports (scripts/bug_report.py). A scripted run's text (DM_KBD) is shown: it is the developer's
+static const char *log_text(const char *s, char out[1100]) {
+    if (getenv("DM_KBD")) snprintf(out, 1100, "'%s'", s);
+    else { size_t n = 0; for (; *s; s++) n += (*s & 0xC0) != 0x80; snprintf(out, 1100, "(%zu character%s)", n, n == 1 ? "" : "s"); }
+    return out;
+}
+
 Result swkbd_show(void *out, const void *arg_, swkbd_input_fn input) {
     const uint8_t *arg = arg_;
     char title[HEADER_N * 3 + 1], sub[SUB_N * 3 + 1], guide[GUIDE_N * 3 + 1], init[501 * 3 + 1] = "", text[1002 * 3 + 1];
@@ -104,8 +112,9 @@ Result swkbd_show(void *out, const void *arg_, swkbd_input_fn input) {
     int r = script ? (snprintf(text, sizeof text, "%s", script), 1) : (g_swkbd_min_chars = minlen > 0 ? minlen : -1, input(title, sub, guide, init, maxlen > 0 ? maxlen : 0, text, sizeof text));
     g_swkbd_numeric_max = -1;   // the numeric box mark applies to this one time only (set by dm_textinput.c before bringing up the keyboard)
     g_swkbd_min_chars = -1;     // the minimum length applies to this one time only
-    LOG("swkbd: title '%s' initial '%s' limit %d min %d → %s%s%s", title, init, maxlen, minlen,
-        r > 0 ? "OK '" : r == 0 ? "cancel" : "no window, treated as cancel", r > 0 ? text : "", r > 0 ? "'" : "");
+    char ni[1100], nt[1100];
+    LOG("swkbd: title '%s' initial %s limit %d min %d → %s%s", title, log_text(init, ni), maxlen, minlen,
+        r > 0 ? "OK " : r == 0 ? "cancel" : "no window, treated as cancel", r > 0 ? log_text(text, nt) : "");
     if (r <= 0) return SWKBD_RESULT_CANCELED;
     if (g_swkbd_name_panel && g_swkbd_unfilter && g_swkbd_unfilter()) LOG("swkbd: naming panel -- turned off the game's ASCII input filter on the returned string (Chinese names allowed, see hle_charname.c)");
 
@@ -222,7 +231,8 @@ HLE_FORCE("_ZN2nn5swkbd14InlineKeyboard4CalcEv", "inline keyboard per-frame upda
             guest_clock_freeze_for(2, 1); r = front_text_input("", "", "", init_utf8, max, text, sizeof text); guest_clock_freeze_for(2, 0);
         }
     }
-    LOG("swkbd: inline keyboard %p → %s%s%s", kb, r > 0 ? "OK '" : enter ? "cancel" : "no enter callback, cancel", r > 0 ? text : "", r > 0 ? "'" : "");
+    char nt[1100];
+    LOG("swkbd: inline keyboard %p → %s%s", kb, r > 0 ? "OK " : enter ? "cancel" : "no enter callback, cancel", r > 0 ? log_text(text, nt) : "");
     pthread_mutex_lock(&g_ikb_mu); if (g_ikb[i].kb == kb) g_ikb[i].state = 1; pthread_mutex_unlock(&g_ikb_mu);   // the keyboard closes once the text is decided or cancelled
     if (r <= 0) { if (fn) fn(); return 1; }
     memset(&a, 0, sizeof a);

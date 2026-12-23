@@ -153,11 +153,12 @@ static void packed_romfs_overlays(const char *contents, const char *res) {
         if (!merged) ok = 0;
     }
     for (size_t i = 0; i < n; i++) {
-        char mod[PATH_MAX];
+        char mod[PATH_MAX], listed[2 * PATH_MAX + 2];
         int len = ok ? snprintf(mod, sizeof mod, "%s/%s", dir, names[i]) : -1;
         if (len > 0 && (size_t)len < sizeof mod) {
+            path_list_put(listed, sizeof listed, 0, mod);   // the app may sit in a folder whose path has a ':'
             char *next = NULL;
-            if (asprintf(&next, "%s%s%s", merged ? merged : "", merged ? ":" : "", mod) >= 0) {
+            if (asprintf(&next, "%s%s%s", merged ? merged : "", merged ? ":" : "", listed) >= 0) {
                 free(merged); merged = next;
                 fprintf(stderr, "launcher: packed mod folder %s\n", names[i]);
             } else {
