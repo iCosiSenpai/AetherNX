@@ -150,7 +150,7 @@ int main(void) {
         snprintf(q, sizeof q, "%s/o%s", ov, three[i]); create_empty_file(q);
     }
     CHECK(mount("ro", ro, 1) == RES_OK && mount("w", w, 0) == RES_OK && mount("ov", root, 1) == RES_OK, "mount a read-only folder, a writable one and one with an overlay");
-    strlcpy(g_mnt[g_nmnt - 1].overlay, ov, sizeof g_mnt[0].overlay);
+    set_overlay(&g_mnt[g_nmnt - 1], ov);
 
     for (int after = 0; after <= 1; after++) {
         fail_reading(ro, after); int opened = 0, before = read_failures;
@@ -186,7 +186,7 @@ int main(void) {
     snprintf(q, sizeof q, "%s/entry", ov); FILE *g = fopen(q, "w"); fputs("overlay!", g); fclose(g);
     snprintf(q, sizeof q, "%s/ENTRY", ov2); create_empty_file(q);
     snprintf(q, sizeof q, "%s/oa", ov2); create_empty_file(q);
-    snprintf(g_mnt[g_nmnt - 1].overlay, sizeof g_mnt[0].overlay, "%s:%s", ov, ov2);
+    { char both[2300]; snprintf(both, sizeof both, "%s:%s", ov, ov2); set_overlay(&g_mnt[g_nmnt - 1], both); }
     drop_indexes();   // a read-only folder's index is kept for the run: the folder just changed, which a game's never does
     dh = 0; count = 0; int once = 0, upper = 0, big = 0;
     CHECK(h_fs_OpenDirectory(&dh, "ov:/", DIRMODE_FILE) == RES_OK && h_fs_ReadDirectory(&count, ents, dh, 8) == RES_OK && count == 5,

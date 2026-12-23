@@ -72,7 +72,8 @@ static inline int fh_fd(uint64_t h) {
     return (int)(h - 1);
 }
 typedef struct {
-    char name[32]; char dir[1024]; char overlay[4096]; char commit[1024];
+    char name[32]; char dir[1024]; char commit[1024];
+    char *overlay;                   // the mod folders searched first, ':' between them ("" for none), never cut short: set_overlay, read under the path lock
     romfs_img *img;                  // non-NULL: dir is a RomFS image file
     int ro, immutable;
     int releasable;                  // save data, add-on content and cache storage release their names at Unmount
@@ -91,6 +92,10 @@ static int mnt_is(const mount_t *m, const char *s, size_t n) { return !m->releas
 static int mnt_named(const mount_t *m, const char *name) { return mnt_is(m, name, strlen(name)); }
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_path_lock = PTHREAD_MUTEX_INITIALIZER;
+static void set_overlay(mount_t *m, const char *list) {   // caller holds the path lock
+    char *copy = strdup(list); if (!copy) die("mod folder list allocation failed");
+    free(m->overlay); m->overlay = copy;
+}
 static void path_unlock(pthread_mutex_t **m) { pthread_mutex_unlock(*m); }
 #define PATH_LOCK() pthread_mutex_t *path_guard __attribute__((cleanup(path_unlock))) = &g_path_lock; pthread_mutex_lock(path_guard)
 static uint8_t g_fmode[MAX_HOST_FD];        // fd → open mode
@@ -266,7 +271,7 @@ static Result mount_impl(const char *name, const char *dir, int ro, int txn, int
     }
     if (!txn && back >= 0) {
         strlcpy(g_mnt[back].name, name, sizeof g_mnt[0].name);
-        strlcpy(g_mnt[back].overlay, ov, sizeof g_mnt[0].overlay);
+        set_overlay(&g_mnt[back], ov);
         g_mnt[back].released = 0;
         atomic_fetch_add(&g_mnt[back].mount_gen, 1);
         pthread_mutex_unlock(&g_lock);
@@ -279,7 +284,7 @@ static Result mount_impl(const char *name, const char *dir, int ro, int txn, int
     mount_t *m = &g_mnt[slot];
     strlcpy(m->name, name, sizeof m->name);
     m->ro = ro; m->immutable = immutable; m->releasable = releasable; m->released = 0;
-    strlcpy(m->overlay, ov, sizeof m->overlay);
+    set_overlay(m, ov);
     atomic_fetch_add(&m->mount_gen, 1);
     // The transaction directory cannot be set up (leftovers cannot be cleared / clone failed, which really happens on a full disk): do not exit; mount the committed directory read-only -- saves still read, every write fails, commits are no-ops, the committed version is untouched, and the front end is told
     // (each of these three failures used to call die: with the phone's storage full the game exited as soon as it mounted its saves)
@@ -1934,7 +1939,7 @@ static int vf_open(const char *path, int mode, uint64_t *out) {
     int mi = -1, is_arh = 0;
     uint64_t mount_gen = 0, asrc = 0, an = 0, dsrc = 0, dn = 0;
     const romfs_img *img = NULL;
-    char stem[512], arh_rest[512], ard_rest[512], mnt_name[32], mnt_dir[1024], mnt_overlay[4096];
+    char stem[512], arh_rest[512], ard_rest[512], mnt_name[32], mnt_dir[1024], *mnt_overlay = NULL;
     char arh_hp[1024] = "", ard_hp[1024] = "";
     {
         PATH_LOCK();
@@ -1970,11 +1975,13 @@ static int vf_open(const char *path, int mode, uint64_t *out) {
         mount_gen = atomic_load(&m->mount_gen);
         strlcpy(mnt_name, m->name, sizeof mnt_name);
         strlcpy(mnt_dir, m->dir, sizeof mnt_dir);
-        strlcpy(mnt_overlay, m->overlay, sizeof mnt_overlay);
+        if (!(mnt_overlay = strdup(m->overlay))) return 0;
     }
 
     vf_root_list roots;
-    if (!vf_roots_collect(mnt_overlay, &roots)) return 0;
+    int have_roots = vf_roots_collect(mnt_overlay, &roots);
+    free(mnt_overlay);
+    if (!have_roots) return 0;
 
     // Fast path: check cached pair or negative cache
     pthread_mutex_lock(&g_vf_lock);
@@ -2444,14 +2451,15 @@ static size_t names_first(char (*names)[0x301], size_t n) {
 // For an image base, only the physical overlay layers are materialized into h->snap; the sorted image child run is attached to h->img and streamed without copying or per-child lookups.
 static int dir_snapshot(dirh_t *h, const mount_t *m, const char *rest) {
     char *roots = strdup(m->overlay);
-    size_t cap = 64; char (*names)[0x301] = malloc(cap * sizeof *names);
-    const char **all = calloc(65, sizeof *all);
+    size_t cap = 64, nroots = 2; char (*names)[0x301] = malloc(cap * sizeof *names);
+    for (const char *p = m->overlay; *p; p++) nroots += *p == ':';   // the base and every mod folder
+    const char **all = calloc(nroots, sizeof *all);
     char *parent = malloc(1024), *guest = malloc(0x301), *rel = malloc(2048), *resolved = malloc(1024);
     if (!roots || !names || !all || !parent || !guest || !rel || !resolved) die("rom overlay directory snapshot allocation failed");
     size_t nn = 0; int nr = 0, err = 0;
     if (!m->img) all[nr++] = m->dir;
     char *save = NULL;
-    for (char *root = strtok_r(roots, ":", &save); root && nr < 65; root = strtok_r(NULL, ":", &save)) all[nr++] = root;
+    for (char *root = strtok_r(roots, ":", &save); root; root = strtok_r(NULL, ":", &save)) all[nr++] = root;
     for (int ri = nr - 1; ri >= 0; ri--) {
         if (!root_path(all[ri], rest, parent, 1024)) continue;
         DIR *x = opendir(parent); if (!x) continue;

@@ -440,6 +440,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Fix:** `dir_next` in `hle_fs.c` gives the next entry without `.` and `..`, and NULL with `errno` 0 at the end or set on a failure; the name index, the path walk, the recursive delete and clean, `ReadDirectory`, `GetDirectoryEntryCount` and the overlay snapshot (`OpenDirectory`) use it and fail on a failure. A name index that could not be read is not kept, so the next lookup reads the folder again. `make -C dm/host/tests GAME=<id> fs-directory` (`t_fs_directory`) fails a folder's reading at once and after one entry in each of them.
 - **Found on:** a code audit's reproduction with an injected `EIO` (2026-11-13); no game log has shown it.
 
+### With many mods on, the last ones changed nothing
+
+- **Symptom:** with a few dozen mods on, those lowest in the order do nothing, although the start's `mods:` lines list every one of them.
+- **Cause:** a mount kept its `DM_ROMFS_OVERLAY` (or `DM_AOC_OVERLAY_<index>`) list in 4,096 bytes and cut the rest without a word: about 30 folders under an iCloud Drive path. The report reads the variable itself, so it showed them all. A listing of a folder also stopped at 64 mod folders.
+- **Fix:** `hle_fs.c`: the mount holds the whole list (`set_overlay`), and `dir_snapshot` takes every folder of it.
+- **Check:** `t_fs` mounts 70 mod folders, over 4,096 bytes of paths: a file only the last one has is read and listed.
+- **Found on:** the audit of 2026-12-23, from the code.
+
 ### Opening a large folder with an overlay set takes seconds
 
 - **Symptom:** with `DM_ROMFS_OVERLAY` set, `OpenDirectory` on a RomFS folder of tens of thousands of entries takes seconds, during which every other path call waits for the path lock.

@@ -360,6 +360,21 @@ int main(void) {
     CHECK(read_fs("rom:\\data\\over", got, sizeof got) && !strcmp(got, "only-overlay") && read_fs("rom:\\data\\base", got, sizeof got) && !strcmp(got, "only-base"), "backslashes separate as slashes do, in both layers");
     CHECK(h_fs_OpenFile(&rh, "rom:/data/base", MODE_READ) == RES_OK && rh && !(rh & 15), "a folder file's handle is 16-byte aligned, as a Horizon FileAccessor pointer is (%#llx)", (unsigned long long)rh); h_fs_CloseFile(rh);
     g_nmnt = 0;
+    {   // every mod folder counts, however many: 70 of them, over 4,096 bytes of paths, and only the last one has a file of its own
+        static char list[70 * 1200]; size_t len = 0; char mod[1200];
+        for (int i = 0; i < 70; i++) {
+            snprintf(mod, sizeof mod, "%s/a mod with quite a long folder name, as many downloads have %02d", root, i); mkdir(mod, 0755);
+            len += (size_t)snprintf(list + len, sizeof list - len, "%s%s", len ? ":" : "", mod);
+        }
+        snprintf(fn, sizeof fn, "%s/last", mod); put(fn, "from the last mod");
+        setenv("DM_ROMFS_OVERLAY", list, 1);
+        CHECK(len > 4096 && h_fs_MountRom("mods", NULL, 0) == RES_OK && read_fs("mods:/last", got, sizeof got) && !strcmp(got, "from the last mod"), "a file of the 70th mod folder is read (%zu bytes of folders)", len);
+        uint64_t dh = 0; int64_t n = 0, seen = 0; DirectoryEntry e;
+        CHECK(h_fs_OpenDirectory(&dh, "mods:/", DIRMODE_DIR | DIRMODE_FILE) == RES_OK, "the mods' folder opens");
+        while (h_fs_ReadDirectory(&n, &e, dh, 1) == RES_OK && n == 1) seen += !strcmp(e.name, "last");
+        CHECK(seen == 1, "and lists that file");
+        h_fs_CloseDirectory(dh); g_nmnt = 0;
+    }
     unsetenv("DM_ROMFS_OVERLAY");
     {   // game files that are neither a folder nor a file (a stale path, a fifo) stop the rom mount with a FATAL line, in a child so the abort does not end this test
         char gone[1200], fifo[1200], out[1200]; snprintf(gone, sizeof gone, "%s/RomFS", root); snprintf(fifo, sizeof fifo, "%s/fifo", root); snprintf(out, sizeof out, "%s/fatal.txt", root);
