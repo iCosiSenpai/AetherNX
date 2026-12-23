@@ -277,3 +277,9 @@
 "Code patches: they change when AetherNX on the Mac prepares the game again." = "程式碼修補：在 Mac 上的 AetherNX 重新準備遊戲時更改。";
 "No romfs or exefs folder inside: not a mod the engine can use." = "其中沒有 romfs 或 exefs 檔案夾：不是引擎可用的模組。";
 "File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "檔案更改在下次啟動時生效；程式碼修補在 Mac 上的 AetherNX 重新準備遊戲後生效。";
+
+/* What's New 2.3.0 */
+"Code mods, from the Mac" = "來自 Mac 的程式碼模組";
+"A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "模組的程式碼修補會在 Mac 上的 AetherNX 安裝遊戲時加入。在此開啟或關閉，然後重新安裝遊戲。";
+"Clearer with VoiceOver" = "VoiceOver 更清晰";
+"Each game's mods and cheats are read once in the library, not twice." = "在資料庫中，每個遊戲的模組和金手指只朗讀一次，不再重複。";

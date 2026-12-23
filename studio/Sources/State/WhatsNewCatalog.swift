@@ -77,7 +77,18 @@ enum WhatsNewCatalog {
                           before: "Before 2.2.0: two switches, Banner light and Gold dust."),
             SettingReview(.engineAutoUpdate, title: "Engine automatic updates",
                           changed: "A rolled-back engine stays where it is until you update it.")
-        ])
+        ]),
+        WhatsNewRelease(version: "2.3.0", highlights: [
+            WhatsNewHighlight(symbol: "puzzlepiece.extension", title: "Code mods go into your games",
+                              text: "Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in."),
+            WhatsNewHighlight(symbol: "timer", title: "How long a build takes",
+                              text: "Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds.",
+                              opens: .building),
+            WhatsNewHighlight(symbol: "square.and.arrow.up", title: "Tell others how a game runs",
+                              text: "In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself."),
+            WhatsNewHighlight(symbol: "checkmark.shield", title: "Checked from top to bottom",
+                              text: "Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all."),
+        ], settings: [])
     ]
 
     static var versions: [ReleaseVersion] { releases.map(\.version) }

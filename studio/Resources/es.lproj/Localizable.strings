@@ -1762,3 +1762,13 @@
 "Without spending" = "Sin gastar";
 "Star on GitHub" = "Estrella en GitHub";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX es gratis, hecho por iCosiSenpai, y todas sus funciones seguirán siendo gratis. Una donación lo mantiene en marcha; cada botón abre su página en tu navegador.";
+
+/* What's New 2.3.0 */
+"Code mods go into your games" = "Los mods de código entran en tus juegos";
+"Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in." = "Los parches de código (.ips, .pchtxt) de los mods activados pasan a formar parte de la app cuando preparas un juego. Cada mod indica si sus parches están dentro.";
+"How long a build takes" = "Cuánto tarda una compilación";
+"Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds." = "Preparar indica cuánto tardará más o menos, según las compilaciones hechas en este Mac. Las primeras estimaciones llegan tras unas cuantas compilaciones.";
+"Tell others how a game runs" = "Cuenta cómo funciona un juego";
+"In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "En los Detalles de un juego, en Compatibilidad, Compartir abre un informe ya rellenado en GitHub. Lo lees y lo envías tú.";
+"Checked from top to bottom" = "Revisado de arriba abajo";
+"Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "Se han vuelto a revisar partidas guardadas, compilaciones, motores, menús y traducciones, y se ha corregido lo que fallaba. Las notas de la versión lo detallan todo.";

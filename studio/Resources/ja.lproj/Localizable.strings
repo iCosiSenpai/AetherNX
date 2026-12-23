@@ -1785,3 +1785,13 @@
 "Without spending" = "お金をかけずに";
 "Star on GitHub" = "GitHubでスター";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNXはiCosiSenpaiが作る無料のAppで、すべての機能はこれからも無料です。寄付は開発の継続を支えます。各ボタンはブラウザでページを開きます。";
+
+/* What's New 2.3.0 */
+"Code mods go into your games" = "コードModをゲームに組み込み";
+"Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in." = "オンになっているModのコードパッチ（.ips、.pchtxt）が、ゲームの準備時にAppの一部になります。パッチが組み込まれているかどうかはModごとに表示されます。";
+"How long a build takes" = "ビルドにかかる時間";
+"Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds." = "「準備」に、このMacでのビルドをもとにしたおおよその所要時間が表示されます。最初の推定は、何度かビルドした後に表示されます。";
+"Tell others how a game runs" = "ゲームの動作をほかの人に伝える";
+"In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "ゲームの詳細の「互換性」にある「共有」で、入力済みのレポートがGitHubに開きます。内容を確認し、自分で送信します。";
+"Checked from top to bottom" = "全体を総点検";
+"Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "セーブデータ、ビルド、エンジン、メニュー、翻訳をあらためて点検し、問題を修正しました。詳しくはリリースノートをご覧ください。";

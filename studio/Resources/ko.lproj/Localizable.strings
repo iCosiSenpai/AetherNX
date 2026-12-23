@@ -1784,3 +1784,13 @@
 "Without spending" = "돈 들이지 않고";
 "Star on GitHub" = "GitHub에서 별 주기";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX는 iCosiSenpai가 만든 무료 앱이고, 모든 기능은 계속 무료예요. 후원은 개발을 이어 가게 해 줘요. 각 버튼은 브라우저에서 해당 페이지를 열어요.";
+
+/* What's New 2.3.0 */
+"Code mods go into your games" = "코드 모드를 게임에 넣기";
+"Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in." = "게임을 준비할 때 켜 둔 모드의 코드 패치(.ips, .pchtxt)가 앱의 일부가 돼요. 패치가 들어 있는지 모드마다 알려 줘요.";
+"How long a build takes" = "빌드에 걸리는 시간";
+"Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds." = "이 Mac에서 한 빌드를 바탕으로 준비에 걸리는 대략적인 시간을 알려 줘요. 첫 예상은 빌드를 몇 번 한 뒤에 나와요.";
+"Tell others how a game runs" = "게임이 어떻게 되는지 알리기";
+"In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "게임 세부사항의 호환성에서 공유를 누르면 채워진 보고서가 GitHub에 열려요. 직접 읽고 보내면 돼요.";
+"Checked from top to bottom" = "처음부터 끝까지 점검";
+"Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "세이브, 빌드, 엔진, 메뉴, 번역을 다시 점검하고 잘못된 점을 고쳤어요. 전체 목록은 릴리스 노트에 있어요.";

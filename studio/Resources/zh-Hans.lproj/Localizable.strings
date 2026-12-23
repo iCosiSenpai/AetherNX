@@ -1784,3 +1784,13 @@
 "Without spending" = "无需花费";
 "Star on GitHub" = "在 GitHub 上加星标";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNX 由 iCosiSenpai 制作，免费使用，所有功能都将保持免费。捐赠能让它持续发展；每个按钮都会在浏览器中打开对应页面。";
+
+/* What's New 2.3.0 */
+"Code mods go into your games" = "代码模组可加入游戏";
+"Code patches (.ips, .pchtxt) of the mods that are on become part of the app when you prepare a game. Each mod says whether its patches are in." = "准备游戏时，已开启模组的代码补丁（.ips、.pchtxt）会成为 App 的一部分。每个模组都会说明其补丁是否已加入。";
+"How long a build takes" = "构建需要多久";
+"Prepare says about how long it takes, going by the builds this Mac has made. The first estimates come after a few builds." = "“准备”会根据此 Mac 完成过的构建给出大致所需时间。完成几次构建后才会有首个估计。";
+"Tell others how a game runs" = "告诉他人游戏运行情况";
+"In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself." = "在游戏的“详细信息”›“兼容性”中，“分享”会在 GitHub 上打开已填好的报告。由你查看并亲自发送。";
+"Checked from top to bottom" = "从头到尾全面检查";
+"Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all." = "我们重新审查了存档、构建、引擎、菜单和翻译，并修复了问题。完整列表见发行说明。";

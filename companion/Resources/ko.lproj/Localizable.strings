@@ -277,3 +277,9 @@
 "Code patches: they change when AetherNX on the Mac prepares the game again." = "코드 패치: Mac의 AetherNX가 게임을 다시 준비할 때 바뀌어요.";
 "No romfs or exefs folder inside: not a mod the engine can use." = "안에 romfs나 exefs 폴더가 없어요. 엔진이 쓸 수 있는 모드가 아니에요.";
 "File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "파일 변경은 다음에 시작할 때, 코드 패치는 Mac의 AetherNX가 게임을 다시 준비할 때 적용돼요.";
+
+/* What's New 2.3.0 */
+"Code mods, from the Mac" = "Mac에서 넣는 코드 모드";
+"A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "모드의 코드 패치는 Mac의 AetherNX가 게임을 설치할 때 들어가요. 여기서 켜거나 끈 다음 게임을 다시 설치해 주세요.";
+"Clearer with VoiceOver" = "VoiceOver로 더 분명하게";
+"Each game's mods and cheats are read once in the library, not twice." = "라이브러리에서 각 게임의 모드와 치트를 두 번이 아니라 한 번만 읽어요.";

@@ -277,3 +277,9 @@
 "Code patches: they change when AetherNX on the Mac prepares the game again." = "Patches de código: mudam quando o AetherNX no Mac volta a preparar o jogo.";
 "No romfs or exefs folder inside: not a mod the engine can use." = "Não há uma pasta romfs ou exefs lá dentro: não é um mod que o motor possa usar.";
 "File changes apply at the next start; code patches when AetherNX on the Mac prepares the game again." = "As alterações de ficheiros aplicam-se no próximo arranque; os patches de código, quando o AetherNX no Mac volta a preparar o jogo.";
+
+/* What's New 2.3.0 */
+"Code mods, from the Mac" = "Mods de código, a partir do Mac";
+"A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "Os patches de código de um mod entram no jogo quando o AetherNX no Mac o instala. Ativa-os ou desativa-os aqui e volta a instalar o jogo.";
+"Clearer with VoiceOver" = "Mais claro com o VoiceOver";
+"Each game's mods and cheats are read once in the library, not twice." = "Na biblioteca, os mods e batotas de cada jogo são lidos uma vez, não duas.";

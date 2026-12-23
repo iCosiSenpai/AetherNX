@@ -52,6 +52,12 @@ struct CompanionWhatsNewRelease {
 /// Every release of the Companion. A release without a setting it touched has an empty `settings`; it still has its entry.
 enum CompanionWhatsNewCatalog {
     static let releases: [CompanionWhatsNewRelease] = [
+        CompanionWhatsNewRelease(version: "2.3.0", highlights: [
+            CompanionHighlight(symbol: "puzzlepiece.extension", title: "Code mods, from the Mac",
+                               text: "A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again."),
+            CompanionHighlight(symbol: "accessibility", title: "Clearer with VoiceOver",
+                               text: "Each game's mods and cheats are read once in the library, not twice."),
+        ], settings: []),
         CompanionWhatsNewRelease(version: "2.2.0", highlights: [
             CompanionHighlight(symbol: "sparkles", title: "A first run in a few pages",
                                text: "Choose the folder, pair with the Mac by its QR code and pick a theme. Every page after the first can be skipped."),
