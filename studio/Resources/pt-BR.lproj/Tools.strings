@@ -358,7 +358,7 @@
 "updates.kept" = "{installed} é mais novo que {other}: ele é mantido";
 "updates.diverged" = "{installed} e {other} estão em linhas diferentes do projeto e nenhuma é mais nova que a outra: a instalada é mantida";
 "updates.kept_said" = "{engine}: {reason}";
-"updates.cannot_compare" = "não dá para saber se {other} é mais novo que {installed}: falta um commit no armazenamento das engines";
+"updates.cannot_compare" = "não dá para saber se {other} é mais novo que {installed}: não foi possível ler o histórico do projeto, ou ele não contém mais um dos dois";
 "updates.game_hold" = "a versão {version} exige o jogo em {need}, e o registro verificado cobre {verified}: o AetherNX não a instala sozinho";
 "updates.game_hold_unknown" = "a versão {version} não tem versão de jogo registrada: o AetherNX não a instala sozinho";
 

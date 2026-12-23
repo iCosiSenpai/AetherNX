@@ -124,7 +124,8 @@ GIT_ENGINES: dict[str, dict] = {   # the nxnative family: no engine releases, a 
     'nx18': {'repo': 'kencalx/NX18', 'revision': '7037a21b7f878054ae5b5ffaaae270fc4e96e777', 'size': 906562348, 'tag': 'X2.0.3', 'date': '2026-12-15'},
     'kid-with-sword-remake': {'repo': 'cheemu21/kid-with-sword-remake', 'revision': 'ecc592a4c46704ac9fe9ea169ab6620cff9ccdc4', 'size': 726379930, 'tag': 'l10.5', 'date': '2026-12-01'},
     'no-lag-kart': {'repo': 'kingbumi31/no-lag-kart', 'revision': '033cbe594bf8e0553320bc1dc343869921b541d2', 'size': 686910428, 'date': '2026-11-15'},
-    'hooklink-engine': {'repo': 'dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0', 'size': 154393771, 'date': '2026-12-07'},
+    'hooklink-engine': {'repo': 'dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0', 'size': 154393771, 'date': '2026-12-07',
+                        'branch': 'hooklink'},   # its default branch, main, is a copy of nxnative from before this work
     'nxnative-nobc': {'repo': 'mianmuhammadse/nxnative-nobc', 'revision': 'f46dd8aab3248afd95086b936586be7ae2af2655', 'size': 152134042, 'date': '2026-12-13'},
     'tonton-gamebox': {'repo': 'widmonstertony/nxnative', 'revision': 'b0a10bdb83a8cca199ee2fc87cfae3f8f9b0a553', 'size': 174422658, 'date': '2026-12-17'},
 }
@@ -226,14 +227,29 @@ def download(url, dest, ev, step=''):
 def asset_url(s, tag, name): return f'{repo_url(s)}/releases/download/{urllib.parse.quote(tag)}/{urllib.parse.quote(name)}'
 
 
-def latest_version(s):   # the newest release's version (a prerelease only for an engine that publishes nothing else)
-    rels = api_json(f'repos/{s["repo"]}/releases?per_page=20')
+def release_files(s, v):   # the names of the files an install of release v downloads (d2r-metal's ZIP is named by its manifest)
+    if s['verify'] == 'nxkit': return [a.replace('{v}', v) for a in s['assets']]
+    if s['verify'] == 'ed25519-manifest': return [s['manifest'], s['manifest'] + '.sig']
+    if s['verify'] == 'sparkle': return [s['appcast'], fmt(s, v, 'asset')]
+    return [fmt(s, v, 'asset'), *([fmt(s, v, 'sums')] if s.get('sums') else [])]
+
+
+def latest_version(s, installable=True):
+    """The newest release's version, by its number: GitHub lists releases by date, and a fix of an older line may be the last one published. installable: only a
+    release that has the files an install downloads (one still being uploaded, or made for other systems, is not offered). A prerelease only for an engine that
+    publishes nothing else"""
+    rels = api_json(f'repos/{s["repo"]}/releases?per_page=100')   # not only the first page of 20: test builds come between two releases
     pat = re.compile(re.escape(s['tag']).replace(re.escape('{v}'), r'(.+)'))
+    found = []
     for r in rels if isinstance(rels, list) else []:
         if not isinstance(r, dict) or r.get('draft') or (r.get('prerelease') and not s.get('prerelease')): continue
         m = pat.fullmatch(str(r.get('tag_name', '')))
-        if m and r.get('assets'): return m[1]
-    raise EngineError('version', f'{s["repo"]} has no release aethernx can read')
+        if not m or not r.get('assets'): continue
+        names = {a.get('name') for a in r['assets'] if isinstance(a, dict)}
+        if version_key(m[1]) is None or re.fullmatch(ea.VERSION_LABEL, m[1]) is None: found.append((None, m[1]))   # a tag that names no version: said by who asks
+        elif not installable or names.issuperset(release_files(s, m[1])): found.append((version_key(m[1]), m[1]))
+    if not found: raise EngineError('version', f'{s["repo"]} has no release aethernx can read')
+    return max((f for f in found if f[0] is not None), default=found[0], key=lambda f: f[0])[1]
 
 
 def release_digest(s, tag, name):   # GitHub's own SHA-256 of an asset (its API's digest field), or None when it gives none
@@ -419,10 +435,27 @@ def git(store, *args, **kw):
     return subprocess.run([*GIT, '--git-dir', str(store), *args], env=git_env(), stdin=kw.pop('stdin', subprocess.DEVNULL), **kw)
 
 
+def git_leftovers(store):
+    """What a git killed in the middle of a fetch leaves in the store: shallow.lock, which makes every later fetch fail, and the part of a pack it had received
+    (hundreds of MB), which git deletes only when it collects garbage. Called with the store's lock held: no other fetch of aethernx is running"""
+    for p in [store / 'shallow.lock', *(store / 'objects' / 'pack').glob('tmp_*')]:
+        with contextlib.suppress(OSError): p.unlink()
+
+
+def drop_store():   # the shared objects, once no git engine is installed: they are of no use then, and take as much room as an engine. Left when a fetch is using them
+    store = ea.engines_home() / '.git-store'
+    if not store.is_dir(): return
+    trash = store.with_name(f'.trash-{os.getpid()}-{secrets.token_hex(4)}')
+    with contextlib.suppress(OSError):   # BlockingIOError among them
+        with ea.locked(ea.engines_home() / '.git-store.lock', wait=False): os.rename(store, trash)
+        shutil.rmtree(trash, ignore_errors=True)
+
+
 def git_store():   # one bare repository AetherNX made, whose objects every pinned commit shares (the forks of nxnative share most of theirs)
     store = ea.engines_home() / '.git-store'
     if not (store / 'objects').is_dir():
         store.parent.mkdir(parents=True, exist_ok=True)
+        ea.leftovers(store.parent)   # a store whose removal was cut short
         r = subprocess.run(['git', 'init', '--bare', '--quiet', str(store)], env=git_env(), capture_output=True, text=True)
         if r.returncode != 0: raise EngineError('git', f'git could not make its store at {store}: {r.stderr.strip()}')
     return store
@@ -437,6 +470,7 @@ def git_fetch(s, revision, ev):
     have = git(store, 'cat-file', '-e', f'{revision}^{{commit}}', capture_output=True).returncode == 0
     if have: return store
     with ea.locked(ea.engines_home() / '.git-store.lock'):
+        git_leftovers(git_store())   # made again if an uninstall dropped it meanwhile
         p = subprocess.Popen([*GIT, '--git-dir', str(store), 'fetch', '--depth', '1', '--no-tags', '--no-write-fetch-head', '--progress', url, revision],
                              env=git_env(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         assert p.stderr is not None
@@ -469,10 +503,9 @@ def fetch_progress(text):
     return (round(float(m[3]) * GIT_UNITS[m[4]]) if m[3] else None), min(0.99, int(m[1]) / int(m[2]))
 
 
-def check_on_repo(s, revision, work):
-    """A commit the person names by its SHA must be on a branch or tag of the engine's official repository: GitHub also serves, through that repository's
-    URL, a commit only a fork holds (one of the blocklist's included). So every commit of its branches and tags (no trees or files) is fetched into a
-    repository of its own in work, which must then hold this one; the remote is forgotten before the lookup, which then cannot fetch what it lacks"""
+def git_history(s, work):
+    """Every commit of the branches and tags of the engine's official repository (no trees or files), in a repository of its own in work: the pinned commits in
+    the store come one commit deep, without their history. The remote is forgotten at the end, so a lookup there cannot fetch what it lacks"""
     url = f'{repo_url(s)}.git'
     ea.refuse_blocked(s['repo'])
     check_url(url)
@@ -485,6 +518,13 @@ def check_on_repo(s, revision, work):
     r = git(refs, 'fetch', '--filter=tree:0', '--no-tags', '--quiet', 'origin', '+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*', capture_output=True, text=True)
     if r.returncode != 0: raise failed(r)
     git(refs, 'config', '--remove-section', 'remote.origin', capture_output=True); git(refs, 'config', '--unset', 'extensions.partialClone', capture_output=True)
+    return refs
+
+
+def check_on_repo(s, revision, work):
+    """A commit the person names by its SHA must be on a branch or tag of the engine's official repository: GitHub also serves, through that repository's
+    URL, a commit only a fork holds (one of the blocklist's included)"""
+    refs = git_history(s, work)
     found = subprocess.run([*GIT, '--git-dir', str(refs), 'cat-file', '-e', f'{revision}^{{commit}}'], env={**git_env(), 'GIT_NO_LAZY_FETCH': '1'},
                            stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
     if not found: raise EngineError('revision', T('engines.commit_not_on_repo', revision=revision, repo=s['repo']))
@@ -622,7 +662,8 @@ def held_back(engine_id):   # the version a rollback moved the engine back from,
 
 def hold_after(engine_id, label, held):   # the rollback hold that stands once label is installed: it ends when the version it was rolled back from, or a newer one, is in
     if not held or label == held: return None
-    if source(engine_id)['kind'] == 'git': return held   # a commit has no order: only the commit it was rolled back from ends the hold
+    if source(engine_id)['kind'] == 'git':   # a commit has no order: the commit it was rolled back from ends the hold, and so does the pinned one, which an update installs
+        return None if label == source(engine_id)['revision'][:12] else held
     return None if newer(label, held) else held
 
 
@@ -655,9 +696,16 @@ def installed(engine_id):
     return v, folder, rec
 
 
-def payload(engine_id):   # the installed app, checkout or folder an adapter runs, or None
+def payload(engine_id):   # the installed app, checkout or folder an adapter runs, or a variant's linked checkout at its pin (engines link), or None
     got = installed(engine_id)
-    return (got[1] / got[2]['payload']) if got else None
+    if got: return got[1] / got[2]['payload']
+    rec = ea.record(engine_id) or {}
+    return ea.variant_status(rec)[2] if rec.get('role') == 'variant' else None
+
+
+def version_in_use(engine_id):   # what payload() is: the installed version, or a linked checkout's pinned commit
+    got = installed(engine_id)
+    return got[0] if got else source(engine_id).get('revision', '?')[:12]
 
 
 def leftovers(root): ea.leftovers(root)   # staging and swap folders of an install or removal whose process is gone (a copy set aside is put back when it is the only one)
@@ -717,9 +765,9 @@ def install(engine_id, version, ev):
         ea.write_json(staging / 'aethernx-engine.json', rec)
         committed = False
         try:
-            with ea.stops_deferred():   # the version folder and state.json change together: a stop waits until both are written
-                swap_in(root, staging, final)
+            with ea.stops_deferred():   # the version folder and state.json change together: a stop waits until both are written, and another aethernx too
                 with ea.records_lock():
+                    swap_in(root, staging, final)
                     st = state(engine_id)
                     previous = st['active'] if st['active'] != label else st['previous']
                     st['versions'][label] = {'installed': rec['installed'], 'version': version, 'verify': s['verify']}
@@ -982,24 +1030,40 @@ def uninstall(engine_id, version=None):
     nx = engine_id == 'nxkit'
     root = ea.nxkit_root() if nx else engine_root(engine_id)
     if not nx: source(engine_id)
-    with ea.records_lock():
+    with ea.stops_deferred(), ea.records_lock():   # the folders aside and state.json change together: a stop waits until both are done
         st = state(engine_id)
         labels = list(st['versions']) if version is None else [version if version in st['versions'] else (version[:12] if version[:12] in st['versions'] else version)]
         missing = [v for v in labels if v not in st['versions']]
         if missing or not labels: raise EngineError('not-installed', f'{engine_id} {missing[0] if missing else ""} is not installed'.replace('  ', ' '))
-        removed = []
+        removed, aside = [], []
         for v in labels:
             folder = root / v
             if folder.exists():
                 trash = root / f'.trash-{os.getpid()}-{secrets.token_hex(4)}'
-                os.rename(folder, trash)
-                shutil.rmtree(trash, ignore_errors=True)
+                try: os.rename(folder, trash)
+                except OSError as e:
+                    for was, now in aside: os.rename(now, was)
+                    raise EngineError('remove', f'{folder} could not be moved aside ({e.strerror or e}): nothing was removed') from e
+                aside.append((folder, trash))
             st['versions'].pop(v, None)
             removed.append(v)
         active = st['active'] if st['active'] not in removed else (st['previous'] if st['previous'] in st['versions'] else newest(engine_id, st['versions']))
         previous = st['previous'] if st['previous'] in st['versions'] and st['previous'] != active else None
-        ea.write_json(root / 'state.json', state_doc(active, previous, st['versions'], st['held_back']))
+        held = hold_after(engine_id, active, st['held_back']) if active else st['held_back']   # the version rolled back from, active again: nothing is held back from it
+        ea.write_json(root / 'state.json', state_doc(active, previous, st['versions'], held))
+    for _, trash in aside: shutil.rmtree(trash, ignore_errors=True)   # last, and slow: a stop here leaves a folder the next install deletes, never a state.json that names a version that is gone
+    if not nx and source(engine_id)['kind'] == 'git' and not any(state(g)['versions'] for g in GIT_ENGINES): drop_store()
     return removed
+
+
+def undo_install(engine_id, label, before):
+    """A version whose check did not pass, or did not end, goes, and the state before its install (state(engine_id) then) holds again: the active version, the one
+    a rollback returns to, and a rollback's hold, which that install had ended"""
+    uninstall(engine_id, label)
+    with ea.records_lock():
+        st = state(engine_id)
+        active, previous = (before[k] if before[k] in st['versions'] else None for k in ('active', 'previous'))
+        ea.write_json(state_file(engine_id), state_doc(active or st['active'], previous, st['versions'], before['held_back']))
 
 
 def newest(engine_id, versions):
@@ -1103,7 +1167,7 @@ def gate(engine_id, game):
     tid = game['title_id'].upper()
     if not any(a['title_id'].upper() == tid for a in allow):
         raise EngineError('gate', f'{rec.get("name", engine_id)} is made for {", ".join(a["title_id"] for a in allow)} only')
-    builds = [a['main_build_id'] for a in allow if a['title_id'].upper() == tid and a.get('main_build_id')]
+    builds = [b for t, b in ea.variant_allowlist(rec, payload(engine_id) if rec.get('role') == 'variant' else None) if t.upper() == tid]   # NX 18's are its checkout's own
     main = game.get('main_build')
     if builds and main and main.lower() not in builds:
         raise EngineError('gate', f'{rec.get("name", engine_id)} is made for main build {", ".join(builds)} only; this folder holds {main}')
@@ -1155,7 +1219,7 @@ def build(engine_id, game, place, keys, opts, ev, target='mac'):
     build fails. Exit codes: the engine's own; 1 for a refusal (a say starting with [RED]); 143, 130, 129 when stopped"""
     redact = ea.redactor(keys)
     plan = plan_build(engine_id, game, place, keys, opts, target)
-    plan.update(version=(installed(engine_id) or ('?',))[0], title_id=game['title_id'])
+    plan.update(version=version_in_use(engine_id), title_id=game['title_id'])
     if opts.plan:   # the keys' path in no field: Bowshot gets it in its environment (BOWSHOT_KEYS), a recompilation in its arguments
         print(json.dumps(ea.scrub({'schema': 1, 'engine': engine_id, 'version': plan['version'], 'title_id': game['title_id'], 'argv': plan['argv'],
                                    'env': plan['env'], 'out': str(plan['out']) if plan['out'] else None, 'work_dir': str(plan['work']) if plan['work'] else None,

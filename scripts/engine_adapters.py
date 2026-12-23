@@ -255,7 +255,7 @@ NXNATIVE = {
 }
 
 # The nxnative-family variants: forks that keep build_ipa_from_nsp.py and its events, each pinned to one revision and offered only for the games and builds it was
-# made for. Installed means a checkout at the pinned revision is linked (./aethernx engines link <id> <checkout>); aethernx has no build adapter for them yet.
+# made for. Installed means aethernx fetched that revision (engines install <id>), or a checkout at it is linked (./aethernx engines link <id> <checkout>).
 VARIANTS = [
     {'id': 'nx18', 'name': 'NX 18', 'role': 'variant', 'verdict': 'a-gated',
      'source': {'url': 'https://github.com/kencalx/NX18', 'revision': '7037a21b7f878054ae5b5ffaaae270fc4e96e777', 'tag': 'X2.0.3'},
@@ -527,7 +527,7 @@ EXCLUDED = [   # (c): not offered; the reason cites what anyone can read at that
      'source': {'url': 'https://github.com/adi0900/GreenKid-MV', 'revision': 'a4b8384b4f77ca4629308e148b8eab2057b9f636'},
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'Ocarina of Time v131072, a preview'},
      'reason': T('engines.reason_greenkid_mv')},
-    {'id': 'totk-mobile', 'name': 'totk-mobile (OJZen/totk-mobile)', 'role': 'port', 'license': 'MIT', 'generations': [1],
+    {'id': 'totk-mobile', 'name': 'totk-mobile (OJZen/totk-mobile)', 'role': 'port', 'license': 'Apache-2.0', 'generations': [1],
      'source': {'url': 'https://github.com/OJZen/totk-mobile', 'revision': '6d4c1d36c67c71fa303404c475c4c7ba4a7f2823'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': ''},
      'reason': T('engines.reason_totk_mobile')},
@@ -956,18 +956,18 @@ def install_nxkit(source, ev):
         committed = False
         try:
             with stops_deferred():   # the version folder and state.json change together: a stop waits until both are written
-                if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
-                    old = root / aside_name(version)
-                    try:
-                        os.rename(final, old)
+                with records_lock():   # and another aethernx waits: an uninstall between the two would leave state.json naming a version that is gone
+                    if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
+                        old = root / aside_name(version)
+                        try:
+                            os.rename(final, old)
+                            os.rename(staging, final)
+                        except BaseException:   # a failure between the two renames: the installed copy goes back, whole (a hard kill: leftovers puts it back)
+                            if not final.exists() and old.exists(): os.rename(old, final)
+                            raise
+                        shutil.rmtree(old, ignore_errors=True)
+                    else:
                         os.rename(staging, final)
-                    except BaseException:   # a failure between the two renames: the installed copy goes back, whole (a hard kill: leftovers puts it back)
-                        if not final.exists() and old.exists(): os.rename(old, final)
-                        raise
-                    shutil.rmtree(old, ignore_errors=True)
-                else:
-                    os.rename(staging, final)
-                with records_lock():
                     st = nxkit_state()
                     previous = st['active'] if st['active'] != version else st['previous']
                     st['versions'][version] = {'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'release': info['release'], 'macos_min': info['macos_min'],
@@ -1746,16 +1746,19 @@ def main_build_of(title_id, mains, version):
 # ---- the command line: aethernx engines … ----
 
 def add_parser(sub):
+    import argparse
     import engine_sources as es
     p = sub.add_parser('engines', help='the engines AetherNX can build with: the built-in HorizonNative, the engines it downloads, and other tools found on this Mac',
                        allow_abbrev=False, description='Run with no command to list them (docs/engines.md).')
     p.add_argument('--json', action='store_true', help='as JSON: {"schema": 1, "engines": [...], "blocklist": [...]}')
     es_ = p.add_subparsers(dest='engines_cmd', metavar='<engines command>')
+    li = es_.add_parser('list', help='the engines and their status on this Mac, as engines with no command', allow_abbrev=False)
+    li.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     gets = sorted(es.SOURCES)
     v = es_.add_parser('verify', help='check an installed engine again in place, or an nxkit release you downloaded before installing it', allow_abbrev=False)
     v.add_argument('engine', choices=gets)
     v.add_argument('source', nargs='?', help='nxkit only: a downloaded release (its ZIP, or the folder with it and SHA256SUMS and SHA256SUMS.sig); default: the installed version')
-    v.add_argument('--json', action='store_true')
+    v.add_argument('--json', action='store_true', default=argparse.SUPPRESS)   # SUPPRESS: `engines --json verify …` keeps the option given before the command
     i = es_.add_parser('install', help="download an engine from its official repository, verify it and install it (or install an nxkit release you downloaded)",
                        allow_abbrev=False)
     i.add_argument('engine', choices=gets)
@@ -1767,7 +1770,7 @@ def add_parser(sub):
     u = es_.add_parser('uninstall', help='remove an installed engine (one version, or all); the apps built with it and their saves stay', allow_abbrev=False)
     u.add_argument('engine', choices=gets)
     u.add_argument('--version', help='the version to remove (default: every installed version)')
-    u.add_argument('--json', action='store_true')
+    u.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     r = es_.add_parser('recommend', help='the engine with the best verification of a game version, and why (scripts/verified_games.tsv)', allow_abbrev=False)
     r.add_argument('title_id')
     r.add_argument('--version', help="the game's version: its number (65536 or v65536) or its display version (1.0.1); default: none, any record of the title")
@@ -1775,16 +1778,16 @@ def add_parser(sub):
     r.add_argument('--platform', choices=('mac', 'ios'), default='mac')
     r.add_argument('--input', choices=('packages', 'nup', 'dump'), help='what the game is: an engine that does not read it is not offered')
     r.add_argument('--device', help='the iPhone or iPad the build is for (device-gated variants are offered only with it)')
-    r.add_argument('--json', action='store_true')
+    r.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     b = es_.add_parser('blocklist', help='the repositories AetherNX never suggests, links or downloads, with the reason', allow_abbrev=False)
-    b.add_argument('--json', action='store_true')
+    b.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     k = es_.add_parser('link', help="link a checkout of a variant at its pinned revision (or --remove it)", allow_abbrev=False)
     k.add_argument('engine', choices=[x['id'] for x in VARIANTS])
     k.add_argument('checkout', nargs='?')
     k.add_argument('--remove', action='store_true')
     up = es_.add_parser('updates', help='for each installed engine: its version, the catalogued one, the newest upstream, and whether AetherNX may install the newer one '
                                         'by itself (docs/engines.md, Updates)', allow_abbrev=False)
-    up.add_argument('--json', action='store_true', help='as JSON: {"schema": 1, "engines": [...]}')
+    up.add_argument('--json', action='store_true', default=argparse.SUPPRESS, help='as JSON: {"schema": 1, "engines": [...]}')
     up.add_argument('--refresh', action='store_true', help='ask upstream again instead of the answer of the last 24 hours (a failed check: the last hour)')
     ud = es_.add_parser('update', help='install the newer version of an engine (or of every installed one, --all) that AetherNX may install: the version it '
                                        'replaces stays until the new one passes its check', allow_abbrev=False)
@@ -1797,7 +1800,7 @@ def add_parser(sub):
 
 
 def cmd_engines(args):
-    """aethernx engines [--json] | verify <engine> [<nxkit release>] [--json] | install <engine> [<nxkit release>] [--version V] [--progress json] |
+    """aethernx engines [list] [--json] | verify <engine> [<nxkit release>] [--json] | install <engine> [<nxkit release>] [--version V] [--progress json] |
     uninstall <engine> [--version V] [--json] | recommend <title ID> [--version V] [--build B] [--platform mac|ios] [--json] | blocklist [--json] |
     link <variant> <checkout> [--remove] | updates [--json] [--refresh] | update <engine> | update --all [--progress json] | rollback <engine>.
     Exit codes: 0 done; 1 refused or failed (the reason in a say starting with [RED] with --progress json, and on stderr as aethernx: …); 2 bad arguments;
@@ -1806,7 +1809,7 @@ def cmd_engines(args):
     if cmd in ('updates', 'update', 'rollback'):
         import engine_updates
         return {'updates': engine_updates.cmd_updates, 'update': engine_updates.cmd_update, 'rollback': engine_updates.cmd_rollback}[cmd](args)
-    if cmd is None:
+    if cmd in (None, 'list'):
         recs = engine_records()
         if args.json: print(json.dumps(messages.annotate({'schema': 1, 'engines': recs, 'blocklist': BLOCKLIST}), ensure_ascii=False, indent=1)); return 0
         for r in recs:

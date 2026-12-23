@@ -253,7 +253,7 @@ class Releases(Base):
         self.assertEqual(run('engines', 'uninstall', 'bowshot')[0], 1)   # nothing left to remove
 
     def test_latest_must_name_a_version(self):   # a tag may hold a slash, which no version folder may
-        self.srv.put('/api/repos/xBritik/Bowshot/releases?per_page=20', json.dumps([{'tag_name': 'v1/2', 'assets': [{'name': 'x.zip'}]}]).encode())
+        self.srv.put('/api/repos/xBritik/Bowshot/releases?per_page=100', json.dumps([{'tag_name': 'v1/2', 'assets': [{'name': 'x.zip'}]}]).encode())
         code, evs, _ = self.install('bowshot', '--version', 'latest')
         self.assertEqual(code, 1)
         self.assertEqual(evs[-1]['msg_i18n']['code'], 'engines.latest_not_a_version')
@@ -678,6 +678,70 @@ class GitEngines(Base):
         self.assertEqual(code, 1)
         self.assertIn('scripts/.gitignore', json.loads(out)['checks'][-1]['detail'])
 
+    def later(self, message='later'):   # one more commit on main of the official repository; its SHA
+        work, bare = self.root / 'work' / 'seedds_nxnative', self.remotes / 'seedds/nxnative.git'
+        env = {**os.environ, **GIT_ENV}
+        def git(*a): return subprocess.run(['git', *a], cwd=work, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        (work / 'README').write_text(message + '\n'); git('add', '-A'); git('commit', '-q', '-m', message); git('push', '-q', str(bare), 'main')
+        return git('rev-parse', 'HEAD')
+
+    def row(self, *extra): return json.loads(run('engines', 'updates', '--json', *extra)[1])['engines'][0]
+
+    def test_an_engine_at_an_older_pin_moves_to_the_new_one(self):   # the store holds each commit without its parents, so it cannot tell which is the later
+        old = self.commit()
+        self.assertEqual(self.install('nxnative')[0], 0)
+        new = self.later()
+        es.SOURCES['nxnative']['revision'] = new   # an AetherNX release that pins a later commit
+        shutil.move(self.remotes, self.root / 'away')   # offline: it cannot be told, and nothing is guessed
+        self.assertEqual((self.row()['updatable'], self.row()['key']), (False, 'unknown'))
+        shutil.move(self.root / 'away', self.remotes)
+        (es.ea.engines_home() / 'updates.json').unlink()   # the hour that answer is kept has passed
+        self.assertEqual((self.row()['updatable'], self.row()['target']), (True, new))
+        with mock.patch.object(es, 'git_history', side_effect=AssertionError('an order never changes: it is asked once')):
+            code, out, err = run('engines', 'update', '--all')
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual((es.state('nxnative')['active'], es.state('nxnative')['previous']), (new[:12], old[:12]))
+        self.assertEqual(run('engines', 'rollback', 'nxnative')[0], 0)
+        self.assertIn('rolled back from', self.row()['hold'])
+        es.SOURCES['nxnative']['revision'] = newest = self.later('newest')
+        self.assertIn('rolled back from', self.row('--refresh')['hold'])   # a later pin does not end the hold
+        self.assertEqual(run('engines', 'update', 'nxnative')[0], 0)   # the person does
+        self.assertEqual((es.state('nxnative')['active'], es.state('nxnative')['held_back']), (newest[:12], None))
+
+    def test_a_commit_ahead_of_the_pin_is_kept_and_says_so(self):
+        pin = self.commit(); hand = self.later()
+        self.assertEqual(self.install('nxnative', '--version', hand)[0], 0)
+        self.assertIn(f'{hand[:12]} is newer than {pin[:12]}', self.row()['reason'])
+
+    def test_what_a_killed_fetch_left_does_not_stop_the_next_one(self):
+        self.commit()
+        store = es.git_store()
+        (store / 'objects/pack').mkdir(exist_ok=True)
+        (store / 'shallow.lock').write_text(''); (store / 'objects/pack/tmp_pack_AbCdEf').write_bytes(b'half a pack')
+        code, _, err = self.install('nxnative')
+        self.assertEqual(code, 0, err)
+        self.assertEqual([p.name for p in (store / 'objects/pack').glob('tmp_*')], [])
+
+    def test_the_shared_objects_go_with_the_last_git_engine(self):
+        self.commit()
+        home = es.ea.engines_home()
+        es.SOURCES['nx18'] = {**es.SOURCES['nx18'], **{k: es.SOURCES['nxnative'][k] for k in ('repo', 'revision')}}
+        self.assertEqual((self.install('nxnative')[0], self.install('nx18')[0]), (0, 0))
+        self.assertEqual(run('engines', 'uninstall', 'nxnative')[0], 0)
+        self.assertTrue((home / '.git-store').is_dir())   # NX 18 still needs them
+        self.assertEqual(run('engines', 'uninstall', 'nx18')[0], 0)
+        self.assertEqual(sorted(p.name for p in home.iterdir() if p.name.startswith(('.git-store', '.trash')) and p.is_dir()), [])
+        self.assertEqual(self.install('nxnative')[0], 0)   # and come back with the next one
+
+    def test_the_newest_commit_is_read_from_the_engines_own_branch(self):   # HookLink's engine is a branch of a repository whose main is older than it
+        self.commit(); main = self.later()
+        bare = self.remotes / 'seedds/nxnative.git'
+        subprocess.run(['git', 'branch', 'hooklink', 'main~1'], cwd=bare, env={**os.environ, **GIT_ENV}, check=True)
+        eu = importlib.import_module('engine_updates')
+        self.assertEqual(eu.git_head(es.SOURCES['nxnative']), main)
+        self.assertNotEqual(eu.git_head({**es.SOURCES['nxnative'], 'branch': 'hooklink'}), main)
+        self.assertEqual(es.SOURCES['hooklink-engine']['branch'], 'hooklink')
+
     def test_a_prepared_xcode_project_that_names_an_upload_url_is_removed(self):   # build --target xcode, which ./aethernx install or the person signs
         self.commit()
         self.assertEqual(self.install('nxnative')[0], 0)
@@ -807,8 +871,8 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
 
     def listing(self, engine, *versions):   # GitHub's release list, newest first: what the upstream answer is made of
         s = es.SOURCES[engine]
-        rels = [{'tag_name': es.fmt(s, v, 'tag'), 'draft': False, 'prerelease': False, 'assets': [{'name': 'a'}]} for v in versions]
-        self.srv.put(f'/api/repos/{s["repo"]}/releases?per_page=20', json.dumps(rels).encode())
+        rels = [{'tag_name': es.fmt(s, v, 'tag'), 'draft': False, 'prerelease': False, 'assets': [{'name': n} for n in es.release_files(s, v)]} for v in versions]
+        self.srv.put(f'/api/repos/{s["repo"]}/releases?per_page=100', json.dumps(rels).encode())
 
     def signed(self, version, key=SEED):   # a release of d2r-metal whose manifest is signed by key (its launcher's ZIP is the stand-in app)
         s = es.SOURCES['d2r-metal']
@@ -871,7 +935,7 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
 
     def test_a_rate_limit_and_an_offline_Mac_are_reasons_not_failures(self):
         self.pin('9.9.8'); self.install('bowshot')
-        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases?per_page=20', b'', how=403)
+        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases?per_page=100', b'', how=403)
         code, out, err = run('engines', 'updates', '--json')
         row = json.loads(out)['engines'][0]
         self.assertEqual(code, 0, err)
@@ -992,7 +1056,7 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
 
     def test_a_rate_limit_of_429_is_a_reason_too(self):   # GitHub answers a secondary limit with 429 as well as 403
         self.pin('9.9.8'); self.install('bowshot')
-        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases?per_page=20', b'', how=429)
+        self.srv.put(f'/api/repos/{es.SOURCES["bowshot"]["repo"]}/releases?per_page=100', b'', how=429)
         code, out, err = run('engines', 'updates', '--json', '--refresh')
         row = json.loads(out)['engines'][0]
         self.assertEqual(code, 0, err)
@@ -1057,6 +1121,83 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         es.keep_hold('nxkit', '0.18.3', '0.18.4')
         self.assertEqual((es.held_back('nxkit'), es.state('nxkit')['active'], es.state('nxkit')['previous']), ('0.18.4', '0.18.3', '0.18.4'))
 
+    def test_the_newest_release_is_the_highest_number_that_can_be_installed(self):   # GitHub's list is by date
+        self.stand_in(); self.signed('9.9.8')
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9')
+        self.listing('d2r-metal', '9.8.1', '9.9.9', '9.9.8')   # a fix of the older line came out last
+        s = es.SOURCES['d2r-metal']
+        self.assertEqual(es.latest_version(s), '9.9.9')
+        path = f'/api/repos/{s["repo"]}/releases?per_page=100'
+        rels = [{'tag_name': 'v10.0.0', 'assets': [{'name': 'windows.zip'}]}, *json.loads(self.srv.files[path][0])]   # one without the Mac's files, or still being uploaded
+        self.srv.put(path, json.dumps(rels).encode())
+        self.assertEqual((es.latest_version(s), es.latest_version(s, installable=False)), ('9.9.9', '10.0.0'))
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.9')
+
+    def test_an_older_upstream_is_not_called_newer(self):
+        self.pin('9.9.8'); self.install('bowshot'); self.listing('bowshot', '9.8.1')   # the pinned release was withdrawn
+        self.assertEqual(json.loads(run('engines', 'updates', '--json')[1])['engines'][0]['key'], 'up-to-date')
+
+    def test_a_stop_ends_update_all(self):   # not only the engine it came at: the next one is not downloaded
+        self.stand_in(); self.pin('9.9.8'); self.install('bowshot'); self.signed('9.9.8'); self.install('d2r-metal', '--version', '9.9.8')
+        asked = []
+        with mock.patch.object(self.eu, 'update', side_effect=lambda eid, ev, **kw: (asked.append(eid), (143, None))[1]): code = run('engines', 'update', '--all')[0]
+        self.assertEqual((code, asked), (143, ['bowshot']))
+        asked.clear()
+        with mock.patch.object(self.eu, 'update', side_effect=lambda eid, ev, **kw: (asked.append(eid), (_ for _ in ()).throw(KeyboardInterrupt))[1]): code = run('engines', 'update', '--all')[0]
+        self.assertEqual((code, asked), (130, ['bowshot']))
+
+    def test_with_progress_json_every_line_is_an_event(self):
+        self.pin('9.9.8'); self.install('bowshot'); self.pin('9.9.9'); self.listing('bowshot', '9.9.9')
+        for want, code in (('updates.updated', 0), ('updates.already_current', 0), ('updates.newer_not_verified', 1)):
+            with self.subTest(want=want):
+                got, out, _ = run('engines', 'update', 'bowshot', '--progress', 'json')
+                last = [json.loads(x) for x in out.splitlines()][-1]   # each parses
+                self.assertEqual((got, last['ev'], last['msg_i18n']['code'], last['msg'].startswith('[RED] ')), (code, 'say', want, code == 1))
+            if want == 'updates.already_current': self.listing('bowshot', '9.9.10')
+
+    def test_an_update_that_fails_its_check_leaves_the_hold_and_the_previous_version(self):
+        self.stand_in()
+        for v in ('9.9.6', '9.9.7', '9.9.8'): self.signed(v); self.assertEqual(self.install('d2r-metal', '--version', v)[0], 0)
+        self.assertEqual(run('engines', 'rollback', 'd2r-metal')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        before = {k: self.state('d2r-metal')[k] for k in ('active', 'previous', 'held_back')}
+        self.assertEqual(before, {'active': '9.9.7', 'previous': '9.9.8', 'held_back': '9.9.8'})
+        with mock.patch.object(es, 'probe_checked', return_value=(False, 'broken')): self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 1)
+        self.assertEqual({k: self.state('d2r-metal')[k] for k in before}, before)   # else the daily look would install it again tomorrow
+        self.assertNotIn('9.9.9', self.state('d2r-metal')['versions'])
+
+    def test_an_uninstall_cut_short_names_no_version_that_is_gone(self):
+        self.stand_in()
+        for v in ('9.9.7', '9.9.8'): self.signed(v); self.assertEqual(self.install('d2r-metal', '--version', v)[0], 0)
+        with mock.patch.object(es.shutil, 'rmtree', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt): es.uninstall('d2r-metal', '9.9.8')   # while the files are deleted
+        self.assertEqual((es.installed('d2r-metal')[0], list(self.state('d2r-metal')['versions'])), ('9.9.7', ['9.9.7']))
+        with mock.patch.object(es.os, 'rename', side_effect=PermissionError(1, 'Operation not permitted')): code, _, err = run('engines', 'uninstall', 'd2r-metal')
+        self.assertEqual(code, 1); self.assertIn('nothing was removed', err)   # said, not a traceback
+        self.assertEqual(es.installed('d2r-metal')[0], '9.9.7')
+
+    def test_a_removal_of_the_version_rolled_back_to_ends_the_hold(self):
+        self.stand_in()
+        for v in ('9.9.7', '9.9.8'): self.signed(v); self.assertEqual(self.install('d2r-metal', '--version', v)[0], 0)
+        self.assertEqual(run('engines', 'rollback', 'd2r-metal')[0], 0)
+        self.assertEqual(run('engines', 'uninstall', 'd2r-metal', '--version', '9.9.7')[0], 0)
+        self.assertEqual((self.state('d2r-metal')['active'], self.state('d2r-metal')['held_back']), ('9.9.8', None))   # it runs the version it was rolled back from
+
+    def test_the_folder_and_the_state_change_under_one_lock(self):   # an uninstall between them left state.json naming a version whose folder was gone
+        self.pin('9.9.8')
+        real = es.swap_in
+        def swap(*a):
+            with self.assertRaises(BlockingIOError), ea.locked(ea.engines_home() / '.records.lock', wait=False): pass
+            real(*a)
+        with mock.patch.object(es, 'swap_in', side_effect=swap) as did: self.assertEqual(self.install('bowshot')[0], 0)
+        self.assertTrue(did.called)
+
+    def test_an_answer_from_the_future_is_asked_again(self):   # the Mac's clock was set back
+        self.pin('9.9.8'); self.install('bowshot'); self.listing('bowshot', '9.9.8')
+        ea.write_json(self.eu.cache_file(), {'schema': 1, 'engines': {'bowshot': {'version': '9.9.8', 'error': None, 'detail': None, 'at': time.time() + 10 ** 7}}})
+        self.assertFalse(json.loads(run('engines', 'updates', '--json')[1])['engines'][0]['cached'])
+
     def test_the_version_order_and_the_commit_rule(self):
         self.assertTrue(self.eu.newer('0.10.0', '0.9.0'))
         self.assertTrue(self.eu.newer('1.0.0', '1.0.0-beta'))
@@ -1065,7 +1206,7 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         pinned = es.SOURCES['nxnative']['revision']
         up = {'version': pinned, 'error': None}
         hand = 'a' * 40
-        with mock.patch.object(self.eu, 'commit_newer', side_effect=lambda want, have: want == hand):   # the install is newer than the pin: kept
+        with mock.patch.object(self.eu, 'commit_newer', side_effect=lambda eid, want, have: want == hand):   # the install is newer than the pin: kept
             _, key, text = self.eu.plan('nxnative', hand[:12], up, {'revision': hand})
             self.assertEqual(key, 'kept'); self.assertIn('is newer than', text)
         with mock.patch.object(self.eu, 'commit_newer', return_value=False):   # neither is newer: kept, and not called newer
