@@ -39,7 +39,7 @@ class Format(unittest.TestCase):
         self.assertEqual(oot, {'macnativegames', 'bowshot', 'nxnative', 'nx18', 'hooklink-engine', 'nativenavi', 'kid-with-sword-remake', 'nxkit'})
         self.assertFalse(any('rl-nxnative-a16' in r['source'] for r in rows))   # a blocklisted repository's record is left out
         for r in rows:
-            if r['main_build'] and len(r['main_build']) == 32:
+            if r['main_build'] and len(r['main_build']) == 32 and r['engine'] != 'nxnative':   # (nxnative's come from its own profiles: refresh)
                 with self.subTest(row=(r['title_id'], r['engine'], r['version'])):   # a full main build comes from a profile row of that version
                     self.assertIn(r['main_build'], [m for _, _, m in vg.profile_builds(r['title_id'])])
 
@@ -88,6 +88,52 @@ class Reading(unittest.TestCase):
         self.assertEqual(vg.platform_of('mac + iPhone 18 Pro Max'), ('mac+ios', 'iPhone 18 Pro Max'))
         self.assertEqual(vg.platform_of('see game note'), ('', ''))
         self.assertEqual(vg.platform_of('iOS (Mac not hand-run)')[0], 'ios')
+
+
+TABLE = """| Game | Title ID | Build | SDK |
+| [Two Builds](0400486024DEC000/README.md) | `0400486024DEC000` | 1.1.1, 1.1.3 (Switch 2) | 20 |
+| [One Number](0100D0B00FB74000/README.md) | `0100D0B00FB74000` | 1.0.3 (`v131072`) (Mac) | 20 |
+| [Update Only](0400A58024718000/README.md) | `0400A58024718000` | v0 (Switch 2) | 20 |
+| [Provisional](01007B5017A12000/README.md) | `01007B5017A12000` | v393216 (provisional Mac profile) | 20 |
+| [Boot](0100000000010000/README.md) | `0100000000010000` | 1.2.0 (Mac boot only) | 20 |
+| [Plain](010097F018538000/README.md) | `010097F018538000` | 1.0.6.1267 (base) | 20 |
+"""
+README = """- [Two Builds](dm/games/0400486024DEC000/README.md) — up to 120 fps
+- [Only Here](dm/games/0400965017338001/README.md)
+"""
+
+
+class Refresh(unittest.TestCase):   # verified_games.py refresh, on an engine's list as nxnative writes it: no network
+    def rows(self):
+        builds = {'0400486024DEC000': vg.builds_in('build\tv131072\t1.1.1\tmain=' + 'E0' * 16 + '\nbuild\tv0\t1.1.3\tmain=' + 'b2' * 16 + '\n'),
+                  '0100D0B00FB74000': [('131072', '1.0.3', 'c3' * 16)], '0400A58024718000': [('0', '?', 'd4' * 16)], '010097F018538000': [('3080192', 'v1.0.6.1267', 'f7' * 16)]}
+        dates = vg.note_dates('\x012026-12-20\n\ndm/games/0400486024DEC000/README.md\n\x012026-12-01\n\ndm/games/0400486024DEC000/README.md\ndm/games/0100000000010000/README.md\n')
+        return vg.nxnative_rows(TABLE, README, builds, dates, 'a' * 40)
+
+    def test_each_version_of_the_table_is_a_record_with_its_number_and_build(self):   # "1.1.1, 1.1.3" as one version matched neither game
+        got = {(r['title_id'], r['version']): r for r in self.rows()}
+        self.assertEqual([(v, got[('0400486024DEC000', v)]['version_number'], got[('0400486024DEC000', v)]['main_build'][:4]) for v in ('1.1.1', '1.1.3')],
+                         [('1.1.1', '131072', 'e0e0'), ('1.1.3', '0', 'b2b2')])
+        self.assertEqual({k: (r['version_number'], r['main_build'][:4], r['platform'], r['level'], r['fps']) for k, r in got.items() if k[0] != '0400486024DEC000'},
+                         {('0100D0B00FB74000', '1.0.3'): ('131072', 'c3c3', 'mac', 'gameplay', ''), ('0400A58024718000', 'v0'): ('0', 'd4d4', '', 'gameplay', ''),
+                          ('01007B5017A12000', 'v393216'): ('393216', '', 'mac', 'compiled', ''), ('0100000000010000', '1.2.0'): ('', '', 'mac', 'launched', ''),
+                          ('010097F018538000', '1.0.6.1267'): ('3080192', 'f7f7', '', 'gameplay', ''), ('0400965017338001', ''): ('', '', 'mac', 'gameplay', '')})   # in the README's list only
+        both = [got[('0400486024DEC000', v)] for v in ('1.1.1', '1.1.3')]
+        self.assertTrue(all((r['platform'], r['fps'], r['date']) == ('mac', '120', '2026-12-20') and r['source'].endswith('a/README.md') for r in both))   # what the README adds
+        self.assertEqual(vg.enrich('0400A58024718000', 'v0', '0', '')[0], 'v0')   # a profile that does not know the display version ("?") names none
+
+    def test_a_test_of_an_earlier_build_stays(self):
+        new = self.rows()
+        old = [{**new[0], 'version': '1.0.9', 'main_build': m} for m in ('9f' * 16, 'e0' * 4, '77' * 16)]
+        builds = {'0400486024DEC000': [('5', '1.0.9', '9f' * 16), ('131072', '1.1.1', 'e0' * 16)]}
+        self.assertEqual([r['main_build'] for r in vg.still_built(old, new, builds)], ['9f' * 16])   # not the one read again, nor one its profile dropped
+
+    def test_a_manifest_raises_no_level(self):   # it says which game a release sets up, never that it ran
+        old = [r for r in vg.read() if r['engine'] == 'skywardrecomp']
+        manifest = {'name': 'X', 'inputs': [{'label': 'the 1.0.0 game', 'check': {'ids': ['01002DA013484000', '0100AAAA00000000']}}, {'id': 'keys'}]}
+        got = vg.recomp_rows(manifest, 'o/r', 'b' * 40, 'skywardrecomp', 'recomplauncher.json', '2026-12-23', old)
+        self.assertEqual(got[:1], old)
+        self.assertEqual([(r['title_id'], r['level'], r['version']) for r in got[1:]], [('0100AAAA00000000', 'compiled', '1.0.0')])
 
 
 class MainBuild(unittest.TestCase):

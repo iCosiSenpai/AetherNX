@@ -568,6 +568,9 @@ class Capabilities(Base):   # gap G6: the scan's capabilities, additive to scan 
         nsp(self.root / 'odd/Kart/Kart [0400C3F00006E000][v0].nsp'); nsp(self.root / 'odd/Kart/Kart [0400C3F00006E800][v65536].nsp')   # a version the profile has no row of
         cap = scan(self.root / 'odd')[0]['Mario Kart World']['capabilities']['engines']['no-lag-kart']
         self.assertEqual(cap['mac'], False); self.assertIn('cannot be told before a build', cap['reason'])
+        code, out, err = run('build', dumps / 'Kart 1.8.0', '--engine', 'no-lag-kart', '--plan')   # a linked checkout builds, as an installed one does
+        self.assertEqual(code, 0, err)
+        self.assertEqual((json.loads(out)['version'], json.loads(out)['argv'][1]), (pin[:12], str(co / 'scripts/build_ipa_from_nsp.py')))
         self.assertEqual(run('engines', 'link', 'no-lag-kart', '--remove')[0], 0)
         self.assertEqual(next(r for r in ea.engine_records() if r['id'] == 'no-lag-kart')['status'], 'not installed')
 
@@ -584,6 +587,9 @@ class Capabilities(Base):   # gap G6: the scan's capabilities, additive to scan 
         dump_version(dumps / 'Kart/updates/917504', '0400C3F00006E000', 'd00e4f399e411d0613aa8d26b1c02fef')
         cap = json.loads(run('scan', '--json', dumps)[1])['games'][0]['capabilities']['engines']['nx18']
         self.assertEqual((cap['mac'], cap['ios']), (True, True))
+        dump_version(dumps / 'Old/base', '0400C3F00006E000', '9e244438c3d8ef1c703a6a85ef99c4f0')   # another build of the title: the scan does not offer it, and build refuses it
+        code, _, err = run('build', dumps / 'Old', '--engine', 'nx18', '--plan')
+        self.assertEqual(code, 1); self.assertIn('made for main build d00e4f399e411d0613aa8d26b1c02fef only', err)
         with mock.patch.object(ea, 'this_macos', return_value=(27, 1, 0)):   # NX 18 needs macOS 27.2
             cap = json.loads(run('scan', '--json', dumps)[1])['games'][0]['capabilities']['engines']['nx18']
         self.assertEqual((cap['mac'], cap['reason']), (False, 'NX 18 needs macOS 27.2 or later'))
@@ -683,6 +689,10 @@ class Arguments(Base):
                      ['engines', 'recommend', TID, '--platform', 'tv'], ['engines', 'uninstall', 'horizonnative']):
             with self.subTest(argv=argv), self.assertRaises(SystemExit) as e: run(*argv)
             self.assertEqual(e.exception.code, 2)
+        self.assertEqual(run('engines', 'list')[1], run('engines')[1])   # list is what no command does
+        asked = [json.loads(run('engines', *argv)[1]) for argv in (['list', '--json'], ['--json', 'list'], ['--json'])]
+        self.assertTrue(asked[0] == asked[1] == asked[2] and asked[0]['engines'])
+        self.assertIn('blocklist', json.loads(run('engines', '--json', 'blocklist')[1]))   # --json before a command counts for it too
         self.assertEqual(run('engines', 'link', 'nx18')[0], 2)   # neither a checkout nor --remove
         self.assertEqual(run('engines', 'install', 'bowshot', self.root)[0], 2)   # only nxkit installs from a release the person downloaded
         self.assertEqual(run('engines', 'install', 'nxkit', self.root, '--version', '1.0.0')[0], 2)   # a downloaded release names its own version

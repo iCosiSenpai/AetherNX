@@ -577,3 +577,7 @@ diagnose.do_agreement	-	-
 move.inside_itself	-	folder,path
 cli.studio_build_failed	-	-
 cli.studio_open_failed	-	app
+engines.reason_ibuhs_ios	-	-
+engines.reason_stonejing_nxnative	-	-
+engines.blocked_alfaizusman_nxforge	-	-
+engines.not_removed	-	folder,reason

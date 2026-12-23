@@ -373,7 +373,7 @@
 "updates.kept" = "{installed} 比 {other} 更新，因此保留";
 "updates.diverged" = "{installed} 與 {other} 位於專案的不同分支，彼此沒有新舊之分，因此保留已安裝的版本";
 "updates.kept_said" = "{engine}：{reason}";
-"updates.cannot_compare" = "無法判斷 {other} 是否比 {installed} 更新：引擎儲存中缺少一個提交";
+"updates.cannot_compare" = "無法判斷 {other} 是否比 {installed} 更新：無法讀取專案的歷史記錄，或其中一個已不在歷史記錄中";
 "updates.game_hold" = "版本 {version} 需要遊戲版本 {need}，而已驗證紀錄涵蓋的是 {verified}：AetherNX 不會自動安裝它";
 "updates.game_hold_unknown" = "版本 {version} 沒有記錄的遊戲版本：AetherNX 不會自動安裝它";
 
@@ -592,3 +592,9 @@
 "move.inside_itself" = "{folder} 位於正在搬移的 {path} 之內：請選擇它之外的建置資料夾";
 "cli.studio_build_failed" = "無法建置 AetherNX Studio：原因見上方訊息（./aethernx doctor 會檢查 Xcode 和工具）";
 "cli.studio_open_failed" = "無法開啟 {app}";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "以 NX 18（7037a21b）為基礎、每個只針對一款遊戲的修補，沒有授權條款；使用自己的指令碼，沒有合約";
+"engines.reason_stonejing_nxnative" = "與 nxnative 同名的另一個專案：其著色器轉譯器採用 GPL-3.0（third_party/eden），Metal 路徑尚未完成（README.md:129），且沒有發行版";
+"engines.blocked_alfaizusman_nxforge" = "接收遊戲與金鑰的 CI IPA 建置工具，會將建置好的 App 上傳到檔案代管網站";
+"engines.not_removed" = "無法將 {folder} 移到一旁（{reason}）：未移除任何內容";

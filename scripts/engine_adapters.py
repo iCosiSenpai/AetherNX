@@ -240,14 +240,14 @@ NXKIT = {
 
 NXNATIVE = {
     'id': 'nxnative', 'name': 'nxnative (seedds, command line)', 'role': 'generalist engine', 'verdict': 'a-pinned',
-    'source': {'url': 'https://github.com/seedds/nxnative', 'revision': '173427ead3b09caa643dca88b713a108c2ac99ea',
+    'source': {'url': 'https://github.com/seedds/nxnative', 'revision': 'd22f8e1bf9d5e437b1434a6a8f8260ec7183f115',
                'note': "HorizonNative's origin; no releases of its command line, so aethernx installs this commit, pinned by its full SHA"},
     'license': 'MIT', 'generations': [1, 2], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app', 'ipa'], '2': ['mac-app', 'ipa']},
     'platforms': ['macos', 'ios'], 'macos_min': '26.6',
     'requirements': ['Apple silicon, macOS 26.6 or later', 'Xcode 27.0 or later (27.2 tested) with the Metal toolchain; the iOS platform for an IPA',
                      "AetherNX's Python environment (./aethernx setup): the same packages its README asks for", 'prod.keys for Switch 1 packages'],
     'evidence': {'level': 'gameplay', 'by': 'source project',
-                 'note': "per game: its games table and game notes, and its README's list of 65 Switch 2 games that passed Mac gameplay testing; its own claims, "
+                 'note': "per game: its games table and game notes, and its README's list of 73 Switch 2 games that passed Mac gameplay testing; its own claims, "
                          "imported into scripts/verified_games.tsv"},
     'telemetry': 'its packing writes the prewarm inbox into every app by default: aethernx builds with DM_PREWARM_UPLOAD_URL set and empty, and removes an app that '
                  'still names an upload URL',
@@ -255,7 +255,7 @@ NXNATIVE = {
 }
 
 # The nxnative-family variants: forks that keep build_ipa_from_nsp.py and its events, each pinned to one revision and offered only for the games and builds it was
-# made for. Installed means a checkout at the pinned revision is linked (./aethernx engines link <id> <checkout>); aethernx has no build adapter for them yet.
+# made for. Installed means aethernx fetched that revision (engines install <id>), or a checkout at it is linked (./aethernx engines link <id> <checkout>).
 VARIANTS = [
     {'id': 'nx18', 'name': 'NX 18', 'role': 'variant', 'verdict': 'a-gated',
      'source': {'url': 'https://github.com/kencalx/NX18', 'revision': '7037a21b7f878054ae5b5ffaaae270fc4e96e777', 'tag': 'X2.0.3'},
@@ -296,16 +296,16 @@ VARIANTS = [
                     'from': "the fork's README names update v917504; the main build is that version's row in this repository's profile"}],
      'output_suffix': ' (No Lag Kart)', 'work_suffix': '_nlk'},
     {'id': 'hooklink-engine', 'name': "HookLink's engine (dsi-hub/nxnative, Ocarina of Time on iPhone)", 'role': 'variant', 'verdict': 'a-gated',
-     'source': {'url': 'https://github.com/dsi-hub/nxnative', 'revision': 'e2bfeee78f8a8420050b3eeb55fe34cdbd1d12a0',
+     'source': {'url': 'https://github.com/dsi-hub/nxnative', 'revision': 'c7b4eac2ed849727c67aa451d5d21195169345f3',
                 'note': "the hooklink branch HookLink's app resets to at every open; aethernx pins this commit instead and never runs that updater"},
      'license': 'MIT', 'generations': [2], 'inputs': ['dump', 'nup'], 'outputs': {'2': ['mac-app', 'ipa']}, 'platforms': ['macos', 'ios'], 'macos_min': '26.6',
      'requirements': ['as nxnative', 'its tests: an iPhone 18 Pro Max on iOS 27.2'],
-     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Ocarina of Time 1.1.1 on an iPhone 18 Pro Max, 60 fps by default, dips in busy areas (HookLink 6.0)'},
+     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Ocarina of Time 1.1.1 on an iPhone 18 Pro Max, 60 fps by default, dips in busy areas (HookLink 6.0; 7.0 ships this commit)'},
      'gates': {'ios_min': '27.2'},
      'allowlist': [{'title_id': '0400486024DEC000', 'main_build_id': 'e0f3ccfaf50065ae4ea01eb5aeb13b1a', 'version': 'v131072 (1.1.1)', 'from': "HookLink's README and this repository's profile"}],
      'output_suffix': ' (HookLink)', 'work_suffix': '_hooklink'},
     {'id': 'nxnative-nobc', 'name': 'nxnative-nobc (A16 iPhones)', 'role': 'variant', 'verdict': 'a-gated',
-     'source': {'url': 'https://github.com/mianmuhammadse/nxnative-nobc', 'revision': 'f46dd8aab3248afd95086b936586be7ae2af2655', 'note': 'branch no-bc: BC textures as ASTC, memory trimmed'},
+     'source': {'url': 'https://github.com/mianmuhammadse/nxnative-nobc', 'revision': 'b6b318b0454c546704f600022dbcd11d0a352cb0', 'note': 'branch no-bc: BC textures as ASTC, memory trimmed'},
      'license': 'MIT', 'generations': [1], 'inputs': ['packages', 'dump'], 'outputs': {'1': ['ipa']}, 'platforms': ['ios'], 'macos_min': '26.6',
      'requirements': ['as nxnative', 'an iPhone with an A16 chip (iPhone 14 Pro, iPhone 15) on iOS 26'],
      'evidence': {'level': 'declared', 'by': 'source project', 'note': 'README notes only: Metroid Dread and Breath of the Wild on an iPhone 15'},
@@ -358,7 +358,7 @@ PORTS = [
                    {'title_id': '0400486024DEC000', 'main_build_id': None, 'version': 'v0 (1.0.0), main 33fa6c2c…', 'from': 'its setup.json'}],
      'telemetry': 'none found', 'adapter': 'open'},
     {'id': 'macnativegames', 'name': 'MacNativeGames (MNG Launcher)', 'role': 'port', 'verdict': 'a-gated',
-     'source': {'url': 'https://github.com/ly05010419/MacNativeGames', 'revision': '714f84bf4fe2bf318741a621b797cb9989cdbe18', 'tag': 'launcher-v1.2.8'},
+     'source': {'url': 'https://github.com/ly05010419/MacNativeGames', 'revision': '915810b1c247b51ffb321baa6d087eff8e6b1c74', 'tag': 'launcher-v1.3.0'},
      'license': 'MIT (with LGPL ffmpeg and a disputed FXAA licence)', 'generations': [1, 2], 'inputs': ['packages', 'nup'], 'outputs': {'1': ['mac-app'], '2': ['mac-app']},
      'platforms': ['macos'], 'macos_min': '26.0',
      'requirements': ['Apple silicon', 'the exact game versions of each port (games/<id>/assets/expected-v*.json)', 'Mac only: on an iPhone its reports can be turned off only after install'],
@@ -366,7 +366,7 @@ PORTS = [
      'allowlist_from': 'verified games: a port exists only for the titles its README lists (scripts/verified_games.tsv)',
      'telemetry': 'usage statistics, build errors and crash reports are on by default: aethernx writes usage-stats-off, build-errors-off and crash-reports-off in '
                   '~/Library/Application Support/MacNativeGames before it first opens the launcher, and again before each opening (each is read at the moment of '
-                  'sending, so the first report is stopped too: shared/runtime/mng_active.h, tools/builder_jobs/build_errors.py and error_reports.py at 714f84bf)',
+                  'sending, so the first report is stopped too: shared/runtime/mng_active.h, tools/builder_jobs/build_errors.py and error_reports.py at 915810b1)',
      'adapter': 'open'},
     {'id': 'lasrecomp', 'name': "LAS Recomp (Link's Awakening)", 'role': 'port', 'verdict': 'a-deferred',
      'source': {'url': 'https://github.com/peiikai/LASRecomp', 'revision': 'fe4379481085f020b54e30228f308d8fbeb31291', 'tag': 'v0.6.4'},
@@ -377,9 +377,9 @@ PORTS = [
      'telemetry': 'an update check, off with LARECOMP_NO_UPDATE_CHECK=1 when aethernx opens it', 'adapter': 'open',
      'reason': T('engines.reason_lasrecomp')},
     {'id': 'skywardrecomp', 'name': 'SkywardRecomp (Skyward Sword HD 1.0.0)', 'role': 'port', 'verdict': 'a-deferred',
-     'source': {'url': 'https://github.com/Ramasanjaya22/SkywardRecomp', 'revision': 'eaccd1b16805967e528179aa883203047f566793', 'tag': 'v0.9.0'},
-     'license': 'MIT with a scope note', 'generations': [1], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app']}, 'platforms': ['macos'], 'macos_min': None,
-     'requirements': ['the 1.0.0 base game (v0), without its update', 'prod.keys for packages'],
+     'source': {'url': 'https://github.com/Ramasanjaya22/SkywardRecomp', 'revision': 'a1a74a0ef9258ad1fffeb788f18edfbfe6261c1e', 'tag': 'v0.9.1'},
+     'license': 'MIT with a scope note', 'generations': [1], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app']}, 'platforms': ['macos'], 'macos_min': '15.0',
+     'requirements': ['the 1.0.0 base game (v0), without its update', 'prod.keys for packages; none for a NUP'],
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'an experimental, unsigned Mac build; its own claims are of Windows'},
      'allowlist': [{'title_id': '01002DA013484000', 'main_build_id': None, 'version': 'v0 (1.0.0)', 'from': 'its recomplauncher.json'}],
      'telemetry': 'an update check, off with LARECOMP_NO_UPDATE_CHECK=1 in every run', 'adapter': 'recomp',
@@ -527,7 +527,7 @@ EXCLUDED = [   # (c): not offered; the reason cites what anyone can read at that
      'source': {'url': 'https://github.com/adi0900/GreenKid-MV', 'revision': 'a4b8384b4f77ca4629308e148b8eab2057b9f636'},
      'evidence': {'level': 'launched', 'by': 'source project', 'note': 'Ocarina of Time v131072, a preview'},
      'reason': T('engines.reason_greenkid_mv')},
-    {'id': 'totk-mobile', 'name': 'totk-mobile (OJZen/totk-mobile)', 'role': 'port', 'license': 'MIT', 'generations': [1],
+    {'id': 'totk-mobile', 'name': 'totk-mobile (OJZen/totk-mobile)', 'role': 'port', 'license': 'Apache-2.0', 'generations': [1],
      'source': {'url': 'https://github.com/OJZen/totk-mobile', 'revision': '6d4c1d36c67c71fa303404c475c4c7ba4a7f2823'},
      'evidence': {'level': 'declared', 'by': 'source project', 'note': ''},
      'reason': T('engines.reason_totk_mobile')},
@@ -535,12 +535,21 @@ EXCLUDED = [   # (c): not offered; the reason cites what anyone can read at that
      'source': {'url': 'https://github.com/zkkzkk/nx-pocket', 'revision': '9c80cb793df2c2032e3f01153585a13150c7925d'},
      'evidence': {'level': 'compiled', 'by': 'source project', 'note': 'an IPA and a Mac ZIP with SHA256SUMS'},
      'reason': T('engines.reason_nx_pocket')},
+    {'id': 'ibuhs-ios', 'name': 'iPhone ports on NX 18 (ibuhs)', 'role': 'variant', 'license': 'none for its patches (NX 18 is MIT)', 'generations': [1, 2],
+     'source': {'url': 'https://github.com/ibuhs/HogwartsiOS', 'revision': '17e0851cf1a443f58e50e7d4d607bcf51fb8efaa',
+                'note': 'one repository for each game, since 2026-12-19; read here: Hogwarts Legacy'},
+     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Hogwarts Legacy 1.0.5 on an iPhone Duo, 54.7 fps on average'},
+     'reason': T('engines.reason_ibuhs_ios')},
+    {'id': 'stonejing-nxnative', 'name': 'nxnative (stonejing, LLVM)', 'role': 'generalist engine', 'license': 'MIT (with GPL-3.0 third_party/eden)', 'generations': [1, 2],
+     'source': {'url': 'https://github.com/stonejing/nxnative', 'revision': '7bd21474bc7780960987b5571a723ce0f21b5f4a', 'note': "not a fork of seedds/nxnative, whose name it has"},
+     'evidence': {'level': 'gameplay', 'by': 'source project', 'note': 'Captain Toad at 60 fps on a Mac; the rest of its list is of Windows (README.md)'},
+     'reason': T('engines.reason_stonejing_nxnative')},
 ]
 for _x in EXCLUDED:
     _x.update(verdict='c', build=None, status='excluded')
 
 
-# Repositories never suggested, linked or downloaded (plan-context research 2026-12-19, §6: each checked from its metadata, no payload downloaded). A download
+# Repositories never suggested, linked or downloaded (plan-context research 2026-12-19, §6: each checked from its metadata, no payload downloaded; nxforge from its workflow, 2026-12-23). A download
 # whose URL names one of them is refused (engine_sources.check_url), and no record or verified game links one. Owner/name, compared without letter case.
 BLOCKLIST = [
     {'repo': 'wekwaka/tomodachi-life-ios', 'reason': T('engines.blocked_wekwaka_tomodachi_life_ios')},
@@ -563,6 +572,7 @@ BLOCKLIST = [
     {'repo': '2206871401/nxnative-ios-build', 'reason': T('engines.blocked_2206871401_nxnative_ios_build')},
     {'repo': 'Cyclops3420/nxnative-cloud-studio', 'reason': T('engines.blocked_cyclops3420_nxnative_cloud_studio')},
     {'repo': 'debeanz/nxkit', 'reason': T('engines.blocked_debeanz_nxkit')},
+    {'repo': 'alfaizusman/nxforge', 'reason': T('engines.blocked_alfaizusman_nxforge')},
     {'repo': 'inacio110/nxnativeintel-intel', 'reason': T('engines.blocked_inacio110_nxnativeintel_intel')},
 ]
 _BLOCKED = {b['repo'].casefold(): b for b in BLOCKLIST}
@@ -956,18 +966,18 @@ def install_nxkit(source, ev):
         committed = False
         try:
             with stops_deferred():   # the version folder and state.json change together: a stop waits until both are written
-                if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
-                    old = root / aside_name(version)
-                    try:
-                        os.rename(final, old)
+                with records_lock():   # and another aethernx waits: an uninstall between the two would leave state.json naming a version that is gone
+                    if final.exists():   # the same version again (or a damaged copy of it): the checked files take its place, the installed copy set aside meanwhile
+                        old = root / aside_name(version)
+                        try:
+                            os.rename(final, old)
+                            os.rename(staging, final)
+                        except BaseException:   # a failure between the two renames: the installed copy goes back, whole (a hard kill: leftovers puts it back)
+                            if not final.exists() and old.exists(): os.rename(old, final)
+                            raise
+                        shutil.rmtree(old, ignore_errors=True)
+                    else:
                         os.rename(staging, final)
-                    except BaseException:   # a failure between the two renames: the installed copy goes back, whole (a hard kill: leftovers puts it back)
-                        if not final.exists() and old.exists(): os.rename(old, final)
-                        raise
-                    shutil.rmtree(old, ignore_errors=True)
-                else:
-                    os.rename(staging, final)
-                with records_lock():
                     st = nxkit_state()
                     previous = st['active'] if st['active'] != version else st['previous']
                     st['versions'][version] = {'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'release': info['release'], 'macos_min': info['macos_min'],
@@ -1746,16 +1756,19 @@ def main_build_of(title_id, mains, version):
 # ---- the command line: aethernx engines … ----
 
 def add_parser(sub):
+    import argparse
     import engine_sources as es
     p = sub.add_parser('engines', help='the engines AetherNX can build with: the built-in HorizonNative, the engines it downloads, and other tools found on this Mac',
                        allow_abbrev=False, description='Run with no command to list them (docs/engines.md).')
     p.add_argument('--json', action='store_true', help='as JSON: {"schema": 1, "engines": [...], "blocklist": [...]}')
     es_ = p.add_subparsers(dest='engines_cmd', metavar='<engines command>')
+    li = es_.add_parser('list', help='the engines and their status on this Mac, as engines with no command', allow_abbrev=False)
+    li.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     gets = sorted(es.SOURCES)
     v = es_.add_parser('verify', help='check an installed engine again in place, or an nxkit release you downloaded before installing it', allow_abbrev=False)
     v.add_argument('engine', choices=gets)
     v.add_argument('source', nargs='?', help='nxkit only: a downloaded release (its ZIP, or the folder with it and SHA256SUMS and SHA256SUMS.sig); default: the installed version')
-    v.add_argument('--json', action='store_true')
+    v.add_argument('--json', action='store_true', default=argparse.SUPPRESS)   # SUPPRESS: `engines --json verify …` keeps the option given before the command
     i = es_.add_parser('install', help="download an engine from its official repository, verify it and install it (or install an nxkit release you downloaded)",
                        allow_abbrev=False)
     i.add_argument('engine', choices=gets)
@@ -1767,7 +1780,7 @@ def add_parser(sub):
     u = es_.add_parser('uninstall', help='remove an installed engine (one version, or all); the apps built with it and their saves stay', allow_abbrev=False)
     u.add_argument('engine', choices=gets)
     u.add_argument('--version', help='the version to remove (default: every installed version)')
-    u.add_argument('--json', action='store_true')
+    u.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     r = es_.add_parser('recommend', help='the engine with the best verification of a game version, and why (scripts/verified_games.tsv)', allow_abbrev=False)
     r.add_argument('title_id')
     r.add_argument('--version', help="the game's version: its number (65536 or v65536) or its display version (1.0.1); default: none, any record of the title")
@@ -1775,16 +1788,16 @@ def add_parser(sub):
     r.add_argument('--platform', choices=('mac', 'ios'), default='mac')
     r.add_argument('--input', choices=('packages', 'nup', 'dump'), help='what the game is: an engine that does not read it is not offered')
     r.add_argument('--device', help='the iPhone or iPad the build is for (device-gated variants are offered only with it)')
-    r.add_argument('--json', action='store_true')
+    r.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     b = es_.add_parser('blocklist', help='the repositories AetherNX never suggests, links or downloads, with the reason', allow_abbrev=False)
-    b.add_argument('--json', action='store_true')
+    b.add_argument('--json', action='store_true', default=argparse.SUPPRESS)
     k = es_.add_parser('link', help="link a checkout of a variant at its pinned revision (or --remove it)", allow_abbrev=False)
     k.add_argument('engine', choices=[x['id'] for x in VARIANTS])
     k.add_argument('checkout', nargs='?')
     k.add_argument('--remove', action='store_true')
     up = es_.add_parser('updates', help='for each installed engine: its version, the catalogued one, the newest upstream, and whether AetherNX may install the newer one '
                                         'by itself (docs/engines.md, Updates)', allow_abbrev=False)
-    up.add_argument('--json', action='store_true', help='as JSON: {"schema": 1, "engines": [...]}')
+    up.add_argument('--json', action='store_true', default=argparse.SUPPRESS, help='as JSON: {"schema": 1, "engines": [...]}')
     up.add_argument('--refresh', action='store_true', help='ask upstream again instead of the answer of the last 24 hours (a failed check: the last hour)')
     ud = es_.add_parser('update', help='install the newer version of an engine (or of every installed one, --all) that AetherNX may install: the version it '
                                        'replaces stays until the new one passes its check', allow_abbrev=False)
@@ -1797,7 +1810,7 @@ def add_parser(sub):
 
 
 def cmd_engines(args):
-    """aethernx engines [--json] | verify <engine> [<nxkit release>] [--json] | install <engine> [<nxkit release>] [--version V] [--progress json] |
+    """aethernx engines [list] [--json] | verify <engine> [<nxkit release>] [--json] | install <engine> [<nxkit release>] [--version V] [--progress json] |
     uninstall <engine> [--version V] [--json] | recommend <title ID> [--version V] [--build B] [--platform mac|ios] [--json] | blocklist [--json] |
     link <variant> <checkout> [--remove] | updates [--json] [--refresh] | update <engine> | update --all [--progress json] | rollback <engine>.
     Exit codes: 0 done; 1 refused or failed (the reason in a say starting with [RED] with --progress json, and on stderr as aethernx: …); 2 bad arguments;
@@ -1806,7 +1819,7 @@ def cmd_engines(args):
     if cmd in ('updates', 'update', 'rollback'):
         import engine_updates
         return {'updates': engine_updates.cmd_updates, 'update': engine_updates.cmd_update, 'rollback': engine_updates.cmd_rollback}[cmd](args)
-    if cmd is None:
+    if cmd in (None, 'list'):
         recs = engine_records()
         if args.json: print(json.dumps(messages.annotate({'schema': 1, 'engines': recs, 'blocklist': BLOCKLIST}), ensure_ascii=False, indent=1)); return 0
         for r in recs:

@@ -174,6 +174,7 @@
 "engines.unreadable_revision" = "an unreadable revision";
 /* An engine's status: AetherNX knows it and will adapt it later */
 "engines.deferred" = "deferred";
+"engines.not_removed" = "{folder} could not be moved aside ({reason}): nothing was removed";
 "engines.verify_nxkit" = "the Ed25519 signature of its SHA256SUMS by nxkit's release key";
 "engines.verify_ed25519_manifest" = "the Ed25519 signature of its manifest by its release key, then Apple's Developer ID of its team";
 "engines.verify_sparkle" = "the EdDSA signature of its disk image by its update key";
@@ -259,6 +260,8 @@
 "engines.reason_greenkid_mv" = "one preview release, idle since 2026-11-14";
 "engines.reason_totk_mobile" = "archived; no releases; idle since 2026-10-21";
 "engines.reason_nx_pocket" = "a stale engine copy in its own game-pack format, idle since 2026-11-13";
+"engines.reason_ibuhs_ios" = "patches for one game each on NX 18 at 7037a21b, which carry no licence; its own scripts, no contract";
+"engines.reason_stonejing_nxnative" = "another project with nxnative's name: its shader translator is GPL-3.0 (third_party/eden), its Metal path is not complete (README.md:129), and it has no releases";
 "engines.blocked_wekwaka_tomodachi_life_ios" = "suspected lure: created before the game existed, the README sends users to an off-GitHub site and asks for a Windows PC to make an iPhone port, issues disabled";
 "engines.blocked_slavich33_nxnative" = "its release drs-mac-1.0.3 publishes a built commercial game (DeepRockGalacticSurvivor-mac-1.0.3.zip, 797 MB)";
 "engines.blocked_ryriem_acnh_ios_nxnative" = "commits the game's ExeFS (main, sdk, subsdk0, rtld, main.npdm, control.nacp); its CI reads a PROD_KEYS secret";
@@ -279,6 +282,7 @@
 "engines.blocked_2206871401_nxnative_ios_build" = "a CI IPA builder that takes a game or keys";
 "engines.blocked_cyclops3420_nxnative_cloud_studio" = "a CI IPA builder that takes a game or keys";
 "engines.blocked_debeanz_nxkit" = "a CI IPA builder that takes a game or keys (not v0lumehi/nxkit)";
+"engines.blocked_alfaizusman_nxforge" = "a CI IPA builder that takes a game and keys, and uploads the built app to a file host";
 "engines.blocked_inacio110_nxnativeintel_intel" = "an empty repository describing Dynarmic translation: an emulator, not a native port";
 "recommend.this_game" = "this game";
 "recommend.none_mac" = "no engine AetherNX can drive records {asked} on a Mac";
@@ -376,7 +380,7 @@
 "updates.kept" = "{installed} is newer than {other}: it is kept";
 "updates.diverged" = "{installed} and {other} are on different lines of the project, neither newer than the other: the installed one is kept";
 "updates.kept_said" = "{engine}: {reason}";
-"updates.cannot_compare" = "cannot tell whether {other} is newer than {installed}: a commit is missing from the engines store";
+"updates.cannot_compare" = "cannot tell whether {other} is newer than {installed}: the project's history could not be read, or no longer holds one of them";
 "updates.game_hold" = "version {version} needs the game at {need}, and the verified record covers {verified}: AetherNX does not install it by itself";
 "updates.game_hold_unknown" = "version {version} has no recorded game version: AetherNX does not install it by itself";
 "companion.no_xcodegen" = "XcodeGen writes the Companion project and is not installed: install it with brew install xcodegen (or ./aethernx doctor shows it), then run this again";

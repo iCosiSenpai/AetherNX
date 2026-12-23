@@ -373,7 +373,7 @@
 "updates.kept" = "{installed}は{other}より新しいため、そのまま残します";
 "updates.diverged" = "{installed}と{other}はプロジェクトの別の系統にあり、どちらが新しいとも言えないため、インストール済みのものを残します";
 "updates.kept_said" = "{engine}：{reason}";
-"updates.cannot_compare" = "{other}が{installed}より新しいかを判定できません：エンジンの保存領域にコミットがありません";
+"updates.cannot_compare" = "{other}が{installed}より新しいかを判定できません：プロジェクトの履歴を読み取れなかったか、どちらかが履歴に残っていません";
 "updates.game_hold" = "バージョン {version} にはゲームの {need} が必要ですが、検証済みの記録は {verified} を対象としているため、AetherNXは自動でインストールしません";
 "updates.game_hold_unknown" = "バージョン {version} に記録されたゲームのバージョンがないため、AetherNXは自動でインストールしません";
 
@@ -593,3 +593,9 @@
 "move.inside_itself" = "{folder}は移動中の{path}の中にあります：その外にあるビルドフォルダを選んでください";
 "cli.studio_build_failed" = "AetherNX Studioをビルドできませんでした：理由は上のメッセージにあります（./aethernx doctorでXcodeとツールを確認できます）";
 "cli.studio_open_failed" = "{app}を開けませんでした";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "NX 18（7037a21b）に対するゲーム1本ごとのパッチで、ライセンスがありません。独自のスクリプトで、コントラクトなし";
+"engines.reason_stonejing_nxnative" = "nxnativeと同名の別プロジェクト。シェーダートランスレータはGPL-3.0（third_party/eden）、Metalの経路は未完成（README.md:129）で、リリースがありません";
+"engines.blocked_alfaizusman_nxforge" = "ゲームとキーを受け取るCIのIPAビルダーで、作成したアプリをファイルホスティングサービスにアップロードします";
+"engines.not_removed" = "{folder}を退避できませんでした（{reason}）：何も削除していません";

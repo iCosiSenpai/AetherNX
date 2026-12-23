@@ -358,7 +358,7 @@
 "updates.kept" = "{installed} é mais recente do que {other}: fica como está";
 "updates.diverged" = "{installed} e {other} estão em linhas diferentes do projeto e nenhuma é mais recente do que a outra: fica a que está instalada";
 "updates.kept_said" = "{engine}: {reason}";
-"updates.cannot_compare" = "não é possível saber se {other} é mais recente do que {installed}: falta um commit no armazenamento dos motores";
+"updates.cannot_compare" = "não é possível saber se {other} é mais recente do que {installed}: não foi possível ler o histórico do projeto, ou este já não contém um dos dois";
 "updates.game_hold" = "a versão {version} exige o jogo em {need}, e o registo verificado cobre {verified}: o AetherNX não a instala sozinho";
 "updates.game_hold_unknown" = "a versão {version} não tem versão de jogo registada: o AetherNX não a instala sozinho";
 
@@ -578,3 +578,9 @@
 "move.inside_itself" = "{folder} está dentro de {path}, que está a ser movido: escolhe uma pasta de compilações fora dele";
 "cli.studio_build_failed" = "Não foi possível compilar o AetherNX Studio: as mensagens acima explicam o motivo (./aethernx doctor verifica o Xcode e as ferramentas)";
 "cli.studio_open_failed" = "não foi possível abrir {app}";
+
+/* engines: the review of 2026-12-23 */
+"engines.reason_ibuhs_ios" = "patches para um jogo cada sobre o NX 18 em 7037a21b, sem licença; scripts próprios, sem contrato";
+"engines.reason_stonejing_nxnative" = "outro projeto com o nome do nxnative: o tradutor de shaders é GPL-3.0 (third_party/eden), o percurso Metal não está completo (README.md:129) e não tem releases";
+"engines.blocked_alfaizusman_nxforge" = "um gerador de IPA em CI que recebe um jogo e chaves e carrega a app criada para um serviço de alojamento de ficheiros";
+"engines.not_removed" = "não foi possível pôr {folder} de lado ({reason}): nada foi removido";

@@ -6,15 +6,18 @@ and `engines rollback` (scripts/engine_adapters.py).
 An update only moves forward. A newer release installs by itself only when its publisher's signature is pinned here: nxkit's Ed25519 release key, d2r-metal's
 manifest key and team, ReTri's Sparkle key (SIGNED). An engine checked only by a pinned SHA-256 or a pinned commit moves only to what the catalogue pins
 (scripts/engine_sources.py); a newer one upstream is reported as not verified yet, and is never installed by itself. A commit that is newer than the pin
-(installed by hand) is kept. The upstream answer is cached in the engines home (updates.json): a found version for 24 hours, a failed check for an hour, so an
-offline Mac or a GitHub rate limit does not repeat the question at every look."""
+(installed by hand) is kept: which of two commits is the later one is read from the official repository's history, once for each pair. The upstream answer is
+cached in the engines home (updates.json): a found version for 24 hours, a failed check for an hour, so an offline Mac or a GitHub rate limit does not repeat the
+question at every look."""
 import concurrent.futures
 import json
 import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import engine_adapters as ea
 import engine_sources as es
@@ -28,23 +31,38 @@ RATE_LIMIT = re.compile(r'\b(403|429)\b')   # GitHub's API answers a rate limit 
 def cache_file(): return ea.engines_home() / 'updates.json'
 
 
+def cached(part):   # one part of updates.json: 'engines' (each engine's upstream answer) or 'orders' (which of two commits is the later)
+    data = ea.read_json(cache_file(), {})
+    d = data.get(part) if isinstance(data, dict) else None
+    return d if isinstance(d, dict) else {}
+
+
+def keep(part, new):   # new entries of one part, the others kept, one aethernx at a time
+    with ea.records_lock(): ea.write_json(cache_file(), {'schema': 1, **{k: cached(k) for k in ('engines', 'orders')}, part: {**cached(part), **new}})
+
+
+def fresh(entry, hours):   # whether an entry is younger than hours; one from the future (the Mac's clock was set back) is not
+    at = entry.get('at')
+    return isinstance(at, int | float) and 0 <= time.time() - at < hours * 3600
+
+
 def label_of(engine_id, version):   # a version folder's name: a release's version, or a commit's first 12 digits
     return version[:12] if es.source(engine_id)['kind'] == 'git' else version
 
 
-def git_head(s):   # the commit HEAD of the official repository names (git ls-remote: nothing is cloned, no ignore rules read, no prompt)
-    url = es.repo_url(s)
+def git_head(s):   # the newest commit of the engine's branch, or HEAD (git ls-remote: nothing is cloned, no ignore rules read, no prompt)
+    url, ref = es.repo_url(s), f'refs/heads/{s["branch"]}' if s.get('branch') else 'HEAD'
     es.check_url(url)
-    try: r = subprocess.run([*es.GIT, 'ls-remote', url, 'HEAD'], env=es.git_env(), capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    try: r = subprocess.run([*es.GIT, 'ls-remote', url, ref], env=es.git_env(), capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError) as e: raise EngineError('download', f'git ls-remote did not run ({e})') from e
-    if r.returncode != 0 or not re.match(r'[0-9a-f]{40}\s', r.stdout): raise EngineError('download', f'git ls-remote {url}: {r.stderr.strip() or "no HEAD"}')
+    if r.returncode != 0 or not re.match(r'[0-9a-f]{40}\s', r.stdout): raise EngineError('download', f'git ls-remote {url}: {r.stderr.strip() or f"no {ref}"}')
     return r.stdout.split()[0]
 
 
 def upstream_answer(engine_id):   # {version, error, detail, at}: the newest version (a release's, or a git engine's HEAD commit), or why it is not known
     s = es.source(engine_id)
     now = time.time()
-    try: version = git_head(s) if s['kind'] == 'git' else es.latest_version(s)
+    try: version = git_head(s) if s['kind'] == 'git' else es.latest_version(s, installable=s['verify'] in SIGNED)   # a pinned engine's is only told, never installed
     except EngineError as e:
         detail = str(e)
         return {'version': None, 'error': 'rate_limited' if RATE_LIMIT.search(detail) else 'unreachable', 'detail': detail, 'at': now}
@@ -59,21 +77,15 @@ def upstream_error(up):   # the reason the upstream is not known, as a message (
 def upstreams(engine_ids, refresh=False):
     """{engine: its upstream_answer}: from the cache while it is fresh (unless refresh), else asked at the same time, so that one slow project does not hold
     the others back; the new answers are stored"""
-    now = time.time()
-    data = ea.read_json(cache_file(), {})
-    entries: dict = {}
-    if isinstance(data, dict) and isinstance(data.get('engines'), dict): entries = data['engines']
-    out = {}
+    entries, out = cached('engines'), {}
     for eid in engine_ids:
         old = entries.get(eid)
         if refresh or not isinstance(old, dict): continue
-        limit = (HOURS_FAILED if old.get('error') else HOURS_ANSWER) * 3600
-        if now - float(old.get('at') or 0) < limit: out[eid] = {**old, 'cached': True}
+        if fresh(old, HOURS_FAILED if old.get('error') else HOURS_ANSWER): out[eid] = {**old, 'cached': True}
     ask = [eid for eid in engine_ids if eid not in out]
     if ask:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: answers = dict(zip(ask, pool.map(upstream_answer, ask), strict=True))
-        entries.update(answers)
-        ea.write_json(cache_file(), {'schema': 1, 'engines': entries})
+        keep('engines', answers)
         out.update({eid: {**a, 'cached': False} for eid, a in answers.items()})
     return out
 
@@ -84,9 +96,22 @@ def upstream(engine_id, refresh=False): return upstreams([engine_id], refresh)[e
 version_key, newer = es.version_key, es.newer   # (engine_sources: the version order an install and a rollback share)
 
 
-def commit_newer(want, have):   # whether commit want is a descendant of commit have, in the engines' store (both fetched there by an install); None when unknown
-    r = es.git(es.git_store(), 'merge-base', '--is-ancestor', have, want, capture_output=True, text=True)
-    return {0: True, 1: False}.get(r.returncode)
+def commit_newer(engine_id, want, have):
+    """Whether commit want is a descendant of commit have in the official repository's history; None when it cannot be told (offline, or a commit its branches and
+    tags no longer hold). The engines' store cannot tell: a commit is fetched there without its parents. An order never changes, so it is asked once for each pair"""
+    key = f'{engine_id} {have}..{want}'
+    known = cached('orders').get(key)
+    if isinstance(known, dict) and (known.get('newer') is not None or fresh(known, HOURS_FAILED)): return known.get('newer')
+    answers: dict[str, bool | None] = {key: None}
+    with tempfile.TemporaryDirectory(prefix='aethernx-history-') as tmp:
+        try: refs = es.git_history(es.source(engine_id), Path(tmp))
+        except (EngineError, OSError): refs = None
+        if refs is not None:
+            for a, b in ((want, have), (have, want)):   # both ways at once: plan asks the second when the first is no
+                r = es.git(refs, 'merge-base', '--is-ancestor', b, a, capture_output=True, text=True)
+                answers[f'{engine_id} {b}..{a}'] = {0: True, 1: False}.get(r.returncode)
+    keep('orders', {k: {'newer': v, 'at': time.time()} for k, v in answers.items()})
+    return answers[key]
 
 
 def plan(engine_id, installed, up, rec=None):
@@ -98,10 +123,11 @@ def plan(engine_id, installed, up, rec=None):
     if s['kind'] == 'git':
         pinned = s['revision']
         if installed != pinned[:12]:
-            later = commit_newer(pinned, (rec or {}).get('revision') or installed)
+            have = (rec or {}).get('revision') or installed
+            later = commit_newer(engine_id, pinned, have)
             if later: return pinned, 'update', None   # a commit named by hand, older than the pin: to the pinned one
             if later is None: return None, 'unknown', T('updates.cannot_compare', other=pinned[:12], installed=installed)
-            ahead = commit_newer((rec or {}).get('revision') or installed, pinned)   # neither is older than the other: another line of work, kept as it is
+            ahead = commit_newer(engine_id, have, pinned)   # neither is older than the other: another line of work, kept as it is
             return None, 'kept', T('updates.kept' if ahead else 'updates.diverged', installed=installed, other=pinned[:12])
         if newest is None: return None, 'unknown', error
         if newest != pinned: return None, 'not-verified', T('updates.newer_not_verified', version=newest[:12])
@@ -117,7 +143,7 @@ def plan(engine_id, installed, up, rec=None):
         if newer(pinned, installed): return pinned, 'update', None
         return None, 'kept', T('updates.kept', installed=installed, other=pinned)
     if newest is None: return None, 'unknown', error
-    if newest != pinned: return None, 'not-verified', T('updates.newer_not_verified', version=newest)
+    if version_key(newest) is None or newer(newest, pinned): return None, 'not-verified', T('updates.newer_not_verified', version=newest)
     return None, 'up-to-date', T('updates.up_to_date')
 
 
@@ -162,7 +188,7 @@ def update(engine_id, ev, refresh=True, held_ok=True):
     when held_ok: the person's own `update <engine>` says so, while `update --all` passes held_ok=False and reports it. → (exit code, what was said)"""
     got = es.installed(engine_id)
     if got is None: raise EngineError('not-installed', T('updates.engine_not_installed', engine=engine_id))
-    label = got[0]
+    label, before = got[0], es.state(engine_id)
     target, key, text = plan(engine_id, label, upstream(engine_id, refresh), got[2])
     if target is None:
         if key == 'up-to-date': return 0, T('updates.already_current', engine=engine_id, version=label)
@@ -176,12 +202,12 @@ def update(engine_id, ev, refresh=True, held_ok=True):
     try:
         with ea.stop_on_signals(): passed, line = es.probe_checked(engine_id)
     except (ea.Stopped, KeyboardInterrupt) as e:   # stopped before the check ended: a version that was not checked does not stay active
-        with ea.stops_deferred(): es.uninstall(engine_id, new)
+        with ea.stops_deferred(): es.undo_install(engine_id, new, before)
         signum = e.signum if isinstance(e, ea.Stopped) else signal.SIGINT
         ev.say(ea.STOP_TEXT[signum])
         return ea.STOP_CODES[signum], None
     if not passed:
-        es.uninstall(engine_id, new)   # the active version is the one it replaced again (state.json's previous)
+        es.undo_install(engine_id, new, before)   # the active version is the one it replaced again
         raise EngineError('check', T('updates.check_failed', engine=engine_id, version=new, previous=label, check=line))
     return 0, T('updates.updated', engine=engine_id, old=label, new=new)
 
@@ -196,8 +222,8 @@ def rollback(engine_id):
         if not isinstance(prev, str) or prev not in st['versions'] or prev == active: raise EngineError('not-installed', T('updates.no_previous', engine=engine_id))
         if not version_whole(engine_id, root / prev): raise EngineError('not-installed', T('updates.previous_gone', engine=engine_id, version=prev))
         ea.write_json(root / 'state.json', es.state_doc(prev, active, st['versions'], held=active))   # the automatic path does not move it forward again (hold_of)
-    def undo():
-        with ea.records_lock(): ea.write_json(root / 'state.json', es.state_doc(active, prev, st['versions'], held=st['held_back']))
+    def undo():   # with the versions there are now: another engine command may have installed or removed one meanwhile
+        with ea.records_lock(): ea.write_json(root / 'state.json', es.state_doc(active, prev, es.state(engine_id)['versions'], held=st['held_back']))
     try:
         with ea.stop_on_signals(): passed, line = es.probe_checked(engine_id)
     except (ea.Stopped, KeyboardInterrupt):   # stopped before the check ended: the version that was active stays so
@@ -246,12 +272,18 @@ def cmd_update(args):
         ev = ea.Events(args.progress == 'json', n=3)
         try:
             c, line = update(eid, ev, refresh=True, held_ok=not args.all)   # --all installs what nothing holds; a named engine is the person's own choice
+            if line: ev.say(line)
+            if c in ea.STOP_CODES.values(): return c   # a stop ends the command, not only the engine it came at: the next one is not downloaded
             if c and not code: code = c
-            if line: print(line)
         except EngineError as e:
-            if args.all and e.key == 'update': print(f'{eid}: {e}')   # a refusal of one engine is not a failure of the others, and says which
+            why = e.args[0]
+            if args.all and e.key == 'update': ev.say(ea.messages.wrap(f'{eid}: ', why))   # a refusal of one engine is not a failure of the others, and says which
             else:
+                if ev.as_json: ev.say(ea.messages.wrap('[RED] ', why))
                 print(f'aethernx: {e}', file=sys.stderr); code = 1
+        except KeyboardInterrupt:   # while upstream is asked: an install says its own stop
+            if ev.as_json: ev.say(ea.STOP_TEXT[signal.SIGINT])
+            return ea.STOP_CODES[signal.SIGINT]
     return code
 
 
