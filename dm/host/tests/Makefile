@@ -28,6 +28,7 @@ run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_siz
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync $(QUIET)
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync_faults $(QUIET)
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync_metadata $(QUIET)
+	TMPDIR="$(abspath $(B))" $(B)/t_save_store_locks $(QUIET)
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync_apple $(QUIET)
 	$(B)/t_audio
 	$(B)/t_output_stream
@@ -92,6 +93,7 @@ run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_siz
 	$(B)/t_save_failed_mac
 	$(B)/t_env_file
 	$(B)/t_err_dialog_mac
+	$(B)/t_user_select_mac
 	$(B)/t_ctrl_prompt
 	$(B)/t_motion_pro
 	$(B)/t_motion_pro_mac
@@ -245,7 +247,7 @@ $(B)/t_mii_sysdata: t_mii_sysdata.c ../hle_fs.c ../hle_account_users.c ../accoun
 	$(CLANG) -O1 -Wall -Wno-unused-function -I.. $(GINC) -o $@ t_mii_sysdata.c ../hle_bigstack.c ../save_sync.c ../hle_account_users.c -lz
 $(B)/t_fs_case: t_fs_case.c ../hle_fs.c ../hle_account_users.c ../account_users.h ../save_sync.c ../save_sync.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)
 	$(CLANG) -O1 -Wno-unused-function -I.. $(GINC) -o $@ t_fs_case.c ../hle_bigstack.c ../save_sync.c ../hle_account_users.c
-run: $(B)/t_save_sync $(B)/t_save_sync_faults $(B)/t_save_sync_metadata $(B)/t_save_sync_apple
+run: $(B)/t_save_sync $(B)/t_save_sync_faults $(B)/t_save_sync_metadata $(B)/t_save_store_locks $(B)/t_save_sync_apple
 $(B)/t_save_sync: t_save_sync.c t_fs_stub.c ../hle_fs.c ../hle_account_users.c ../account_users.h ../save_sync.c ../save_sync.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)
 	$(CLANG) -O1 -Wall -Wno-unused-function -I.. $(GINC) -o $@ t_save_sync.c t_fs_stub.c ../hle_bigstack.c ../save_sync.c ../hle_account_users.c
 # Failures injected into save_sync.c's folder reads, renames and fetches (no game profile needed): docs/code-review.md's save findings
@@ -253,6 +255,8 @@ $(B)/t_save_sync_faults: t_save_sync_faults.c t_save_sync_faults_hook.c ../save_
 	$(CLANG) -O1 -g -Wall -Wno-unused-function -Wno-deprecated-declarations -I.. -o $@ t_save_sync_faults.c t_save_sync_faults_hook.c
 $(B)/t_save_sync_metadata: t_save_sync_metadata.c ../save_sync.c ../save_sync.h | $(B)
 	$(CLANG) -O1 -Wall -Wno-unused-function -I.. -o $@ t_save_sync_metadata.c
+$(B)/t_save_store_locks: t_save_store_locks.c ../save_sync.c ../save_sync.h | $(B)
+	$(CLANG) -O1 -Wall -Werror -Wno-unused-function -I.. -o $@ t_save_store_locks.c ../save_sync.c
 $(B)/t_save_sync_apple: t_save_sync_apple.m ../save_sync.c ../save_sync_apple.m ../save_sync.h | $(B)
 	$(CLANG) -O1 -fobjc-arc -Wall -Werror -Wno-unused-function -I.. -o $@ t_save_sync_apple.m ../save_sync.c ../save_sync_apple.m -framework Foundation
 # Cloud saves on a volume that is really full (t_save_sync_fulldisk.c): a 24 MB disk image is made, mounted, filled to its last byte by the test, and removed.
@@ -266,10 +270,11 @@ full-disk: $(B)/t_save_sync_fulldisk
 $(B)/t_save_sync_fulldisk: t_save_sync_fulldisk.c t_fs_stub.c ../hle_fs.c ../hle_account_users.c ../account_users.h ../save_sync.c ../save_sync.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)
 	$(CLANG) -O1 -Wall -Wno-unused-function -I.. $(GINC) -o $@ t_save_sync_fulldisk.c t_fs_stub.c ../hle_bigstack.c ../save_sync.c ../hle_account_users.c
 .PHONY: save-sync
-save-sync: $(B)/t_save_sync $(B)/t_save_sync_faults $(B)/t_save_sync_metadata $(B)/t_save_sync_apple
+save-sync: $(B)/t_save_sync $(B)/t_save_sync_faults $(B)/t_save_sync_metadata $(B)/t_save_store_locks $(B)/t_save_sync_apple
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync $(QUIET)
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync_faults $(QUIET)
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync_metadata $(QUIET)
+	TMPDIR="$(abspath $(B))" $(B)/t_save_store_locks $(QUIET)
 	TMPDIR="$(abspath $(B))" $(B)/t_save_sync_apple $(QUIET)
 AUDIO_INPUT_STUB = ../audio_input.c audio_input_platform_stub.c
 AUDIO_INPUT_DEPS = $(AUDIO_INPUT_STUB) ../audio_input.h
@@ -461,8 +466,11 @@ run: $(B)/t_save_failed_mac
 $(B)/t_save_failed_mac: t_save_failed_mac.m ../save_failed_mac.h ../save_failed.h | $(B)
 	$(CLANG) -O1 -g -fobjc-arc -Wall -Werror -Wno-unused-function -I.. -o $@ t_save_failed_mac.m -framework Cocoa
 run: $(B)/t_err_dialog_mac
-$(B)/t_err_dialog_mac: t_err_dialog_mac.m ../err_dialog_mac.h ../front_mac_input.h | $(B)
+$(B)/t_err_dialog_mac: t_err_dialog_mac.m ../err_dialog_mac.h ../modal_alert_mac.h ../front_mac_input.h | $(B)
 	$(CLANG) -O1 -g -fobjc-arc -Wall -Werror -Wno-unused-function -I.. -o $@ t_err_dialog_mac.m -framework Cocoa
+run: $(B)/t_user_select_mac
+$(B)/t_user_select_mac: t_user_select_mac.m ../user_select_mac.h ../modal_alert_mac.h ../front.h | $(B)
+	$(CLANG) -O1 -g -fobjc-arc -Wall -Werror -Wno-unused-function -I.. -o $@ t_user_select_mac.m -framework Cocoa
 run: $(B)/t_ctrl_prompt
 $(B)/t_ctrl_prompt: t_ctrl_prompt.c ../ctrl_prompt.h | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -fsanitize=address,undefined -I.. -o $@ t_ctrl_prompt.c

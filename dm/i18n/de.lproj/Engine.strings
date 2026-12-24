@@ -80,6 +80,8 @@
 "step.pruning" = "Entfernen alter Bibliotheken und Cache-Einträge";
 "step.translating" = "Übersetzen";
 "step.arch_compiling" = "{arch}: Kompilieren";
+"step.arch_render" = "{arch}: Render-Pipelines";
+"step.arch_compute" = "{arch}: Compute-Pipelines";
 "step.generating_sources" = "Generieren der Quellen";
 "step.pipeline_archive" = "Pipeline-Archiv (metal-tt)";
 "step.listing_files" = "Auflisten der Dateien";

@@ -517,14 +517,14 @@ static void pad_lights(GCController *c, int p);
 static void pads_motion_changed(GCController *gone);
 // GameController's controllers that the host reads from their HID reports instead, so they stay unread here: identical pads (pad_hid_mac.h) and original Joy-Cons (pad_jc1_mac.h)
 static int pad_gc_unread(GCController *c) { return hidpad_gc_unread(c) || jc1_gc_unread(c); }
-// Passive Switch Pro HID stick fallback (motion_pro_mac.h): check both mapped and unmapped GameController sticks so a system-remapped axis still counts as live
+// Passive Switch Pro HID stick fallback (motion_pro_mac.h): check both mapped and unmapped GameController axes so a system-remapped axis still counts as live
 static GCController *g_pro_gc, *g_pro_gc_prev, *g_pro_gc_gone;
-static int pro_gc_stick_nonzero(GCController *c, int right) {
+static void pro_gc_stick_axes_nonzero(GCController *c, int right, int nz[2]) {
     GCExtendedGamepad *g = c.extendedGamepad;
     GCControllerDirectionPad *d = right ? g.rightThumbstick : g.leftThumbstick;
-    if (d.xAxis.value != 0.f || d.yAxis.value != 0.f) return 1;
     id<GCDirectionPadElement> u = c.input.unmappedInput.dpads[right ? GCInputRightThumbstick : GCInputLeftThumbstick];
-    return u && (u.xAxis.value != 0.f || u.yAxis.value != 0.f);
+    nz[0] = d.xAxis.value != 0.f || (u && u.xAxis.value != 0.f);
+    nz[1] = d.yAxis.value != 0.f || (u && u.yAxis.value != 0.f);
 }
 static uint64_t pad_gc_buttons(GCExtendedGamepad *g) {
     uint64_t m = pad_map_buttons(g.buttonA.isPressed, g.buttonB.isPressed, g.buttonX.isPressed, g.buttonY.isPressed, g_pad_label, pad_is_nintendo(g.controller.productCategory.UTF8String, g.controller.vendorName.UTF8String));
@@ -557,8 +557,8 @@ static void pad_read(GCExtendedGamepad *g) {
     stick_deadzone_stick_f(lx, ly, g_pad_deadzone > 0 ? g_pad_deadzone : stick_deadzone_for(0, STICK_DEADZONE_GC_DEFAULT), &st[0], &st[1]);
     stick_deadzone_stick_f(rx, ry, g_pad_deadzone > 0 ? g_pad_deadzone : stick_deadzone_for(1, STICK_DEADZONE_GC_DEFAULT), &st[2], &st[3]);
     if (g_pro_sticks && [g.controller.productCategory isEqualToString:@"Switch Pro Controller"] && !pad_gc_unread(g.controller)) {
-        int nz[2] = {g.leftThumbstick.xAxis.value != 0.f || g.leftThumbstick.yAxis.value != 0.f,
-                     g.rightThumbstick.xAxis.value != 0.f || g.rightThumbstick.yAxis.value != 0.f};
+        int nz[4] = {g.leftThumbstick.xAxis.value != 0.f, g.leftThumbstick.yAxis.value != 0.f,
+                     g.rightThumbstick.xAxis.value != 0.f, g.rightThumbstick.yAxis.value != 0.f};
         dm_pro_sticks(p, nz, st);
     }
     pad_set(p, m, st[0], st[1], st[2], st[3]);
@@ -601,10 +601,10 @@ static void pad_lights(GCController *c, int p) {
 static void npad_name(int p, char *out, size_t cap) { uint32_t id = dm_player_npad(p); if (id == 0x20) snprintf(out, cap, "handheld"); else snprintf(out, cap, "%u", id); }
 // The players' raw HID motion and Pro stick fallback follow the controllers (gone: one just removed, still listed): each model in motion_pro_mac.h counted on its own
 static int pro_gc_player(GCController *c) { return g_merge ? 0 : pad_slot_of(&g_slots, (__bridge const void *)c); }
-static int pro_gc_sticks(int player, int nz[2]) {
+static int pro_gc_sticks(int player, int nz[4]) {
     GCController *c = g_pro_gc;
     if (!c || !c.extendedGamepad || pad_gc_unread(c) || pro_gc_player(c) != player) return 0;
-    nz[0] = pro_gc_stick_nonzero(c, 0); nz[1] = pro_gc_stick_nonzero(c, 1);
+    pro_gc_stick_axes_nonzero(c, 0, &nz[0]); pro_gc_stick_axes_nonzero(c, 1, &nz[2]);
     return 1;
 }
 static void pro_stick_changed(int player) {
@@ -743,7 +743,7 @@ static void display_awake(int on) {
 // text box, minimized) would stay pressed in the game. The front end releases only what it pressed itself: scripted buttons and sticks have their own path, and the touch is also
 // DM_KEYS / DM_CTL's (hle_hid.c). With DM_PAD_BACKGROUND=1, keyboard and mouse still release on focus loss while controllers stay active and GameController delivers background
 // button-up events; minimizing or opening an in-app modal dialog still releases controllers immediately. When paused controllers resume, each is read as it is now.
-static int g_mouse_down;   // number of touches held by the mouse (DmGameView)
+static int g_mouse_down;   // touch owner in DmGameView: 0 = none, 1 = left mouse (1 finger), 2 = right mouse (2 fingers), 3 = trackpad pinch (2 fingers)
 // Nothing the controllers pressed stays pressed (focus lost, minimized, modal dialog, or the Home quit prompt open)
 static void pads_release(void) {
     if (g_merge) { if (merge_pads_left(nil)) dm_pad_set(0, 0, 0, 0, 0); return; }
@@ -1323,8 +1323,8 @@ static NSMenu *pad_menu(void) {
     return menu;
 }
 
-// Left drag is one finger. Right drag mirrors a second finger across the picture centre for pinches.
-// The first button down owns the touches until it lifts. The content view takes the clicks,
+// Left drag is one finger. Right drag mirrors a second finger across the picture centre for pinches, and a trackpad pinch spreads two fingers around the pointer.
+// The first button or pinch active owns the touches until it lifts. The content view takes the clicks,
 // not a window-wide event monitor, so clicks on the title bar, the window buttons and the resize edges still reach AppKit.
 // The picture's width / height (front.h front_picture_shape; 16:9 until the first present), which the present fits into the view
 static _Atomic double g_picture_aspect = 16.0 / 9.0;
@@ -1368,17 +1368,40 @@ void front_picture_shape(int w, int h) { if (w > 0 && h > 0) g_picture_aspect = 
     if (item.action == @selector(reassignPlayers:)) return !g_merge;
     return YES;
 }
-- (void)touchMouse:(NSEvent *)e fingers:(int)n {
-    if (!g_in.kbd_on || (g_mouse_down && g_mouse_down != n)) return;
+// The event's position on the touchscreen, 0..0.999 from the top left of the centered picture
+- (BOOL)touchPoint:(NSEvent *)e into:(dm_touch *)t {
     NSPoint p = [self convertPoint:e.locationInWindow fromView:nil]; NSSize b = self.bounds.size;
     double w = b.width, h = b.height;
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0) return NO;
     double a = g_picture_aspect;   // the centered picture the present fits into the view (16:9, or a sized vi::CreateLayer's shape)
     if (w / h > a) w = h * a; else h = w / a;
     double x0 = (b.width - w) / 2, y0 = (b.height - h) / 2;
-    dm_touch t = {0, (float)fmin(fmax((p.x - x0) / w, 0), 0.999), (float)fmin(fmax(1 - (p.y - y0) / h, 0), 0.999)};   // The AppKit view origin is at bottom left, the touchscreen origin is at top left
+    *t = (dm_touch){0, (float)fmin(fmax((p.x - x0) / w, 0), 0.999), (float)fmin(fmax(1 - (p.y - y0) / h, 0), 0.999)};   // The AppKit view origin is at bottom left, the touchscreen origin is at top left
+    return YES;
+}
+- (void)touchMouse:(NSEvent *)e fingers:(int)n {
+    if (!g_in.kbd_on || (g_mouse_down && g_mouse_down != n)) return;
+    dm_touch t;
+    if (![self touchPoint:e into:&t]) return;
     dm_touch touches[] = {t, {1, fminf(1 - t.x, 0.999f), fminf(1 - t.y, 0.999f)}};
     dm_touch_set(touches, n); g_mouse_down = n;
+}
+// A trackpad pinch holds two fingers side by side around the pointer and spreads or closes them with the gesture.
+// It owns the touches as g_mouse_down == 3 until the gesture ends.
+static dm_touch g_pinch_centre;
+static double g_pinch_scale;
+- (void)magnifyWithEvent:(NSEvent *)e {
+    if (!g_in.kbd_on) return;
+    if (e.phase == NSEventPhaseBegan) {
+        if (g_mouse_down || ![self touchPoint:e into:&g_pinch_centre]) return;
+        g_pinch_scale = 1; g_mouse_down = 3;
+    }
+    if (g_mouse_down != 3) return;
+    if (e.phase == NSEventPhaseEnded || e.phase == NSEventPhaseCancelled) { g_mouse_down = 0; dm_touch_set(NULL, 0); return; }
+    g_pinch_scale = fmin(fmax(g_pinch_scale * (1 + e.magnification), 0.2), 4);
+    float d = (float)(0.08 * g_pinch_scale);   // half the finger spread, in picture widths
+    dm_touch touches[] = {{0, fmaxf(g_pinch_centre.x - d, 0), g_pinch_centre.y}, {1, fminf(g_pinch_centre.x + d, 0.999f), g_pinch_centre.y}};
+    dm_touch_set(touches, 2);
 }
 - (void)mouseDown:(NSEvent *)e { [self touchMouse:e fingers:1]; }
 - (void)mouseDragged:(NSEvent *)e { if (g_mouse_down == 1) [self touchMouse:e fingers:1]; }
@@ -1720,7 +1743,7 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
             a.messageText = rc < 0 ? @"Amiibo already on the reader" : @"Not an amiibo dump";
             a.informativeText = rc < 0 ? @"Remove the current amiibo or wait for the game to finish reading it before scanning another."
                                        : @"The file is not a raw amiibo image (a .bin of 520 to 572 bytes).";
-            [a runModal];
+            modal_alert_run(a, g_win);
         }
     }];
 }
@@ -2184,7 +2207,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     NSAlert *a = [NSAlert new];
     a.messageText = text; a.informativeText = info ?: @"";
     [a addButtonWithTitle:yes]; [a addButtonWithTitle:@"Cancel"];
-    BOOL r = [a runModal] == NSAlertFirstButtonReturn;
+    BOOL r = modal_alert_run(a, _panel ?: g_win) == NSAlertFirstButtonReturn;   // above the panel, which is above the game window
     [self giveKeyBack];
     return r;
 }
@@ -2908,7 +2931,7 @@ int front_user_select(const front_user *users, int count, int allow_create, int 
     __block int result = FRONT_USER_CANCEL;
     dispatch_sync(dispatch_get_main_queue(), ^{
         input_modal_begin();
-        result = user_select_mac(users, count, allow_create, allow_skip);
+        result = user_select_mac(users, count, allow_create, allow_skip, g_win);
         input_modal_end();
     });
     return result;
@@ -2933,7 +2956,7 @@ int front_text_input(const char *title, const char *sub, const char *guide, cons
             f.stringValue = text ?: (initial ? @(initial) : @"");
             if (guide && *guide) f.placeholderString = @(guide);
             a.accessoryView = f; a.window.initialFirstResponder = f;
-            r = [a runModal] == NSAlertFirstButtonReturn;
+            r = modal_alert_run(a, g_win) == NSAlertFirstButtonReturn;
             text = f.stringValue;
             if (!r || (int)text.length >= min_chars) break;
             // On hardware the applet would not have accepted the shorter text (OK stayed disabled); a game that rejects it re-opens the keyboard for ever, so the box comes back with the rule instead
@@ -2981,14 +3004,7 @@ void front_gpu_lost(void) {
             [a addButtonWithTitle:@"Quit"];
             // An app opened in the background would leave the alert behind other apps' windows, and DM_WINDOW_TOP's floating game window would cover it
             [NSApp activateIgnoringOtherApps:YES];
-            [a layout];
-            NSWindow *game = g_win;
-            if (game) {
-                NSWindowLevel need = game.level + 1;
-                if (need < NSModalPanelWindowLevel) need = NSModalPanelWindowLevel;
-                if (a.window.level < need) a.window.level = need;
-            }
-            [a runModal];
+            modal_alert_run(a, g_win);
             exit(70);
         };
         NSWindow *win = g_win;

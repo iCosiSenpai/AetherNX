@@ -307,3 +307,9 @@
 /* Code mods (2.3.0) */
 "Code patches: added by the Mac" = "コードパッチ：Macで追加";
 "This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online." = "このAppにはModのコードパッチが含まれており、Nextendoは改変されたプレイを禁止しています。オンラインで遊ぶには、MacのAetherNXでそれらのModをオフにして、ゲームをもう一度インストールしてください。";
+
+/* In-game menu: Quit Game (after 2.3.0) */
+"Closes the game after it has written what it still has to save" = "保存が残っていれば書き込みを終えてからゲームを終了します";
+"Quit Game" = "ゲームを終了";
+"Quitting…" = "終了中…";
+"Saving and quitting…" = "保存して終了中…";

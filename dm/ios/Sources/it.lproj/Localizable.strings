@@ -307,3 +307,9 @@
 /* Code mods (2.3.0) */
 "Code patches: added by the Mac" = "Patch al codice: le mette il Mac";
 "This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online." = "Questa app contiene patch al codice delle tue mod, e Nextendo bandisce chi gioca con un gioco modificato. Per giocare online disattiva quelle mod in AetherNX sul Mac e installa di nuovo il gioco.";
+
+/* In-game menu: Quit Game (after 2.3.0) */
+"Closes the game after it has written what it still has to save" = "Chiude il gioco dopo che ha scritto ciò che deve ancora salvare";
+"Quit Game" = "Chiudi il gioco";
+"Quitting…" = "Chiusura…";
+"Saving and quitting…" = "Salvataggio e chiusura…";

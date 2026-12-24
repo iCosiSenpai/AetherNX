@@ -414,6 +414,7 @@ static void copy_stream(void) { @autoreleasepool {
         EXPECT("the copy into the first page is stored", 1, (int)(g_gsb_stores - s3));
         bad = 0; for (uint64_t i = lo[0][0]; i < hi[0][0]; i++) bad += m[OFF + i] != 0x5A;
         EXPECT("the store is in the storage, the shared page's part too", 0, bad);
+        pend_reset();   // the next submission (mtl_sub_begin): until then the store counts as a queued GPU write, and the edges are not compared (pkg_edges_clean)
         uint64_t r3 = g_pkg_reuploads, k3 = g_pkg_edge_skips; id<MTLTexture> before = tex_mtl(t);
         m[OFF - 16] = 0xAB;   // the other data in the shared page
         EXPECT("a CPU write beside it after the store: no re-upload", 1, tex_mtl(t) == before && g_pkg_reuploads == r3);

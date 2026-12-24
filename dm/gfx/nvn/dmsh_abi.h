@@ -132,7 +132,9 @@
 #define DMSH_KIND_TEX_POOL "tex_pool"    // the game's texture pool, indexed by the handle's texture ID (a handle traced to no slot; dmsh_reflect.py pool_arrays): elem = the element type
 #define DMSH_KIND_TEX_QUERY "tex_query"  // registered texture view metadata, indexed by the 20-bit texture ID of a dynamic TXQ
 #define DMSH_TEX_QUERY_MEMBER "nvn_texture_query"
-#define DMSH_TEX_QUERY_WORDS 6           // u32 bound, then per ID: width, height, depth/layers, mip levels, sample count, mipmapped coordinate mask. Last row is all zero.
+#define DMSH_KIND_TEX_META "tex_meta"    // registered texture view metadata for one c[2] texture/image slot of an untyped static TXQ
+#define DMSH_TEX_META_PREFIX "nvn_texq_"
+#define DMSH_TEX_QUERY_WORDS 6           // u32 bound (tex_query only), then per ID or slot: width, height, depth/layers, mip levels, sample count, mipmapped coordinate mask. Last row is all zero.
 #define DMSH_KIND_SAMP_POOL "samp_pool"  // the sampler pool, indexed by the handle's sampler ID
 #define DMSH_KIND_IMG_POOL "img_pool"    // the image pool, indexed by the handle's image ID (an image handle traced to no slot; dmsh_reflect.py pool_arrays): elem = the element type
 #define DMSH_KIND_TEX_HTAB "tex_htab"    // a table the host builds of the handles in uniform slot reg from byte off, element k = the handle at off + 8k (nvn_mtl.m htab_gpu), laid out as a pool: elem = the element type
@@ -163,12 +165,12 @@
 #define DMSH_RT_MEMBERSHIP 24
 
 // Raw global memory: the translator reserves that table as a storage buffer under this constant buffer slot, which no game has (Ryujinx GlobalToStorage.GmemMapCbSlot), finds the pool
-// holding an address by a binary search over the table's starts and accesses the address plus the pool's delta through a physical storage buffer pointer
+// holding an address through a 4-level (9+9+9+9) page-table radix directory appended after the entries and accesses the address plus the pool's delta through a physical storage buffer pointer
 #define DMSH_GMEM_MAP_CB_SLOT 0xFF
 #define DMSH_GMEM_MAP_LOG2 14
 #define DMSH_GMEM_MAP_ENTRIES 16384      // entries of the table (GlobalToStorage.GmemMapLog2 = 14), sorted by start: entry 0 is empty (start 0, end 0) and unused entries start at ~0
-#define DMSH_GMEM_MAP_ENTRY 32           // bytes of an entry: start, end (exclusive) and delta (the pool's Metal GPU address minus its guest address), 64 bits each, then a 32-bit lookup hint and the byte span if the range fits in one 4 GiB window (0 otherwise)
-#define DMSH_GMEM_HINT_SHIFT 22          // the hint in entry (chunk & (entries - 1)) names the entry that holds all of this 4 MiB guest chunk: chunk in the high bits, entry index in the low 14, 0 = none. Tagged, so a colliding chunk searches
+#define DMSH_GMEM_MAP_ENTRY 32           // bytes of an entry: start, end (exclusive) and delta (the pool's Metal GPU address minus its guest address), 64 bits each, then reserved word and byte span if the range fits in one 4 GiB window (0 otherwise)
+#define DMSH_GMEM_RADIX_WORD 131072      // word offset (entries * 8) of the 4-level 512-way radix directory (L0: 512 GiB, L1: 1 GiB, L2: 2 MiB, L3: 4 KiB; covers 0..256 TiB): 0 = unmapped, bit 31 set = leaf entry index, else child table word offset
 // Where such a store or atomic lands is known only when the GPU runs it, so each one also sets the bit of its table entry in a write log, reserved under the same slot at offset 1
 // (Ryujinx GlobalToStorage.GmemLogCbOffset): a bitmap of the entries of the table bound beside it, bit i in 32-bit word i / 32. The host learns the pools from it
 #define DMSH_KIND_GMEM_LOG "gmem_log"    // that write log: the host gives each draw or dispatch its own, cleared (nvn_mtl.m gml_take)

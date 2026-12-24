@@ -175,6 +175,7 @@ int main(void) { @autoreleasepool {
     // No draw, dispatch or ray query is needed to complete that ownership path.
     mtl_sub_begin();uint64_t fence=mtl_sub_commit();
     CHECK(mtl_wait(fence,5000000000ull)&&!mtl_last_commit_error(),"retirement fence completes");mtl_drain();
+    for(int i=0;i<1000&&atomic_load(&markers_released)!=4;i++)usleep(1000);   // the completion handler may be the one that lets them go, still at it
     CHECK(atomic_load(&markers_released)==4,"RT marker objects die after the last owner releases their serial");
     h_nvnCommandBufferFinalize(&commands);
     printf("t_nvn_rt_state: %d checks, %d failed\n",checks,failed);return failed!=0;

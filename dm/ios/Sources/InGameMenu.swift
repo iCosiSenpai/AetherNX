@@ -38,7 +38,7 @@ import GameController
     func save(_ env: String, on: Bool) { save(env, on ? (byEnv[env]?.onValue ?? "1") : (byEnv[env]?.offValue ?? "0")) }
 }
 
-enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, mute, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset }
+enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, mute, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset, quit }
 
 /// The menu's values. Each change goes to the host or the touch controls at once (ingame.h) and is kept
 @MainActor @Observable final class InGameMenuModel {
@@ -95,6 +95,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         if layout != 2 { o += [.swapFace, .leftStick, .dpad, .rightStick] }   // Tap draws no controls
         o += [.haptics, .shown, .reset]
         if choices.offers("DM_PSO_MTL4") { o.append(.metal4) }
+        o.append(.quit)
         return o
     }
 
@@ -133,7 +134,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
             layout = o[max(0, min(o.count - 1, i + d))]
         case .opacity: opacity = clamp(((opacity + Double(d) * 0.1) * 10).rounded() / 10, 0.2, 1)
         case .size: size = clamp(((size + Double(d) * 0.05) * 20).rounded() / 20, 0.7, 1.3)
-        case .resume, .screenshot, .edit, .reset: break
+        case .resume, .screenshot, .edit, .reset, .quit: break
         }
     }
 }
@@ -299,6 +300,7 @@ struct InGameMenuView: View {
     let resume: () -> Void
     let edit: () -> Void
     let screenshot: () -> Void   // resumes, then front_screenshot_take: the game's next picture, without the menu or the touch controls (front_ios.m)
+    let quit: () -> Void         // resumes, then front_ios_quit: a game that asked to save before it ends does so first
     @State private var nav = InGameNav()
     @StateObject private var controllers = ControllerListModel(live: true)
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -331,6 +333,7 @@ struct InGameMenuView: View {
                 case .screenshot: screenshot()
                 case .edit: edit()
                 case .reset: model.resetControls()
+                case .quit: quit()
                 case .upscale: model.step(.upscale, model.upscale ? -1 : 1)
                 case .pixels: model.step(.pixels, model.sharpPixels ? -1 : 1)
                 case .fit: model.step(.fit, model.stretch ? -1 : 1)
@@ -392,6 +395,13 @@ struct InGameMenuView: View {
                             MenuToggle(title: "Metal 4 pipelines", isOn: $model.metal4, note: fixedNote("DM_PSO_MTL4") ?? String(localized: "Draws with stand-ins while new pipelines build, so scenes do not freeze.") + " " + Self.nextStart,
                                        disabled: model.choices.isFixed("DM_PSO_MTL4"), changed: model.changed("DM_PSO_MTL4", on: model.metal4), focused: nav.isFocused(.metal4), tint: tint).id(MenuItem.metal4)
                         }
+                        Button(role: .destructive, action: quit) {
+                            Label("Quit Game", systemImage: "rectangle.portrait.and.arrow.right")
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain).foregroundStyle(.red).focusRing(nav.isFocused(.quit), tint, radius: 12).id(MenuItem.quit)
+                        .accessibilityHint("Closes the game after it has written what it still has to save")
                     }
                     .padding(.horizontal, 16).padding(.vertical, 14)
                 }
@@ -547,7 +557,7 @@ public func dmShowIngameMenu(_ viewController: UnsafeMutableRawPointer, _ closed
     let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? String(localized: "Game")
     weak var host: UIViewController?
     var finished = false
-    enum Then { case resume, edit, screenshot }
+    enum Then { case resume, edit, screenshot, quit }
     let finish: (Then) -> Void = { then in
         guard !finished, let h = host, h.presentedViewController == nil else { return }   // something over the menu (an alert) is answered first
         finished = true
@@ -556,11 +566,12 @@ public func dmShowIngameMenu(_ viewController: UnsafeMutableRawPointer, _ closed
             case .edit: front_ingame_edit()
             case .resume: closed()
             case .screenshot: closed(); front_screenshot_take()   // the paused game presents no frame: the picture is the first one after it resumes
+            case .quit: closed(); front_ios_quit()   // the paused game would never answer the exit request
             }
         }
     }
     let view = InGameMenuView(model: InGameMenuModel(), name: name, icon: icon, tint: GameTint.from(icon?.cgImage), resume: { finish(.resume) }, edit: { finish(.edit) },
-                              screenshot: { finish(.screenshot) })
+                              screenshot: { finish(.screenshot) }, quit: { finish(.quit) })
     let h = UIHostingController(rootView: view)
     h.modalPresentationStyle = .overFullScreen
     h.modalTransitionStyle = .crossDissolve

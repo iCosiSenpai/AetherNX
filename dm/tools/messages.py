@@ -316,6 +316,8 @@ ENGINE_TEXTS = {
     'step.pruning': 'pruning old libraries and cache entries',
     'step.translating': 'translating',
     'step.arch_compiling': '{arch}: compiling',
+    'step.arch_render': '{arch}: render',
+    'step.arch_compute': '{arch}: compute',
     'step.generating_sources': 'generating sources',
     'step.pipeline_archive': 'pipeline archive (metal-tt)',
     'step.listing_files': 'listing the files',

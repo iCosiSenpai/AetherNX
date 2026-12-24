@@ -69,6 +69,8 @@
 "step.pruning" = "removendo bibliotecas e entradas de cache antigas";
 "step.translating" = "traduzindo";
 "step.arch_compiling" = "{arch}: compilando";
+"step.arch_render" = "{arch}: pipelines de renderização";
+"step.arch_compute" = "{arch}: pipelines de computação";
 "step.generating_sources" = "gerando os códigos-fonte";
 "step.pipeline_archive" = "arquivo de pipelines (metal-tt)";
 "step.listing_files" = "listando os arquivos";

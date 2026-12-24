@@ -47,6 +47,7 @@ static _Atomic int g_quit_begun;   // hle_oe.c oe_start: the pipeline archive st
 void dm_gfx_quit_begin(void) { atomic_fetch_add(&g_quit_begun, 1); }
 unsigned dm_account_pushed_users(void) { return 0; }   // hle_oe.c oe_plan: users account::PushOpenUsers left for the next program (hle_account.c); none here
 __thread uint64_t dm_clock_reads;   // guest clock reads per thread (hle_os.c in the host; thr_yield reads it)
+__thread uint64_t dm_clock_ticks[4];   // the last values read, which thr_yield masks in the registers
 void dm_host_shutdown_then(const char *why, void (*then)(void *), void *arg) { (void)why; (void)then; (void)arg; abort(); }   // ExecuteProgram of another packed program: none here
 void dm_host_shutdown(const char *why) { (void)why; abort(); }
 // "Guest code": while a thread runs spin() it is in a module, so the pause signal sends it to its gate stack

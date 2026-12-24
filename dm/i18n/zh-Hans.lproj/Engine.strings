@@ -80,6 +80,8 @@
 "step.pruning" = "清理旧库和缓存条目";
 "step.translating" = "转换";
 "step.arch_compiling" = "{arch}：编译";
+"step.arch_render" = "{arch}：渲染管线";
+"step.arch_compute" = "{arch}：计算管线";
 "step.generating_sources" = "生成源代码";
 "step.pipeline_archive" = "管线归档（metal-tt）";
 "step.listing_files" = "列出文件";

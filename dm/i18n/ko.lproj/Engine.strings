@@ -80,6 +80,8 @@
 "step.pruning" = "오래된 라이브러리 및 캐시 항목 정리 중";
 "step.translating" = "변환 중";
 "step.arch_compiling" = "{arch}: 컴파일 중";
+"step.arch_render" = "{arch}: 렌더 파이프라인";
+"step.arch_compute" = "{arch}: 컴퓨트 파이프라인";
 "step.generating_sources" = "소스 생성 중";
 "step.pipeline_archive" = "파이프라인 아카이브(metal-tt)";
 "step.listing_files" = "파일 목록 작성 중";

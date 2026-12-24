@@ -175,3 +175,5 @@ dump.romfs_changed	-	own
 dump.entries	-	entries,size
 build.trinity_script	-	log
 build.in_use	-	folder
+step.arch_render	-	arch
+step.arch_compute	-	arch

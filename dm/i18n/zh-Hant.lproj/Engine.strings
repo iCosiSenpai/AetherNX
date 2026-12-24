@@ -80,6 +80,8 @@
 "step.pruning" = "清除舊的程式庫與快取項目";
 "step.translating" = "轉換";
 "step.arch_compiling" = "{arch}：編譯";
+"step.arch_render" = "{arch}：算繪管線";
+"step.arch_compute" = "{arch}：運算管線";
 "step.generating_sources" = "產生原始碼";
 "step.pipeline_archive" = "管線封存檔（metal-tt）";
 "step.listing_files" = "列出檔案";

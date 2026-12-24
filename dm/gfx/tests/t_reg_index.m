@@ -108,6 +108,18 @@ int main(void) { @autoreleasepool {
         CHECK(ms < 2000, "400,000 registrations over cells of thousands of IDs take well under 2 s");
     }
 
+    // A compressed side among them pairs with each, whichever comes first, and with none once it is gone (bcp_cell's nbc)
+    {
+        tex_t u = tex_at(3), bc = u, o; bc.d.format = NVN_FORMAT_BPTC_UNORM; bc.d.width = bc.d.height = 256; bc.serial = 7; u.serial = 8;
+        const void *k = g_store[3]; uint64_t gen = g_bcp_pair_gen; uint32_t nu = g_nbcp_uncomp;
+        bcp_idx(5001, &u, 1); CHECK(g_bcp_pair_gen == gen && g_nbcp_uncomp == nu && !bcp_find(&u, &o), "an uncompressed side alone has no pair");
+        bcp_idx(5002, &bc, 1); CHECK(g_bcp_pair_gen == gen + 1 && g_nbcp_uncomp == nu + 1 && bcp_find(&u, &o) && o.serial == 7, "a compressed side after it makes the pair");
+        bcp_idx(5003, &u, 1); CHECK(g_bcp_pair_gen == gen + 2 && g_nbcp_uncomp == nu + 2, "an uncompressed side after the compressed one makes one too");
+        bcp_idx(5002, &bc, 1); const bcp_cell *c = nvn_hm_get(&g_bcp_idx, &k); CHECK(c && c->n == 3 && c->nbc == 1, "the same ID again is counted once");
+        bcp_idx(5002, &bc, 0); c = nvn_hm_get(&g_bcp_idx, &k); CHECK(c && c->n == 2 && c->nbc == 0 && !bcp_find(&u, &o), "without the compressed side there is no pair");
+        bcp_idx(5001, &u, 0); bcp_idx(5003, &u, 0); CHECK(!nvn_hm_get(&g_bcp_idx, &k) && g_nbcp_uncomp == nu, "all gone: no cell, nothing listed");
+    }
+
     printf("t_reg_index: %d checks, %d failed\n", checks, failed);
     return failed != 0;
 } }

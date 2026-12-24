@@ -80,6 +80,8 @@
 "step.pruning" = "古いライブラリとキャッシュエントリを削除中";
 "step.translating" = "変換中";
 "step.arch_compiling" = "{arch}：コンパイル中";
+"step.arch_render" = "{arch}：レンダーパイプライン";
+"step.arch_compute" = "{arch}：コンピュートパイプライン";
 "step.generating_sources" = "ソースを生成中";
 "step.pipeline_archive" = "パイプラインアーカイブ（metal-tt）";
 "step.listing_files" = "ファイル一覧を作成中";

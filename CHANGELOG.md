@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+HorizonNative takes nxnative's work up to 2026-12-23 (d22f8e1b), and a few later fixes. Every game's shaders are made again at its next build.
+
+- **On iPhone and iPad a game holds no file lock any more**, for which iOS could close it while it was in the background (`0xdead10cc`).
+- **Quit Game** in the in-game menu on iPhone and iPad: a game that keeps its saves in memory until it is asked to close (The Wolf Among Us Remastered, KINGDOM HEARTS II FINAL MIX) writes them first.
+- **49 more games have a profile**, among them Assassin's Creed Shadows, Cronos: The New Dawn, Minecraft: Nintendo Switch 2 Edition, Fallout 4 Anniversary Edition, FATAL FRAME II REMAKE, GOD EATER 3, Darksiders I to III, Cities: Skylines, Inscryption and Enter the Gungeon. Each game's note says what was tested, by nxnative and not here. Tears of the Kingdom 1.5.0 gets its frame step and the fix of the Ultrahand crash.
+- **Graphics:** hair and leaves no longer hide what is behind them; faces in Fallout 4 are not washed out; flicker and stale picture parts from textures and buffers written during a frame; less memory held by render targets a game has replaced; games that compute beside drawing use a second Metal 4 queue (`DM_NVN_MTLQ2=0` turns it off).
+- **Sound, movies, network:** HE-AAC movie sound keeps its high notes; a movie's decoder survives a memory shortage; Unity 6 games that open a local socket start their solo mode; in local play a game sees the network only when it asks for local play, as on the console.
+- **Mac:** a trackpad pinch is a two-finger pinch in the game; notices open above a game window kept on top; Switch Pro compatible controllers whose sticks or motion work only in part are read directly.
+- **Preparing a game:** progress counts render and compute pipelines apart; shaders of more engines and archives are found; a `:` in a folder's path no longer hides a game's profile.
+- **For developers:** `regress.py` shows its progress and tracks more of the tools' inputs. An unimplemented system call is logged as `[RED]`.
+
 ## 2.3.0
 
 Code mods in your games, an idea of how long a build takes, a way to tell others how a game runs, and a second audit of everything.

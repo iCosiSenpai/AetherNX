@@ -1101,6 +1101,7 @@ static void run_compile_only_suite(const char *self_path, NSString *dir) {
 
 int main(int argc, char **argv) { @autoreleasepool {
     alarm(60);   // A regression in owner/waiter progress must fail rather than hang the suite.
+    setenv("DM_PSO_WHOLE", "0", 1);   // the counts here are of unspecialized bases and their specialization; pipelines built whole with their colour state, the default, are t_pso_whole's
     if (argc == 4 && !strncmp(argv[1], "--compile-only-", 15))
         return run_compile_only_sub(argv[1], @(argv[2]), @(argv[3]));
     setenv("DM_PSO_ARCHIVE", "off", 1); setenv("DM_NVN_PREDICT", "0", 1);

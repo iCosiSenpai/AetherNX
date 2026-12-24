@@ -307,3 +307,9 @@
 /* Code mods (2.3.0) */
 "Code patches: added by the Mac" = "代码补丁：由 Mac 加入";
 "This app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off in AetherNX on the Mac and install the game again to play online." = "此 App 含有你的模组的代码补丁，而 Nextendo 会封禁经过修改的游戏。要在线游玩，请在 Mac 上的 AetherNX 中关闭这些模组并重新安装游戏。";
+
+/* In-game menu: Quit Game (after 2.3.0) */
+"Closes the game after it has written what it still has to save" = "等游戏写完尚未保存的内容后再关闭";
+"Quit Game" = "退出游戏";
+"Quitting…" = "正在退出…";
+"Saving and quitting…" = "正在保存并退出…";

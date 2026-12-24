@@ -187,6 +187,7 @@ On by default (`DM_MOTION=1`): controllers with a gyro, and the phone's gyro, su
 
 If another player is missing (AetherNX, nxnative, or a Switch running `ldn_mitm`), enter their local IPv4 address under **Players on this network** (under Advanced settings on Mac). Separate multiple addresses with commas. Players on the same Wi-Fi find each other without addresses: each game serves a small HTTP page that says which game and protocol it runs, advertises it as `_http._tcp`, and adds another player only after that page answers. Players of two different games find each other too when the games can play together over local wireless (their control data list the same local communication ID). Discovery uses Wi-Fi only. Each manual address must belong to a subnet directly connected to the device. Apple's local network privacy rules ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)) allow only Bonjour types listed in the host app's `NSBonjourServices`; AetherNX's game apps and stock LiveContainer both list `_http._tcp`. `DM_LDN=lan`, the switch AetherNX Studio writes, turns LAN play on as `DM_NETWORK=lan` does.
 
+Every install gives **User 1** the same local account ID, so in games that tell LAN players apart by account ID (such as EA SPORTS FC 26), two devices on User 1 can end up controlling the same player. Add and choose a different [User](#user) on each device (for example, User 1 on one device and User 2 on the next, or `DM_USER=2` in `env.txt`).
 
 ### Touch feedback
 
@@ -347,6 +348,8 @@ While you play, the **menu button** at the top centre of the touch controls (thr
 **Take Screenshot**, first on the panel, resumes the game and saves its next picture at the game's own resolution, without the touch controls, the menu or the frame-rate counter, and tone-mapped when HDR is on, to your Photos library (the first time, the system asks for add-only access). A connected controller's **Capture** button (**Share** on an Xbox or PlayStation controller, Switch 2 controllers too) takes one while you play. A note says when it is saved; without Photos access the PNG goes to `Documents/album/` in the Files app (`DM_ALBUM_DIR` changes the folder).
 
 **Picture**: Upscaling, Sharpness, Pixels, Screen, Frame-rate counter and Performance HUD change the picture at once, so you can compare while the game waits; Texture filtering applies at the next start. **Performance**: Metal 4 pipelines, at the next start. What you choose here is kept as the settings screen keeps it: the screen before the next start shows it, and a value an `env.txt` sets is shown, not changed.
+
+**Quit Game**, last on the panel, closes the game. A game that asked the system to let it save before it ends does so first (up to 15 seconds), then the cloud save goes out and the app closes ([Exit request handling section](reference/services.md#exit-request-handling-section-msg_exit--lockexit)). What a game saves only at its own save points is lost if you quit before one, as on the console.
 
 With a controller: up and down move, left and right change the selected setting, A chooses, B resumes. With a keyboard: the arrow keys (or W A S D) move and change, Return, Space or J chooses, Escape or K resumes.
 
