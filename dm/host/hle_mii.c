@@ -7,6 +7,7 @@
 // the Switch's common colour indices (hair 1, eyes 8, mouth 19, glasses 8), a create ID of UUID version 4 (fixed for each default Mii, fresh for a random one) and the nickname "no name";
 // every field is within CharInfoRaw::Verify's ranges (SDK 4.4.0 sdk+0x1b68c8), so CharInfoAccessor::IsValid accepts it.
 #include "hle.h"
+#include <TargetConditionals.h>
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -122,9 +123,11 @@ static void mii_host_merge(const char *p) {
 static int mii_host_save(void) {
     char p[1024], t[1100]; if (!mii_host_path(p, sizeof p)) return 0;
     for (char *s = p + 1; *s; s++) if (*s == '/') { *s = 0; mkdir(p, 0755); *s = '/'; }
+#if !TARGET_OS_IPHONE   // iOS runs one process per container, and kills a suspended app that holds a file lock (0xdead10cc)
     snprintf(t, sizeof t, "%s.lock", p);
     int lock = open(t, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0644);
     if (lock >= 0) while (flock(lock, LOCK_EX) && errno == EINTR) {}
+#endif
     mii_host_merge(p);
     int n = g_mii_n - g_mii_own; uint8_t head[MII_HOST_HEAD] = {'D', 'M', 'M', 'I', 1, (uint8_t)n};
     snprintf(t, sizeof t, "%s.new", p);
@@ -133,7 +136,9 @@ static int mii_host_save(void) {
     if (f && fclose(f)) ok = 0;
     if (ok) ok = !rename(t, p);
     if (!ok) { unlink(t); LOG("[RED] mii: cannot write %s: the Mii is kept for this run only", p); }
+#if !TARGET_OS_IPHONE
     if (lock >= 0) close(lock);
+#endif
     return ok;
 }
 static void mii_db_load(void) {

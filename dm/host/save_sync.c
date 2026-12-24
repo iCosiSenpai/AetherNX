@@ -1219,10 +1219,27 @@ done:
 static int send_save(const char *save, const char *title, const char *cloud) { return send_save_user(save, title, cloud, 0); }
 
 // ---------- process-level save store ownership (nonblocking OS-released flock) ----------
-// Each save store has one stable sibling lock file (<base>.lock), opened with O_CLOEXEC and never unlinked so
+// On macOS, each save store has one stable sibling lock file (<base>.lock), opened with O_CLOEXEC and never unlinked so
 // concurrent openers always synchronize on the same inode. Because BSD flock is per open file description,
 // same-process aliases reuse the held descriptor by (st_dev, st_ino); fork() drops inherited descriptors in the
 // child so parent exit releases ownership for the child immediately.
+// On iOS, one process runs per app container (the launcher is in-process) and RunningBoard terminates an app
+// suspended while holding an OS file lock (0xdead10cc). Within the single iOS process, g_lock, PATH_LOCK,
+// sl->mount_mu and g_mu already serialize save access, so no <base>.lock flock is taken on iOS.
+#if TARGET_OS_IPHONE
+int save_store_acquire(const char *base) {
+    if (!base || !*base) { errno = EINVAL; return SS_LOCK_ERR; }
+    return SS_LOCK_OK;
+}
+
+int save_store_acquire_temp(const char *base, uint64_t *token_out) {
+    if (token_out) *token_out = 0;
+    if (!base || !*base || !token_out) { errno = EINVAL; return SS_LOCK_ERR; }
+    return SS_LOCK_OK;
+}
+
+void save_store_release(uint64_t token) { (void)token; }
+#else
 typedef struct {
     dev_t dev;
     ino_t ino;
@@ -1332,6 +1349,7 @@ void save_store_release(uint64_t token) {
     pthread_mutex_unlock(&g_store_lock_mu);
     if (close_fd >= 0) close(close_fd);
 }
+#endif
 
 // ---------- the host: per-user mounts, the shared sender, flushes ----------
 typedef struct {
@@ -1759,12 +1777,17 @@ int ss_store_conditional(const char *local, const char *cloud, const ss_cloud_id
     close(in);
     if (close(out) && !r) { r = -1; err = errno; }
     if (r) { unlink(part); errno = err; return SS_STORE_ERR; }
+#if TARGET_OS_IPHONE
+    static pthread_mutex_t store_mu = PTHREAD_MUTEX_INITIALIZER;   // one process per container: this keeps its own threads apart, and iOS kills a suspended app that holds a file lock (0xdead10cc)
+    pthread_mutex_lock(&store_mu);
+#else
     int dirfd = open(dir, O_RDONLY | O_DIRECTORY);
     if (dirfd < 0) { err = errno; unlink(part); errno = err; return SS_STORE_ERR; }
     while (flock(dirfd, LOCK_EX) < 0) {
         if (errno == EINTR) continue;
         err = errno; close(dirfd); unlink(part); errno = err; return SS_STORE_ERR;
     }
+#endif
     parts_prune(dir, slash ? slash + 1 : cloud);   // under the lock: no store of this process or another on this machine is between its part's write and its rename
     int res = SS_STORE_ERR;
     struct stat cur;
@@ -1784,7 +1807,11 @@ int ss_store_conditional(const char *local, const char *cloud, const ss_cloud_id
         } else if (!rename(part, cloud)) res = SS_STORE_OK;
         else err = errno;
     }
+#if TARGET_OS_IPHONE
+    pthread_mutex_unlock(&store_mu);
+#else
     close(dirfd);
+#endif
     if (res != SS_STORE_OK) unlink(part);
     if (res == SS_STORE_ERR) errno = err;
     return res;
