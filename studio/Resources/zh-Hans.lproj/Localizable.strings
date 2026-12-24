@@ -1797,3 +1797,14 @@
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "未添加 %@：无法在此读取其文件列表（zip 已损坏或超过 4 GB）。请在访达中解压后添加文件夹。";
 "Make Bug Report" = "创建错误报告";
+
+/* What's New 2.4.0 */
+"Quit Game on iPhone and iPad" = "在 iPhone 和 iPad 上退出游戏";
+"The in-game menu closes a game once it has written its save. To have it, prepare the game and install it again." = "游戏内菜单会在游戏写入存档后将其关闭。如需使用，请准备游戏并重新安装。";
+"49 more games have a profile" = "又有 49 款游戏有了配置";
+"The built-in engine takes nxnative's work up to December 23. Each game's note says who tested it and how far it got." = "内置引擎纳入了 nxnative 截至 12 月 23 日的成果。每款游戏的说明写明由谁测试、进行到哪一步。";
+"Better pictures, new shaders" = "画面更准确，着色器更新";
+"Hair, leaves and changing textures are drawn right in more games. Each game makes its shaders again the next time you prepare it." = "头发、树叶和变化的纹理在更多游戏中显示正确。下次准备游戏时，会重新生成着色器。";
+"A failed engine update waits" = "失败的引擎更新会等待";
+"An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself." = "未通过检查的引擎版本不再每天重试。AetherNX 会等待下一个版本，你仍可自行尝试。";
+"A version that does not pass its check waits for the next one, instead of being tried again every day." = "未通过检查的版本会等待下一个版本，不再每天重试。";

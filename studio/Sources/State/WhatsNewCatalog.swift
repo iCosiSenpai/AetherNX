@@ -88,7 +88,21 @@ enum WhatsNewCatalog {
                               text: "In a game's Details, Compatibility, Share opens a filled-in report on GitHub. You read it and send it yourself."),
             WhatsNewHighlight(symbol: "checkmark.shield", title: "Checked from top to bottom",
                               text: "Saves, builds, engines, menus and translations were audited again, and what was wrong is fixed. The release notes list it all."),
-        ], settings: [])
+        ], settings: []),
+        WhatsNewRelease(version: "2.4.0", highlights: [
+            WhatsNewHighlight(symbol: "rectangle.portrait.and.arrow.right", title: "Quit Game on iPhone and iPad",
+                              text: "The in-game menu closes a game once it has written its save. To have it, prepare the game and install it again."),
+            WhatsNewHighlight(symbol: "gamecontroller", title: "49 more games have a profile",
+                              text: "The built-in engine takes nxnative's work up to December 23. Each game's note says who tested it and how far it got."),
+            WhatsNewHighlight(symbol: "paintpalette", title: "Better pictures, new shaders",
+                              text: "Hair, leaves and changing textures are drawn right in more games. Each game makes its shaders again the next time you prepare it."),
+            WhatsNewHighlight(symbol: "pause.circle", title: "A failed engine update waits",
+                              text: "An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself.",
+                              opens: .engines),
+        ], settings: [
+            SettingReview(.engineAutoUpdate, title: "Engine automatic updates",
+                          changed: "A version that does not pass its check waits for the next one, instead of being tried again every day.")
+        ])
     ]
 
     static var versions: [ReleaseVersion] { releases.map(\.version) }

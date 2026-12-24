@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.4.0
 
-HorizonNative takes nxnative's work up to 2026-12-23 (d22f8e1b), and a few later fixes. Every game's shaders are made again at its next build.
+The built-in engine takes nxnative's work up to 2026-12-23 (d22f8e1b), and a few later fixes. Every game's shaders are made again at its next build.
 
 - **On iPhone and iPad a game holds no file lock any more**, for which iOS could close it while it was in the background (`0xdead10cc`).
 - **Quit Game** in the in-game menu on iPhone and iPad: a game that keeps its saves in memory until it is asked to close (The Wolf Among Us Remastered, KINGDOM HEARTS II FINAL MIX) writes them first.

@@ -283,3 +283,9 @@
 "A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "Los parches de código de un mod entran en el juego cuando AetherNX en el Mac lo instala. Actívalos o desactívalos aquí y vuelve a instalar el juego.";
 "Clearer with VoiceOver" = "Más claro con VoiceOver";
 "Each game's mods and cheats are read once in the library, not twice." = "En la biblioteca, los mods y trucos de cada juego se leen una vez, no dos.";
+
+/* What's New 2.4.0 */
+"Quit Game, in the game's menu" = "Salir del juego, en el menú del juego";
+"A game installed again from the Mac has Quit Game in its menu: it writes its save, then closes." = "Un juego instalado de nuevo desde el Mac tiene Salir del juego en su menú: escribe su partida y luego se cierra.";
+"Games stay open in the background" = "Los juegos siguen abiertos en segundo plano";
+"iOS no longer closes a game for a file it kept locked while you used another app. Install the game again from the Mac." = "iOS ya no cierra un juego por un archivo que mantenía bloqueado mientras usabas otra app. Vuelve a instalar el juego desde el Mac.";

@@ -283,3 +283,9 @@
 "A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "模組的程式碼修補會在 Mac 上的 AetherNX 安裝遊戲時加入。在此開啟或關閉，然後重新安裝遊戲。";
 "Clearer with VoiceOver" = "VoiceOver 更清晰";
 "Each game's mods and cheats are read once in the library, not twice." = "在資料庫中，每個遊戲的模組和金手指只朗讀一次，不再重複。";
+
+/* What's New 2.4.0 */
+"Quit Game, in the game's menu" = "遊戲選單中的結束遊戲";
+"A game installed again from the Mac has Quit Game in its menu: it writes its save, then closes." = "從 Mac 重新安裝的遊戲，選單中會有結束遊戲：先寫入存檔，然後關閉。";
+"Games stay open in the background" = "遊戲在背景保持開啟";
+"iOS no longer closes a game for a file it kept locked while you used another app. Install the game again from the Mac." = "你使用其他 App 時，iOS 不會再因遊戲鎖定的檔案而將其關閉。請從 Mac 重新安裝遊戲。";

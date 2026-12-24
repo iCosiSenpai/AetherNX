@@ -283,3 +283,9 @@
 "A mod's code patches go into the game when AetherNX on the Mac installs it. Turn them on or off here, then install the game again." = "모드의 코드 패치는 Mac의 AetherNX가 게임을 설치할 때 들어가요. 여기서 켜거나 끈 다음 게임을 다시 설치해 주세요.";
 "Clearer with VoiceOver" = "VoiceOver로 더 분명하게";
 "Each game's mods and cheats are read once in the library, not twice." = "라이브러리에서 각 게임의 모드와 치트를 두 번이 아니라 한 번만 읽어요.";
+
+/* What's New 2.4.0 */
+"Quit Game, in the game's menu" = "게임 메뉴의 게임 종료";
+"A game installed again from the Mac has Quit Game in its menu: it writes its save, then closes." = "Mac에서 다시 설치한 게임의 메뉴에는 게임 종료가 있어요. 저장 데이터를 기록한 뒤 닫혀요.";
+"Games stay open in the background" = "백그라운드에서도 게임이 열려 있어요";
+"iOS no longer closes a game for a file it kept locked while you used another app. Install the game again from the Mac." = "다른 앱을 쓰는 동안 잠긴 파일 때문에 iOS가 게임을 닫는 일이 없어졌어요. Mac에서 게임을 다시 설치해 주세요.";

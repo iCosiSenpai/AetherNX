@@ -1797,3 +1797,14 @@
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@을(를) 추가하지 못했어요. 여기서 파일 목록을 읽을 수 없어요(zip이 손상되었거나 4GB를 넘어요). Finder에서 압축을 풀고 폴더를 추가해 주세요.";
 "Make Bug Report" = "버그 리포트 만들기";
+
+/* What's New 2.4.0 */
+"Quit Game on iPhone and iPad" = "iPhone과 iPad에서 게임 종료";
+"The in-game menu closes a game once it has written its save. To have it, prepare the game and install it again." = "게임 내 메뉴에서 저장 데이터를 기록한 뒤 게임을 닫을 수 있어요. 사용하려면 게임을 준비해 다시 설치해 주세요.";
+"49 more games have a profile" = "게임 49개에 프로필 추가";
+"The built-in engine takes nxnative's work up to December 23. Each game's note says who tested it and how far it got." = "내장 엔진에 12월 23일까지의 nxnative 작업을 반영했어요. 누가 어디까지 테스트했는지는 각 게임의 메모에 있어요.";
+"Better pictures, new shaders" = "더 정확한 화면, 새 셰이더";
+"Hair, leaves and changing textures are drawn right in more games. Each game makes its shaders again the next time you prepare it." = "머리카락과 잎, 바뀌는 텍스처가 더 많은 게임에서 바르게 그려져요. 게임을 다음에 준비할 때 셰이더를 다시 만들어요.";
+"A failed engine update waits" = "실패한 엔진 업데이트는 보류";
+"An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself." = "확인을 통과하지 못한 엔진 버전을 매일 다시 시도하지 않아요. AetherNX는 다음 버전을 기다리고, 직접 시도할 수도 있어요.";
+"A version that does not pass its check waits for the next one, instead of being tried again every day." = "확인을 통과하지 못한 버전은 매일 다시 시도하지 않고 다음 버전을 기다려요.";

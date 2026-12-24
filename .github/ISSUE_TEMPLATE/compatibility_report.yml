@@ -34,7 +34,7 @@ body:
     id: engine
     attributes:
       label: Engine and AetherNX version
-      placeholder: HorizonNative (0696af07), AetherNX 2.3.0
+      placeholder: HorizonNative (0696af07), AetherNX 2.4.0
     validations:
       required: true
   - type: textarea

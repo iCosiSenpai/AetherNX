@@ -1815,3 +1815,14 @@
 /* Mods: a zip that cannot be read (2.3.0) */
 "%@ was not added: its list of files could not be read here (a damaged zip, or one over 4 GB). Unpack it in the Finder and add the folder." = "%@ non è stata aggiunta: qui non si riesce a leggere l'elenco dei suoi file (uno zip danneggiato, o oltre i 4 GB). Estraila nel Finder e aggiungi la cartella.";
 "Make Bug Report" = "Crea segnalazione di errore";
+
+/* What's New 2.4.0 */
+"Quit Game on iPhone and iPad" = "Chiudi il gioco su iPhone e iPad";
+"The in-game menu closes a game once it has written its save. To have it, prepare the game and install it again." = "Il menu di gioco chiude un gioco dopo che ha scritto il salvataggio. Per averlo, prepara il gioco e installalo di nuovo.";
+"49 more games have a profile" = "Altri 49 giochi hanno un profilo";
+"The built-in engine takes nxnative's work up to December 23. Each game's note says who tested it and how far it got." = "Il motore integrato riprende il lavoro di nxnative fino al 23 dicembre. La nota di ogni gioco dice chi l'ha provato e fin dove è arrivato.";
+"Better pictures, new shaders" = "Immagini migliori, shader nuovi";
+"Hair, leaves and changing textures are drawn right in more games. Each game makes its shaders again the next time you prepare it." = "Capelli, foglie e texture che cambiano sono corretti in più giochi. Ogni gioco rifà i suoi shader la prossima volta che lo prepari.";
+"A failed engine update waits" = "Un aggiornamento non riuscito aspetta";
+"An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself." = "Una versione di un motore che non supera la verifica non viene ritentata ogni giorno. AetherNX aspetta la successiva, e puoi comunque provarla tu.";
+"A version that does not pass its check waits for the next one, instead of being tried again every day." = "Una versione che non supera la verifica aspetta la successiva, invece di essere ritentata ogni giorno.";
