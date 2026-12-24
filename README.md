@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/4jWhecrNgd"><b>Join Senpai's Clubroom on Discord</b></a>: help, news and chat about every iCosiSenpai project.
+</p>
+
+<p align="center">
   <a href="https://github.com/iCosiSenpai/AetherNX/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iCosiSenpai/AetherNX?style=for-the-badge&amp;labelColor=24324D&amp;color=1D5FA8&amp;logo=github&amp;logoColor=5FC7FF&amp;label=release"></a>&nbsp;
   <a href="https://github.com/iCosiSenpai/AetherNX/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/iCosiSenpai/AetherNX/total?style=for-the-badge&amp;labelColor=24324D&amp;color=1D5FA8"></a>&nbsp;
   <a href="https://github.com/iCosiSenpai/AetherNX/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/iCosiSenpai/AetherNX/main?style=for-the-badge&amp;labelColor=24324D&amp;color=1D5FA8&amp;logo=git&amp;logoColor=5FC7FF"></a>&nbsp;
