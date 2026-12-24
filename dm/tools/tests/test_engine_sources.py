@@ -1168,6 +1168,53 @@ class EngineUpdates(Base):   # scripts/engine_updates.py: an update moves forwar
         self.assertEqual({k: self.state('d2r-metal')[k] for k in before}, before)   # else the daily look would install it again tomorrow
         self.assertNotIn('9.9.9', self.state('d2r-metal')['versions'])
 
+    def row(self, *extra): return json.loads(run('engines', 'updates', '--json', *extra)[1])['engines'][0]
+
+    def held_after_a_failure(self, engine, version):   # the row says why, --all leaves it without a download, and nothing changed
+        row = self.row()
+        self.assertEqual((row['target'], row['updatable'], row['hold_i18n']['code']), (version, True, 'updates.failed_hold'))
+        with mock.patch.object(ea, 'install_with_events', side_effect=AssertionError('installed again')): code, out, err = run('engines', 'update', '--all')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn(f'{version} did not pass its check', out + err)
+        self.assertEqual(self.state(engine)['active'], '9.9.8')
+
+    def test_a_version_that_fails_its_check_is_not_tried_again_until_a_newer_one(self):
+        self.stand_in(); self.signed('9.9.8')
+        es.SOURCES['d2r-metal'].pop('game_needs')   # no game version holds it
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        with mock.patch.object(es, 'probe_checked', return_value=(False, 'broken')): self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 1)
+        self.held_after_a_failure('d2r-metal', '9.9.9')
+        self.signed('9.9.10'); self.listing('d2r-metal', '9.9.10', '9.9.9', '9.9.8')
+        row = self.row('--refresh')
+        self.assertEqual((row['target'], 'hold' in row), ('9.9.10', False))   # another version: tried once by itself
+        self.assertEqual(run('engines', 'update', '--all')[0], 0)
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.10')
+        self.assertIsNone(self.eu.cached('failed').get('d2r-metal'))
+
+    def test_a_click_tries_a_version_that_failed_again(self):
+        self.stand_in(); self.signed('9.9.8')
+        es.SOURCES['d2r-metal'].pop('game_needs')   # no game version holds it
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        with mock.patch.object(es, 'probe_checked', return_value=(False, 'broken')): self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 1)
+        self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 0)
+        self.assertEqual(self.state('d2r-metal')['active'], '9.9.9')
+        self.assertIsNone(self.eu.cached('failed').get('d2r-metal'))
+
+    def test_only_a_version_whose_files_are_wrong_is_held_not_a_download_that_failed(self):
+        self.stand_in(); self.signed('9.9.8')
+        es.SOURCES['d2r-metal'].pop('game_needs')   # no game version holds it
+        self.assertEqual(self.install('d2r-metal', '--version', '9.9.8')[0], 0)
+        self.signed('9.9.9'); self.listing('d2r-metal', '9.9.9', '9.9.8')
+        for key in ('download', 'macos', 'git'):
+            with mock.patch.object(es, 'fetch', side_effect=es.EngineError(key, 'no')): self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 1)
+            self.assertNotIn('hold', self.row(), key)
+        with mock.patch.object(es, 'fetch', side_effect=OSError(28, 'No space left on device')): self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 1)
+        self.assertNotIn('hold', self.row())
+        with mock.patch.object(es, 'verify', side_effect=es.EngineError('signature', 'changed')): self.assertEqual(run('engines', 'update', 'd2r-metal')[0], 1)
+        self.held_after_a_failure('d2r-metal', '9.9.9')
+
     def test_an_uninstall_cut_short_names_no_version_that_is_gone(self):
         self.stand_in()
         for v in ('9.9.7', '9.9.8'): self.signed(v); self.assertEqual(self.install('d2r-metal', '--version', v)[0], 0)

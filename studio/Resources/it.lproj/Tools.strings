@@ -376,6 +376,7 @@
 "updates.cannot_compare" = "non si può dire se {other} sia più recente di {installed}: la cronologia del progetto non si è potuta leggere, o non contiene più uno dei due";
 "updates.game_hold" = "la versione {version} richiede il gioco alla versione {need}, e il registro verificato copre {verified}: AetherNX non la installa da sola";
 "updates.game_hold_unknown" = "per la versione {version} non c'è una versione di gioco registrata: AetherNX non la installa da sola";
+"updates.failed_hold" = "la versione {version} non ha superato il controllo: AetherNX non riprova da solo finché non ne esce una più recente";
 
 /* Companion: guided install (scripts/companion_install.py) */
 "companion.no_xcodegen" = "XcodeGen, che scrive il progetto Companion, non è installato: installalo con brew install xcodegen (lo mostra anche ./aethernx doctor), poi rilancia questo comando";

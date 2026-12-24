@@ -859,6 +859,7 @@ class Events:
     """One JSON object per line on stdout, each with ev and t, as the packing script writes them; without json, lines for a person"""
     def __init__(self, as_json, n=0):
         self.as_json, self.n, self.k, self.name, self.t0, self.open = as_json, n, 0, '', time.time(), False
+        self.refusal = None   # the key of the EngineError that ended an install (install_with_events)
 
     def line(self, obj): print(json.dumps(messages.annotate(obj), ensure_ascii=False), flush=True)   # <field>_i18n beside each Message
 
@@ -1855,6 +1856,7 @@ def install_with_events(engine_id, ev, source=None, version=None):
             return es.install(engine_id, version, ev)
     except (EngineError, OSError) as e:
         why = (e.args[0] if isinstance(e.args[0], str) else str(e)) if isinstance(e, EngineError) else E('run.install_stopped', reason=e.strerror or e)
+        ev.refusal = e.key if isinstance(e, EngineError) else None
         if ev.k: ev.end(False, why)
         if ev.as_json: ev.say(messages.wrap('[RED] ', why))
         print(f'aethernx: {why}', file=sys.stderr)

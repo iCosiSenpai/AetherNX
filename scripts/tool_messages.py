@@ -419,6 +419,7 @@ TEXTS = {
     'updates.cannot_compare': "cannot tell whether {other} is newer than {installed}: the project's history could not be read, or no longer holds one of them",
     'updates.game_hold': 'version {version} needs the game at {need}, and the verified record covers {verified}: AetherNX does not install it by itself',
     'updates.game_hold_unknown': 'version {version} has no recorded game version: AetherNX does not install it by itself',
+    'updates.failed_hold': 'version {version} did not pass its check: AetherNX does not try it again by itself until a newer one is out',
     # ---- the Companion on an iPhone or iPad (companion_install.py, docs/companion.md, Install it on your iPhone or iPad) ----
     'companion.no_xcodegen': 'XcodeGen writes the Companion project and is not installed: install it with brew install xcodegen (or ./aethernx doctor shows it), then run this again',
     'companion.xcodegen_failed': 'XcodeGen could not write the Companion project: {reason}',

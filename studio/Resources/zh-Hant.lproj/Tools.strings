@@ -376,6 +376,7 @@
 "updates.cannot_compare" = "無法判斷 {other} 是否比 {installed} 更新：無法讀取專案的歷史記錄，或其中一個已不在歷史記錄中";
 "updates.game_hold" = "版本 {version} 需要遊戲版本 {need}，而已驗證紀錄涵蓋的是 {verified}：AetherNX 不會自動安裝它";
 "updates.game_hold_unknown" = "版本 {version} 沒有記錄的遊戲版本：AetherNX 不會自動安裝它";
+"updates.failed_hold" = "版本 {version} 未通過檢查：在更新的版本推出之前，AetherNX 不會自動重試";
 
 /* Companion: guided install (scripts/companion_install.py) */
 "companion.no_xcodegen" = "用來產生 Companion 專案的 XcodeGen 尚未安裝：請用 brew install xcodegen 安裝（./aethernx doctor 也會顯示這一項），然後重新執行";

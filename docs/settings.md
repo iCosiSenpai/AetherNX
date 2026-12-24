@@ -452,7 +452,7 @@ Connect a TV or monitor by cable, or start Screen Mirroring to an Apple TV or Ai
 
 ## Engines: automatic updates
 
-Settings › Engines has **Update engines automatically** (`engineAutoUpdate`, on by default). Once a day, when no job runs, no build is queued and no game plays, AetherNX reads `aethernx engines updates --json` and installs an update by itself only when the engine's publisher signature is pinned and the update holds no game requirement (see [Updates](engines.md#updates)). Everything else stays as **Update available**, with the reason, until you click **Update to …**. **Roll Back** appears when an engine has a previous version; **Check Now** reads the engines at once. The line under the setting says what was updated last, and when. The setting is stored without a dot in its name, as the other Studio keys are.
+Settings › Engines has **Update engines automatically** (`engineAutoUpdate`, on by default). Once a day, when no job runs, no build is queued and no game plays, AetherNX reads `aethernx engines updates --json` and installs an update by itself only when the engine's publisher signature is pinned and nothing holds the update: the game version it needs, a rollback, or a check that this version did not pass, which AetherNX does not try again by itself until a newer one is out (see [Updates](engines.md#updates)). Everything else stays as **Update available**, with the reason, until you click **Update to …**. **Roll Back** appears when an engine has a previous version; **Check Now** reads the engines at once. The line under the setting says what was updated last, and when. The setting is stored without a dot in its name, as the other Studio keys are.
 
 ## Settings in a file
 

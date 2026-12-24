@@ -376,6 +376,7 @@
 "updates.cannot_compare" = "{other}이(가) {installed}보다 새로운지 알 수 없어요: 프로젝트 기록을 읽지 못했거나 둘 중 하나가 기록에 더는 없어요";
 "updates.game_hold" = "버전 {version}에는 게임 {need}이(가) 필요하지만 검증 기록은 {verified}을(를) 다루므로, AetherNX는 스스로 설치하지 않아요";
 "updates.game_hold_unknown" = "버전 {version}에는 기록된 게임 버전이 없으므로, AetherNX는 스스로 설치하지 않아요";
+"updates.failed_hold" = "버전 {version}이(가) 검사를 통과하지 못했어요. 더 새로운 버전이 나올 때까지 AetherNX가 자동으로 다시 시도하지 않아요";
 
 /* Companion: guided install (scripts/companion_install.py) */
 "companion.no_xcodegen" = "Companion 프로젝트를 만드는 XcodeGen이 설치되어 있지 않아요. brew install xcodegen으로 설치한 다음(./aethernx doctor에서도 확인할 수 있어요) 다시 실행하세요";

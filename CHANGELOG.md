@@ -12,6 +12,7 @@ HorizonNative takes nxnative's work up to 2026-12-23 (d22f8e1b), and a few later
 - **Mac:** a trackpad pinch is a two-finger pinch in the game; notices open above a game window kept on top; Switch Pro compatible controllers whose sticks or motion work only in part are read directly.
 - **Preparing a game:** progress counts render and compute pipelines apart; shaders of more engines and archives are found; a `:` in a folder's path no longer hides a game's profile.
 - **For developers:** `regress.py` shows its progress and tracks more of the tools' inputs. An unimplemented system call is logged as `[RED]`.
+- **An engine update that does not pass its check waits for the next version.** Before, AetherNX downloaded the same version and tried it again every day. Settings › Engines says why it waits, and **Update to …** still tries it when you choose. A download that failed is tried again as before.
 
 ## 2.3.0
 

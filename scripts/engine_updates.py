@@ -8,7 +8,7 @@ manifest key and team, ReTri's Sparkle key (SIGNED). An engine checked only by a
 (scripts/engine_sources.py); a newer one upstream is reported as not verified yet, and is never installed by itself. A commit that is newer than the pin
 (installed by hand) is kept: which of two commits is the later one is read from the official repository's history, once for each pair. The upstream answer is
 cached in the engines home (updates.json): a found version for 24 hours, a failed check for an hour, so an offline Mac or a GitHub rate limit does not repeat the
-question at every look."""
+question at every look. A version that did not pass its checks is kept there too: nothing tries it again by itself, until the update is to another version."""
 import concurrent.futures
 import json
 import re
@@ -25,20 +25,22 @@ from engine_adapters import T, EngineError
 
 SIGNED = ('nxkit', 'ed25519-manifest', 'sparkle')   # the verify kinds whose publisher signature AetherNX pins
 HOURS_ANSWER, HOURS_FAILED = 24, 1
+PARTS = ('engines', 'orders', 'failed')   # of updates.json
+REFUSED = ('signature', 'hash', 'checksums', 'manifest', 'manifest-hash', 'manifest-format', 'layout', 'telemetry')   # what is wrong with the version itself, unlike a download, the disk or this Mac's macOS
 RATE_LIMIT = re.compile(r'\b(403|429)\b')   # GitHub's API answers a rate limit with 403 or 429
 
 
 def cache_file(): return ea.engines_home() / 'updates.json'
 
 
-def cached(part):   # one part of updates.json: 'engines' (each engine's upstream answer) or 'orders' (which of two commits is the later)
+def cached(part):   # one part of updates.json: 'engines' (each engine's upstream answer), 'orders' (which of two commits is the later) or 'failed' (the version of each engine that did not pass)
     data = ea.read_json(cache_file(), {})
     d = data.get(part) if isinstance(data, dict) else None
     return d if isinstance(d, dict) else {}
 
 
 def keep(part, new):   # new entries of one part, the others kept, one aethernx at a time
-    with ea.records_lock(): ea.write_json(cache_file(), {'schema': 1, **{k: cached(k) for k in ('engines', 'orders')}, part: {**cached(part), **new}})
+    with ea.records_lock(): ea.write_json(cache_file(), {'schema': 1, **{k: cached(k) for k in PARTS}, part: {**cached(part), **new}})
 
 
 def fresh(entry, hours):   # whether an entry is younger than hours; one from the future (the Mac's clock was set back) is not
@@ -158,9 +160,21 @@ def game_hold(engine_id, target):   # why an update to target is not installed b
     return None
 
 
-def hold_of(engine_id, target):   # why the automatic path does not install target, or None: a rollback put the engine back on purpose, or the game it needs is not the verified one
+def note_failed(engine_id, label):   # label did not pass (its files, or the check after its install); None: the version installed now did
+    if label or cached('failed').get(engine_id): keep('failed', {engine_id: {'version': label, 'at': time.time()} if label else None})
+
+
+def failed_hold(engine_id, target):   # why an update to target is not tried again by itself, or None: it is the version that did not pass
+    last = cached('failed').get(engine_id)
+    label = label_of(engine_id, target)
+    return T('updates.failed_hold', version=label) if isinstance(last, dict) and last.get('version') == label else None
+
+
+def hold_of(engine_id, target):
+    """Why the automatic path does not install target, or None: a rollback put the engine back on purpose, target did not pass its checks, or the game it needs
+    is not the verified one"""
     if es.held_back(engine_id): return T('updates.rolled_back_hold', version=shown(engine_id, es.held_back(engine_id)))
-    return game_hold(engine_id, target)
+    return failed_hold(engine_id, target) or game_hold(engine_id, target)
 
 
 def status(engine_id, up=None):   # one installed engine's row (up: its upstream's answer, else asked here); None when it is not installed
@@ -184,7 +198,7 @@ def status(engine_id, up=None):   # one installed engine's row (up: its upstream
 
 def update(engine_id, ev, refresh=True, held_ok=True):
     """Installs the version plan() names, then runs its check. A failed check removes that version again, so the one it replaces stays active; an install that
-    fails leaves the installed version as it was (install's own rule). A refusal (EngineError 'update') says why. A held update (hold_of) is installed only
+    fails leaves the installed version as it was (install's own rule). A version that did not pass is held from then on (failed_hold). A refusal (EngineError 'update') says why. A held update (hold_of) is installed only
     when held_ok: the person's own `update <engine>` says so, while `update --all` passes held_ok=False and reports it. → (exit code, what was said)"""
     got = es.installed(engine_id)
     if got is None: raise EngineError('not-installed', T('updates.engine_not_installed', engine=engine_id))
@@ -198,7 +212,9 @@ def update(engine_id, ev, refresh=True, held_ok=True):
     if new == label: return 0, T('updates.already_current', engine=engine_id, version=label)
     if not held_ok and (hold := hold_of(engine_id, target)): raise EngineError('update', hold)
     code = ea.install_with_events(engine_id, ev, version=target)
-    if code != 0: return code, None
+    if code != 0:
+        if ev.refusal in REFUSED: note_failed(engine_id, new)
+        return code, None
     try:
         with ea.stop_on_signals(): passed, line = es.probe_checked(engine_id)
     except (ea.Stopped, KeyboardInterrupt) as e:   # stopped before the check ended: a version that was not checked does not stay active
@@ -208,7 +224,9 @@ def update(engine_id, ev, refresh=True, held_ok=True):
         return ea.STOP_CODES[signum], None
     if not passed:
         es.undo_install(engine_id, new, before)   # the active version is the one it replaced again
+        note_failed(engine_id, new)
         raise EngineError('check', T('updates.check_failed', engine=engine_id, version=new, previous=label, check=line))
+    note_failed(engine_id, None)
     return 0, T('updates.updated', engine=engine_id, old=label, new=new)
 
 
