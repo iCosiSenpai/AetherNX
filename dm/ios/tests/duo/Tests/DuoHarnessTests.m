@@ -1965,6 +1965,9 @@ static Class DuoHarnessInstallReservedRegionProbe(UIView *view) API_AVAILABLE(io
     XCTAssertEqual(dm_rotation_mask("landscape", all), land);
     XCTAssertEqual(dm_rotation_mask("portrait", land), upright, @"portrait is allowed even where the Info.plist lists only landscape");
     XCTAssertEqual(dm_rotation_mask("sideways", land), land, @"an unknown value is auto");
+    XCTAssertEqual(dm_rotation_automatic(land, YES), land | UIInterfaceOrientationMaskPortrait, @"the settings screen before the game may stand upright");
+    XCTAssertEqual(dm_rotation_automatic(land, NO), land, @"the game keeps the list");
+    XCTAssertEqual(dm_rotation_automatic(all, YES), all);
 
     UIViewController *root = [self harnessRootViewController];
     XCTAssertNotNil(root);

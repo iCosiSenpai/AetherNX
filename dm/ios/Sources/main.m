@@ -399,8 +399,8 @@ int dm_ios_boot_module(NSString *documents) {
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)o {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
     self.window.rootViewController = front_ios_root();
+    for (UIOpenURLContext *c in o.URLContexts) front_ios_open_url(c.URL);   // started by a link (the launcher shows later, in the root's viewDidAppear); before the window asks for its orientation
     [self.window makeKeyAndVisible];
-    for (UIOpenURLContext *c in o.URLContexts) front_ios_open_url(c.URL);   // started by a link (the launcher shows later, in the root's viewDidAppear)
 }
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts { for (UIOpenURLContext *c in contexts) front_ios_open_url(c.URL); }   // a link while the app runs
 - (void)sceneWillResignActive:(UIScene *)s { front_ios_focus_event(0); }

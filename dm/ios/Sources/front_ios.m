@@ -107,6 +107,8 @@ static void tv_attach(void);
 }
 @end
 
+static BOOL g_play_link;          // opened by …://play, not taken by the launcher yet (front_ios_open_url)
+static BOOL g_choosing = YES;     // the settings screen is what shows, or will: NO from Play on (front_ios_app_orientations)
 @interface DmRootVC : UIViewController
 @property (nonatomic, strong) DmGameView *game;
 @property (nonatomic, strong) UIView *pad;
@@ -201,6 +203,7 @@ static void launcher_done(void) { [g_root startGame]; }
 // The game view, the pad and the frame-rate counter are made once the launcher has set the switches they read (DM_SHOW_FPS, DM_METAL_HUD); the host's loading began at app launch (main.m)
 - (void)startGame {
     if (self.game) return;
+    g_choosing = NO;   // before dm_rotation_set below: the settings screen may have been upright, the game is not
     if (dm_lan_wanted()) {
         dm_lan_apply_saved_peers();
         dm_lan_discovery_start();   // A prompt still on screen does not hold the game or clear the player's choice.
@@ -305,15 +308,14 @@ UIViewController *front_ios_root(void) { return [DmRootVC new]; }
 // aethernx-<title ID in lower case>:// (CFBundleURLTypes in Info.plist, project.yml; AetherNX Companion's Play, docs/companion.md) opens the app: main.m's SceneDelegate
 // passes each link here, at a start by the link and while the app runs. …://play also presses Play: Launcher.swift takes the request with dm_take_play_link when it
 // shows, or at once when it is up (DMPlayLink). A game already running is only brought to the front; an app without a launcher starts the game at once anyway
-static BOOL g_play_link;
 void front_ios_open_url(NSURL *url) {
     const char *s = url.absoluteString.UTF8String ?: "";
     if (!dm_link_plays(s)) { LOG("front end: opened by %s", s); return; }
     if (g_root.game) { LOG("front end: opened by %s while the game runs: nothing to start", s); return; }
-    g_play_link = YES; LOG("front end: opened by %s: Play", s);
+    g_play_link = YES; g_choosing = NO; LOG("front end: opened by %s: Play", s);
     [NSNotificationCenter.defaultCenter postNotificationName:@"DMPlayLink" object:nil];
 }
-bool dm_take_play_link(void) { BOOL p = g_play_link; g_play_link = NO; return p; }
+bool dm_take_play_link(void) { BOOL p = g_play_link; g_play_link = NO; if (p) g_choosing = NO; return p; }   // on the way into the game: the screen does not turn upright for a moment
 // Rotation (DM_ROTATION; DmRotation.h, DmLayout.h dm_rotation_mask). The phone's Info.plist lists only the two landscapes (the Duo's inner display follows its bounds) and the iPad's
 // all four; the app delegate (main.m) answers with this, which replaces that list, so portrait can be chosen on a phone too while auto keeps each device's list
 UIInterfaceOrientationMask dm_rotation_vc_mask(void) { return dm_rotation_mask(getenv("DM_ROTATION"), UIInterfaceOrientationMaskAll); }
@@ -330,7 +332,13 @@ static UIInterfaceOrientationMask plist_orientations(void) {
     }
     return m ? m : UIInterfaceOrientationMaskAll;
 }
-UIInterfaceOrientationMask front_ios_app_orientations(void) { return dm_rotation_mask(getenv("DM_ROTATION"), plist_orientations()); }
+// The settings screen before the game is read upright as well as sideways, so auto lets a phone turn there; the game itself keeps the list
+UIInterfaceOrientationMask front_ios_app_orientations(void) {
+    const char *launcher = getenv("DM_LAUNCHER");
+    BOOL choosing = g_choosing && !(launcher && !strcmp(launcher, "0"));
+    return dm_rotation_mask(getenv("DM_ROTATION"), dm_rotation_automatic(plist_orientations(), choosing));
+}
+void dm_rotation_choosing(void) { if (!g_root.game && !g_choosing) { g_choosing = YES; dm_rotation_set(NULL); } }
 void dm_rotation_set(const char *value) {
     if (value) setenv("DM_ROTATION", value, 1);
     const char *now = getenv("DM_ROTATION"); if (!now || !*now) now = "auto";

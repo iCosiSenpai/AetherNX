@@ -7,7 +7,8 @@
 extern "C" {
 #endif
 UIInterfaceOrientationMask dm_rotation_vc_mask(void);   // a full-screen view controller's: every orientation under auto (the app's list decides)
-UIInterfaceOrientationMask front_ios_app_orientations(void);   // the app's (application:supportedInterfaceOrientationsForWindow:): under auto its Info.plist list for this device
+UIInterfaceOrientationMask front_ios_app_orientations(void);   // the app's (application:supportedInterfaceOrientationsForWindow:): under auto its Info.plist list for this device, and upright too until the game starts
+void dm_rotation_choosing(void);   // main thread: Play stopped at a question, so the player is at the settings screen again
 void dm_rotation_set(const char *_Nullable value);   // main thread: DM_ROTATION = value (NULL keeps the environment's), and the windows turn to an orientation it allows
 #ifdef __cplusplus
 }

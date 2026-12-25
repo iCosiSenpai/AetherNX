@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed in the Companion:** choosing a theme while *Follow the Mac's Theme* was on changed nothing on screen. The theme you choose now shows at once and turns that switch off, and the tick is always on the theme on screen.
+- **A game's settings screen on the iPhone opens upright too.** It was only sideways, as the game is. The game still plays sideways, and *Rotation* locks both as before. Prepare the game again to have it.
 
 ## 2.5.0
 

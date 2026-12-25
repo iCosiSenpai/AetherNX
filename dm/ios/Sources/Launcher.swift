@@ -420,6 +420,7 @@ private struct LauncherView: View {
             if dm_take_play_link() { start() }   // the app was opened by aethernx-<title ID>://play (front_ios.m front_ios_open_url)
         }
         .onChange(of: m.values["DM_ROTATION"]) { _, v in if let v { dm_rotation_set(v) } }
+        .onChange(of: asking != nil || offlineReason != nil) { _, asks in if asks { dm_rotation_choosing() } }   // a Play by link stopped at a question
         .onChange(of: m.values["DM_LDN"] ?? "") { _, _ in LanPlay.follow(m) }
         .task { await nav.run() }
         .onChange(of: m.values["DM_PAD_MERGE"]) { _, v in controllers.merge = v == "1"; controllers.refresh() }
