@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed in the Companion:** choosing a theme while *Follow the Mac's Theme* was on changed nothing on screen. The theme you choose now shows at once and turns that switch off, and the tick is always on the theme on screen.
+
 ## 2.5.0
 
 Games play inside AetherNX Companion, which has a new look.

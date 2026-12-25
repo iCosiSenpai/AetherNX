@@ -664,6 +664,10 @@ MainActor.assumeIsolated {
            "not paired, the Mac's last look is not followed")
     expect(Appearance.effective(chosen: .luxuryGaming, follows: true, paired: true, macTheme: nil) == .luxuryGaming,
            "a Mac that says no look (an older Studio) leaves the phone's choice in place")
+    lookDefaults.set(true, forKey: Appearance.followKey)
+    Appearance.choose(.neoJapanese, in: lookDefaults)
+    expect(Appearance.effective(chosen: Appearance.chosen(in: lookDefaults), follows: Appearance.followsMac(in: lookDefaults), paired: true, macTheme: .nextGenConsole)
+           == .neoJapanese, "a look picked while the phone follows the Mac shows at once: the phone stops following")
     Appearance.storeMacTheme(.nextGenConsole, in: lookDefaults)
     expect(Appearance.macTheme(in: lookDefaults) == .nextGenConsole, "the Mac's look is kept for the phone")
     Appearance.storeMacTheme(nil, in: lookDefaults)

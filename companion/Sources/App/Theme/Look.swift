@@ -165,7 +165,8 @@ final class LookStore {
 
     func choose(_ theme: CompanionTheme) {
         chosen = theme
-        defaults.set(theme.rawValue, forKey: Appearance.themeKey)
+        followsMac = false
+        Appearance.choose(theme, in: defaults)
     }
 
     func setMotion(_ level: MotionLevel) {

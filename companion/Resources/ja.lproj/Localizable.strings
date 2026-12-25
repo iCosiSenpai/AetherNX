@@ -182,7 +182,7 @@
 "The Mac of your last connection shows no theme this phone knows: the theme above is used until it does." = "直近に接続したMacは、このデバイスが知っているテーマを表示していません。それまでは上のテーマを使います。";
 "Theme" = "テーマ";
 "Version" = "バージョン";
-"When on, this phone takes the theme the Mac shows, and takes it again at each connection. When off, it keeps the theme above." = "オンにすると、このデバイスはMacが表示しているテーマを使い、接続のたびに取り直します。オフにすると、上のテーマのままです。";
+"When on, this phone takes the theme the Mac shows, and takes it again at each connection. Choosing a theme above turns this off." = "オンにすると、このデバイスはMacが表示しているテーマを使い、接続のたびに取り直します。上でテーマを選ぶとオフになります。";
 "Last seen at %@. The Mac has not answered since: it may be asleep, quit or off the network." = "最後に確認: %@。それ以降 Macから応答がありません。スリープ中か、終了しているか、ネットワークの外にある可能性があります。";
 "The Mac has not answered for four minutes. Ask again when someone is at the Mac." = "Macから 4分間応答がありません。Macの前に人がいるときにもう一度依頼してください。";
 "This game is not in your library." = "このゲームはライブラリにありません。";

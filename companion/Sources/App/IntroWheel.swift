@@ -23,7 +23,6 @@ struct IntroWheel: View {
     let scroll: IntroScroll
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
-    @Environment(LookStore.self) private var look
     /// Counts of the two short scenes, each played once per count.
     @State private var beats = 0
     @State private var sweeps = 0
@@ -31,7 +30,7 @@ struct IntroWheel: View {
     private var isFull: Bool { motion.level == .full }
     private var isDark: Bool { palette.colorScheme == .dark }
     /// In full motion the chosen look comes to the top; else the looks keep their seats.
-    private var chosen: Int { isFull ? CompanionTheme.allCases.firstIndex(of: look.chosen) ?? 0 : 0 }
+    private var chosen: Int { isFull ? CompanionTheme.allCases.firstIndex(of: palette.theme) ?? 0 : 0 }
 
     var body: some View {
         ZStack {
@@ -148,7 +147,7 @@ struct IntroWheel: View {
         let isOut = seat.isOut && arrived
         let step = Step(page: page, chosen: chosen, arrived: arrived)
         return ChipFace(symbol: Self.symbols[page][slot], look: page == 1 ? CompanionTheme.allCases[slot] : nil,
-                        isChosen: page == 1 && CompanionTheme.allCases[slot] == look.chosen, side: side * 0.17)
+                        isChosen: page == 1 && CompanionTheme.allCases[slot] == palette.theme, side: side * 0.17)
             .rotationEffect(.degrees(-seat.angle))   // upright, wherever the seat is
             .scaleEffect(isOut || !isFull ? 1 : 0.3)
             .offset(x: isOut || !isFull ? side * 0.315 : 0)

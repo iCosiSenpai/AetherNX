@@ -60,13 +60,15 @@ struct LookChoice: View {
     }
 }
 
-/// The four looks as rows, the chosen one ticked: the theme's own choice, in Settings and where a setting is reviewed.
+/// The four looks as rows, the one on screen ticked (the Mac's while the phone follows it): the theme's own choice, in Settings and where a setting
+/// is reviewed. Picking one shows it at once, and stops following the Mac.
 struct LookChoices: View {
     @Environment(LookStore.self) private var look
+    @Environment(\.palette) private var palette
 
     var body: some View {
         ForEach(CompanionTheme.allCases) { theme in
-            LookChoice(theme: theme, selected: look.chosen == theme) { look.choose(theme) }
+            LookChoice(theme: theme, selected: palette.theme == theme) { look.choose(theme) }
         }
     }
 }
@@ -86,7 +88,7 @@ struct FollowMacToggle: View {
         if look.followsMac && look.macTheme == nil {
             return String(localized: "The Mac of your last connection shows no theme this phone knows: the theme above is used until it does.")
         }
-        return String(localized: "When on, this phone takes the theme the Mac shows, and takes it again at each connection. When off, it keeps the theme above.")
+        return String(localized: "When on, this phone takes the theme the Mac shows, and takes it again at each connection. Choosing a theme above turns this off.")
     }
 }
 

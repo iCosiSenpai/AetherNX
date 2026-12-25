@@ -182,7 +182,7 @@
 "The Mac of your last connection shows no theme this phone knows: the theme above is used until it does." = "De Mac van je laatste verbinding toont geen thema dat deze telefoon kent: tot die er een toont, blijft het thema hierboven gelden.";
 "Theme" = "Thema";
 "Version" = "Versie";
-"When on, this phone takes the theme the Mac shows, and takes it again at each connection. When off, it keeps the theme above." = "Aan: deze telefoon neemt het thema over dat de Mac toont, en doet dat bij elke verbinding opnieuw. Uit: het thema hierboven blijft.";
+"When on, this phone takes the theme the Mac shows, and takes it again at each connection. Choosing a theme above turns this off." = "Aan: deze telefoon neemt het thema over dat de Mac toont, en doet dat bij elke verbinding opnieuw. Kies je hierboven een thema, dan gaat dit uit.";
 "Last seen at %@. The Mac has not answered since: it may be asleep, quit or off the network." = "Laatst gezien om %@. De Mac antwoordt sindsdien niet: hij slaapt misschien, is afgesloten of niet op het netwerk.";
 "The Mac has not answered for four minutes. Ask again when someone is at the Mac." = "De Mac antwoordt al vier minuten niet. Vraag het opnieuw als er iemand bij de Mac zit.";
 "This game is not in your library." = "Dit spel staat niet in je bibliotheek.";

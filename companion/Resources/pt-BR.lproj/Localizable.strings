@@ -182,7 +182,7 @@
 "The Mac of your last connection shows no theme this phone knows: the theme above is used until it does." = "O Mac da última conexão não mostra um tema que este celular conheça: até lá, usa-se o tema acima.";
 "Theme" = "Tema";
 "Version" = "Versão";
-"When on, this phone takes the theme the Mac shows, and takes it again at each connection. When off, it keeps the theme above." = "Ligado, este celular adota o tema que o Mac mostra e o adota de novo a cada conexão. Desligado, mantém o tema acima.";
+"When on, this phone takes the theme the Mac shows, and takes it again at each connection. Choosing a theme above turns this off." = "Ligado, este celular adota o tema que o Mac mostra e o adota de novo a cada conexão. Escolher um tema acima desliga esta opção.";
 "Last seen at %@. The Mac has not answered since: it may be asleep, quit or off the network." = "Visto pela última vez às %@. O Mac não responde desde então: ele pode estar em suspensão, fechado ou fora da rede.";
 "The Mac has not answered for four minutes. Ask again when someone is at the Mac." = "O Mac não responde há quatro minutos. Peça de novo quando alguém estiver na frente do Mac.";
 "This game is not in your library." = "Este jogo não está na sua biblioteca.";

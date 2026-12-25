@@ -42,6 +42,12 @@ enum Appearance {
         defaults.string(forKey: themeKey).flatMap(CompanionTheme.init(rawValue:)) ?? proposed
     }
 
+    /// The person picks a look: it shows at once, so the phone stops following the Mac's (else the pick would be stored and never seen).
+    static func choose(_ theme: CompanionTheme, in defaults: UserDefaults = .standard) {
+        defaults.set(theme.rawValue, forKey: themeKey)
+        defaults.set(false, forKey: followKey)
+    }
+
     static func motion(in defaults: UserDefaults = .standard) -> MotionLevel {
         defaults.string(forKey: motionKey).flatMap(MotionLevel.init(rawValue:)) ?? .full
     }

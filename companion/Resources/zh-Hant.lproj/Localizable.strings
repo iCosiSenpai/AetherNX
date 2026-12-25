@@ -182,7 +182,7 @@
 "The Mac of your last connection shows no theme this phone knows: the theme above is used until it does." = "上次連線的 Mac 顯示的主題本機不認得：在此之前使用上面的主題。";
 "Theme" = "主題";
 "Version" = "版本";
-"When on, this phone takes the theme the Mac shows, and takes it again at each connection. When off, it keeps the theme above." = "開啟後，本機會採用 Mac 顯示的主題，並在每次連線時重新採用。關閉則保留上面的主題。";
+"When on, this phone takes the theme the Mac shows, and takes it again at each connection. Choosing a theme above turns this off." = "開啟後，本機會採用 Mac 顯示的主題，並在每次連線時重新採用。在上面選擇主題會關閉此項。";
 "Last seen at %@. The Mac has not answered since: it may be asleep, quit or off the network." = "最後一次看到於 %@。此後 Mac 沒有回應：它可能處於睡眠、已結束或不在網路上。";
 "The Mac has not answered for four minutes. Ask again when someone is at the Mac." = "Mac 四分鐘沒有回應。等有人在 Mac 前面時再請求一次。";
 "This game is not in your library." = "這款遊戲不在你的資料庫中。";

@@ -182,7 +182,7 @@
 "The Mac of your last connection shows no theme this phone knows: the theme above is used until it does." = "마지막으로 연결한 Mac이 이 기기가 아는 테마를 보여 주지 않아요. 그때까지는 위의 테마를 써요.";
 "Theme" = "테마";
 "Version" = "버전";
-"When on, this phone takes the theme the Mac shows, and takes it again at each connection. When off, it keeps the theme above." = "켜면 이 기기가 Mac이 보여 주는 테마를 쓰고, 연결할 때마다 다시 받아요. 끄면 위의 테마를 유지해요.";
+"When on, this phone takes the theme the Mac shows, and takes it again at each connection. Choosing a theme above turns this off." = "켜면 이 기기가 Mac이 보여 주는 테마를 쓰고, 연결할 때마다 다시 받아요. 위에서 테마를 고르면 꺼져요.";
 "Last seen at %@. The Mac has not answered since: it may be asleep, quit or off the network." = "%@에 마지막으로 확인됨. 그 이후 Mac이 응답하지 않아요. 잠자기 상태이거나, 종료되었거나, 네트워크에 없을 수 있어요.";
 "The Mac has not answered for four minutes. Ask again when someone is at the Mac." = "Mac이 4분 동안 응답하지 않아요. Mac 앞에 사람이 있을 때 다시 요청하세요.";
 "This game is not in your library." = "이 게임은 보관함에 없어요.";
