@@ -227,17 +227,17 @@ The preferences are in the app's UserDefaults under keys without dots: `companio
 
 What each picture shows (device, language, theme):
 
-- `companion-library-applepremium-iphone.jpg`: the library, iPhone, English, Apple Premium.
-- `companion-library-nextgen-iphone.jpg`: the library with the hero of a game that has no picture (its initials at the top), and the status bar at the foot; iPhone, English, Next-Gen Console.
-- `companion-game-luxury-iphone.jpg`: a game's page with Play and "Install from the Mac" under it, with no rule between them; iPhone, English, Luxury Gaming.
-- `companion-library-neo-iphone.jpg`: the library on the paper ground, numbered rules; iPhone, English, Neo Japanese.
+- `companion-library-applepremium-iphone.jpg`: the library, a banner to swipe over the grid of covers; iPhone, English, Apple Premium.
+- `companion-library-nextgen-iphone.jpg`: the library, the current game filling the screen with its covers at the foot; iPhone, English, Next-Gen Console.
+- `companion-game-luxury-iphone.jpg`: a game's page, on its stage with its figures; iPhone, English, Luxury Gaming.
+- `companion-library-neo-iphone.jpg`: the library, a spread with its index under it; iPhone, English, Neo Japanese.
 - `companion-mac-neo-iphone.jpg`: the Mac's page, with the demo's note as a footnote (no row); iPhone, English, Neo Japanese.
-- `companion-settings-luxury-iphone.jpg`: Settings, with Motion as a section and no label row of its own; iPhone, English, Luxury Gaming.
+- `companion-settings-luxury-iphone.jpg`: Settings, a button for each page; iPhone, English, Luxury Gaming.
 - `companion-welcome-neo-iphone.jpg`: the first screen, before a library is chosen; iPhone, English, Neo Japanese.
-- `companion-library-luxury-accessibility.jpg`: the library at the accessibility-extra-large text size, the art stacked above each game's text; iPhone, English, Luxury Gaming.
-- `companion-library-neo-italian.jpg`: the library in Italian, with the job line translated; iPhone, Italian, Neo Japanese.
+- `companion-library-luxury-accessibility.jpg`: the library at an accessibility text size, the figures in two columns; iPhone, English, Luxury Gaming.
+- `companion-library-neo-italian.jpg`: the library in Italian; iPhone, Italian, Neo Japanese.
 - `companion-library-ipad-nextgen.jpg`: the library in the split view, with the sidebar on the look's ground; iPad Pro 11-inch (M5), English, Next-Gen Console.
-- `companion-game-ipad-neo.jpg`: a game's page in the split view, with the warning in the look's colour; iPad Pro 11-inch (M5), English, Neo Japanese.
+- `companion-game-ipad-neo.jpg`: a game's page in the split view; iPad Pro 11-inch (M5), English, Neo Japanese.
 
 **English-only rule:** the pictures in this folder are English, except the one named with `-italian`. A picture in another language is named with its language, so the set's language is visible from its name.
 
