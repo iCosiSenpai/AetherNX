@@ -402,6 +402,7 @@
 "companion.game_save_carried" = "游戏自己的 App 中的存档也一并带来了。那个 App 保留自己的存档，此后两者各自独立";
 "companion.game_copy_failed" = "游戏未能完整传到 {device}（{reason}）：之前的副本没有变化。请重新安装";
 "companion.game_no_image" = "{folder}：游戏文件没有打包成 IPA 所需的单一映像。请重新构建游戏";
+"companion.game_no_room" = "{device} 剩余 {free} GB，而游戏需要 {need} GB：请再腾出 {more} GB，然后重新安装。没有复制任何内容";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "未安装 Xcode（可从 Mac App Store 免费获取）";
 "companion.fix_xcode" = "从 Mac App Store 安装 Xcode，并打开一次";

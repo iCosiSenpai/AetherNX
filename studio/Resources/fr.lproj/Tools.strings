@@ -402,6 +402,7 @@
 "companion.game_save_carried" = "La sauvegarde de l'app du jeu a suivi. Cette app garde la sienne, et les deux continuent séparément";
 "companion.game_copy_failed" = "Le jeu n'est pas arrivé entier sur {device} ({reason}) : la copie précédente est intacte. Réinstallez-le";
 "companion.game_no_image" = "{folder} : les fichiers du jeu ne sont pas réunis en une seule image, nécessaire à l'IPA. Refaites le build du jeu";
+"companion.game_no_room" = "{device} a {free} Go libres et le jeu en demande {need} : libérez encore {more} Go, puis réinstallez-le. Rien n'a été copié";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "Xcode n'est pas installé (gratuit sur le Mac App Store)";
 "companion.fix_xcode" = "Installez Xcode depuis le Mac App Store et ouvrez-le une fois";

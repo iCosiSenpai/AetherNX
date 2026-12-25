@@ -402,6 +402,7 @@
 "companion.game_save_carried" = "De savegame van de eigen app van de game is meegekomen. Die app houdt de zijne, en de twee gaan los van elkaar verder";
 "companion.game_copy_failed" = "De game is niet volledig op {device} aangekomen ({reason}): de vorige kopie is ongewijzigd. Installeer die opnieuw";
 "companion.game_no_image" = "{folder}: de bestanden van de game zitten niet in één image, die de IPA nodig heeft. Bouw de game opnieuw";
+"companion.game_no_room" = "{device} heeft {free} GB vrij en de game heeft {need} GB nodig: maak nog {more} GB vrij en installeer de game opnieuw. Er is niets gekopieerd";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "Xcode is niet geïnstalleerd (gratis via de Mac App Store)";
 "companion.fix_xcode" = "Installeer Xcode uit de Mac App Store en open het één keer";

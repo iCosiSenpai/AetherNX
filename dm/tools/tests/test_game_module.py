@@ -34,7 +34,7 @@ def built_app(folder):   # what Xcode leaves of a module: an app's folder whose 
 class Container:
     """afcclient's commands on folders: <root>/<bundle ID>/Documents/…"""
 
-    def __init__(self, root): self.root, self.cut, self.said = Path(root), '', []
+    def __init__(self, root): self.root, self.cut, self.said, self.free = Path(root), '', [], 10 ** 12
 
     def __call__(self, cmd, timeout=None):
         bundle, args = cmd[cmd.index('--container') + 1], cmd[cmd.index('--') + 1:]
@@ -44,6 +44,7 @@ class Container:
         out = ''
         if name == 'info' and there(paths[0]).exists():
             p = there(paths[0]); out = json.dumps({'st_size': p.stat().st_size, 'st_ifmt': 'S_IFDIR' if p.is_dir() else 'S_IFREG'}, indent=1)
+        elif name == 'devinfo': out = json.dumps({'FSTotalBytes': 10 ** 12, 'FSFreeBytes': self.free}, indent=1)
         elif name == 'ls' and there(paths[0]).is_dir(): out = '\n'.join(['.', '..', *sorted(p.name for p in there(paths[0]).iterdir())])
         elif name == 'mkdir': there(paths[0]).mkdir(parents=True)
         elif name == 'rm': shutil.rmtree(there(paths[0])) if '-rf' in flags else there(paths[0]).unlink()
@@ -108,6 +109,18 @@ class Module(unittest.TestCase):
         self.assertEqual((self.home / 'save' / 'slot').read_text(), 'played in the Companion')
         self.assertEqual((app / 'save' / 'slot').read_text(), 'played in the app')
         self.assertFalse([s for s in self.box.said if s[0].startswith(gm.OWN_APP) and s[1] not in ('info', 'ls', 'get')])   # the app is only read
+
+    def test_a_device_without_room_is_told_before_anything_is_copied(self):
+        fw = self.tmp / f'{TITLE}.framework'; fw.mkdir(); (fw / 'DmIOS').write_bytes(bytes(1000))
+        image = self.tmp / 'RomFS.img'; image.write_bytes(bytes(5000))
+        ask = lambda: gm.room(self.there, fw, image, self.place)   # noqa: E731
+        self.box.free = gm.SPARE + 5999
+        self.assertEqual(ask(), (gm.SPARE + 5999, gm.SPARE + 6000))
+        self.box.free += 1; self.assertIsNone(ask())
+        self.home.mkdir(parents=True); self.box.free = gm.SPARE + 1000
+        (self.home / 'romfs.img.part').write_bytes(bytes(4999)); self.assertEqual(ask(), (gm.SPARE + 1000, gm.SPARE + 1001))   # what a copy cut off left goes first
+        (self.home / 'romfs.img').write_bytes(bytes(5000)); self.assertIsNone(ask())   # the files are there: only the module goes
+        self.assertFalse([s for s in self.box.said if s[1] in ('put', 'mkdir', 'rm', 'mv')])
 
     def test_no_app_of_the_game_means_nothing_to_carry(self):
         self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), [])

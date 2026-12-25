@@ -387,6 +387,7 @@
 "companion.game_save_carried" = "También ha venido la partida guardada de la app del juego. Esa app conserva la suya, y las dos siguen por separado";
 "companion.game_copy_failed" = "El juego no ha llegado entero a {device} ({reason}): la copia anterior sigue igual. Vuelve a instalarlo";
 "companion.game_no_image" = "{folder}: los archivos del juego no están en una sola imagen, que el IPA necesita. Vuelve a compilar el juego";
+"companion.game_no_room" = "{device} tiene {free} GB libres y el juego necesita {need}: libera {more} GB más y vuelve a instalarlo. No se ha copiado nada";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "Xcode no está instalado (es gratis en la Mac App Store)";
 "companion.fix_xcode" = "Instala Xcode desde la Mac App Store y ábrelo una vez";

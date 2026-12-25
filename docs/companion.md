@@ -79,7 +79,7 @@ Phase 2 adds the live link with the Mac ([below](#how-it-talks-to-the-mac)). Its
 
 ## Games inside the Companion
 
-`./aethernx install <game folder> --in-companion` puts a game inside the Companion on the device instead of installing an app for it. **Play** starts it there, and **Game Settings** opens the game's own settings screen first. Nothing else is installed again: not the Companion, not the other games. The game needs no App ID, so a free Apple Account's three apps and ten App IDs no longer count the games.
+`./aethernx install <game folder> --in-companion` puts a game inside the Companion on the device instead of installing an app for it. **Play** starts it there, and **Game Settings** opens the game's own settings screen first. Nothing else is installed again: not the Companion, not the other games. The game needs no App ID, so a free Apple Account's three apps and ten App IDs no longer count the games. The command first checks that the device has room for the game and 500 MB more, and copies nothing when it has not.
 
 **What a game is there.** The same sources as the game's own app, linked as a dynamic library ([GameModule.h](../dm/ios/Sources/GameModule.h), `DM_GAME_MODULE=YES` in `build_ipa.sh`) and packed as `<title ID>.framework` with its tables, shader libraries, texts and icon. Each carries its own engine, so updating the engine or the Companion leaves the games already there as they are. The idea is [NX2Apple](https://github.com/LNPANDY/NX2Apple)'s, whose iPhone app holds its games the same way.
 

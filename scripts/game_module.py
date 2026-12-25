@@ -27,6 +27,7 @@ GAMES = 'Documents/Games'
 OWN_APP = 'io.github.icosisenpai.horizonnative.'   # the bundle ID of a game's own app starts so (build_ipa.sh DM_BUNDLE_ID)
 # What a game's own app holds that the player made: carried over once, when the Companion's copy has no save yet. pso_user.tsv: the pipelines the game asked for, which spare its first minutes
 PLAYER_FILES = ('save', 'pso_user.tsv')
+SPARE = 500_000_000   # left free after the copy: the game writes its pipelines and saves, and a full iPhone stops both
 
 
 def companion_signature():
@@ -84,6 +85,20 @@ class Device:
     def size(self, path):
         m = re.search(r'"st_size":\s*(\d+)', self.afc('info', path, timeout=60)[1])
         return int(m[1]) if m else -1
+
+    def free(self):   # bytes free on the device, or -1 when it does not say
+        m = re.search(r'"FSFreeBytes":\s*(\d+)', self.afc('devinfo', timeout=60)[1])
+        return int(m[1]) if m else -1
+
+
+def room(device, framework, image, folder):
+    """(bytes free, bytes needed) when the device has no room for the game, else None. The module lands beside the one it replaces; an image of the same size already there is
+    the one push_romfs.sh skips, and what a copy cut off left goes before the new one"""
+    need = sum(p.stat().st_size for p in framework.rglob('*') if p.is_file()) + SPARE
+    size = image.stat().st_size if image else 0
+    if size and device.size(f'/{folder}/romfs.img') != size: need += size - max(device.size(f'/{folder}/romfs.img.part'), 0)
+    free = device.free()
+    return (free, need) if 0 <= free < need else None
 
 
 def push_module(device, framework, folder):
@@ -174,6 +189,12 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
     # into the Companion
     report.stage(di.INSTALL)
     place = f'{GAMES}/{title}'
+    short = room(there, framework, di.local_image(work), place)
+    if short:
+        free, need = short; gb = 10 ** 9
+        said = T('companion.game_no_room', device=dev['name'], free=str(free // gb), need=str(-(-need // gb)), more=str(-(-(need - free) // gb)))
+        report.end(False, said); report.say(di.messages.wrap('[RED] ', said))
+        return 1
     why = push_module(there, framework, place)
     if why:
         report.end(False, why); report.say(di.messages.wrap('[RED] ', T('companion.game_copy_failed', device=dev['name'], reason=why)))

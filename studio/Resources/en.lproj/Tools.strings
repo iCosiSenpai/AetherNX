@@ -407,6 +407,7 @@
 "companion.game_save_carried" = "The save of the game's own app came along. That app keeps its own, and the two go on apart";
 "companion.game_copy_failed" = "The game did not reach {device} whole ({reason}): the copy there before is unchanged. Install it again";
 "companion.game_no_image" = "{folder}: the game's files are not packed as one image, which the IPA needs. Build the game again";
+"companion.game_no_room" = "{device} has {free} GB free and the game needs {need}: free {more} GB more on it, then install the game again. Nothing was copied";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "Xcode is not installed (free from the Mac App Store)";
 "companion.fix_xcode" = "Install Xcode from the Mac App Store and open it once";
