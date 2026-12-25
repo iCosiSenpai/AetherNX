@@ -14,7 +14,7 @@ command -v xcodegen >/dev/null || { echo "[RED] xcodegen is missing: brew instal
 # the group, so the widgets read the shared snapshot. Without it, the build is unsigned and the widgets show their neutral state.
 signing=(CODE_SIGNING_ALLOWED=NO)
 if [ -n "${COMPANION_TEAM:-}" ]; then
-  signing=(DEVELOPMENT_TEAM="$COMPANION_TEAM" CODE_SIGN_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements")
+  signing=(DEVELOPMENT_TEAM="$COMPANION_TEAM" COMPANION_APP_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements" COMPANION_WIDGET_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements")
 fi
 # The Companion's version is the release's (VERSION): its What's New shows the entry of that version (docs/release-tools.md).
 version="$(tr -d '[:space:]' < "$here/../VERSION")"

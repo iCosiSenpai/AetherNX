@@ -60,6 +60,11 @@ if [ -n "${DM_IOS_VARIANT:-}" ]; then
     || die "DM_IOS_VARIANT needs its matching PATCHED directory, env.txt and romfs overlay"
 fi
 PREPARE_XCODE=NO; [ "${1:-}" != --prepare-xcode ] || PREPARE_XCODE=YES
+# DM_GAME_MODULE=YES: the project of a game that runs inside AetherNX Companion (Sources/GameModule.h): the same app, linked as a dynamic library, with no entitlements
+# of its own. scripts/game_module.py builds it, signs it as the Companion is signed and copies it to the device
+MODULE=${DM_GAME_MODULE:-NO}
+[ "$MODULE" != YES ] || [ "$PREPARE_XCODE" = YES ] || die "DM_GAME_MODULE=YES needs --prepare-xcode"
+[ "$MODULE" != YES ] || [ -z "${PROGRAMS_TSV:-}" ] || die "a game of several programs cannot run inside AetherNX Companion yet: starting another program restarts the app"
 OUT_IPA=${1:-$(dirname "$W")/$(gp ipa)}; O=$W/build/ios/pkg; DD=$O/dd
 XCODE_DD=${DM_XCODE_DERIVED_DATA:-$W/build/ios/xcode-dd}
 MARKER=$(gp romfs_marker)
@@ -162,6 +167,10 @@ if [ -n "${PROGRAMS_TSV:-}" ]; then   # each program's modules under its tag (th
 else J=(); [ -f "$(dirname "$ROMFS")/jit/jit.img" ] && J=(--jit "$(dirname "$ROMFS")/jit/jit.img")
   F=$("${DM_PYTHON:-python3}" tools/gen_embed.py ${J[@]+"${J[@]}"} "$PATCHED" Gen/embed.S $MODS) || die "gen_embed"; fi
 echo "OTHER_LDFLAGS = \$(inherited) \$(DM_FRAMEWORKS) $F" >> Gen/dm.xcconfig
+if [ "$MODULE" = YES ]; then
+  printf '%s\n' 'GCC_PREPROCESSOR_DEFINITIONS = $(inherited) DM_GAME_MODULE=1' 'MACH_O_TYPE = mh_dylib' 'LD_DYLIB_INSTALL_NAME = @rpath/DmIOS' >> Gen/dm.xcconfig
+  t "a module of AetherNX Companion: linked as a dynamic library"
+fi
 # One program's tables into TD: the rewriter's, the shader tables and the launcher's settings
 program_tables() {
 if grep -qE '^# ARCH[[:space:]]+(0x)?32([[:space:]]|$)' "$PATCHED/main.fixups.tsv" 2> /dev/null; then   # translated 32-bit modules: the translator writes the fixups table only
@@ -256,11 +265,12 @@ if [ -f "$ICON" ]; then
   fi || die "the icon $ICON is not an image sips can read (empty, unreadable or not an image): give a JPEG or PNG"
   printf '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' > "$AI/Contents.json"
   echo "DM_APPICON = AppIcon" >> Gen/dm.xcconfig
+  if [ "$MODULE" = YES ]; then sips -s format jpeg -z 512 512 "$AI/icon.png" --out Gen/dm/icon.jpg > /dev/null || die "the module's icon"; fi   # the Companion's library shows it
   t "app icon: $ICON"
 else t "no app icon ($ICON not found): the home-screen icon stays blank"; fi
 # A prepared Xcode project is signed in Xcode, so it asks for the Increased Memory Limit capability the bigger games need (see the README); DM_ENTITLEMENTS=another plist, or empty for none.
 # The unsigned IPA carries the same request in its executable's ad-hoc signature below; the install tool replaces that signature.
-if [ "$PREPARE_XCODE" = YES ] && [ -n "${DM_ENTITLEMENTS-default}" ]; then
+if [ "$PREPARE_XCODE" = YES ] && [ "$MODULE" != YES ] && [ -n "${DM_ENTITLEMENTS-default}" ]; then
   if [ -n "${DM_ENTITLEMENTS:-}" ]; then cp "$DM_ENTITLEMENTS" Gen/DmIOS.entitlements || die "copy DM_ENTITLEMENTS"
   else printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
     '<plist version="1.0"><dict><key>com.apple.developer.kernel.increased-memory-limit</key><true/></dict></plist>' > Gen/DmIOS.entitlements || die "entitlements"; fi

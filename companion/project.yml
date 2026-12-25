@@ -12,6 +12,9 @@ options:
 settings:
   base:
     COMPANION_BUNDLE_ID: io.github.icosisenpai.aethernx.companion
+    # The entitlements of the app and of its widgets, each a file of Entitlements/ or empty: the install tries them all, then without the ones the team cannot sign
+    COMPANION_APP_ENTITLEMENTS: ""
+    COMPANION_WIDGET_ENTITLEMENTS: ""
 targets:
   AetherNXCompanion:
     type: application
@@ -57,8 +60,19 @@ targets:
         # The live link with AetherNX Studio on the Mac (docs/companion.md, How it talks to the Mac): iOS asks for the local network with this
         # sentence the first time the Mac's page looks for it, and lets the app browse only for the services named here
         NSLocalNetworkUsageDescription: Finds AetherNX on your Mac over the local network, to follow its builds and installs and to ask it for an install.
+        # _http._tcp: a game that runs here finds other players on this Wi-Fi with it, as in its own app (dm/ios/project.yml)
         NSBonjourServices:
           - _aethernx._tcp
+          - _http._tcp
+        # What the games' own apps ask for (dm/ios/project.yml), for the games that run here
+        NSBluetoothAlwaysUsageDescription: Plays Nintendo Switch 2 controllers over Bluetooth while you hold Sync on one.
+        NSPhotoLibraryAddUsageDescription: Saves the screenshots you take in the game to your photo library.
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers:
+          - ProfileName: ExtendedGamepad
+        CADisableMinimumFrameDurationOnPhone: true
+        LSSupportsGameMode: true
+        LSApplicationCategoryType: public.app-category.games
         # Pairing by QR (docs/companion.md): the code the Mac shows beside its QR code is read by the camera, only while the scanner is open
         NSCameraUsageDescription: Reads the QR code AetherNX on your Mac shows, to pair this device with it. Typing the code works too.
         # The job's Live Activity on the Lock Screen and in the Dynamic Island (docs/companion.md, Live Activities and widgets)
@@ -76,6 +90,7 @@ targets:
         embed: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: $(COMPANION_BUNDLE_ID)
+      CODE_SIGN_ENTITLEMENTS: $(COMPANION_APP_ENTITLEMENTS)
       PRODUCT_NAME: AetherNXCompanion
       MARKETING_VERSION: "0.2.0"
       CURRENT_PROJECT_VERSION: "1"
@@ -115,6 +130,7 @@ targets:
         AetherNXAppGroup: group.io.github.icosisenpai.aethernx
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: $(COMPANION_BUNDLE_ID).widgets
+      CODE_SIGN_ENTITLEMENTS: $(COMPANION_WIDGET_ENTITLEMENTS)
       PRODUCT_NAME: AetherNXCompanionWidgets
       MARKETING_VERSION: "0.2.0"
       CURRENT_PROJECT_VERSION: "1"

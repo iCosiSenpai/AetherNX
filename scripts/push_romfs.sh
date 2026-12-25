@@ -12,6 +12,8 @@
 set -eu
 [ "$#" = 3 ] || { [ "$#" = 4 ] && [ "$4" = --repack ]; } || { echo "usage: $0 <device UDID> <bundle ID> <resources.env> [--repack]" >&2; exit 1; }
 dev=$1 id=$2 sync_aoc=0
+# PUSH_FOLDER=<folder in the app's container>: a game inside AetherNX Companion has a folder of its own, Documents/Games/<title ID> (scripts/game_module.py); a game's own app, Documents
+docs=${PUSH_FOLDER:-Documents}
 DM_RESOURCE_ROMFS= DM_RESOURCE_MARKER= DM_RESOURCE_AOC=
 # A resources.env is read as data (read_resources.py: DM_RESOURCE_ names, one value each), never run as shell
 case "$3" in *.env) sync_aoc=1
@@ -53,26 +55,26 @@ if [ "$via" = afc ]; then
     remote_type() { afc info "$1" 2> /dev/null | sed -n 's/^ *"st_ifmt": *"\([A-Z_]*\)".*/\1/p'; }
     # afcclient finds a device only by its UDID, over USB (devicectl also takes its own identifier or the device's name, and Wi-Fi): check that it opens the app's
     # Documents before copying, so a wrong ID or a Wi-Fi-only device is named as such instead of ending as an incomplete copy.
-    [ "$(remote_type /Documents)" = S_IFDIR ] || { echo "[RED] afcclient cannot open Documents of $id on device $dev: it needs the device's UDID (idevice_id -l lists the connected ones, idevice_id -n those on the network; devicectl's identifier and the device's name do not work) and the app installed. ROMFS_PUSH_VIA=devicectl copies through devicectl instead" >&2; exit 1; }
-    if [ "${ROMFS_PUSH_FORCE:-}" != 1 ] && [ "$(remote_size /Documents/romfs.img)" = "$size" ] && afc get -f /Documents/romfs.img.id "$have" > /dev/null 2>&1 && [ "$(cat "$have")" = "$ident" ]; then
+    [ "$(remote_type /$docs)" = S_IFDIR ] || { echo "[RED] afcclient cannot open Documents of $id on device $dev: it needs the device's UDID (idevice_id -l lists the connected ones, idevice_id -n those on the network; devicectl's identifier and the device's name do not work) and the app installed. ROMFS_PUSH_VIA=devicectl copies through devicectl instead" >&2; exit 1; }
+    if [ "${ROMFS_PUSH_FORCE:-}" != 1 ] && [ "$(remote_size /$docs/romfs.img)" = "$size" ] && afc get -f /$docs/romfs.img.id "$have" > /dev/null 2>&1 && [ "$(cat "$have")" = "$ident" ]; then
         echo "the device already has this image ($((size >> 20)) MB): not copied again"
         copied=0
     else
     copied=1
-    afc rm /Documents/romfs.img.id > /dev/null 2>&1 || true
+    afc rm /$docs/romfs.img.id > /dev/null 2>&1 || true
     if [ "$net" = 1 ]; then echo "copying $((size >> 20)) MB over AFC on the network (about 8 MB/s: $((size / 8000000 / 60 + 1)) minutes; a cable is about four times faster)"
     else echo "copying $((size >> 20)) MB over AFC (about 30 MB/s over USB)"; fi
     # afcclient's put -f writes over a file without truncating it (6 bytes over 25 left 25): the .part of a copy cut off before, longer than this image, would keep its
     # tail, and the size check below would call every copy incomplete; so it goes first
-    afc rm /Documents/romfs.img.part > /dev/null 2>&1 || true
-    afc put -f "$img" /Documents/romfs.img.part
-    got=$(remote_size /Documents/romfs.img.part)
-    [ "$got" = "$size" ] || { echo "[RED] the copy is incomplete: Documents/romfs.img.part holds ${got:-nothing} of $size bytes (a full device, or the cable); Documents/romfs.img is unchanged. Run this again" >&2; exit 1; }
-    afc rm /Documents/romfs.img > /dev/null 2>&1 || true
-    afc mv /Documents/romfs.img.part /Documents/romfs.img
-    got=$(remote_size /Documents/romfs.img)
-    [ "$got" = "$size" ] || { echo "[RED] Documents/romfs.img.part was not renamed to romfs.img (romfs.img holds ${got:-nothing} of $size bytes). Run this again" >&2; exit 1; }
-    afc put -f "$idfile" /Documents/romfs.img.id > /dev/null 2>&1 || true
+    afc rm /$docs/romfs.img.part > /dev/null 2>&1 || true
+    afc put -f "$img" /$docs/romfs.img.part
+    got=$(remote_size /$docs/romfs.img.part)
+    [ "$got" = "$size" ] || { echo "[RED] the copy is incomplete: $docs/romfs.img.part holds ${got:-nothing} of $size bytes (a full device, or the cable); $docs/romfs.img is unchanged. Run this again" >&2; exit 1; }
+    afc rm /$docs/romfs.img > /dev/null 2>&1 || true
+    afc mv /$docs/romfs.img.part /$docs/romfs.img
+    got=$(remote_size /$docs/romfs.img)
+    [ "$got" = "$size" ] || { echo "[RED] $docs/romfs.img.part was not renamed to romfs.img (romfs.img holds ${got:-nothing} of $size bytes). Run this again" >&2; exit 1; }
+    afc put -f "$idfile" /$docs/romfs.img.id > /dev/null 2>&1 || true
     fi
 elif [ "$via" = devicectl ]; then
     mem=$(sysctl -n hw.memsize)
@@ -80,11 +82,11 @@ elif [ "$via" = devicectl ]; then
         echo "[RED] the image ($((size >> 20)) MB) is larger than half this Mac's memory ($((mem >> 20)) MB): devicectl copies it through memory and can fill the swap. Install afcclient (brew install libimobiledevice) and run this again, or set ROMFS_PUSH_VIA=devicectl to copy it anyway" >&2
         exit 1
     fi
-    if [ "${ROMFS_PUSH_FORCE:-}" != 1 ] && xcrun devicectl device copy from --device "$dev" --domain-type appDataContainer --domain-identifier "$id" --source Documents/romfs.img.id --destination "$have" -q > /dev/null 2>&1 && [ "$(cat "$have")" = "$ident" ]; then
+    if [ "${ROMFS_PUSH_FORCE:-}" != 1 ] && xcrun devicectl device copy from --device "$dev" --domain-type appDataContainer --domain-identifier "$id" --source $docs/romfs.img.id --destination "$have" -q > /dev/null 2>&1 && [ "$(cat "$have")" = "$ident" ]; then
         echo "the device already has this image ($((size >> 20)) MB): not copied again"
     else
-        xcrun devicectl device copy to --device "$dev" --domain-type appDataContainer --domain-identifier "$id" --source "$img" --destination Documents/romfs.img -q
-        xcrun devicectl device copy to --device "$dev" --domain-type appDataContainer --domain-identifier "$id" --source "$idfile" --destination Documents/romfs.img.id -q || true
+        xcrun devicectl device copy to --device "$dev" --domain-type appDataContainer --domain-identifier "$id" --source "$img" --destination $docs/romfs.img -q
+        xcrun devicectl device copy to --device "$dev" --domain-type appDataContainer --domain-identifier "$id" --source "$idfile" --destination $docs/romfs.img.id -q || true
     fi
 else echo "ROMFS_PUSH_VIA is afc or devicectl, not $via" >&2; exit 1; fi
 # Add-on content (DLC): <index>.img files or legacy <index>/ trees. resources.env describes the complete DLC set, so Documents/aoc is replaced, not merged (a merge would keep
@@ -93,23 +95,23 @@ else echo "ROMFS_PUSH_VIA is afc or devicectl, not $via" >&2; exit 1; fi
 # Documents/aoc" (CoreDevice 651.32; docs/reference/packing.md), so devicectl never syncs DLC here.
 if [ "$sync_aoc" = 1 ]; then
     if [ "$via" = afc ]; then
-        if [ -n "$(remote_type /Documents/aoc)" ]; then afc rm -rf /Documents/aoc < /dev/null > /dev/null; fi
-        [ -z "$(remote_type /Documents/aoc)" ] || { echo "[RED] the old Documents/aoc could not be removed; the DLC on the phone is unchanged. Run this again" >&2; exit 1; }
-        afc mkdir /Documents/aoc
+        if [ -n "$(remote_type /$docs/aoc)" ]; then afc rm -rf /$docs/aoc < /dev/null > /dev/null; fi
+        [ -z "$(remote_type /$docs/aoc)" ] || { echo "[RED] the old $docs/aoc could not be removed; the DLC on the phone is unchanged. Run this again" >&2; exit 1; }
+        afc mkdir /$docs/aoc
         missing=
         if [ -n "$DM_RESOURCE_AOC" ]; then
             for f in "$DM_RESOURCE_AOC"/*; do
                 [ -e "$f" ] || continue
-                n=$(basename "$f"); afc put -r -f "$f" "/Documents/aoc/$n" > /dev/null
-                [ -n "$(remote_type "/Documents/aoc/$n")" ] || missing="$missing $n"
+                n=$(basename "$f"); afc put -r -f "$f" "/$docs/aoc/$n" > /dev/null
+                [ -n "$(remote_type "/$docs/aoc/$n")" ] || missing="$missing $n"
             done
         fi
-        [ "$(remote_type /Documents/aoc)" = S_IFDIR ] && [ -z "$missing" ] || { echo "[RED] the DLC did not all reach Documents/aoc (missing:${missing:- the folder}). Run this again" >&2; exit 1; }
+        [ "$(remote_type /$docs/aoc)" = S_IFDIR ] && [ -z "$missing" ] || { echo "[RED] the DLC did not all reach $docs/aoc (missing:${missing:- the folder}). Run this again" >&2; exit 1; }
         echo "DLC on the phone: $id"
     elif [ -n "$DM_RESOURCE_AOC" ]; then
         echo "[RED] the DLC was not copied: devicectl's --remove-existing-content empties the whole app container, saves included, so it needs afcclient (brew install libimobiledevice). The game files were copied" >&2
         exit 1
-    else echo "no DLC in this build; Documents/aoc left as it is (afcclient would empty it)"; fi
+    else echo "no DLC in this build; $docs/aoc left as it is (afcclient would empty it)"; fi
 fi
 echo "game files on the phone: $id"
 exit

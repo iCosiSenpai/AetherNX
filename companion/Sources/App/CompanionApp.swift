@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct CompanionApp: App {
+    @UIApplicationDelegateAdaptor(CompanionDelegate.self) private var delegate
     @State private var store = LibraryStore()
     /// The live link with AetherNX Studio on the Mac (LinkSupport.swift).
     @State private var lifecycle = LinkLifecycle()
@@ -14,6 +15,7 @@ struct CompanionApp: App {
                 .environment(store)
                 .environment(lifecycle.link)
                 .environment(look)
+                .environment(GamePlayer.shared)
         }
     }
 }
@@ -22,6 +24,7 @@ struct RootView: View {
     let lifecycle: LinkLifecycle
     @Environment(LibraryStore.self) private var store
     @Environment(LookStore.self) private var look
+    @Environment(GamePlayer.self) private var player
     @Environment(MacLink.self) private var link
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -43,7 +46,9 @@ struct RootView: View {
         let palette = Palette.of(theme)
         let motion = Motion(level: Appearance.resolved(look.motion, reduceMotion: reduceMotion), theme: theme)
         Group {
-            if store.source == .none {
+            if player.running != nil {
+                Color.black   // the game has the screen (GamePlayer): the library rests under it
+            } else if store.source == .none, player.held.isEmpty {
                 WelcomeView()
             } else if sizeClass == .regular {
                 SplitRoot()
@@ -83,10 +88,12 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            guard player.running == nil else { return }   // the app is the game's now
             if phase == .active { Task { await store.reload() } }   // iCloud may have brought changes from the Mac meanwhile
             if phase == .background { publishSnapshot(leaving: true) }
         }
-        .onChange(of: scenePhase, initial: true) { _, phase in lifecycle.phaseChanged(to: phase) }
+        .onChange(of: scenePhase, initial: true) { _, phase in if player.running == nil { lifecycle.phaseChanged(to: phase) } }
+        .onChange(of: player.running) { _, game in if game != nil { lifecycle.link.stop() } }
         .onChange(of: sizeClass, initial: true) { _, size in navigator.split = size == .regular }
         .onChange(of: store.source, initial: true) { _, source in
             if source != .none { whatsNew.consider(setupCompleted: true) }
@@ -153,6 +160,10 @@ extension RootView {
                 return
             }
             if case .play = route {
+                if let here = player.game(titleId) {
+                    if let why = player.start(here, settings: false, cloud: store.cloudFolder(of: game)) { store.message = why }
+                    return
+                }
                 guard let url = URL(string: "aethernx-\(titleId.lowercased())://play") else { return }
                 openURL(url) { accepted in
                     if !accepted { store.message = String(localized: "The game's app is not on this device, so it cannot start.") }

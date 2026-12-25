@@ -114,15 +114,27 @@ final class LibraryStore {
 
     /// Reads the folder again, off the main thread (a file iCloud is bringing in makes a read wait).
     func reload() async {
-        guard let root = source.url else { return }
+        GamePlayer.shared.scan()
+        let held = GamePlayer.shared.held
+        guard let root = source.url else {   // no library folder chosen: the games the Companion holds are the library
+            games = HeldGames.merge([], held: held)
+            hasLoaded = true
+            return
+        }
         loads += 1
         let load = loads
         isLoading = true
-        let found = await Task.detached(priority: .userInitiated) { LibraryReader.read(root: root) }.value
+        let found = await Task.detached(priority: .userInitiated) { HeldGames.merge(LibraryReader.read(root: root), held: held) }.value
         guard load == loads, source.url == root else { return }   // a later reload or another folder won
         games = found
         isLoading = false
         hasLoaded = true
+    }
+
+    /// The game's folder of the library, for the cloud saves of a game that runs here; nil in the demo, and for a game the library has no folder for.
+    func cloudFolder(of game: GameFolder) -> URL? {
+        guard case .folder(let root) = source, game.titleId != nil, game.url.deletingLastPathComponent().standardizedFileURL == root.standardizedFileURL else { return nil }
+        return game.url
     }
 
     func game(_ id: GameFolder.ID) -> GameFolder? { games.first { $0.id == id } }
@@ -130,8 +142,9 @@ final class LibraryStore {
     /// Reads one game again after a change.
     private func refresh(_ game: GameFolder) async {
         let url = game.url
-        guard let fresh = await Task.detached(priority: .userInitiated, operation: { LibraryReader.readGame(url) }).value,
+        guard var fresh = await Task.detached(priority: .userInitiated, operation: { LibraryReader.readGame(url) }).value,
               let index = games.firstIndex(where: { $0.id == game.id }) else { return }
+        if fresh.manifest == nil { fresh.manifest = game.manifest; fresh.titleId = game.titleId; fresh.iconURL = game.iconURL }   // a held game with no folder in the library
         games[index] = fresh
     }
 

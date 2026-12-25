@@ -95,12 +95,13 @@ struct LibraryView: View {
 /// The line under the title: where the library is and how many of its games are on this device.
 private struct LibrarySummary: View {
     @Environment(LibraryStore.self) private var store
+    @Environment(GamePlayer.self) private var player
 
     var body: some View {
-        let onDevice = store.games.filter { $0.manifest?.bundleId != nil }.count
+        let onDevice = store.games.filter { $0.manifest?.bundleId != nil || player.game($0.titleId) != nil }.count
         VStack(alignment: .leading, spacing: 2) {
-            Label(store.isDemo ? String(localized: "Invented games, in this app's own folder") : String(localized: "iCloud Drive › \(store.title)"),
-                  systemImage: store.isDemo ? "sparkles" : "icloud")
+            Label(store.isDemo ? String(localized: "Invented games, in this app's own folder") : store.source == .none ? String(localized: "On this device") : String(localized: "iCloud Drive › \(store.title)"),
+                  systemImage: store.isDemo ? "sparkles" : store.source == .none ? "iphone" : "icloud")
             Text("\(store.games.count) games · \(onDevice) on iPhone or iPad")
         }
         .font(.footnote)
@@ -199,6 +200,8 @@ private struct ConsoleLibrary: View {
 private struct ConsoleHero: View {
     let game: GameFolder
     let open: (GameFolder.ID, GameRoute.Source) -> Void
+    @Environment(LibraryStore.self) private var store
+    @Environment(GamePlayer.self) private var player
     @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @State private var notAnswering = false
@@ -211,7 +214,7 @@ private struct ConsoleHero: View {
                 .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))
                 .clipShape(.rect(cornerRadius: palette.radius, style: .continuous))
             VStack(alignment: .leading, spacing: 10) {
-                Text(game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet")
+                Text(player.game(game.titleId) != nil ? "Plays here" : game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet")
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
                     .tracking(1.6)
@@ -255,6 +258,10 @@ private struct ConsoleHero: View {
     }
 
     private func play() {
+        if let here = player.game(game.titleId) {
+            store.message = player.start(here, settings: false, cloud: store.cloudFolder(of: game))
+            return
+        }
         guard let id = game.titleId, let url = URL(string: "aethernx-\(id.lowercased())://play") else { return }
         openURL(url) { accepted in
             if !accepted { notAnswering = true }

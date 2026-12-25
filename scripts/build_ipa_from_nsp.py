@@ -4709,6 +4709,7 @@ def parse_args(argv):
     ap.add_argument('--shader-files', action=argparse.BooleanOptionalAction, help='an NVN game\'s shader library goes into the IPA as its separate files, not as one file, for install tools that cannot copy '
                     'a large file (AltServer: 2 GiB; the game files then need --romfs separate too) (default: the SHADER_FILES setting, off)')
     ap.add_argument('--prepare-xcode', action='store_true', help='prepare a per-game Xcode project and add it to the shared workspace instead of packing an IPA (requires keeping extracted files)')
+    ap.add_argument('--companion-module', action='store_true', help='with --prepare-xcode: the project of the game as a module of AetherNX Companion, which runs it inside itself (scripts/game_module.py builds and signs it)')
     ap.add_argument('--acnh-speedfix', type=Path, metavar='DIR', help='opt in to Animal Crossing 60 fps on iOS using a checkout of tmouh/acnh-60fps v1.4.6')
     ap.add_argument('--romfs-overlay', action='append', metavar='DIR', help='mod folder(s) of game files (each a RomFS root, as DM_ROMFS_OVERLAY takes one) layered over the game\'s RomFS, in priority order: the first wins (repeatable or :-separated; packed into the iPhone or Mac app, or set in the Mac run command)')
     ap.add_argument('--exefs-patches', action='append', metavar='DIR', help='folder(s) of Atmosphère/IPSwitch ExeFS code patches (*.ips, *.pchtxt) to bake into modules before rewriting, in priority order (repeatable or :-separated; default: EXEFS_PATCHES / DM_EXEFS_PATCHES)')
@@ -4975,6 +4976,7 @@ def _main(args, cleanup):
     check_native_python()
     keep = KEEP_EXTRACTED if args.keep_extracted is None else args.keep_extracted
     if mac and not keep: say('keeping the extracted game files all the same: the game runs from them on the Mac' + (' and the app is made of clones of them' if mac_pack else '')); keep = True
+    if args.companion_module and not prepare_xcode: raise BuildError('--companion-module requires --prepare-xcode')
     if prepare_xcode and not keep: raise BuildError('--prepare-xcode requires --keep-extracted: Xcode builds from the extracted files')
     if args.xcode_workspace and not prepare_xcode: raise BuildError('--xcode-workspace requires --prepare-xcode')
     romfs_mode = args.romfs or ROMFS
@@ -5150,7 +5152,7 @@ def _main(args, cleanup):
     if speedfix is not None and not out_file:
         out_ipa = out_ipa.with_name(out_ipa.stem + '-60fps.ipa')
     if mac_pack and out_file and out_ipa.suffix != '.app': raise BuildError(E('build.mac_app_suffix', path=out_ipa))
-    project = work / 'xcode/DmIOS.xcodeproj'
+    project = work / ('xcode-module' if args.companion_module else 'xcode') / 'DmIOS.xcodeproj'   # the game's app and its module for AetherNX Companion keep a project each
     workspace = Path(os.path.expanduser(args.xcode_workspace or XCODE_WORKSPACE)).resolve() if (args.xcode_workspace or XCODE_WORKSPACE) else nsp_dir.parent / 'HorizonNative.xcworkspace'
     if prepare_xcode and workspace.suffix != '.xcworkspace': raise BuildError('--xcode-workspace must end in .xcworkspace')
     saved_signing = {}
@@ -5272,7 +5274,7 @@ def _main(args, cleanup):
         raise BuildError(E('build.no_game_name_old', file=base / 'control.nacp'))
     bundle_id = args.bundle_id or BUNDLE_ID or saved_signing.get('PRODUCT_BUNDLE_IDENTIFIER') or f'io.github.icosisenpai.horizonnative.{app:016x}'
     team_id = args.team_id or TEAM_ID or env.get('DM_TEAM_ID') or saved_signing.get('DEVELOPMENT_TEAM') or '0000000000'
-    if prepare_xcode:
+    if prepare_xcode and not args.companion_module:   # a module is never installed as an app: its identifier only names its settings
         try: xcode_projects.check_bundle_id(workspace, project, bundle_id)
         except ValueError as e: raise BuildError(str(e)) from e
     app_version = app_version_of(game, None if nup else base, g, pkg_ver, nup_label, nup_base=fam['base'] if nup else None)
@@ -5490,6 +5492,8 @@ def _main(args, cleanup):
     else: ipa_env.pop('DM_IOS_ROMFS_OVERLAY', None)
     ipa_env.pop('FONT_PY', None)
     if prepare_xcode: ipa_env['DM_XCODE_PROJECT_DIR'] = str(project.parent)
+    ipa_env.pop('DM_GAME_MODULE', None)
+    if args.companion_module: ipa_env.update(DM_GAME_MODULE='YES', DM_XCODE_DERIVED_DATA=str(work / 'xcode-module-derived-data'))
     if gfx == 'nvn': ipa_env['DM_PSO_DEPTH'] = depth_mode(g, work, report=True)[0]   # the offline archive's depth mode (build_ipa.sh hands it to pso_offline.py)
     separate = romfs_mode == 'separate'
     if separate: ipa_env['DM_COPY_ROMFS'] = 'NO'; say('game files: separate (DM_COPY_ROMFS=NO), left out of the app; the image stays at ' + str(romfs))
@@ -5513,10 +5517,12 @@ def _main(args, cleanup):
         PROG.stage(E('stage.prepare_xcode'))
         ipa_env['DM_RESOURCE_AOC_CHECKSUM'] = 'YES' if aoc_dir is not None else 'NO'
         run(['bash', repo / 'dm/ios/tools/build_ipa.sh', '--prepare-xcode'], logs / 'prepare_xcode.log', env=ipa_env)
-        try: xcode_projects.register_project(workspace, project, app_name, workspace.with_name(workspace.stem + '-derived-data'))
-        except ValueError as e: raise BuildError(str(e)) from e
+        if not args.companion_module:   # a module is built by scripts/game_module.py, not run from Xcode
+            try: xcode_projects.register_project(workspace, project, app_name, workspace.with_name(workspace.stem + '-derived-data'))
+            except ValueError as e: raise BuildError(str(e)) from e
         PROG.end()
         rmtree(work / 'tmp')
+        if args.companion_module: say(f'game module project: {project}'); return
         say(f'ready: {workspace}')
         say(f'game project: {project}')
         say(f'Xcode derived data: {work / "xcode-derived-data"}')

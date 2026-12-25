@@ -18,6 +18,7 @@
 #include "env_file.h"
 #import "CloudSaves.h"
 #include "session_events.h"
+#include "GameModule.h"
 #ifndef DM_PLAYER_BUILD
 #define DM_PLAYER_BUILD 0
 #endif
@@ -31,6 +32,10 @@ void front_ios_focus_event(int ev);
 void front_ios_open_url(NSURL *url);   // front_ios.m: aethernx-<title ID>:// links
 
 static char *g_argv[4]; static int g_argc;
+
+// The game's own folder (GameModule.h): the app's Documents, or the folder AetherNX Companion gives a game it holds
+static NSString *g_documents;
+NSString *dm_documents(void) { return g_documents ?: NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0]; }
 
 // Documents/romfs.img, one RomFS image file (dm/tools/romfs_image.py, scripts/push_romfs.sh): only a complete one counts. Its index is written last and ends the file, so a copy cut off partway is skipped
 static int romfs_image_complete(NSString *path) {
@@ -65,7 +70,7 @@ static NSArray<NSString *> *romfs_document_images(NSString *doc) {
 }
 static NSString *romfs_locate(NSString *prog) {   // prog: a game of several programs, the running program's folder in the app (p<N>); nil otherwise
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *doc = dm_documents();
     if (prog) {   // the program's files are in the app (Documents holds one image, one program's)
         NSString *p = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:prog], *img = [p stringByAppendingPathComponent:@"romfs.img"], *d = [p stringByAppendingPathComponent:@"romfs"];
         if (romfs_image_complete(img)) return img;
@@ -98,7 +103,7 @@ static NSString *romfs_locate(NSString *prog) {   // prog: a game of several pro
 static void aoc_locate(void) {
     if (getenv("DM_AOC_DIR")) return;
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *doc = dm_documents();
     for (NSString *d in @[[doc stringByAppendingPathComponent:@"aoc"], [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"aoc"]]) {
         BOOL dir = NO;
         if (![fm fileExistsAtPath:d isDirectory:&dir] || !dir) continue;
@@ -133,7 +138,7 @@ const char *front_ios_device_check(void) {
 static int g_files_rc = ROMFS_ID_NONE;   // the verdict at start
 int front_ios_files_state(int *percent) {
     if (g_files_rc == ROMFS_ID_NONE) return DM_FILES_UNKNOWN;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0], *name = [doc stringByAppendingPathComponent:@"romfs.img"];
+    NSString *doc = dm_documents(), *name = [doc stringByAppendingPathComponent:@"romfs.img"];
     romfs_id want, got;
     int rc = romfs_id_check([NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"romfs.id"].fileSystemRepresentation,
                             (romfs_document_images(doc).firstObject ?: name).fileSystemRepresentation, &want, &got);
@@ -225,7 +230,7 @@ static bool boot_switches(NSString *doc, NSString *res) {
 static NSString *program_env(void);
 static int boot_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *doc = dm_documents();
     NSString *res = NSBundle.mainBundle.resourcePath;
     for (NSString *d in @[@"save", @"temp"]) [fm createDirectoryAtPath:[doc stringByAppendingPathComponent:d] withIntermediateDirectories:YES attributes:nil error:nil];
     // Keep game files, scratch data and local save-backups out of device backups (Documents is backed up by default; a RomFS is many GB and APFS clones inside save-backups upload un-deduplicated). Live saves, logs and the pipeline list stay in the backup
@@ -283,7 +288,7 @@ static int boot_env(void) {
 // Started from the record, the settings screen stays away (DM_LAUNCHER=0): the player is on the way into a game. Returns the program's dm folder (the host's modules folder), nil when its game files are missing
 static NSString *program_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0], *res = NSBundle.mainBundle.resourcePath;
+    NSString *doc = dm_documents(), *res = NSBundle.mainBundle.resourcePath;
     NSString *dmdir = [res stringByAppendingPathComponent:@"dm"], *msl = [res stringByAppendingPathComponent:@"msl"], *prog = nil;
     NSString *plist = [NSString stringWithContentsOfFile:[dmdir stringByAppendingPathComponent:@"programs.txt"] encoding:NSUTF8StringEncoding error:nil];
     if (plist) {
@@ -366,6 +371,15 @@ void front_ios_boot(void) {   // Called by front_ios.m once the window and Metal
 }
 int front_ios_boot_ok(void) { return g_boot_ok; }
 
+#if DM_GAME_MODULE
+// A game inside AetherNX Companion (GameModule.m): the Companion has the app, its delegate and its scene, and calls this when the player opens the game
+int dm_ios_boot_module(NSString *documents) {
+    g_documents = [documents copy];
+    [NSFileManager.defaultManager createDirectoryAtPath:documents withIntermediateDirectories:YES attributes:nil error:nil];
+    @autoreleasepool { g_boot_ok = boot_env(); }
+    return g_boot_ok;
+}
+#else
 @interface App : UIResponder <UIApplicationDelegate>
 @end
 @implementation App
@@ -399,3 +413,4 @@ int main(int argc, char **argv) {
     @autoreleasepool { g_boot_ok = boot_env(); }
     @autoreleasepool { return UIApplicationMain(argc, argv, nil, NSStringFromClass(App.class)); }
 }
+#endif

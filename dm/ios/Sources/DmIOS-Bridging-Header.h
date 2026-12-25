@@ -3,6 +3,7 @@
 #import "CloudSaves.h"
 #import "ingame.h"
 #import "DmRotation.h"
+#import "GameModule.h"
 #include "save_sync.h"
 #include <stdbool.h>
 

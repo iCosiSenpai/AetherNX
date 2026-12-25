@@ -38,7 +38,9 @@ PROJECT = COMPANION / 'AetherNXCompanion.xcodeproj'
 SCHEME = 'AetherNXCompanion'
 APP_NAME = 'AetherNXCompanion.app'
 BUNDLE_ID = 'io.github.icosisenpai.aethernx.companion'
-ENTITLEMENTS = COMPANION / 'Entitlements' / 'AppGroup.entitlements'
+ENTITLEMENTS = COMPANION / 'Entitlements'
+# What the app and its widgets are signed with, by what the team can sign: the App Group for the widgets, and the memory limit for the games that run in the app
+APP_ENTITLEMENTS = {(True, True): 'Player.entitlements', (True, False): 'AppGroup.entitlements', (False, True): 'Memory.entitlements', (False, False): ''}   # (group, memory)
 MIN_OS = (26, 0)               # the Companion's deployment target (companion/project.yml)
 FREE_LIFETIME = timedelta(days=7)   # a Personal Team's provisioning profile (developer.apple.com, compare memberships)
 EXPIRY_WARNING = timedelta(days=2)  # Studio's one gentle notice starts this long before the end
@@ -361,7 +363,10 @@ def compile_app(work, *, team=None, identifier=None, entitlements=None, device=N
     cmd = ['xcodebuild', '-project', str(PROJECT), '-scheme', SCHEME, '-configuration', 'Release', '-destination', f'id={device}', '-derivedDataPath', output, version,
            '-allowProvisioningUpdates', '-allowProvisioningDeviceRegistration', *auth, f'DEVELOPMENT_TEAM={team}']
     if identifier: cmd.append(f'COMPANION_BUNDLE_ID={identifier}')
-    if entitlements is not None: cmd.append(f'CODE_SIGN_ENTITLEMENTS={entitlements}')
+    if entitlements is not None:
+        group, memory = entitlements
+        named = lambda name: str(ENTITLEMENTS / name) if name else ''   # noqa: E731
+        cmd += [f'COMPANION_APP_ENTITLEMENTS={named(APP_ENTITLEMENTS[group, memory])}', f"COMPANION_WIDGET_ENTITLEMENTS={named('AppGroup.entitlements' if group else '')}"]
     return cmd + ['build']
 
 
@@ -390,7 +395,7 @@ def install(*, device=None, team=None, as_json=False, api_key=None, api_key_id=N
 
     report.stage(T('companion.stage_sign'))
     bundle = BUNDLE_ID
-    attempt = {'entitlements': str(ENTITLEMENTS), 'bundle': None}
+    attempt = {'entitlements': (True, True), 'bundle': None}   # the App Group, the memory limit
     if before.get('team') == team_id and before['bundle'] == di.team_variant(bundle, team_id): attempt['bundle'] = before['bundle']   # taken last time: not asked for again
     tried, notes = set(), []
     while True:
@@ -404,9 +409,14 @@ def install(*, device=None, team=None, as_json=False, api_key=None, api_key_id=N
             report.say(T('companion.other_team_bundle', bundle_id=bundle, other=attempt['bundle']))
             continue
         if kind == 'app_group' and 'app_group' not in tried:
-            tried.add('app_group'); attempt['entitlements'] = ''
+            tried.add('app_group'); attempt['entitlements'] = (False, attempt['entitlements'][1])
             notes.append(T('companion.note_no_app_group'))
             report.say(T('companion.no_app_group'))
+            continue
+        if kind == 'memory' and 'memory' not in tried:
+            tried.add('memory'); attempt['entitlements'] = (attempt['entitlements'][0], False)
+            notes.append(T('install.note_no_memory'))
+            report.say(T('install.no_memory'))
             continue
         if kind == 'account' and di.screen_locked(): message = T('install.screen_locked')
         reason = message or exit_reason(code, SIGN_LIMIT, 'xcodebuild', T('install.xcodebuild_exit', status=str(code)))

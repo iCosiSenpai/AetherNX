@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- A big game needs more memory than iOS gives an app by default (docs/playing.md): a game that runs inside the Companion has the Companion's limit -->
+	<key>com.apple.developer.kernel.increased-memory-limit</key>
+	<true/>
+	<!-- The App Group the app and its widgets share (docs/companion.md, Live Activities and widgets) -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.io.github.icosisenpai.aethernx</string>
+	</array>
+</dict>
+</plist>

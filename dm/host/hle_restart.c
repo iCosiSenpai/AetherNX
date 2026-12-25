@@ -14,8 +14,7 @@
 // comes back to its start. Returning to the game instead, as before, left it waiting to be ended, its picture frozen and its music going on (the Ezio Collection's Brotherhood is
 // program 1).
 #include "hle.h"
-#include <mach-o/getsect.h>
-#include <mach-o/ldsyms.h>
+#include "registration.h"   // DM_HOST_IMAGE: the hooks are in the image that holds the host, an app's executable or a module of AetherNX Companion
 #include <stdatomic.h>
 
 #define LAUNCH_PARAM_MAX (64u << 10)   // the largest launch parameter kept (Assassin's Creed The Ezio Collection passes 100 bytes)
@@ -50,7 +49,7 @@ static int hook_cmp(const void *a, const void *b) {
 }
 void dm_restart_run_stage(int stage) {
     unsigned long sz = 0;
-    const dm_restart_hook *h = (const dm_restart_hook *)(const void *)getsectiondata(&_mh_execute_header, "__DATA", "swrestart", &sz);
+    const dm_restart_hook *h = (const dm_restart_hook *)(const void *)getsectiondata(DM_HOST_IMAGE, "__DATA", "swrestart", &sz);
     unsigned n = h ? (unsigned)(sz / sizeof *h) : 0, k = 0;
     const dm_restart_hook **v = calloc(n ? n : 1, sizeof *v);
     if (!v) die("restart: hook list allocation failed");

@@ -1360,9 +1360,7 @@ enum EnvFiles {
             paths.append(NSHomeDirectory() + "/Library/Application Support/HorizonNative/\(id)/env.txt")
         }
         #else
-        if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-            paths.append(docs.appendingPathComponent("env.txt").path)
-        }
+        paths.append(dm_documents() + "/env.txt")
         #endif
         if let res = Bundle.main.resourcePath { paths.append(res + "/dm/env.txt") }
         var taken = Set<String>()

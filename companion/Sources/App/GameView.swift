@@ -5,6 +5,7 @@ struct GameView: View {
     let id: GameFolder.ID
     @Environment(LibraryStore.self) private var store
     @Environment(MacLink.self) private var link
+    @Environment(GamePlayer.self) private var player
     @Environment(\.openURL) private var openURL
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
@@ -15,6 +16,9 @@ struct GameView: View {
     @State private var restoring: SaveBackup?
     /// A backup or a restore is being written.
     @State private var savesWorking = false
+    /// Why a game the Companion holds could not start.
+    @State private var failure: String?
+    @State private var removing = false
 
     var body: some View {
         if let game = store.game(id) {
@@ -46,6 +50,20 @@ struct GameView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("Open it from the Home Screen. Game apps built by a later AetherNX open from here: they learn the link aethernx-\(game.titleId?.lowercased() ?? "…")://.")
+            }
+            .alert(Text(verbatim: "AetherNX"), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
+            .alert("Remove This Game?", isPresented: $removing) {
+                Button("Remove", role: .destructive) {
+                    if let here = player.game(game.titleId), !HeldGames.remove(here) { failure = String(localized: "Some of the game's files could not be removed.") }
+                    Task { await store.reload() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Its code and files leave this device. Its saves stay, for when you install it again from the Mac.")
             }
             .alert("Restore This Backup?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { backup in
                 Button("Restore", role: .destructive) {
@@ -83,13 +101,14 @@ struct GameView: View {
 
     /// The state of the game on this device, as a line with its symbol.
     private func installLabel(_ game: GameFolder) -> some View {
-        Label(game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet",
-              systemImage: game.manifest?.bundleId != nil ? "iphone" : "macbook")
+        Label(player.game(game.titleId) != nil ? "Plays here" : game.manifest?.bundleId != nil ? "Installed on iPhone or iPad" : "Not on iPhone or iPad yet",
+              systemImage: player.game(game.titleId) != nil ? "play.circle" : game.manifest?.bundleId != nil ? "iphone" : "macbook")
             .labelStyle(CompactLabel())
             .font(.footnote)
             .foregroundStyle(palette.secondary)
     }
 
+    @ViewBuilder
     private func playButton(_ game: GameFolder) -> some View {
         Button {
             play(game)
@@ -99,6 +118,14 @@ struct GameView: View {
         .buttonStyle(ThemedButtonStyle(role: .primary))
         .disabled(game.titleId == nil)
         .animation(motion.animation(.press), value: game.titleId)
+        if let here = player.game(game.titleId) {
+            Button {
+                failure = player.start(here, settings: true, cloud: store.cloudFolder(of: game))
+            } label: {
+                Label("Game Settings", systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(ThemedButtonStyle())
+        }
     }
 
     /// Apple Premium: the cover beside the name on a white card, Play below.
@@ -248,6 +275,10 @@ struct GameView: View {
     }
 
     private func play(_ game: GameFolder) {
+        if let here = player.game(game.titleId) {
+            failure = player.start(here, settings: false, cloud: store.cloudFolder(of: game))
+            return
+        }
         guard let id = game.titleId, let url = URL(string: "aethernx-\(id.lowercased())://play") else { return }
         openURL(url) { accepted in
             if !accepted { notAnswering = true }
@@ -257,11 +288,14 @@ struct GameView: View {
     private func folderSection(_ game: GameFolder) -> some View {
         Section {
             LabeledContent("Folder") {
-                Text(store.isDemo ? String(localized: "Demo › \(game.url.lastPathComponent)") : String(localized: "iCloud Drive › \(store.title) › \(game.url.lastPathComponent)"))
+                Text(store.isDemo ? String(localized: "Demo › \(game.url.lastPathComponent)") : store.cloudFolder(of: game) == nil ? String(localized: "On this device") : String(localized: "iCloud Drive › \(store.title) › \(game.url.lastPathComponent)"))
                     .multilineTextAlignment(.trailing)
             }
             if let id = game.titleId {
                 LabeledContent("Title ID") { Text(verbatim: id).font(.callout.monospaced()) }
+            }
+            if let here = player.game(game.titleId), here.framework.path.hasPrefix(here.home.path) {   // one packed in the app leaves only with it
+                Button(role: .destructive) { removing = true } label: { Label("Remove This Game…", systemImage: "trash") }
             }
             if !game.pending.isEmpty {
                 LabeledContent("Coming from iCloud") { Text(verbatim: game.pending.joined(separator: ", ")).multilineTextAlignment(.trailing) }

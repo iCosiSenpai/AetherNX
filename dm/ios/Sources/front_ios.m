@@ -23,6 +23,7 @@
 #include "account_users.h"
 #include "dm_lan_peers.h"
 #import "CloudSaves.h"
+#include "GameModule.h"
 #include "ingame.h"
 
 void dm_gamepad_active(void);
@@ -789,7 +790,7 @@ static uint64_t g_shot_seq;
 static NSString *shot_fallback_dir(void) {
     const char *env = getenv("DM_ALBUM_DIR");
     if (env && *env) return @(env);
-    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    NSString *docs = dm_documents();
     return docs.length ? [docs stringByAppendingPathComponent:@"album"] : nil;
 }
 static void shot_flash(void) {

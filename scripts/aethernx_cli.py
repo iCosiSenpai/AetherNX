@@ -871,6 +871,9 @@ def cmd_install(args, rest):
         if work != folder / f"{g['title_id']}_build": rest = ['--work-dir', str(work), *rest]   # device_install hands rest to the build script
     keys = Path(args.keys).expanduser() if args.keys else default_keys()
     try:
+        if args.in_companion:
+            import game_module
+            return game_module.install(folder, work, build_args=rest, keys=keys, device=args.device, launch=args.launch, as_json=args.progress == 'json')
         return di.install(folder, work, build_args=rest, keys=keys, device=args.device, team=args.team, files=args.files, icloud_container=args.icloud_container or '',
                           launch=args.launch, as_json=args.progress == 'json', api_key=args.api_key, api_key_id=args.api_key_id, api_issuer=args.api_issuer)
     except di.InstallError as e:
@@ -1933,6 +1936,7 @@ def main(argv=None):
                         'to its Documents once, and not again while they are the same')
     p.add_argument('--icloud-container', help='sign with this iCloud container for automatic iCloud saves (your team must own it: iCloud.<…>); without it, choose a cloud saves folder in the app')
     p.add_argument('--launch', action='store_true', help='open the game on the device once it is installed')
+    p.add_argument('--in-companion', action='store_true', help='put the game inside AetherNX Companion, which runs it, instead of installing an app of its own (docs/companion.md)')
     p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line, as the build script writes them (docs/frontends.md)')
     p.add_argument('-k', '--keys', help='your prod.keys (default: $AETHERNX_KEYS, else ~/.switch/prod.keys)')
     p.add_argument('--api-key', help='an App Store Connect API key file (AuthKey_<ID>.p8) for signing, when Xcode has no Apple ID signed in (default: $AETHERNX_ASC_KEY)')
