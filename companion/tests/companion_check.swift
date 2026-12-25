@@ -1,4 +1,5 @@
 import CryptoKit
+import CoreGraphics
 import Foundation
 @testable import CompanionCore
 
@@ -888,6 +889,26 @@ do {
     expect(merged.count == 2 && merged.contains { $0.titleId == other && $0.name == "Another" }, "a game with no folder in the library is listed all the same, one with a folder once")
     expect(HeldGames.remove(mine), "a game is removed")
     expect(Set((try? fm.contentsOfDirectory(atPath: home.path)) ?? []) == ["save", "save-backups"], "its code and files are gone, its saves stay")
+}
+
+// MARK: The colours of a picture, for the light over it
+
+do {
+    func picture(_ colors: [(CGFloat, CGFloat, CGFloat)]) -> CGImage {
+        let context = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        for (index, color) in colors.enumerated() {
+            context.setFillColor(CGColor(srgbRed: color.0, green: color.1, blue: color.2, alpha: 1))
+            context.fill(CGRect(x: 0, y: index * 64 / colors.count, width: 64, height: 64 / colors.count))
+        }
+        return context.makeImage()!
+    }
+    let blue = ArtworkTint.sample(picture([(0.1, 0.2, 0.9)]))!
+    expect(blue.vivid.blue > 0.8 && blue.vivid.red < 0.2 && blue.dominant.blue > 0.8, "a blue picture gives blue light \(blue)")
+    let grey = ArtworkTint.sample(picture([(0.5, 0.5, 0.5)]))!
+    expect(abs(grey.vivid.red - grey.vivid.blue) < 0.02 && abs(grey.lightness - 0.5) < 0.05, "a grey one has no hue to give \(grey)")
+    let mixed = ArtworkTint.sample(picture([(0.1, 0.1, 0.12), (0.1, 0.1, 0.12), (0.1, 0.1, 0.12), (0.95, 0.4, 0.1)]))!
+    expect(mixed.vivid.red > 0.85 && mixed.vivid.blue < 0.25, "the light is the picture's lively part, not its dark ground \(mixed)")
 }
 
 print("companion check: \(failures) failed")

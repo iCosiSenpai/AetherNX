@@ -123,7 +123,8 @@ struct LuxuryStage: View {
     @Environment(GamePlayer.self) private var player
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
-    @ScaledMetric(relativeTo: .body) private var cover: CGFloat = 122
+    @ScaledMetric(relativeTo: .body) private var scaledCover: CGFloat = 122
+    private var cover: CGFloat { min(scaledCover, 150) }
     @State private var isPlaced = false
 
     var body: some View {
@@ -132,6 +133,7 @@ struct LuxuryStage: View {
             VStack(alignment: .leading, spacing: 12) { words }
         }
         .padding(.horizontal, 20)
+        .padding(.top, hasBackdrop ? 116 : 0)   // clear of the bar the picture goes under
         .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
         .background {
             if hasBackdrop {
@@ -173,6 +175,7 @@ struct LuxuryStage: View {
 struct LuxuryFigures: View {
     let game: GameFolder
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let cells: [(LocalizedStringKey, String)] = [
@@ -183,14 +186,19 @@ struct LuxuryFigures: View {
         ]
         VStack(spacing: 0) {
             Rectangle().fill(palette.separator).frame(height: 1)
-            ViewThatFits(in: .horizontal) {
+            if textSize >= .xxLarge {
+                Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 0) {
+                    GridRow { cell(cells[0]); cell(cells[1]) }
+                    GridRow { cell(cells[2]); cell(cells[3]) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
                 HStack(spacing: 0) {
                     ForEach(cells.indices, id: \.self) { index in
                         cell(cells[index]).frame(maxWidth: .infinity, alignment: .leading)
                             .overlay(alignment: .leading) { if index > 0 { Rectangle().fill(palette.separator).frame(width: 1).padding(.vertical, 12).offset(x: -10) } }
                     }
                 }
-                VStack(alignment: .leading, spacing: 0) { ForEach(cells.indices, id: \.self) { cell(cells[$0]) } }
             }
             Rectangle().fill(palette.separator).frame(height: 1)
         }

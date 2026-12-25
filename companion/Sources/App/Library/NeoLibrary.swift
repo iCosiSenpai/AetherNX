@@ -26,6 +26,7 @@ struct NeoLibrary: View {
                     .frame(height: 720)
                     .mask { LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                     .padding(.top, -160)
+                    .padding(.horizontal, -90)   // to the screen's edges, on a phone on its side too
             }
         }
         .scrollEdgeEffectHidden(true, for: .top)
@@ -99,16 +100,20 @@ private struct NeoSpread: View {
     @Environment(GamePlayer.self) private var player
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+
+    /// The words beside the picture: an iPad, or a phone on its side.
+    private var isWide: Bool { width == .regular || height == .compact }
 
     var body: some View {
-        let layout = sizeClass == .regular ? AnyLayout(HStackLayout(alignment: .center, spacing: 32)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
+        let layout = isWide ? AnyLayout(HStackLayout(alignment: .center, spacing: 32)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
         let isFull = motion.level == .full
         layout {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 18) {
                     NumberLabel(number: number, of: of)
-                    Text(game.stateText(player)).font(palette.headingFont).textCase(.uppercase).tracking(1.2).foregroundStyle(palette.ink).lineLimit(2)
+                    Text(game.stateText(player)).font(palette.headingFont).textCase(.uppercase).tracking(1.2).foregroundStyle(palette.ink)
                 }
                 // The words move ahead of the picture as the page turns
                 Text(verbatim: game.name)
@@ -122,13 +127,13 @@ private struct NeoSpread: View {
                     .visualEffect { words, geometry in
                         words.offset(x: isFull ? geometry.frame(in: .scrollView(axis: .horizontal)).minX * 0.25 - 5 : 0)
                     }
-                if sizeClass == .regular { HeroActions(game: game, open: open).padding(.top, 12) }
+                if isWide { HeroActions(game: game, open: open).padding(.top, 12) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             NeoPicture(game: game, turns: true)
-                .frame(maxWidth: 380)
+                .frame(maxWidth: height == .compact ? 230 : 380)
                 .frame(maxWidth: .infinity)
-            if sizeClass != .regular { HeroActions(game: game, open: open) }
+            if !isWide { HeroActions(game: game, open: open) }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 22)

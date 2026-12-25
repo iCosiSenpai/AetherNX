@@ -144,6 +144,23 @@ class Introduction(unittest.TestCase):
             for m in re.finditer(r'\.keyframeAnimator\(([^)]*\)?[^)]*)\)', code): self.assertIn('trigger:', m[1], name)
 
 
+class Light(unittest.TestCase):
+    def test_only_the_light_runs_at_rest_and_only_when_it_may(self):
+        """Endless animations are the themes' light alone (AmbientLight.swift), and every view of it says when it may move: on screen, uncovered, the app in front, full
+        motion, and the gate's power, heat and last touch"""
+        light = COMPANION / 'Sources/App/Theme/AmbientLight.swift'
+        for path in (COMPANION / 'Sources').rglob('*.swift'):
+            if path == light: continue
+            code = re.sub(r'//.*', '', path.read_text(encoding='utf-8'))
+            self.assertEqual(re.findall(r'repeatForever|repeatCount|\.phaseAnimator\(\[|CADisplayLink|TimelineView\(\.animation', code), [], path.name)
+        code = light.read_text(encoding='utf-8')
+        running = re.findall(r'running: (isShown.*)\)', code)
+        self.assertEqual(len(running), 2, 'the light and the panning picture')
+        for when in running:
+            for part in ('isShown', '!held', 'phase == .active', 'motion.level == .full', '.allows'): self.assertIn(part, when)
+        for part in ('isLowPowerModeEnabled', 'thermalState', 'staysAwake'): self.assertIn(part, code)
+
+
 class StringTables(unittest.TestCase):
     """Every language's tables of the app (dm/tools/l10n_check.py): a language it ships (project.yml CFBundleLocalizations) has every key the Italian
     table has, with the same arguments and complete plural forms; a draft language has only correct entries"""

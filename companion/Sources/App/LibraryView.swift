@@ -71,8 +71,8 @@ struct LibraryView: View {
             })
             Group {
                 switch palette.theme {
-                case .applePremium: AppleLibrary(games: store.games, current: shown, open: open)
-                case .nextGenConsole: ConsoleLibrary(games: store.games, current: shown, open: open)
+                case .applePremium: AppleLibrary(games: store.games, latest: latestFirst, current: shown, open: open)
+                case .nextGenConsole: ConsoleLibrary(games: latestFirst, current: shown, open: open)
                 case .luxuryGaming: LuxuryLibrary(games: store.games, current: shown, open: open)
                 case .neoJapanese: NeoLibrary(games: store.games, current: shown, open: open)
                 }
@@ -83,9 +83,13 @@ struct LibraryView: View {
 
     /// The current game: the one last looked at, else the one saved last, else the first of the library.
     private var featured: GameFolder? {
-        if let game = store.games.first(where: { $0.id == current }) { return game }
-        let saved = store.games.filter { $0.save?.header != nil }
-        return saved.max { ($0.save?.header?.saved ?? .distantPast) < ($1.save?.header?.saved ?? .distantPast) } ?? store.games.first
+        store.games.first { $0.id == current } ?? latestFirst.first
+    }
+
+    /// The games saved last first, the others after them in the library's own order: a console's row of recents.
+    private var latestFirst: [GameFolder] {
+        let saved = store.games.filter { $0.save?.header != nil }.sorted { ($0.save?.header?.saved ?? .distantPast) > ($1.save?.header?.saved ?? .distantPast) }
+        return saved + store.games.filter { $0.save?.header == nil }
     }
 
     /// Opens a game's page from a cover, a row or the hero, which becomes the current one.

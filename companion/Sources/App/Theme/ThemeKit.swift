@@ -227,26 +227,37 @@ struct LookSample: View {
         let palette = Palette.of(theme)
         ZStack {
             RoundedRectangle(cornerRadius: 8, style: .continuous).fill(palette.window)
+            // Each page in small: what is where, with the look's own colours
             switch theme {
             case .applePremium:
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(palette.surface).padding(6)
-                Capsule().fill(palette.accent).frame(width: width * 0.36, height: 6).offset(x: -width * 0.1, y: -height * 0.16)
-                Capsule().fill(palette.separator).frame(width: width * 0.5, height: 4).offset(x: -width * 0.06, y: height * 0.12)
+                RoundedRectangle(cornerRadius: 5, style: .continuous).fill(palette.accent.gradient).frame(width: width * 0.72, height: height * 0.46).offset(x: -width * 0.05, y: -height * 0.16)
+                RoundedRectangle(cornerRadius: 5, style: .continuous).fill(palette.accent.opacity(0.35)).frame(width: width * 0.1, height: height * 0.4).offset(x: width * 0.42, y: -height * 0.16)
+                HStack(spacing: 4) {
+                    ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 3, style: .continuous).fill(palette.ink.opacity(0.18)).frame(width: width * 0.2, height: width * 0.2) }
+                }
+                .offset(y: height * 0.29)
             case .nextGenConsole:
-                Capsule().fill(palette.surface).frame(width: width * 0.8, height: height * 0.46)
-                Circle().fill(palette.accent).frame(width: 9, height: 9).offset(x: width * 0.3, y: -height * 0.3)
-                Capsule().fill(.white).frame(width: width * 0.36, height: 6).offset(x: -width * 0.1, y: height * 0.26)
+                LinearGradient(colors: [palette.accent, palette.window], startPoint: .top, endPoint: .bottom)
+                Capsule().fill(.white).frame(width: width * 0.4, height: 4).offset(x: -width * 0.2, y: height * 0.04)
+                HStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(.white, lineWidth: 1.5).frame(width: width * 0.2, height: width * 0.2)
+                    ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 3, style: .continuous).fill(.white.opacity(0.35)).frame(width: width * 0.15, height: width * 0.15) }
+                }
+                .offset(x: -width * 0.02, y: height * 0.29)
             case .luxuryGaming:
-                RoundedRectangle(cornerRadius: 3, style: .continuous).fill(palette.surface).padding(6)
-                Rectangle().fill(palette.accent).frame(width: 2.5, height: height * 0.5).offset(x: -width * 0.3, y: 0)
-                Capsule().fill(palette.accent).frame(width: width * 0.42, height: 4).offset(x: width * 0.06, y: -height * 0.14)
-                Capsule().fill(palette.secondary).frame(width: width * 0.3, height: 3).offset(x: width * 0.02, y: height * 0.08)
+                RadialGradient(colors: [palette.accent.opacity(0.55), .clear], center: .init(x: 0.7, y: 0.1), startRadius: 0, endRadius: width * 0.5)
+                RoundedRectangle(cornerRadius: 2, style: .continuous).fill(palette.accent).frame(width: width * 0.22, height: width * 0.22).offset(x: -width * 0.3, y: -height * 0.12)
+                Capsule().fill(palette.ink).frame(width: width * 0.4, height: 3).offset(x: width * 0.08, y: -height * 0.02)
+                ForEach(0..<2, id: \.self) { row in Rectangle().fill(palette.secondary.opacity(0.5)).frame(width: width * 0.76, height: 1).offset(y: height * (0.2 + 0.16 * Double(row))) }
+                Rectangle().fill(palette.accent).frame(width: 2.5, height: height * 0.14).offset(x: -width * 0.4, y: height * 0.28)
             case .neoJapanese:
-                Rectangle().fill(palette.accent).frame(width: 9, height: 9).offset(x: -width * 0.28, y: -height * 0.26)
-                Rectangle().fill(palette.ink).frame(width: width * 0.62, height: 1.5).offset(x: 0, y: -height * 0.06)
-                Rectangle().fill(palette.ink).frame(width: width * 0.4, height: 1.5).offset(x: -width * 0.1, y: height * 0.14)
+                Circle().fill(palette.accent).frame(width: height * 0.6, height: height * 0.6).offset(x: width * 0.18, y: height * 0.02)
+                Rectangle().fill(palette.ink).frame(width: height * 0.46, height: height * 0.46).rotationEffect(.degrees(6)).offset(x: width * 0.21, y: -height * 0.03)
+                Rectangle().fill(palette.ink).frame(width: width * 0.3, height: 4).offset(x: -width * 0.25, y: -height * 0.22)
+                Rectangle().fill(palette.ink).frame(width: width * 0.8, height: 1).offset(y: height * 0.38)
             }
         }
+        .clipShape(.rect(cornerRadius: 8, style: .continuous))
         .frame(width: width, height: height)
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.secondary.opacity(0.35), lineWidth: 1))
         .accessibilityHidden(true)

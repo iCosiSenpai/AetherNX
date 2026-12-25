@@ -9,17 +9,21 @@ struct ConsoleLibrary: View {
     @Environment(LibraryStore.self) private var store
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
+    @Environment(\.verticalSizeClass) private var height
     @State private var width: CGFloat = 390
-    @ScaledMetric(relativeTo: .body) private var cover: CGFloat = 118
+    /// A phone on its side: the words and the covers take all of it.
+    private var isShort: Bool { height == .compact }
+    @ScaledMetric(relativeTo: .body) private var scaledCover: CGFloat = 118
+    private var cover: CGFloat { min(scaledCover, isShort ? 92 : 150) }   // a picture, not words: past this it only pushes the others off the screen
 
     private var featured: GameFolder? { games.first { $0.id == current } ?? games.first }
 
     var body: some View {
         GeometryReader { page in
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: isShort ? 10 : 18) {
                     JobLine().padding(.horizontal, 20)
-                    Spacer(minLength: page.size.height * 0.3)
+                    Spacer(minLength: isShort ? 0 : page.size.height * 0.3)
                     if let featured {
                         ConsoleTitle(game: featured, open: open)
                             .padding(.horizontal, 20)
@@ -34,7 +38,7 @@ struct ConsoleLibrary: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { ConsoleFooter(title: store.title) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !isShort { ConsoleFooter(title: store.title) } }
         .background { ConsoleStage(game: featured).ignoresSafeArea() }
         .toolbarBackground(.hidden, for: .navigationBar)
     }
@@ -167,6 +171,7 @@ private struct ConsoleFooter: View {
     let title: String
     @Environment(MacLink.self) private var link
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         HStack(spacing: 10) {
@@ -180,6 +185,7 @@ private struct ConsoleFooter: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
+        .background { if textSize.isAccessibilitySize { palette.window.ignoresSafeArea() } }   // the page scrolls under it there
         .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1).padding(.horizontal, 20) }
     }
 }

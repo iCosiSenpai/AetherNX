@@ -3,6 +3,7 @@ import SwiftUI
 /// Apple Premium: a shelf of banners to swipe, one game each, with light crossing the one in front, and under it every game as a cover on a white page.
 struct AppleLibrary: View {
     let games: [GameFolder]
+    let latest: [GameFolder]
     @Binding var current: GameFolder.ID?
     let open: OpenGame
     @Environment(\.palette) private var palette
@@ -10,10 +11,7 @@ struct AppleLibrary: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     /// The banners are for the games last played, as Home on the Mac; every game is in the grid.
-    private var banners: [GameFolder] {
-        let latest = games.sorted { ($0.save?.header?.saved ?? .distantPast) > ($1.save?.header?.saved ?? .distantPast) }
-        return Array(latest.prefix(6))
-    }
+    private var banners: [GameFolder] { Array(latest.prefix(6)) }
 
     var body: some View {
         ScrollView {
@@ -80,10 +78,12 @@ private struct AppleBanner: View {
     let open: OpenGame
     @Environment(GamePlayer.self) private var player
     @Environment(\.motion) private var motion
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Spacer(minLength: 150)
+            Spacer(minLength: height == .compact ? 40 : 150)
             Text(game.stateText(player))
                 .font(.caption.weight(.bold)).textCase(.uppercase).tracking(1.4)
                 .foregroundStyle(.white.opacity(0.85))
@@ -95,7 +95,7 @@ private struct AppleBanner: View {
             HeroActions(game: game, open: open, glass: true).padding(.top, 6)
         }
         .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 400, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: height == .compact ? 250 : 400, alignment: .bottomLeading)
         .background {
             ZStack {
                 // The picture is a little slower than its card while the shelf moves
@@ -105,7 +105,7 @@ private struct AppleBanner: View {
                         picture.offset(x: level == .full ? -geometry.frame(in: .scrollView(axis: .horizontal)).minX * 0.08 + 1.6 : 0)
                     }
                 AmbientLight(game: game, active: isFront)
-                LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.3), .init(color: .black.opacity(0.5), location: 0.62), .init(color: .black.opacity(0.82), location: 1)],
+                LinearGradient(stops: [.init(color: .black.opacity(0), location: textSize.isAccessibilitySize ? 0 : 0.3), .init(color: .black.opacity(0.55), location: textSize.isAccessibilitySize ? 0.3 : 0.62), .init(color: .black.opacity(0.82), location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
         }
