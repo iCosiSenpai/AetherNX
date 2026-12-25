@@ -27,11 +27,13 @@ https://github.com/iCosiSenpai/AetherNX
    scripts/diagnosis_rules.tsv   the tool's messages by code, for
    scripts/tool_messages.py      a front end to translate
    scripts/tool_codes.tsv
+   scripts/game_module.py        a game inside the Companion
    dm/tools/tests/test_aethernx_cli.py
    dm/tools/tests/test_compatibility.py
    dm/tools/tests/test_device_install.py
    dm/tools/tests/test_diagnosis.py
    dm/tools/tests/test_engine_adapters.py
+   dm/tools/tests/test_game_module.py
    dm/tools/tests/test_engine_sources.py
    dm/tools/tests/test_tool_messages.py
    dm/tools/tests/test_verified_games.py
