@@ -299,6 +299,7 @@
 "Remove This Game…" = "このゲームを削除…";
 "Some of the game's files could not be removed." = "ゲームのファイルの一部を削除できませんでした。";
 "The game could not be loaded. Install it again from the Mac." = "ゲームを読み込めませんでした。Macからもう一度インストールしてください。";
+"AetherNX already has another game open. Close AetherNX and open it again to start this one." = "AetherNXはすでに別のゲームを開いています。このゲームを始めるには、AetherNXを終了してもう一度開いてください。";
 "The game could not start. Close AetherNX and open it again." = "ゲームを開始できませんでした。AetherNXを終了して、もう一度開いてください。";
 "This game was made for another version of AetherNX Companion. Install it again from the Mac." = "このゲームは別のバージョンのAetherNX Companion用に作られています。Macからもう一度インストールしてください。";
 "Theme and motion" = "テーマとモーション";

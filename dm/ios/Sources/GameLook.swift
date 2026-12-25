@@ -58,13 +58,13 @@ struct GameLook {
     }
 
     /// The look for this run of the game
-    static let current: GameLook = {
+    static var current: GameLook {   // read each time: the Companion may have changed it since the last visit to the settings
         #if os(macOS)
         return plain
         #else
         return of(getenv("DM_LOOK").flatMap { Name(rawValue: String(cString: $0)) } ?? .nextGenConsole)
         #endif
-    }()
+    }
 
     /// The focus ring and the marks of a change take the look's colour where the Mac window takes the game's (GameTint)
     var tint: GameTint { GameTint(fill: accent, mark: ring) }

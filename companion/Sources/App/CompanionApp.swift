@@ -105,7 +105,9 @@ struct RootView: View {
             if phase == .background { publishSnapshot(leaving: true) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in if player.running == nil { lifecycle.phaseChanged(to: phase) } }
-        .onChange(of: player.running) { _, game in if game != nil { lifecycle.link.stop() } }
+        .onChange(of: player.running) { _, game in
+            if game != nil { lifecycle.link.stop() } else { lifecycle.phaseChanged(to: scenePhase); Task { await store.reload() } }   // back from the game's settings
+        }
         .onChange(of: sizeClass, initial: true) { _, size in navigator.split = size == .regular }
         .onChange(of: store.source, initial: true) { _, source in
             if source != .none { whatsNew.consider(setupCompleted: true) }

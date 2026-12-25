@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **From a game's settings you can go back to the Companion's library**, with a button at the top of the screen, and your choices are kept. Before, closing the app was the only way out.
 - **A game's options, before it starts and in its menu, wear the Companion's look**: all four, on the iPhone and iPad. Prepare the game again to have them.
 - **The options are in order.** The main ones first, then a button for each group: Game, Picture, Screen, Sound, Controls, Rumble and Performance, each with a page of its own. The menu during the game works the same way: Picture, Controllers, Touch controls and Performance. The Mac app's settings window has the same groups.
 - **Every option has an info button** that says in plain words what it does and what it costs, in 12 languages.

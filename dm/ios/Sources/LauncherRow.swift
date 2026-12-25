@@ -245,13 +245,13 @@ struct GameTint {
 /// What a game controller can focus, in screen order: Play, the rows, then the page's own controls. The Advanced page has its Back first.
 enum LauncherFocus: Hashable {
     case controller(ObjectIdentifier)
-    case play, back, row(String), group(String), user, advanced, cloud, cloudOff, cloudAuto, lanPeers, prewarmUpdate, prewarmUpload, reset, showAtLaunch, quit, support(String), online, onlineAccount
+    case play, back, leave, row(String), group(String), user, advanced, cloud, cloudOff, cloudAuto, lanPeers, prewarmUpdate, prewarmUpload, reset, showAtLaunch, quit, support(String), online, onlineAccount
     /// The id the page's vertical scroll brings into view
     var scrollID: String {
         switch self {
         case .row(let e): return "row." + e
         case .controller(let id): return "controller." + String(describing: id)
-        case .play, .back: return "top"
+        case .play, .back, .leave: return "top"
         case .user: return "user"
         case .cloud, .cloudOff, .cloudAuto: return "cloud"
         case .lanPeers: return "lanPeers"
@@ -1223,6 +1223,9 @@ private func dm_lan_apply_saved_peers()
 // Turning it on starts discovery, which is what asks for local network access.
 // The system alert can reject that first attempt. Discovery keeps waiting, and the player's choice stays lan.
 enum LanPlay {
+    /// The player left the settings without playing: nobody is looked for any more
+    static func stop() { dm_lan_discovery_stop() }
+
     static func applySavedPeers() { dm_lan_apply_saved_peers() }
 
     /// Saved peers, then discovery. The Mac launcher only asks for permission. The game process is the one that advertises, so the two do not look like two consoles.

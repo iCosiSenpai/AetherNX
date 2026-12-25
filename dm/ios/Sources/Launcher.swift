@@ -251,6 +251,8 @@ private struct LauncherView: View {
     /// Why the settings list could not be read (dm/launcher.json damaged): the screen says so and Play starts the game with its tested defaults
     let problem: String?
     let play: () -> Void
+    /// Back to AetherNX Companion, which holds the game; nil in the game's own app
+    var leave: (() -> Void)?
 
     @StateObject private var nav = LauncherNav()
     @StateObject private var controllers = ControllerListModel()
@@ -318,7 +320,7 @@ private struct LauncherView: View {
     }
 
     private var mainOrder: [LauncherFocus] {
-        var o: [LauncherFocus] = [.play]
+        var o: [LauncherFocus] = leave == nil ? [.play] : [.play, .leave]
         for row in basicRows where !m.fixed.contains(row.env) {
             o.append(.row(row.env))
             if row.env == "DM_LDN", m.values["DM_LDN"] == "lan", !m.fixed.contains("DM_LAN_PEERS") { o.append(.lanPeers) }
@@ -426,13 +428,18 @@ private struct LauncherView: View {
             // Landscape: the game's tile, name and Play on the left third, the settings beside them; upright (Rotation, an iPad turned), the game above the settings
             if geometry.size.width >= geometry.size.height {
                 HStack(spacing: 0) {
-                    ScrollView { header(icon: 96).padding(16).frame(minHeight: geometry.size.height) }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .frame(width: geometry.size.width / 3)
+                    VStack(spacing: 0) {
+                        leaveButton
+                        GeometryReader { room in
+                            ScrollView { header(icon: 96).padding(.horizontal, 16).padding(.bottom, 16).frame(minHeight: room.size.height) }.scrollBounceBehavior(.basedOnSize)
+                        }
+                    }
+                    .frame(width: geometry.size.width / 3)
                     settingsPane.frame(width: geometry.size.width * 2 / 3)
                 }
             } else {
                 VStack(spacing: 0) {
+                    leaveButton
                     header(icon: 72).padding(.horizontal, 16).padding(.vertical, 12)
                     settingsPane
                 }
@@ -509,6 +516,7 @@ private struct LauncherView: View {
         case .user: if AccountUsers.step(by: 1) { userNudge += 1 }
         case .group(let g): openPage(g)
         case .back: closePage()
+        case .leave: if !checking, !connecting { leave?() }
         case .reset: m.reset()
         case .cloud: if !checking { cloud.picking = true }
         case .cloudOff: if !checking { cloud.turnOff(); nav.focus = .cloud }
@@ -522,6 +530,20 @@ private struct LauncherView: View {
             guard !online.busy else { return }
             if online.session != nil { Task { await online.signOut() } } else { signInOnline() }
         default: break
+        }
+    }
+
+    /// The way back, at the top of the screen as in the Companion's own pages. The choices made here are kept, as Play keeps them
+    @ViewBuilder private var leaveButton: some View {
+        if let leave {
+            HStack {
+                Button(action: leave) { Label("Library", systemImage: "chevron.left").frame(minHeight: 44).contentShape(.rect) }
+                    .buttonStyle(.plain).foregroundStyle(look.link)
+                    .focusRing(nav.isFocused(.leave), tint, radius: 8)
+                    .disabled(checking || connecting)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
         }
     }
 
@@ -718,13 +740,20 @@ public func dmShowLauncher(_ viewController: UnsafeMutableRawPointer, _ done: @c
     let parent = Unmanaged<UIViewController>.fromOpaque(viewController).takeUnretainedValue()
     let model = LauncherModel(settings)
     var host: UIViewController?
-    let view = LauncherView(m: model, problem: problem) {
+    let leave: () -> Void = {
+        guard host != nil else { return }
+        host = nil
+        model.apply()   // the choices are kept, as at Play
+        LanPlay.stop()
+        dm_leave()
+    }
+    let view = LauncherView(m: model, problem: problem, play: {
         guard let h = host else { return }
         model.apply()
         LanPlay.finish()
         host = nil
         h.dismiss(animated: false) { done() }
-    }
+    }, leave: dm_can_leave() ? leave : nil)
     let h = DmHostingController(rootView: view)
     h.modalPresentationStyle = .fullScreen
     h.overrideUserInterfaceStyle = GameLook.current.isDark ? .dark : .light

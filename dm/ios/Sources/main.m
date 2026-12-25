@@ -228,7 +228,7 @@ static bool boot_switches(NSString *doc, NSString *res) {
 }
 
 static NSString *program_env(void);
-static int boot_env(void) {
+static int boot_env(BOOL preload) {   // preload: load the game's code already now, as it is on the way to start
     NSFileManager *fm = NSFileManager.defaultManager;
     NSString *doc = dm_documents();
     NSString *res = NSBundle.mainBundle.resourcePath;
@@ -277,7 +277,7 @@ static int boot_env(void) {
     if ([fm fileExistsAtPath:pso]) setenv("DM_PSO_BUNDLE", pso.fileSystemRepresentation, 0);
     chdir(doc.fileSystemRepresentation);
     g_argv[0] = strdup("dmhost"); g_argv[1] = strdup(dm.fileSystemRepresentation); g_argc = 2;
-    dm_host_preload_start(g_argc, g_argv);   // Module tables / relocation / takeover run early in the background, in parallel with UIKit startup (and the launcher: the settings it sets are read when the game starts)
+    if (preload) dm_host_preload_start(g_argc, g_argv);   // Module tables / relocation / takeover run early in the background, in parallel with UIKit startup (and the launcher: the settings it sets are read when the game starts)
     return 1;
 }
 
@@ -373,10 +373,11 @@ int front_ios_boot_ok(void) { return g_boot_ok; }
 
 #if DM_GAME_MODULE
 // A game inside AetherNX Companion (GameModule.m): the Companion has the app, its delegate and its scene, and calls this when the player opens the game
-int dm_ios_boot_module(NSString *documents) {
+// play NO: its settings first, from which the player may go back; dm_main then loads the game's code when Play is pressed, and a visit to the settings takes no memory for it
+int dm_ios_boot_module(NSString *documents, BOOL play) {
     g_documents = [documents copy];
     [NSFileManager.defaultManager createDirectoryAtPath:documents withIntermediateDirectories:YES attributes:nil error:nil];
-    @autoreleasepool { g_boot_ok = boot_env(); }
+    @autoreleasepool { g_boot_ok = boot_env(play); }
     return g_boot_ok;
 }
 #else
@@ -410,7 +411,7 @@ int dm_ios_boot_module(NSString *documents) {
 @end
 
 int main(int argc, char **argv) {
-    @autoreleasepool { g_boot_ok = boot_env(); }
+    @autoreleasepool { g_boot_ok = boot_env(YES); }
     @autoreleasepool { return UIApplicationMain(argc, argv, nil, NSStringFromClass(App.class)); }
 }
 #endif

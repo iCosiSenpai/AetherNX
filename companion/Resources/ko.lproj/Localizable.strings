@@ -299,6 +299,7 @@
 "Remove This Game…" = "이 게임 제거…";
 "Some of the game's files could not be removed." = "게임 파일 일부를 제거하지 못했어요.";
 "The game could not be loaded. Install it again from the Mac." = "게임을 불러오지 못했어요. Mac에서 다시 설치하세요.";
+"AetherNX already has another game open. Close AetherNX and open it again to start this one." = "AetherNX가 이미 다른 게임을 열었어요. 이 게임을 시작하려면 AetherNX를 닫았다가 다시 여세요.";
 "The game could not start. Close AetherNX and open it again." = "게임을 시작하지 못했어요. AetherNX를 닫았다가 다시 여세요.";
 "This game was made for another version of AetherNX Companion. Install it again from the Mac." = "이 게임은 다른 버전의 AetherNX Companion용으로 만들어졌어요. Mac에서 다시 설치하세요.";
 "Theme and motion" = "테마와 동작";

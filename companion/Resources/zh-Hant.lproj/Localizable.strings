@@ -299,6 +299,7 @@
 "Remove This Game…" = "移除此遊戲…";
 "Some of the game's files could not be removed." = "無法移除遊戲的部分檔案。";
 "The game could not be loaded. Install it again from the Mac." = "無法載入遊戲。請從 Mac 重新安裝。";
+"AetherNX already has another game open. Close AetherNX and open it again to start this one." = "AetherNX 已打開另一款遊戲。請關閉 AetherNX，然後重新打開以啟動此遊戲。";
 "The game could not start. Close AetherNX and open it again." = "無法啟動遊戲。請關閉 AetherNX，然後重新打開。";
 "This game was made for another version of AetherNX Companion. Install it again from the Mac." = "此遊戲是為另一版本的 AetherNX Companion 製作的。請從 Mac 重新安裝。";
 "Theme and motion" = "主題與動態效果";

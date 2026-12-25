@@ -299,6 +299,7 @@
 "Remove This Game…" = "Rimuovi questo gioco…";
 "Some of the game's files could not be removed." = "Non è stato possibile rimuovere alcuni file del gioco.";
 "The game could not be loaded. Install it again from the Mac." = "Non è stato possibile caricare il gioco. Installalo di nuovo dal Mac.";
+"AetherNX already has another game open. Close AetherNX and open it again to start this one." = "AetherNX ha già aperto un altro gioco. Chiudi AetherNX e riaprilo per avviare questo.";
 "The game could not start. Close AetherNX and open it again." = "Il gioco non si è avviato. Chiudi AetherNX e riaprilo.";
 "This game was made for another version of AetherNX Companion. Install it again from the Mac." = "Questo gioco è stato preparato per un'altra versione di AetherNX Companion. Installalo di nuovo dal Mac.";
 "Theme and motion" = "Tema e movimento";

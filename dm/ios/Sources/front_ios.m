@@ -128,6 +128,17 @@ static BOOL g_choosing = YES;     // the settings screen is what shows, or will:
 - (void)showFPS:(BOOL)on;
 @end
 static DmRootVC *g_root;
+// The way back to AetherNX Companion, which holds this game (GameModule.m), until the game starts: from its settings screen, or from the notice of why it cannot start.
+// Not set in the game's own app, which has nowhere to go back to
+static void (*g_leave)(void);
+void front_ios_set_leave(void (*leave)(void)) { g_leave = leave; }
+bool dm_can_leave(void) { return g_leave && !g_root.game; }
+void dm_leave(void) {
+    if (!dm_can_leave()) return;
+    LOG("front end: back to the Companion, the game not started");
+    g_root = nil; g_play_link = NO; g_choosing = YES;   // as before the first time
+    g_leave();
+}
 static CGFloat picture_number(const char *value, CGFloat fallback) {
     if (!value || !*value) return fallback;
     char *end;
@@ -159,6 +170,13 @@ static void launcher_done(void) { [g_root startGame]; }
     [NSLayoutConstraint activateConstraints:@[[lb.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor], [lb.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
                                               [lb.widthAnchor constraintLessThanOrEqualToConstant:560], [lb.leadingAnchor constraintGreaterThanOrEqualToAnchor:safe.leadingAnchor constant:24],
                                               [lb.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:16]]];
+    if (!dm_can_leave()) return;
+    UIButtonConfiguration *look = UIButtonConfiguration.plainButtonConfiguration;
+    look.title = NSLocalizedString(@"Library", nil); look.image = [UIImage systemImageNamed:@"chevron.left"]; look.imagePadding = 6; look.baseForegroundColor = UIColor.whiteColor;
+    UIButton *back = [UIButton buttonWithConfiguration:look primaryAction:[UIAction actionWithHandler:^(UIAction *a) { (void)a; dm_leave(); }]];
+    back.translatesAutoresizingMaskIntoConstraints = NO; [self.view addSubview:back];
+    [NSLayoutConstraint activateConstraints:@[[back.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8], [back.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
+                                              [back.heightAnchor constraintGreaterThanOrEqualToConstant:44]]];
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -456,6 +474,7 @@ int dm_thermal_now(void) { return (int)NSProcessInfo.processInfo.thermalState; }
 int dm_low_power_now(void) { return NSProcessInfo.processInfo.lowPowerModeEnabled; }   // the frame step does not probe in it (hle_nvn.c fstep_cpu_slowed)
 double dm_brightness_now(void) { return g_brightness; }
 static void front_ios_power_watch(void) {
+    static int once; if (once++) return;   // a game inside the Companion can show its settings, be left and come back (GameModule.m)
     g_brightness = UIScreen.mainScreen.brightness;
     [NSNotificationCenter.defaultCenter addObserverForName:UIScreenBrightnessDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { (void)n; g_brightness = UIScreen.mainScreen.brightness; }];
     [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoThermalStateDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
@@ -1052,6 +1071,7 @@ static BOOL front_ios_same_outputs(NSArray<AVAudioSessionPortDescription *> *pre
     return YES;
 }
 static void front_ios_audio_watch(void) {
+    static int once; if (once++) return;
     NSNotificationCenter *nc = NSNotificationCenter.defaultCenter;
     [nc addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
         NSUInteger type = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue], reason = [n.userInfo[AVAudioSessionInterruptionReasonKey] unsignedIntegerValue];

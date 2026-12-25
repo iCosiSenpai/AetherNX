@@ -13,7 +13,9 @@ NS_ASSUME_NONNULL_END
 // the Companion refuses a module of another version and asks for the game to be prepared again.
 #define DM_MODULE_VERSION 1
 //   extern const int dm_module_version;
-//   int dm_module_start(const char *documents, int play);   once per process, on the main thread. play: start the game at once, as aethernx-<title ID>://play does; 0 shows the
+//   int dm_module_start(const char *documents, int play);   on the main thread, once, and again after each on_leave. play: start the game at once, as aethernx-<title ID>://play does; 0 shows the
 //                                                           game's settings first. 0 when the game cannot start: the root view then says why
-//   void *dm_module_root(void);                             the game's view controller, retained
+//   void *dm_module_root(void);                             the game's view controller, retained; a new one after each start
+//   void dm_module_on_leave(void (*left)(void));            optional (a module before AetherNX 2.6.0 has none): called on the main thread when the player goes back to the
+//                                                           Companion from the game's settings, before the game started. Set before dm_module_start; without it no way back shows
 //   unsigned long dm_module_orientations(void);             the UIInterfaceOrientationMask the game allows now, for the app delegate

@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The games the Companion holds, and the one it runs. A game is a library of its own with the engine in it (dm/ios/Sources/GameModule.h): Play loads it, and
-/// from then on the app is the game's, until it closes. The engine cannot start twice in one process, so another game needs the app opened again.
+/// once it plays the app is the game's, until it closes. From the game's settings the player can come back to the library. The engine cannot start twice in one process, so
+/// another game needs the app opened again.
 @MainActor @Observable
 final class GamePlayer {
     /// The app delegate asks for the orientations before any view does.
@@ -14,6 +15,8 @@ final class GamePlayer {
     /// The look on screen, which the game's own screens (its settings, the menu over it) take when it starts: dm/ios/Sources/GameLook.swift
     @ObservationIgnored var look = Appearance.proposed
     @ObservationIgnored private var window: UIWindow?
+    /// The game this process has loaded: the only one it can start
+    @ObservationIgnored private var loaded: String?
     @ObservationIgnored private var allowed: (@convention(c) () -> UInt)?
 
     init() { scan() }
@@ -47,6 +50,9 @@ final class GamePlayer {
         guard running == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.session.role == .windowApplication }) else {
             return String(localized: "The game could not start. Close AetherNX and open it again.")
         }
+        guard loaded == nil || loaded == game.titleId else {
+            return String(localized: "AetherNX already has another game open. Close AetherNX and open it again to start this one.")
+        }
         setenv("DM_LOOK", look.rawValue, 1)
         guard let library = dlopen(game.library.path, RTLD_NOW | RTLD_LOCAL) else {
             let reason = String(cString: dlerror())
@@ -60,7 +66,12 @@ final class GamePlayer {
             return String(localized: "This game was made for another version of AetherNX Companion. Install it again from the Mac.")
         }
         keepCloudFolder(cloud, for: game)
+        // A game made before the way back existed has no such function, and shows no button for it
+        if let onLeave = dlsym(library, "dm_module_on_leave") {
+            unsafeBitCast(onLeave, to: (@convention(c) (@convention(c) () -> Void) -> Void).self)({ MainActor.assumeIsolated { GamePlayer.shared.cameBack() } })
+        }
         running = game
+        loaded = game.titleId
         self.allowed = unsafeBitCast(allowed, to: (@convention(c) () -> UInt).self)
         // 0: the game cannot start (its files are missing, say): its own screen says why
         _ = unsafeBitCast(start, to: (@convention(c) (UnsafePointer<CChar>, Int32) -> Int32).self)(game.home.path, settings ? 0 : 1)
@@ -75,6 +86,22 @@ final class GamePlayer {
         window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations ?? .landscape)) { NSLog("player: orientation: %@", $0.localizedDescription) }
         return nil
+    }
+
+    /// The player came back from the game's settings: the library has the screen again
+    private func cameBack() {
+        guard let window, let scene = window.windowScene else { return }
+        allowed = nil
+        window.rootViewController?.dismiss(animated: false)
+        for other in scene.windows where other !== window { other.isHidden = false }
+        window.isHidden = true
+        window.rootViewController = nil
+        self.window = nil
+        running = nil
+        let library = scene.windows.first { !$0.isHidden && $0.rootViewController != nil }
+        library?.makeKeyAndVisible()
+        library?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scan()
     }
 
     /// The game's folder in iCloud Drive as its cloud saves folder, once: as if the player had picked it on the game's settings screen (CloudSaves.m reads the
