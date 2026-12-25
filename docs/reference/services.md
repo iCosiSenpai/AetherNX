@@ -891,6 +891,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Found on:** [Super Mario Galaxy](../../dm/games/010099C022B96000/README.md): the gyro pointer on the inner display, reported by klave7. Not yet tested on a device: on the Duo's inner and outer displays and on a phone with one display running iOS 27, `DM_MOTION_LOG=1` should read acc `0 0 -1` with the phone flat and still.
 - **Open:** while the scene is not full screen (Split View on the inner display) Core Motion falls back to the hardware frame without a flag that says so, and the samples are still taken as the view's frame.
 
+### The phone's motion as a controller's in TV mode
+
+- **Symptom:** aiming with the iPhone's motion follows up and down, but turning the phone left and right, as for framing a photo, hardly moves the aim; only turning it like a steering wheel does. In every game played in TV mode.
+- **Cause:** `dm_motion_set_switch` gave the game the console's own frame (y to the picture's top, z toward the player) in both console modes. In TV mode player 1 is a full-key controller, which a game takes to lie level and point at the screen: turning it left and right is a rotation about its z. On a phone held up that turn is about y, and the rotation about z is the steering-wheel one.
+- **Fix:** in TV mode the phone's samples, acceleration and rotation alike, are turned about x (`motion_phone_as_controller`, `motion_fusion.h`), so that a phone leaning 70 degrees from flat reads as a level controller (`DM_PHONE_TILT`; 70 keeps at least 0.86 of a left or right turn on the controller's up axis for every hold from 40 to 100 degrees). Handheld mode keeps the console's frame, which games expect there; a change of mode starts the orientation again. Controllers' own sensors are not touched.
+- **Check:** `t_motion` (the map at three leans: hold, turn, steering, pitch), `t_hid` (yaw rate and heading of a turning phone in TV mode, the console's frame in handheld mode).
+- **Found on:** [The Legend of Zelda: Skyward Sword HD](../../dm/games/01002DA013484000/README.md) on an iPhone 17 Pro Max; the player saw the same in other games, and confirmed on that iPhone, in this game, that the horizontal aim is right with the fix (2026-12-25).
+
 ### Switch Pro Controller advertises motion but sends zeroes
 
 - **Symptom:** a Pro Controller's buttons work on the Mac, but its gyro pointer never moves; `GCMotion` callbacks arrive with acceleration and rotation all zero.

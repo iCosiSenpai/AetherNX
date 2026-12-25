@@ -1319,6 +1319,9 @@ static live_motion *stick_motion_sample(motion_state *out) {
 }
 static pthread_once_t g_motion_once = PTHREAD_ONCE_INIT;
 static motion_map g_motion_map; static float g_motion_gain = 0.5f; static int g_motion_off, g_motion_log, g_phone_mode;
+// The phone as a controller in TV mode (motion_phone_as_controller): the lean from flat that counts as level. 70 degrees lies between a phone held up as for a photo and one leaning
+// back in the hands: from 40 to 100 degrees a turn left or right keeps at least 0.86 of its rate on the controller's own up axis
+static float g_phone_tilt = 70;
 static void motion_env(void) {
     const char *e = getenv("DM_MOTION"); g_motion_off = e && !atoi(e);
     if (!motion_map_parse(&g_motion_map, getenv("DM_MOTION_AXES"))) LOG("[hid] DM_MOTION_AXES='%s' is not like \"x,-z,y\": using x,y,z", getenv("DM_MOTION_AXES"));
@@ -1326,6 +1329,7 @@ static void motion_env(void) {
     if ((e = getenv("DM_MOTION_GAIN"))) g_motion_gain = (float)atof(e);
     g_motion_log = (e = getenv("DM_MOTION_LOG")) && atoi(e);
     e = getenv("DM_PHONE_MOTION"); g_phone_mode = !e || !strcmp(e, "auto") ? -1 : !!atoi(e);
+    if ((e = getenv("DM_PHONE_TILT")) && *e) { float v = (float)atof(e); if (v >= 0 && v <= 90) g_phone_tilt = v; else LOG("[hid] DM_PHONE_TILT='%s' is not 0 to 90 degrees: using %.0f", e, g_phone_tilt); }
 }
 static void motion_set_to(live_motion *m, int p, const float acc[3], const float rot[3], int source, uint64_t sample_ns);
 static void motion_set(int p, const float acc[3], const float rot[3], int source, uint64_t sample_ns) {
@@ -1380,7 +1384,18 @@ static void motion_set_to(live_motion *m, int p, const float acc[3], const float
     if (!source || m == &g_hid_motion[p]) motion_arb_sample(p, source == 2, acc_cur, gyro_cur, now);
 }
 void dm_motion_set(int p, const float acc[3], const float rot[3]) { motion_set(p, acc, rot, 0, 0); }
-void dm_motion_set_switch(int p, const float acc[3], const float rot[3]) { motion_set(p, acc, rot, 1, 0); }
+// The phone's own sensors, in the console's frame (x right, y to the picture's top, z toward the player). In handheld mode the phone is the console, and the game reads that frame.
+// In TV mode player 1 holds a full-key controller, whose frame is another (motion_phone_as_controller). A change of mode while playing starts the orientation again
+void dm_motion_set_switch(int p, const float acc[3], const float rot[3]) {
+    static _Atomic int was = -1;   // the frame of the last sample: 0 the console's, 1 a controller's
+    if (p) return;
+    pthread_once(&g_motion_once, motion_env);
+    int tv = dm_opmode() != 0 && g_phone_tilt > 0, old = atomic_exchange(&was, tv);
+    if (old >= 0 && old != tv) { pthread_mutex_lock(&g_phone_motion.mu); g_phone_motion.last_ns = 0; pthread_mutex_unlock(&g_phone_motion.mu); }
+    if (!tv) { motion_set(p, acc, rot, 1, 0); return; }
+    float a[3], w[3]; motion_phone_as_controller(g_phone_tilt, acc, a); motion_phone_as_controller(g_phone_tilt, rot, w);
+    motion_set(p, a, w, 1, 0);
+}
 void dm_motion_set_hid(int p, const float acc[3], const float rot[3], uint64_t t) { if (t) motion_set(p, acc, rot, 2, t); }
 void dm_motion_set_joy(int p, int side, const float acc[3], const float rot[3], uint64_t t) {
     if (t && p >= 0 && p < DM_PLAYERS && (side == 0 || side == 1)) { atomic_fetch_or(&g_joy_reported[p], 1u << side); motion_set_to(&g_joy_motion[p][side], p, acc, rot, 2, t); }

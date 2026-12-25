@@ -72,7 +72,7 @@ int dm_players_reported(void);   // the players the game sees: player 1 and each
 // Live controller motion (hle_hid.c, motion_fusion.h): player 0..DM_PLAYERS-1's gyro and accelerometer as GameController reports them, acceleration in G (gravity direction,
 // (0, 0, -1) face up) and rotation rate in rad/s, in Apple's controller frame. While samples keep coming the player's six-axis sensor follows the controller; dm_motion_clear stops it
 void dm_motion_set(int player, const float acc[3], const float rot[3]);
-void dm_motion_set_switch(int player, const float acc[3], const float rot[3]);   // player 0 only: the phone's own sensors in the Switch frame, kept separate; DM_MOTION_AXES does not apply
+void dm_motion_set_switch(int player, const float acc[3], const float rot[3]);   // player 0 only: the phone's own sensors in the console's frame, kept separate; turned into a controller's in TV mode (DM_PHONE_TILT); DM_MOTION_AXES does not apply
 void dm_motion_clear(int player);   // clears GameController motion; another fresh source can take over
 // Player 1's right stick drives the six-axis sensor while enabled. Changing the mode resets its pose to level.
 int dm_stick_motion_enabled(void);

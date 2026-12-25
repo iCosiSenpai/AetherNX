@@ -242,6 +242,15 @@ int main(void) {
     // turning the phone (landscape right) about its own long side, which is the picture's x axis: rotation about phone -y becomes rotation about Switch +x
     float rl[3] = {0, -1, 0}; motion_phone_to_switch(3, rl, o); CHECK(near(o[0], 1, 1e-6f) && near(o[1], 0, 1e-6f), "rotation axes follow the picture");
 
+    // the phone as a controller (TV mode): held at the lean that counts as level it reads flat; a turn about the vertical is yaw on z, looking up stays on x, a steering turn is roll on y
+    for (float tilt = 0; tilt <= 90; tilt += 45) {
+        float r = tilt * (float)M_PI / 180, hold[3] = {0, -sinf(r), -cosf(r)}, up[3] = {0, sinf(r), cosf(r)}, wheel[3] = {0, -cosf(r), sinf(r)}, look[3] = {1, 0, 0};
+        motion_phone_as_controller(tilt, hold, o); CHECK(near(o[0], 0, 1e-6f) && near(o[1], 0, 1e-6f) && near(o[2], -1, 1e-6f), "phone as a controller: its hold reads flat");
+        motion_phone_as_controller(tilt, up, o); CHECK(near(o[0], 0, 1e-6f) && near(o[1], 0, 1e-6f) && near(o[2], 1, 1e-6f), "phone as a controller: a turn left or right is yaw");
+        motion_phone_as_controller(tilt, wheel, o); CHECK(near(o[2], 0, 1e-6f) && near(fabsf(o[1]), 1, 1e-6f), "phone as a controller: a steering turn is roll, not yaw");
+        motion_phone_as_controller(tilt, look, o); CHECK(near(o[0], 1, 1e-6f) && near(o[1], 0, 1e-6f) && near(o[2], 0, 1e-6f), "phone as a controller: up and down unchanged");
+    }
+
     invalid_samples();
     rest_checks();
     lag_checks();

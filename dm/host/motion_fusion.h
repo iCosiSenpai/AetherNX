@@ -135,6 +135,14 @@ static inline void motion_phone_to_switch(int orient, const float in[3], float o
     default: out[0] = in[0]; out[1] = in[1]; out[2] = in[2]; break;
     }
 }
+// The same sample as a controller pointed at the picture would give it (hle_hid.c, console mode TV). There the game holds a full-key controller: lying level, its top (y) toward the
+// screen and its face (z) up, so turning left and right is a rotation about z. The phone is held up instead, its picture facing the player: in its own frame that turn is about y,
+// and only turning it like a steering wheel is about z. tilt: the lean from flat, in degrees, that counts as level (90 = upright, 0 = the console's own frame, unchanged).
+// A rotation about x, which both share, so looking up and down stays as it is, and the same map serves acceleration and rotation rate
+static inline void motion_phone_as_controller(float tilt, const float in[3], float out[3]) {
+    float r = tilt * (float)M_PI / 180, c = cosf(r), s = sinf(r), y = in[1], z = in[2];
+    out[0] = in[0]; out[1] = c * y - s * z; out[2] = s * y + c * z;
+}
 // Gyro rest offset of a controller the host receives raw rotation from (GameController: a DualSense at rest read 0.34, 0.20, -0.66 deg/s in Nintendo Switch Sports Resort's
 // session): a window of about MOTION_REST_S of samples in which the gyro varies by under MOTION_REST_GYRO_SPAN rad/s and the acceleration by under MOTION_REST_ACC_SPAN G per
 // axis is a controller lying or held still, and its mean rotation an offset candidate. A slow steady turn about gravity passes those spans too, so: a first offset needs two

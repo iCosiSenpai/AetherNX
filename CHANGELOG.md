@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Aiming with the iPhone's or iPad's motion works as you point it.** In TV mode, turning the device left and right turns the aim; before, only turning it like a steering wheel did. Prepare the game and install it again to have it.
+
 ## 2.4.0
 
 The built-in engine takes nxnative's work up to 2026-12-23 (d22f8e1b), and a few later fixes. Every game's shaders are made again at its next build.

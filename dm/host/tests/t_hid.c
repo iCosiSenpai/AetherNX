@@ -956,7 +956,21 @@ static void t_motion_live(void) {
     CHECK(fabsf(st[0].acc[0] - 0.5f) < 1e-4f, "auto: phone samples do not replace a fresh controller");
     dm_motion_clear(0);
     h_hid_SixStates(st, 1, &h);
-    CHECK(st[0].acc[1] == -1 && fabsf(st[0].dir[5] - 1) < 1e-4f, "auto: disconnect falls back to the phone's own upright orientation");
+    float lean = 20 * (float)M_PI / 180;   // upright is 20 degrees past the 70 that count as level
+    CHECK(fabsf(st[0].acc[2] + cosf(lean)) < 1e-4f && fabsf(st[0].acc[1] + sinf(lean)) < 1e-4f && fabsf(st[0].dir[5] - sinf(lean)) < 1e-4f,
+          "auto: disconnect falls back to the phone, as a controller nearly level");
+    // Upright phone turned left about the vertical at half a turn a second (TV mode): the controller yaws about its own up axis, and the way it points goes round the horizon
+    { const float up[3] = {0, -1, 0}, turn[3] = {0, (float)M_PI, 0};
+      motion_now += MOTION_STALE_NS + 1; dm_motion_set_switch(0, up, (float[]){0, 0, 0});
+      for (int i = 0; i < 25; i++) { motion_now += 10000000; dm_motion_set_switch(0, up, turn); }
+      h_hid_SixStates(st, 1, &h);
+      CHECK(fabsf(st[0].gyro[2] - 0.5f * cosf(lean)) < 1e-3f && fabsf(st[0].gyro[0]) < 1e-4f, "TV mode: turning the phone is yaw");
+      float *fwd = &st[0].dir[3]; CHECK(fabsf(atan2f(-fwd[0], fwd[1]) - (float)M_PI / 4) < 0.02f, "TV mode: the aim turns as far as the phone (45 degrees)");
+      // Handheld mode: the console's own frame, from the first sample after the change
+      g_mode = 0; motion_now += 10000000; dm_motion_set_switch(0, up, turn);
+      uint32_t hh[2], hid = NPAD_HANDHELD; CHECK(h_hid_SixHandles(hh, 2, &hid, STYLE_HANDHELD) >= 1, "handheld six-axis handle");
+      h_hid_SixStates(st, 1, &hh[0]); CHECK(st[0].acc[1] == -1 && fabsf(st[0].gyro[1] - 0.5f) < 1e-4f && fabsf(st[0].dir[5] - 1) < 1e-4f, "handheld mode: the console's frame, the orientation started again");
+      g_mode = 1; motion_now += 10000000; dm_motion_set_switch(0, up, (float[]){0, 0, 0}); }
     motion_now += MOTION_STALE_NS + 1;
     h_hid_SixStates(st, 1, &h);
     CHECK(st[0].acc[2] == -1 && st[0].acc[1] == 0, "stale phone data falls back to flat");
@@ -965,7 +979,7 @@ static void t_motion_live(void) {
     dm_motion_set(0, a, w);
     g_phone_mode = 1;
     h_hid_SixStates(st, 1, &h);
-    CHECK(st[0].acc[1] == -1, "forced phone: a controller publishing last cannot replace it");
+    CHECK(fabsf(st[0].acc[1] + sinf(lean)) < 1e-4f, "forced phone: a controller publishing last cannot replace it");
     g_phone_mode = 0;
     h_hid_SixStates(st, 1, &h);
     CHECK(st[0].acc[0] == a[0], "phone off: controller remains live");
@@ -1073,7 +1087,7 @@ static void t_motion_hid(void) {
     dm_motion_set_hid(1, flat, turn, motion_now); h_hid_SixStates(&st, 1, &h);
     CHECK(st.acc[0] == .5f, "HID: another player's raw data stays on its own sensor");
     dm_motion_set_hid(0, flat, turn, motion_now); dm_motion_set_switch(0, (float[]){0, -1, 0}, (float[]){0, 0, 0}); g_phone_mode = 1;
-    h_hid_SixStates(&st, 1, &h); CHECK(st.acc[1] == -1, "HID: forced phone selection still wins");
+    h_hid_SixStates(&st, 1, &h); CHECK(fabsf(st.acc[2] + cosf(20 * (float)M_PI / 180)) < 1e-4f, "HID: forced phone selection still wins");
     dm_motion_clear_hid(0); dm_motion_clear_hid(1); dm_motion_clear(0); g_phone_motion.last_ns = 0;
     // Cross-source static-GC vs live-HID arbitration (#4372):
     // 1) Static GC (exact zero or sub-milli-rev/s noise) stays in charge while HID is stationary or moves briefly (< 200 ms).
