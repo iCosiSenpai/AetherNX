@@ -52,6 +52,19 @@ struct CompanionWhatsNewRelease {
 /// Every release of the Companion. A release without a setting it touched has an empty `settings`; it still has its entry.
 enum CompanionWhatsNewCatalog {
     static let releases: [CompanionWhatsNewRelease] = [
+        CompanionWhatsNewRelease(version: "2.5.0", highlights: [
+            CompanionHighlight(symbol: "play.circle", title: "Your games play here",
+                               text: "A game the Mac installs goes inside this app, and Play starts it here. To play another, close the game and open AetherNX again."),
+            CompanionHighlight(symbol: "paintpalette", title: "Four themes, four pages",
+                               text: "Banners to swipe, a game that fills the screen, a showroom, a magazine: each with its own light, as on the Mac."),
+            CompanionHighlight(symbol: "gearshape", title: "Settings, page by page",
+                               text: "Appearance, library, Mac, help and support each have a button and a page of their own."),
+        ], settings: [
+            CompanionSettingReview(.theme, title: "Theme",
+                                   changed: "Each theme is now a page of its own kind. Try them here: the choice is on screen at once."),
+            CompanionSettingReview(.motion, title: "Motion",
+                                   changed: "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode."),
+        ]),
         CompanionWhatsNewRelease(version: "2.4.1", highlights: [
             CompanionHighlight(symbol: "gyroscope", title: "Aim by turning the device",
                                text: "In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac."),

@@ -1836,3 +1836,10 @@
 /* What's New 2.4.1 */
 "Aim by turning your iPhone or iPad" = "Mira girando iPhone o iPad";
 "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "In modalità TV, girare il dispositivo a destra e a sinistra ora sposta la mira, come quando inquadri una foto. Per averlo, prepara il gioco e installalo di nuovo.";
+"Games inside the Companion" = "I giochi dentro il Companion";
+"Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves." = "Installa mette il gioco dentro AetherNX Companion sul tuo iPhone o iPad, e si gioca lì: una sola app per tutti, ognuno con i suoi salvataggi.";
+"The Companion has a new look" = "Il Companion ha un aspetto nuovo";
+"Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them." = "I suoi quattro temi ora sono quattro pagine diverse, con la luce e i movimenti che hanno sul Mac. Installalo di nuovo per averli.";
+"One app to sideload" = "Una sola app da installare con SideStore";
+"For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it." = "Per SideStore, AltStore, Feather e Sideloadly, un comando crea un solo IPA del Companion con i tuoi giochi dentro. La guida su GitHub lo mostra.";
+"New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before." = "Novità della 2.5.0. Il gioco va dentro il Companion, se è stato installato da questo Mac sul dispositivo. Scegli “Ognuno come app a sé” per tenere i giochi come prima.";

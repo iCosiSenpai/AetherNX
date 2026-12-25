@@ -1819,3 +1819,10 @@
 /* What's New 2.4.1 */
 "Aim by turning your iPhone or iPad" = "iPhoneやiPadの向きで照準";
 "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "TVモードで、写真の構図を決めるようにデバイスを左右に向けると、照準が動くようになりました。使うには、ゲームを準備してもう一度インストールしてください。";
+"Games inside the Companion" = "Companionの中でゲームを";
+"Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves." = "「インストール」でゲームがiPhoneやiPadのAetherNX Companionの中に入り、そこで遊べます。Appは1つ、セーブデータはゲームごとに別々です。";
+"The Companion has a new look" = "Companionが新しい見た目に";
+"Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them." = "4つのテーマがそれぞれ別のページになり、Macと同じ光と動きが付きました。使うにはもう一度インストールしてください。";
+"One app to sideload" = "サイドロードするAppは1つ";
+"For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it." = "SideStore、AltStore、Feather、Sideloadly向けに、1つのコマンドで、ゲーム入りのCompanionのIPAを1つ作れます。方法はGitHubのガイドにあります。";
+"New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before." = "2.5.0の新機能です。このMacからデバイスにインストールしたCompanionがあれば、ゲームはその中に入ります。これまでどおりにするには「ゲームごとに単体のApp」を選んでください。";

@@ -323,3 +323,11 @@
 "Star on GitHub" = "GitHubでスター";
 "Report a Problem" = "問題を報告";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNXはiCosiSenpaiが作る無料のAppで、すべての機能はこれからも無料です。寄付は開発の継続を支えます。各ボタンはブラウザでページを開きます。";
+"Your games play here" = "ゲームをここでプレイ";
+"A game the Mac installs goes inside this app, and Play starts it here. To play another, close the game and open AetherNX again." = "MacがインストールしたゲームはこのAppの中に入り、「プレイ」でここから始まります。別のゲームをするには、ゲームを閉じてAetherNXを開き直してください。";
+"Four themes, four pages" = "4つのテーマ、4つのページ";
+"Banners to swipe, a game that fills the screen, a showroom, a magazine: each with its own light, as on the Mac." = "スワイプできるバナー、画面いっぱいのゲーム、ショールーム、雑誌。それぞれにMacと同じ独自の光があります。";
+"Settings, page by page" = "設定をページごとに";
+"Appearance, library, Mac, help and support each have a button and a page of their own." = "外観、ライブラリ、Mac、ヘルプ、応援に、それぞれボタンとページがあります。";
+"Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "テーマごとにページのつくりが変わりました。ここで試せます。選ぶとすぐに反映されます。";
+"Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "「フル」ではテーマの光も表示されるようになりました。プレイ中、画面に触れていないとき、低電力モードのときは自動で止まります。";

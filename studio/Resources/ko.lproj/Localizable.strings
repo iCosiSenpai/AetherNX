@@ -1818,3 +1818,10 @@
 /* What's New 2.4.1 */
 "Aim by turning your iPhone or iPad" = "iPhone이나 iPad를 돌려 조준";
 "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "TV 모드에서 사진 구도를 잡듯 기기를 좌우로 돌리면 이제 조준점이 움직여요. 사용하려면 게임을 준비해 다시 설치해 주세요.";
+"Games inside the Companion" = "Companion 안에서 게임하기";
+"Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves." = "설치하면 게임이 iPhone이나 iPad의 AetherNX Companion 안에 들어가고 거기서 플레이해요. 앱은 하나, 세이브 데이터는 게임마다 따로예요.";
+"The Companion has a new look" = "새로워진 Companion";
+"Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them." = "네 가지 테마가 이제 서로 다른 네 페이지가 되었고, Mac에서와 같은 빛과 움직임이 있어요. 다시 설치하면 쓸 수 있어요.";
+"One app to sideload" = "사이드로드할 앱은 하나";
+"For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it." = "SideStore, AltStore, Feather, Sideloadly용으로 명령 하나면 게임이 든 Companion IPA 하나를 만들어요. 방법은 GitHub 안내서에 있어요.";
+"New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before." = "2.5.0의 새로운 기능이에요. 이 Mac에서 기기에 Companion을 설치했다면 게임이 그 안에 들어가요. 예전처럼 쓰려면 ‘게임마다 전용 앱’을 선택하세요.";
