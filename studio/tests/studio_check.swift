@@ -1054,9 +1054,9 @@ _ = await startsNow.value
 expect(!turns.beginSettling("a") && turns.beginSettling("b"), "not while its app is being started; another game's is")
 turns.endSettling(); turns.endStart("a")
 expect(turns.beginSettling("a"), "and again once it is up")
-let waited = ContinuousClock.now
+let startAsked = ContinuousClock.now
 await turns.beginStart("a", limit: .milliseconds(300))
-expect(ContinuousClock.now - waited >= .milliseconds(250), "a start waits for the move under way, and not for ever")
+expect(ContinuousClock.now - startAsked >= .milliseconds(250), "a start waits for the move under way, and not for ever")
 turns.endSettling(); turns.endStart("a")
 
 // A build that installs its engine first: the install's stages, then the build's, whose counter starts again
