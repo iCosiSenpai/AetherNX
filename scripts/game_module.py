@@ -49,7 +49,8 @@ def pack(app, title, out):
     """The built app as the framework <title ID>.framework in the folder `out`: what a sideloading tool signs inside an IPA, and what the Companion looks for"""
     dst = Path(out) / f'{title}.framework'
     shutil.rmtree(dst, ignore_errors=True); dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['/bin/cp', '-cR', str(app), str(dst)], check=True)
+    if sys.platform == 'darwin': subprocess.run(['/bin/cp', '-cR', str(app), str(dst)], check=True)   # a clone: no second copy on the disk
+    else: shutil.copytree(app, dst, symlinks=True)   # the portable checks
     for name in ('_CodeSignature', 'embedded.mobileprovision', 'PkgInfo'):
         p = dst / name
         if p.is_dir(): shutil.rmtree(p)
