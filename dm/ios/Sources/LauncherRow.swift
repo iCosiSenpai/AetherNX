@@ -127,13 +127,13 @@ struct ControllerSettingRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(row.name)
-            Text(row.detail).font(.footnote).foregroundStyle(.secondary)
+            Text(row.detail).font(.footnote).foregroundStyle(.dim)
             if row.player >= 0 {
                 Picker("Player", selection: Binding(get: { row.player }, set: { controllers.move(row.id, to: $0) })) {
                     ForEach(controllers.firstPlayer..<8, id: \.self) { Text("Player \($0 + 1)").tag($0) }
                 }
                 .disabled(controllers.merge)
-            } else { Text(row.supported ? "All players are taken." : "No extended gamepad profile: not used.").font(.footnote).foregroundStyle(.secondary) }
+            } else { Text(row.supported ? "All players are taken." : "No extended gamepad profile: not used.").font(.footnote).foregroundStyle(.dim) }
         }
         .focusRing(focused, tint)
         .id(LauncherFocus.controller(row.id).scrollID)
@@ -149,7 +149,7 @@ struct ConnectedControllers: View {
         Box {
             if controllers.rows.isEmpty {
                 RowLabel(icon: "gamecontroller") {
-                    Text("Pair a controller in the system's Bluetooth settings, or connect a USB cable where supported.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Pair a controller in the system's Bluetooth settings, or connect a USB cable where supported.").font(.footnote).foregroundStyle(.dim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -245,7 +245,7 @@ struct GameTint {
 /// What a game controller can focus, in screen order: Play, the rows, then the page's own controls. The Advanced page has its Back first.
 enum LauncherFocus: Hashable {
     case controller(ObjectIdentifier)
-    case play, back, row(String), user, advanced, cloud, cloudOff, cloudAuto, lanPeers, prewarmUpdate, prewarmUpload, reset, showAtLaunch, quit, support(String), online, onlineAccount
+    case play, back, row(String), group(String), user, advanced, cloud, cloudOff, cloudAuto, lanPeers, prewarmUpdate, prewarmUpload, reset, showAtLaunch, quit, support(String), online, onlineAccount
     /// The id the page's vertical scroll brings into view
     var scrollID: String {
         switch self {
@@ -258,6 +258,7 @@ enum LauncherFocus: Hashable {
         case .prewarmUpdate, .prewarmUpload: return "prewarm"
         case .reset: return "reset"
         case .advanced: return "advanced"
+        case .group(let name): return "group." + name
         case .showAtLaunch, .quit: return "footer"
         case .support(let e): return "support." + e
         case .online, .onlineAccount: return "online"
@@ -376,7 +377,7 @@ struct PadHint: View {
                 Label("Back", systemImage: nav.glyphs.b)
                 Label("Play", systemImage: nav.glyphs.menu)
             }
-            .font(.footnote).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
+            .font(.footnote).foregroundStyle(.dim).labelStyle(.titleAndIcon)
             .accessibilityElement(children: .combine)
         }
     }
@@ -482,17 +483,18 @@ enum Surface {
 struct Box<Rows: View>: View {
     var inset = true
     @ViewBuilder let rows: Rows
+    @Environment(\.look) private var look
 
     var body: some View {
         VStack(spacing: 0) {
             Group(subviews: rows) { subviews in
                 ForEach(Array(subviews.enumerated()), id: \.element.id) { i, row in
-                    if i > 0 { Divider().padding(.horizontal, 10) }
+                    if i > 0 { Divider().overlay(look.name == nil ? .clear : look.boxLine).padding(.horizontal, 10) }
                     row.padding(.horizontal, inset ? 10 : 0).padding(.vertical, inset ? 8 : 0).frame(minHeight: inset ? 40 : 0)
                 }
             }
         }
-        .background(Surface.box, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .modifier(LookSurface())
     }
 }
 
@@ -501,7 +503,7 @@ struct BoxTitle: View {
     let text: String
     var first = false
     var body: some View {
-        Text(text).font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10).padding(.top, first ? 4 : 12).padding(.bottom, 0)
+        LookHeading(text: text).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10).padding(.top, first ? 4 : 12).padding(.bottom, 0)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -515,7 +517,7 @@ struct RowLabel<Lines: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            RowSymbol(name: icon).foregroundStyle(changed ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)).frame(width: 20)
+            RowSymbol(name: icon).foregroundStyle(changed ? AnyShapeStyle(.tint) : AnyShapeStyle(.dim)).frame(width: 20)
                 #if os(macOS)
                 .help(changed ? changedHelp : "")
                 #endif
@@ -538,7 +540,7 @@ struct GameIcon: View {
             } else {
                 ZStack {
                     Rectangle().fill(.quaternary)
-                    Image(systemName: "gamecontroller.fill").font(.system(size: side * 0.42)).foregroundStyle(.secondary)
+                    Image(systemName: "gamecontroller.fill").font(.system(size: side * 0.42)).foregroundStyle(.dim)
                 }
             }
         }
@@ -548,6 +550,12 @@ struct GameIcon: View {
         .shadow(color: .black.opacity(0.13), radius: side / 26, y: side / 70)
         .accessibilityHidden(true)
     }
+}
+
+/// The symbol of each group of settings (settings.tsv's sections), and of the in-game menu's own
+enum GroupSymbols {
+    static let all = ["Game": "gamecontroller", "Picture": "photo", "Screen": "rectangle.inset.filled", "Sound": "speaker.wave.2", "Controls": "dpad", "Rumble": "water.waves",
+                      "Performance": "gauge.with.dots.needle.67percent"]
 }
 
 /// The symbol before each setting's row (an SF Symbol's name, or one of `drawn`), by the variable the row sets.
@@ -669,6 +677,7 @@ struct SettingLine: View, Equatable {
     let focused: Bool
     let tint: GameTint
     let set: (String) -> Void
+    @Environment(\.look) private var look
     @State private var held: Bool?   // kept from slider drag start until end so dragging across the default does not flash Reset
 
     init(_ s: Setting, _ m: LauncherModel, focused: Bool = false, tint: GameTint = .system) {
@@ -727,32 +736,18 @@ struct SettingLine: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                RowLabel(icon: Symbols.rows[s.env] ?? "gearshape", changed: changed, changedHelp: String(localized: "Changed. Tested default: \(defaultLabel)")) {
-                    HStack(spacing: 6) {
-                        Text(s.label).opacity(fixedBy == nil ? 1 : 0.5)
-                        if !s.note.isEmpty { InfoButton(title: s.label, text: s.note) }
-                        if changed, resets {
-                            Button("Reset") { set(s.def) }
-                                #if os(macOS)
-                                .buttonStyle(.link)
-                                .help("Tested default: \(defaultLabel)")
-                                #else
-                                .buttonStyle(.plain).foregroundStyle(.tint)
-                                #endif
-                                .font(.callout)
-                                .accessibilityLabel("Reset \(s.label) to its tested default, \(defaultLabel)")
-                                .transition(.opacity)
-                        }
-                    }
-                    if let fixedBy { Text(fixedBy).font(.footnote).foregroundStyle(.secondary) }
-                }
-                Spacer(minLength: 8)
-                control.disabled(fixedBy != nil)
+            #if os(macOS)
+            HStack(spacing: 12) { name; Spacer(minLength: 8); control.accented(look).disabled(fixedBy != nil) }
+            #else
+            // An iPhone held upright: a name and a wide control do not fit on one line, and the control goes under the name, at the margin of the words
+            NameAndControl(indent: s.kind == "choice" && !segmented ? 18 : 30) {   // a menu has a margin of its own
+                name
+                control.accented(look).disabled(fixedBy != nil)
             }
+            #endif
             if let invalid {
                 Label(invalid, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true).padding(.leading, 30)
+                    .font(.footnote).foregroundStyle(look.warning).fixedSize(horizontal: false, vertical: true).padding(.leading, 30)
             }
         }
         .animation(.easeOut(duration: 0.15), value: changed)
@@ -766,11 +761,33 @@ struct SettingLine: View, Equatable {
         .id(LauncherFocus.row(s.env).scrollID)
     }
 
+    private var name: some View {
+        RowLabel(icon: Symbols.rows[s.env] ?? "gearshape", changed: changed, changedHelp: String(localized: "Changed. Tested default: \(defaultLabel)")) {
+            HStack(spacing: 6) {
+                Text(s.label).opacity(fixedBy == nil ? 1 : 0.5)
+                if !s.note.isEmpty { InfoButton(title: s.label, text: s.note) }
+                if changed, resets {
+                    Button("Reset") { set(s.def) }
+                        #if os(macOS)
+                        .buttonStyle(.link)
+                        .help("Tested default: \(defaultLabel)")
+                        #else
+                        .buttonStyle(.plain).foregroundStyle(.tint)
+                        #endif
+                        .font(.callout)
+                        .accessibilityLabel("Reset \(s.label) to its tested default, \(defaultLabel)")
+                        .transition(.opacity)
+                }
+            }
+            if let fixedBy { Text(fixedBy).font(.footnote).foregroundStyle(.dim) }
+        }
+    }
+
     @ViewBuilder private var control: some View {
         switch s.kind {
         case "choice":
             if fixedBy != nil, !options.contains(where: { $0[0] == value }) {
-                Text(value.isEmpty ? String(localized: "(empty)") : value).foregroundStyle(.secondary).lineLimit(1)
+                Text(value.isEmpty ? String(localized: "(empty)") : value).foregroundStyle(.dim).lineLimit(1)
             } else if segmented {
                 SlidingChoice(title: s.label, options: options, value: value, set: set)
             } else {
@@ -782,7 +799,7 @@ struct SettingLine: View, Equatable {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .tint(.secondary)
+                .tint(look.dim)
                 #endif
             }
         case "range":
@@ -797,10 +814,10 @@ struct SettingLine: View, Equatable {
                         .frame(width: s.base == nil ? 140 : 115)
                         .accessibilityLabel(s.label)
                         .accessibilityValue(label)
-                    Text(label).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).frame(minWidth: 44, alignment: .trailing).fixedSize()
+                    Text(label).monospacedDigit().foregroundStyle(.dim).lineLimit(1).frame(minWidth: 44, alignment: .trailing).fixedSize()
                 }
             case .raw(let text):
-                Text(text.isEmpty ? String(localized: "(empty)") : text).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                Text(text.isEmpty ? String(localized: "(empty)") : text).monospacedDigit().foregroundStyle(.dim).lineLimit(1)
             }
         default:
             Toggle(s.label, isOn: Binding(get: { value == s.onValue }, set: { set($0 ? s.onValue : s.offValue) }))
@@ -812,18 +829,23 @@ struct SettingLine: View, Equatable {
     }
 }
 
-/// What a setting does, on demand: a small info button after its name.
+/// What a setting does, on demand: a small info button after its name, and its words in a popover. Every row of the settings screen and of the in-game menu has one.
 struct InfoButton: View {
     let title, text: String
     @State private var shown = false
     @State private var over = false
+    @Environment(\.look) private var look
 
+    #if os(macOS)
     static let reach: CGFloat = 4
+    #else
+    static let reach: CGFloat = 12   // a finger's: the symbol stays small, what answers a touch is 44 points
+    #endif
 
     var body: some View {
         Button { shown.toggle() } label: {
             Image(systemName: "info.circle").symbolVariant(shown ? .fill : .none)
-                .foregroundStyle(shown || over ? HierarchicalShapeStyle.primary : .secondary)
+                .foregroundStyle(shown || over ? AnyShapeStyle(.primary) : AnyShapeStyle(.dim))
                 .padding(Self.reach).contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -838,13 +860,18 @@ struct InfoButton: View {
         .popover(isPresented: $shown) {
             // The popover takes its content's ideal size, so the text must report its wrapped height; the scroll view keeps the largest text sizes readable.
             ScrollView {
-                FittedWidth(cap: 260) { Text(text).font(.footnote) }
-                    .padding(14)
+                VStack(alignment: .leading, spacing: 6) {
+                    FittedWidth(cap: 280) { Text(title).font(.headline) }
+                    FittedWidth(cap: 280) { Text(text).font(.callout) }
+                }
+                .padding(16)
             }
             .scrollBounceBehavior(.basedOnSize)
             // The popover has a minimum height; a one-line note is centred in it rather than pinned to the top.
             .defaultScrollAnchor(.center, for: .alignment)
             .presentationCompactAdaptation(.popover)
+            .wearing(look)
+            .presentationBackground(look.ground)
         }
         #endif
         .accessibilityLabel("About \(title)")
@@ -966,7 +993,7 @@ struct MenuChoice: View {
         HStack(spacing: 6) {
             PopUp(title: title, options: options, value: value, set: set, button: button)
             Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.dim)
                 .frame(width: 20, height: 20)
                 .background(Circle().fill(Color.primary.opacity(lit ? 0 : 0.07)))
                 .opacity(enabled ? 1 : 0.5)
@@ -1065,6 +1092,7 @@ struct SlidingChoice: View {
     let set: (String) -> Void
     @State private var held: Int?
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.look) private var look
     #if os(macOS)
     @Environment(\.controlActiveState) private var active
     #endif
@@ -1098,7 +1126,7 @@ struct SlidingChoice: View {
             if !options.isEmpty {
                 thumb.foregroundStyle(key ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.18)))
                 labels(cell).foregroundStyle(.primary)
-                if key { labels(cell).foregroundStyle(.white).mask(thumb) }
+                if key { labels(cell).foregroundStyle(look.onAccent).mask(thumb) }
             }
         }
         .frame(width: Self.width, height: Self.height)
@@ -1149,12 +1177,12 @@ struct AdvancedNavRow: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
-                RowSymbol(name: "slider.horizontal.3").foregroundStyle(changed > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)).frame(width: 20)
+                RowSymbol(name: "slider.horizontal.3").foregroundStyle(changed > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.dim)).frame(width: 20)
                 Text("Advanced settings")
                 Spacer(minLength: 8)
                 if changed > 0 {
                     Group { if changed == 1 { Text("1 changed") } else { Text("\(changed) changed") } }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.dim)
                         .contentTransition(.numericText(value: Double(changed)))
                 }
                 Image(systemName: "chevron.right")
@@ -1248,7 +1276,7 @@ struct LanPeersRow: View {
                     InfoButton(title: String(localized: "Players on this network"),
                                text: String(localized: "Addresses of the other players, separated by commas, when they do not appear on their own. Each must be on this Wi-Fi or Ethernet."))
                 }
-                if let fixedBy { Text(fixedBy).font(.footnote).foregroundStyle(.secondary) }
+                if let fixedBy { Text(fixedBy).font(.footnote).foregroundStyle(.dim) }
             }
             TextField("192.168.0.101, 192.168.0.102", text: $text)
                 .textFieldStyle(.roundedBorder)
@@ -1286,8 +1314,11 @@ struct PrewarmManifestRow: View {
     var body: some View {
         HStack(spacing: 12) {
             RowLabel(icon: "arrow.down.circle") {
-                Text(PrewarmManifestUpdate.label)
-                Text(status).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    Text(PrewarmManifestUpdate.label)
+                    InfoButton(title: PrewarmManifestUpdate.label, text: PrewarmManifestUpdate.explain)
+                }
+                Text(status).font(.footnote).foregroundStyle(.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if updating { ProgressView().controlSize(.small) }
@@ -1322,6 +1353,7 @@ struct PrewarmUploadRow: View {
     var focused = false
     var tint: GameTint = .system
     @AppStorage(PrewarmUpload.setting) private var enabled = true
+    @Environment(\.look) private var look
 
     var body: some View {
         HStack(spacing: 12) {
@@ -1333,7 +1365,7 @@ struct PrewarmUploadRow: View {
             }
             Spacer(minLength: 8)
             Toggle(PrewarmUpload.label, isOn: Binding(get: { enabled }, set: { PrewarmUpload.setEnabled($0) }))
-                .labelsHidden().toggleStyle(.switch)
+                .labelsHidden().accented(look).toggleStyle(.switch)
                 #if os(macOS)
                 .controlSize(.mini)
                 #endif
@@ -1389,7 +1421,69 @@ enum EnvFiles {
     }
 }
 
-/// The secondary Advanced settings page's body, shared: the settings that are not basic, by section (the other players' addresses under Local wireless while it is on),
+/// The env files in use, one box each
+struct EnvFilesBoxes: View {
+    @ObservedObject var m: LauncherModel
+
+    var body: some View {
+        let files = EnvFiles.read
+        if !files.isEmpty {
+            BoxTitle(text: files.count == 1 ? String(localized: "Env file") : String(localized: "Env files"))
+            ForEach(Array(files.enumerated()), id: \.offset) { i, file in
+                Box {
+                    ForEach(file.lines, id: \.key) { line in
+                        HStack(spacing: 8) {
+                            Text(line.key).font(.system(.body, design: .monospaced)).lineLimit(1).layoutPriority(1)
+                            if let name = m.settings.first(where: { $0.env == line.key })?.label { Text(name).foregroundStyle(.dim).lineLimit(1) }
+                            Spacer(minLength: 12)
+                            Text(line.value).font(.system(.body, design: .monospaced)).foregroundStyle(.dim).lineLimit(1).truncationMode(.middle)
+                                #if os(macOS)
+                                .help(line.value)
+                                #endif
+                        }
+                        .textSelection(.enabled)
+                    }
+                }
+                HStack(spacing: 6) {
+                    Text(EnvFiles.shown(file.path)).foregroundStyle(.dim).lineLimit(1).truncationMode(.middle)
+                        #if os(macOS)
+                        .help(file.path)
+                        #endif
+                    #if os(macOS)
+                    Spacer(minLength: 8)
+                    Button("Show in Finder") { NSWorkspace.shared.selectFile(file.path, inFileViewerRootedAtPath: "") }.buttonStyle(.link)
+                    #endif
+                }
+                .font(.footnote)
+                .padding(.horizontal, 10).padding(.bottom, i == files.count - 1 ? 0 : 4)
+            }
+        }
+    }
+}
+
+/// Every setting back to what the game was tested with
+struct ResetSettings: View {
+    @ObservedObject var m: LauncherModel
+    @ObservedObject var nav: LauncherNav
+    let tint: GameTint
+
+    var body: some View {
+        Button("Reset to Tested Defaults") { m.reset() }
+            #if os(macOS)
+            .controlSize(.small)
+            .help("Every setting goes back to what this game was tested with. Your choices are forgotten when you press Play.")
+            #else
+            .buttonStyle(.bordered)
+            #endif
+            .disabled(!m.changed)
+            .focusRing(nav.isFocused(.reset), tint, radius: 8)
+            .frame(maxWidth: .infinity).padding(.top, 16)
+            .id(LauncherFocus.reset.scrollID)
+        Text("Values set by an env file stay.").font(.footnote).foregroundStyle(.dim).frame(maxWidth: .infinity)
+    }
+}
+
+/// The secondary Advanced settings page's body (the Mac window's; the iPhone opens each group as a page, Launcher.swift): the settings that are not basic, by section (the other players' addresses under Local wireless while it is on),
 /// the connected controllers, the env files in use, and Reset to Tested Defaults.
 struct AdvancedSettingsContent: View {
     @ObservedObject var m: LauncherModel
@@ -1400,7 +1494,6 @@ struct AdvancedSettingsContent: View {
 
     var body: some View {
         let sections = m.sections(basic: false).filter { !m.rows(in: $0, basic: false).isEmpty }
-        let files = EnvFiles.read
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(sections.enumerated()), id: \.element) { i, section in
                 BoxTitle(text: Setting.text(section), first: i == 0)   // the list's own name stays what the code compares ("Controls")
@@ -1413,49 +1506,8 @@ struct AdvancedSettingsContent: View {
             }
             BoxTitle(text: String(localized: "Connected controllers"), first: sections.isEmpty)
             ConnectedControllers(controllers: controllers, tint: tint) { nav.isFocused(.controller($0)) }
-            if !files.isEmpty {
-                BoxTitle(text: files.count == 1 ? String(localized: "Env file") : String(localized: "Env files"))
-                ForEach(Array(files.enumerated()), id: \.offset) { i, file in
-                    Box {
-                        ForEach(file.lines, id: \.key) { line in
-                            HStack(spacing: 8) {
-                                Text(line.key).font(.system(.body, design: .monospaced)).lineLimit(1).layoutPriority(1)
-                                if let name = m.settings.first(where: { $0.env == line.key })?.label { Text(name).foregroundStyle(.secondary).lineLimit(1) }
-                                Spacer(minLength: 12)
-                                Text(line.value).font(.system(.body, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                                    #if os(macOS)
-                                    .help(line.value)
-                                    #endif
-                            }
-                            .textSelection(.enabled)
-                        }
-                    }
-                    HStack(spacing: 6) {
-                        Text(EnvFiles.shown(file.path)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                            #if os(macOS)
-                            .help(file.path)
-                            #endif
-                        #if os(macOS)
-                        Spacer(minLength: 8)
-                        Button("Show in Finder") { NSWorkspace.shared.selectFile(file.path, inFileViewerRootedAtPath: "") }.buttonStyle(.link)
-                        #endif
-                    }
-                    .font(.footnote)
-                    .padding(.horizontal, 10).padding(.bottom, i == files.count - 1 ? 0 : 4)
-                }
-            }
-            Button("Reset to Tested Defaults") { m.reset() }
-                #if os(macOS)
-                .controlSize(.small)
-                .help("Every setting goes back to what this game was tested with. Your choices are forgotten when you press Play.")
-                #else
-                .buttonStyle(.bordered)
-                #endif
-                .disabled(!m.changed)
-                .focusRing(nav.isFocused(.reset), tint, radius: 8)
-                .frame(maxWidth: .infinity).padding(.top, 16)
-                .id(LauncherFocus.reset.scrollID)
-            Text("Values set by an env file stay.").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+            EnvFilesBoxes(m: m)
+            ResetSettings(m: m, nav: nav, tint: tint)
         }
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 20)
     }
@@ -1472,6 +1524,11 @@ struct AdvancedSettingsContent: View {
         if !controllers.merge { o += controllers.rows.filter { $0.player >= 0 }.map { .controller($0.id) } }
         if m.changed { o.append(.reset) }
         return o
+    }
+
+    /// The number of settings of one group's page that differ from the tested defaults
+    static func changedCount(_ m: LauncherModel, in section: String) -> Int {
+        m.settings.filter { $0.sectionTitle == section && !$0.basic && !m.fixed.contains($0.env) && !$0.isDefault(m.values[$0.env] ?? $0.def) }.count
     }
 
     /// The number of settings on this page that differ from the tested defaults (the main page's Advanced row)

@@ -128,6 +128,7 @@ struct RootView: View {
                 publishSnapshot()
             }
         }
+        .onChange(of: look.effective(paired: !link.pairings.isEmpty), initial: true) { _, theme in player.look = theme }
         .onChange(of: look.effective(paired: !link.pairings.isEmpty)) { _, _ in publishSnapshot() }
         .onChange(of: link.showsPage, initial: true) { _, wanted in
             if wanted {

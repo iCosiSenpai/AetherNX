@@ -105,7 +105,7 @@ def launcher_sources():   # units the launcher compiles, and the headers those u
 
 def swift_sources():   # the settings window, with the iOS launcher's model, rows, support links, cloud-save report, prewarm upload and the game folder's mods (GameExtras.swift)
     ios = HERE.parent / 'ios/Sources'
-    return [HERE / 'Launcher.swift', *(ios / name for name in ('LauncherSettings.swift', 'LauncherRow.swift', 'LauncherUsers.swift', 'SupportLinks.swift', 'SaveSyncReport.swift', 'PrewarmUpload.swift',
+    return [HERE / 'Launcher.swift', *(ios / name for name in ('LauncherSettings.swift', 'LauncherRow.swift', 'GameLook.swift', 'LauncherUsers.swift', 'SupportLinks.swift', 'SaveSyncReport.swift', 'PrewarmUpload.swift',
                                                               'GameExtras.swift', 'CloudFolders.swift'))]
 
 

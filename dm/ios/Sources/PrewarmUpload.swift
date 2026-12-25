@@ -405,6 +405,7 @@ enum PrewarmManifestUpdate {
     }
 
     static var label: String { String(localized: "Update prewarm list") }
+    static var explain: String { String(localized: "The graphics this game needs, so they are ready before you meet them. The newest list comes from AetherNX's repository on GitHub.") }
     static var defaultDetail: String { String(localized: "Downloads this game's latest prewarm list from AetherNX's repository on GitHub.") }
     static let maxCompressedBytes = 32 * 1024 * 1024
     static let maxInflatedBytes = 256 * 1024 * 1024

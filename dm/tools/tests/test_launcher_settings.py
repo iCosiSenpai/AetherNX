@@ -16,7 +16,7 @@ settings = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(settings)
 
 BOTW, WONDER = '01007EF00011E000', '010015100B514000'
-PERFORMANCE_NVN = ['DM_PRESENT_SNAP', 'DM_PSO_MTL4', 'DM_PSO_PREBUILD', 'DM_PSO_WARM_MAX', 'DM_NVN_ENC_THREAD', 'DM_FPS_HOLD', 'DM_METAL_HUD']
+PERFORMANCE_NVN = ['DM_PRESENT_SNAP', 'DM_FPS_HOLD', 'DM_PSO_MTL4', 'DM_PSO_PREBUILD', 'DM_PSO_WARM_MAX', 'DM_NVN_ENC_THREAD', 'DM_METAL_HUD']
 
 
 def build(gid, api, platform=None, fixups=()):   # fixups: the keys main's rewriter table declares (FPS_STATE_OFF: the frame step of Breath of the Wild 1.9.0)
@@ -36,7 +36,7 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_game_language_row_offers_the_games_own_or_every_language_when_unknown(self):
         self.assertNotIn('DM_LANG', rows_with_languages(['ja']))   # one language: nothing to pick
         s = rows_with_languages(['en-US', 'ja'])['DM_LANG']
-        self.assertEqual((s['options'], s['note']), ([['en-US', 'American English'], ['ja', 'Japanese']], ''))
+        self.assertEqual((s['options'], s['note']), ([['en-US', 'American English'], ['ja', 'Japanese']], "The language of the game's texts and, in some games, of its voices."))
         s = rows_with_languages([])['DM_LANG']   # no control data: a dump, a NUP without a NACP
         self.assertEqual(s['options'], [list(l) for l in settings.nacp.LANGUAGES])
         self.assertEqual((s['default'], s['note']), ('en-US', settings.UNKNOWN_LANGUAGES))
@@ -45,7 +45,7 @@ class LauncherSettingsTests(unittest.TestCase):
         for api, gid in [('nvn', BOTW), ('vulkan', '0100535012974000'), ('gl', '010014E00DB56000')]:
             with self.subTest(api=api):
                 s = build(gid, api)['DM_PRESENT_UPSCALE']
-                self.assertEqual((s['kind'], s['section'], s['default']), ('choice', 'Game', 'off'))
+                self.assertEqual((s['kind'], s['section'], s['default']), ('choice', 'Picture', 'off'))
                 self.assertEqual(s['options'], [['off', 'Standard'], ['metalfx', 'MetalFX']])
 
     def test_hdr_is_opt_in_on_both_platforms(self):   # the host reads DM_HDR 1 and 2 (nvn_mtl.m hdr_mode, hle_vi.c); every graphics API presents through the same path
@@ -53,7 +53,7 @@ class LauncherSettingsTests(unittest.TestCase):
             for api, gid in [('nvn', BOTW), ('vulkan', '0100535012974000'), ('gl', '010014E00DB56000')]:
                 with self.subTest(platform=platform, api=api):
                     s = build(gid, api, platform)['DM_HDR']   # no modules: no HDR query, so no Game's HDR
-                    self.assertEqual((s['kind'], s['section'], s['default']), ('choice', 'Game', '0'))
+                    self.assertEqual((s['kind'], s['section'], s['default']), ('choice', 'Picture', '0'))
                     self.assertEqual(s['options'], [['0', 'Off'], ['1', 'BT.2446']])
 
     def test_games_hdr_is_listed_only_when_main_or_an_nro_imports_the_hdr_query(self):
@@ -152,7 +152,7 @@ class LauncherSettingsTests(unittest.TestCase):
                     self.assertEqual('DM_DISPLAY_RES' in rows, expect)
                     if expect:
                         s = rows['DM_DISPLAY_RES']
-                        self.assertEqual((s['kind'], s['section'], s['default'], s['needs']), ('choice', 'Game', 'auto', 'DM_OPMODE=1'))
+                        self.assertEqual((s['kind'], s['section'], s['default'], s['needs']), ('choice', 'Picture', 'auto', 'DM_OPMODE=1'))
                         self.assertEqual(s['options'], want_opts)
                     self.assertEqual(conforms(listed, schema, schema), [])
 
@@ -201,7 +201,7 @@ class LauncherSettingsTests(unittest.TestCase):
                 if api == 'nvn':
                     s = rows['DM_PRESENT_SNAP']
                     self.assertEqual((s['kind'], s['section'], s['default']), ('toggle', 'Performance', '1'))   # Breath of the Wild's profile: present_snap on
-                    self.assertIn('latency', s['note'])
+                    self.assertIn('delay', s['note'])   # what it costs
 
     def test_picture_rows_and_texture_filtering(self):
         for api, gid in [('nvn', BOTW), ('vulkan', '0100535012974000'), ('gl', '010014E00DB56000')]:
@@ -226,7 +226,8 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertEqual(botw['DM_PSO_WARM_MAX']['options'], [['0', 'No limit'], ['3000', '3000'], ['6000', '6000'], ['12000', '12000'], ['20000', '20000'], ['30000', '30000']])
         self.assertNotIn('DM_PSO_WARM_MAX', build('0100535012974000', 'vulkan'))
         self.assertNotIn('DM_PSO_WARM_MAX', build('010014E00DB56000', 'gl'))
-        self.assertEqual(list(dict.fromkeys(s['section'] for s in botw.values())), ['Game', 'Controls', 'Performance'])
+        self.assertEqual(list(dict.fromkeys(s['section'] for s in botw.values())), ['Game', 'Picture', 'Screen', 'Sound', 'Controls', 'Rumble', 'Performance'])
+        self.assertEqual([e for e, s in botw.items() if not s['note']], [])   # each row's info button says what it is
         self.assertNotIn('DM_FPS_HOLD', wonder)   # no frame step, as the Frame rate row
         self.assertNotIn('DM_FPS_HOLD', build(BOTW, 'nvn'))   # a build without the frame step state (FPS_STATE_OFF): holding frames does nothing there
         self.assertIn('first start', botw['DM_PSO_PREBUILD']['note'])   # it runs once in the prepare step, before the first frame
@@ -270,7 +271,7 @@ class LauncherSettingsTests(unittest.TestCase):
         for key in ('DM_VIEWPORT_CUSTOM', 'DM_VIEWPORT_SCALE', 'DM_VIEWPORT_X', 'DM_VIEWPORT_Y'):
             self.assertNotIn(key, mac)
         toggle = ios['DM_VIEWPORT_CUSTOM']
-        self.assertEqual((toggle['kind'], toggle['default'], toggle['on'], toggle['off'], toggle['section']), ('toggle', '0', '1', '0', 'Game'))
+        self.assertEqual((toggle['kind'], toggle['default'], toggle['on'], toggle['off'], toggle['section']), ('toggle', '0', '1', '0', 'Screen'))
         for key, lo, default, step in (('SCALE', 0.6, '1.00', 0.05), ('X', -1, '0', 0.25), ('Y', -1, '0', 0.25)):
             row = ios[f'DM_VIEWPORT_{key}']
             self.assertEqual((row['kind'], row['min'], row['max'], row['default'], row['step']), ('range', lo, 1, default, step))
@@ -303,7 +304,7 @@ class LauncherSettingsTests(unittest.TestCase):
             listed = settings.build(BOTW, tmp, Path(tmp) / 'control.nacp')
         rows = {s['env']: s for s in listed['settings']}
         self.assertEqual(listed['schema'], 1)
-        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_PAD_BUTTONS', 'DM_RUMBLE'])
+        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_OPMODE', 'DM_LANG', 'DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_PAD_BUTTONS', 'DM_RUMBLE'])
         self.assertEqual(rows['DM_RUMBLE_GAIN']['needs'], 'DM_RUMBLE=1')
         self.assertFalse({'level', 'needs'} & set(rows['DM_METAL_HUD']), 'a row without meta has no optional fields')
 

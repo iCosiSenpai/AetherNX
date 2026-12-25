@@ -1,9 +1,10 @@
 // In-game menu: opened over the paused game by the touch controls' menu button, a controller's Home button, or − and + held together (DmGamepad.m, front_ios.m dm_ingame_menu_request).
-// A panel at the trailing edge with the game's last picture dimmed beside it. The picture settings and the touch controls change at once; a setting the host reads only when the
+// A panel at the trailing edge with the game's last picture dimmed beside it, in the look AetherNX Companion shows (GameLook.swift). Its first page has the screenshot, Mute sound
+// and a button for each group of settings, which opens the group's own page; every row has an info button that says what it is. The picture settings and the touch controls change at once; a setting the host reads only when the
 // game starts (anisotropic filtering, Metal 4 pipelines) is marked for the next start. Choices the launcher also offers are saved the way the launcher saves them ("launcher.<VAR>"
 // in UserDefaults, only while they differ from the game's default; LauncherModel.apply), so the next start and the launcher show them; a value an env file or the launch environment
 // fixed is shown, not changed. A controller moves through it by polling (the game's own controller handlers stay in place, as for the launcher): up and down move, left and right
-// change the value, A chooses, B, + or Home resume.
+// change the value, A chooses, B goes back a page or resumes, + or Home resume.
 import SwiftUI
 import UIKit
 import GameController
@@ -24,6 +25,8 @@ import GameController
     func offers(_ env: String) -> Bool { byEnv[env] != nil }
     func isFixed(_ env: String) -> Bool { fixed.contains(env) }
     func setting(_ env: String) -> Setting? { byEnv[env] }
+    /// What the settings list says the setting is, in the player's language: the info button's words, the same before the game and in it
+    func about(_ env: String) -> String { byEnv[env]?.note ?? "" }
     /// The value the game started with: what the launcher (or an env file) put in the environment, else the game's default
     func current(_ env: String) -> String? { getenv(env).map { String(cString: $0) } ?? byEnv[env]?.def }
     func isOn(_ env: String) -> Bool { guard let v = current(env) else { return false }; return v == (byEnv[env]?.onValue ?? "1") }
@@ -38,7 +41,28 @@ import GameController
     func save(_ env: String, on: Bool) { save(env, on ? (byEnv[env]?.onValue ?? "1") : (byEnv[env]?.offValue ?? "0")) }
 }
 
-enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, mute, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset, quit }
+/// The groups of the menu, each a page of its own
+enum MenuPage: String, CaseIterable {
+    case picture, controllers, touch, performance
+    var title: String {
+        switch self {
+        case .picture: String(localized: "Picture")
+        case .controllers: String(localized: "Controllers")
+        case .touch: String(localized: "Touch controls")
+        case .performance: String(localized: "Performance")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .picture: "photo"
+        case .controllers: "gamecontroller"
+        case .touch: "hand.tap"
+        case .performance: "gauge.with.dots.needle.67percent"
+        }
+    }
+}
+
+enum MenuItem: Hashable { case back, page(MenuPage), controller(ObjectIdentifier), buttons, deadzone, resume, screenshot, upscale, sharpen, pixels, fit, fps, hud, aniso, metal4, mute, layout, opacity, size, edit, swapFace, leftStick, dpad, rightStick, haptics, shown, reset, quit }
 
 /// The menu's values. Each change goes to the host or the touch controls at once (ingame.h) and is kept
 @MainActor @Observable final class InGameMenuModel {
@@ -85,18 +109,20 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
     var anisoOptions: [[String]] { choices.setting("DM_ANISO")?.options?.filter { $0.count == 2 } ?? [] }
     var layoutOptions: [(Int, String)] { [(0, "2D"), (1, "3D")] + (tapAllowed ? [(2, String(localized: "Tap"))] : []) }
 
-    /// The rows a controller moves through, in screen order
-    var order: [MenuItem] {
-        var o: [MenuItem] = [.resume, .screenshot, .upscale, .sharpen, .pixels, .fit, .fps]
-        if choices.offers("DM_METAL_HUD") { o.append(.hud) }
-        if !anisoOptions.isEmpty { o.append(.aniso) }
-        if choices.offers("DM_AUDIO_MUTE") { o.append(.mute) }
-        o += [.buttons, .deadzone, .layout, .opacity, .size, .edit]
-        if layout != 2 { o += [.swapFace, .leftStick, .dpad, .rightStick] }   // Tap draws no controls
-        o += [.haptics, .shown, .reset]
-        if choices.offers("DM_PSO_MTL4") { o.append(.metal4) }
-        o.append(.quit)
-        return o
+    /// The rows a controller moves through on a page (nil: the first one), in screen order
+    func order(on page: MenuPage?) -> [MenuItem] {
+        switch page {
+        case nil:
+            return [.resume, .screenshot] + (choices.offers("DM_AUDIO_MUTE") ? [.mute] : []) + MenuPage.allCases.map { .page($0) } + [.quit]
+        case .picture:
+            return [.back, .upscale, .sharpen, .pixels, .fit] + (anisoOptions.isEmpty ? [] : [.aniso])
+        case .controllers:
+            return [.back, .buttons, .deadzone]
+        case .touch:   // Tap draws no controls
+            return [.back, .shown, .layout, .opacity, .size, .edit] + (layout != 2 ? [.leftStick, .dpad, .rightStick, .swapFace] : []) + [.haptics, .reset]
+        case .performance:
+            return [.back, .fps] + (choices.offers("DM_METAL_HUD") ? [.hud] : []) + (choices.offers("DM_PSO_MTL4") ? [.metal4] : [])
+        }
     }
 
     func resetControls() {
@@ -134,7 +160,7 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
             layout = o[max(0, min(o.count - 1, i + d))]
         case .opacity: opacity = clamp(((opacity + Double(d) * 0.1) * 10).rounded() / 10, 0.2, 1)
         case .size: size = clamp(((size + Double(d) * 0.05) * 20).rounded() / 20, 0.7, 1.3)
-        case .resume, .screenshot, .edit, .reset, .quit: break
+        case .resume, .screenshot, .edit, .reset, .quit, .back, .page: break
         }
     }
 }
@@ -150,6 +176,8 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
     @ObservationIgnored var adjust: (MenuItem, Int) -> Void = { _, _ in }
     @ObservationIgnored var activate: (MenuItem) -> Void = { _ in }
     @ObservationIgnored var resume: () -> Void = {}
+    /// B: back to the first page; false when it is the one shown, and B resumes
+    @ObservationIgnored var back: () -> Bool = { false }
     @ObservationIgnored private var held: [String: Date] = [:]
     @ObservationIgnored private var lastFire: [String: Date] = [:]
     @ObservationIgnored private var primed = false
@@ -200,7 +228,8 @@ enum MenuItem: Hashable { case controller(ObjectIdentifier), buttons, deadzone, 
         if fires("left", left, repeats: true) { if let f = focus { active = true; adjust(f, -1) } else { move(0) } }
         if fires("right", right, repeats: true) { if let f = focus { active = true; adjust(f, 1) } else { move(0) } }
         if fires("a", a, repeats: false) { if let f = focus { active = true; activate(f) } else { move(0) } }
-        if fires("b", b, repeats: false) || fires("back", back, repeats: false) { resume() }
+        if fires("b", b, repeats: false), !self.back() { resume() }
+        if fires("back", back, repeats: false) { resume() }
     }
     private func fires(_ k: String, _ down: Bool, repeats: Bool) -> Bool {
         let now = Date()
@@ -218,11 +247,27 @@ private struct ChangedDot: View {
     var body: some View { if on { Circle().fill(tint.mark).frame(width: 7, height: 7).accessibilityHidden(true) } }
 }
 
-/// One setting on the panel: its name (after the changed dot), an optional value, the control, and a note (the next start, a value fixed by an env file). A compact
+/// A row's name, after the changed dot, with its info button beside it
+private struct MenuName: View {
+    let title: String
+    let about: String
+    let changed: Bool
+    let tint: GameTint
+    var body: some View {
+        HStack(spacing: 6) {
+            ChangedDot(on: changed, tint: tint)
+            Text(title).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)   // VoiceOver reads the control, which carries the name
+            if !about.isEmpty { InfoButton(title: title, text: about) }
+        }
+    }
+}
+
+/// One setting on the panel: its name, an optional value, the control, and a note for what holds now (the next start, a value fixed by an env file). A compact
 /// control (a segmented choice) sits beside the name when both fit and under it when they do not, so a row reflows rather than clips (the launcher's Whole Row Rule);
-/// a slider always goes under. VoiceOver reads the control, which carries the name: the visible name and readout are not read again
+/// a slider always goes under
 private struct MenuRow<Control: View>: View {
-    let title: LocalizedStringKey
+    let title: String
+    let about: String
     var value: String? = nil
     var note: String? = nil
     var changed = false
@@ -230,31 +275,30 @@ private struct MenuRow<Control: View>: View {
     let focused: Bool
     let tint: GameTint
     @ViewBuilder let control: Control
+    @Environment(\.look) private var look
     private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            ChangedDot(on: changed, tint: tint)
-            Text(title)
+            MenuName(title: title, about: about, changed: changed, tint: tint)
             Spacer(minLength: 8)
-            if let value { Text(value).monospacedDigit().contentTransition(.numericText()).foregroundStyle(.secondary) }
+            if let value { Text(value).monospacedDigit().contentTransition(.numericText()).foregroundStyle(.dim).accessibilityHidden(true) }
         }
-        .accessibilityHidden(true)
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if inline {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { name; control.fixedSize() }
-                    VStack(alignment: .leading, spacing: 8) { name; control }
+                NameAndControl(stretches: true) {
+                    MenuName(title: title, about: about, changed: changed, tint: tint)
+                    control.accented(look)
                 }
             } else {
                 name
-                control
+                control.accented(look)
             }
-            if let note { Text(note).font(.footnote).foregroundStyle(.secondary) }
+            if let note { Text(note).font(.footnote).foregroundStyle(.dim) }
         }
         .padding(12)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .focusRing(focused, tint, radius: 12)
+        .modifier(LookSurface())
+        .focusRing(focused, tint, radius: look.radius)
     }
 }
 
@@ -270,25 +314,60 @@ private struct ChoicePicker<Value: Hashable, Content: View>: View {
     }
 }
 
-/// A switch on the panel: the name (after the changed dot) beside the switch, the note under it
+/// A switch on the panel: the name beside the switch, the note under it
 private struct MenuToggle: View {
-    let title: LocalizedStringKey
+    let title: String
+    let about: String
+    var symbol: String? = nil
     @Binding var isOn: Bool
     var note: String? = nil
     var disabled = false
     var changed = false
     let focused: Bool
     let tint: GameTint
+    @Environment(\.look) private var look
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(isOn: $isOn) { HStack(spacing: 6) { ChangedDot(on: changed, tint: tint); Text(title) } }
-                .disabled(disabled)
-                .accessibilityLabel(title)
-            if let note { Text(note).font(.footnote).foregroundStyle(.secondary) }
+            HStack(spacing: symbol == nil ? 8 : 12) {
+                if let symbol { Image(systemName: symbol).font(.body.weight(.medium)).frame(width: 26).foregroundStyle(look.link).accessibilityHidden(true) }
+                MenuName(title: title, about: about, changed: changed, tint: tint).fontWeight(symbol == nil ? .regular : .semibold)
+                Spacer(minLength: 0)
+                Toggle(title, isOn: $isOn).labelsHidden().accented(look).disabled(disabled)
+            }
+            if let note { Text(note).font(.footnote).foregroundStyle(.dim) }
         }
         .padding(12)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .focusRing(focused, tint, radius: 12)
+        .modifier(LookSurface())
+        .focusRing(focused, tint, radius: look.radius)
+    }
+}
+
+/// Something the panel does at once: its symbol and name, and an info button with what happens
+private struct MenuAction: View {
+    let title: String
+    let about: String
+    let symbol: String
+    var role: ButtonRole? = nil
+    let focused: Bool
+    let tint: GameTint
+    let action: () -> Void
+    @Environment(\.look) private var look
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(role: role, action: action) {
+                HStack(spacing: 12) {
+                    Image(systemName: symbol).font(.body.weight(.medium)).frame(width: 26).foregroundStyle(role == .destructive ? look.danger : look.link)
+                    Text(title).fontWeight(.semibold).foregroundStyle(role == .destructive ? look.danger : look.ink)
+                    Spacer(minLength: 0)
+                }
+                .padding(12).frame(minHeight: 52).contentShape(.rect)
+            }
+            .buttonStyle(PressRow())
+            .accessibilityHint(about)
+            InfoButton(title: title, text: about).padding(.trailing, 14)
+        }
+        .modifier(LookSurface())
+        .focusRing(focused, tint, radius: look.radius)
     }
 }
 
@@ -302,8 +381,17 @@ struct InGameMenuView: View {
     let screenshot: () -> Void   // resumes, then front_screenshot_take: the game's next picture, without the menu or the touch controls (front_ios.m)
     let quit: () -> Void         // resumes, then front_ios_quit: a game that asked to save before it ends does so first
     @State private var nav = InGameNav()
+    @State private var page: MenuPage?
     @StateObject private var controllers = ControllerListModel(live: true)
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.look) private var look
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private func open(_ p: MenuPage?) {
+        let was = page
+        if reduceMotion { page = p } else { withAnimation(.snappy(duration: 0.22, extraBounce: 0)) { page = p } }
+        if nav.active { nav.focus = p == nil ? was.map { .page($0) } : .back }
+    }
 
     private static let nextStart = String(localized: "Applies at the next start.")
     private func fixedNote(_ env: String) -> String? { model.choices.isFixed(env) ? String(localized: "Set by env.txt or at launch.") : nil }
@@ -319,9 +407,7 @@ struct InGameMenuView: View {
         .background(Color.black.opacity(0.45).ignoresSafeArea())
         .task {
             nav.order = {
-                var order = model.order
-                if let i = order.firstIndex(of: .layout) { order.insert(contentsOf: controllers.rows.map { .controller($0.id) }, at: i) }
-                return order
+                model.order(on: page) + (page == .controllers ? controllers.rows.map { .controller($0.id) } : [])
             }
             nav.adjust = { item, d in if case .controller(let id) = item { controllers.step(id, d) } else { model.step(item, d) } }
             nav.activate = { item in
@@ -329,6 +415,8 @@ struct InGameMenuView: View {
                 case .controller(let id): controllers.step(id, 1)
                 case .buttons: model.step(.buttons, model.buttonsByLabel ? -1 : 1)
                 case .deadzone: model.step(.deadzone, 1)
+                case .back: open(nil)
+                case .page(let p): open(p)
                 case .resume: resume()
                 case .screenshot: screenshot()
                 case .edit: edit()
@@ -353,6 +441,7 @@ struct InGameMenuView: View {
                 }
             }
             nav.resume = resume
+            nav.back = { if page == nil { return false }; open(nil); return true }
             await nav.run()
         }
         .task {
@@ -366,124 +455,139 @@ struct InGameMenuView: View {
     }
 
     private var panel: some View {
-        VStack(spacing: 0) {
+        let shape = RoundedRectangle(cornerRadius: max(look.radius, 6) + 8, style: .continuous)
+        return VStack(spacing: 0) {
             header
-            Divider().opacity(0.5)
+            Rectangle().fill(look.boxLine).frame(height: 1)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Button(action: screenshot) {
-                            Label("Take Screenshot", systemImage: "camera")
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        switch page {
+                        case nil: firstPage
+                        case .picture: pictureRows
+                        case .controllers: controllerRows
+                        case .touch: controlRows
+                        case .performance: performanceRows
                         }
-                        .buttonStyle(.plain).focusRing(nav.isFocused(.screenshot), tint, radius: 12).id(MenuItem.screenshot)
-                        .accessibilityHint("Resumes the game and saves its next picture to Photos")
-                        sectionTitle("Picture")
-                        pictureRows
-                        if model.choices.offers("DM_AUDIO_MUTE") {
-                            sectionTitle("Sound")
-                            MenuToggle(title: "Mute sound", isOn: $model.muted, note: fixedNote("DM_AUDIO_MUTE") ?? String(localized: "Other apps' music and podcasts can play meanwhile."),
-                                       disabled: model.choices.isFixed("DM_AUDIO_MUTE"), changed: model.changed("DM_AUDIO_MUTE", on: model.muted), focused: nav.isFocused(.mute), tint: tint).id(MenuItem.mute)
-                        }
-                        sectionTitle("Controllers")
-                        controllerRows
-                        sectionTitle("Touch controls", note: controllers.rows.contains(where: { $0.player >= 0 }) ? String(localized: "Hidden while a controller is connected.") : nil)
-                        controlRows
-                        if model.choices.offers("DM_PSO_MTL4") {
-                            sectionTitle("Performance")
-                            MenuToggle(title: "Metal 4 pipelines", isOn: $model.metal4, note: fixedNote("DM_PSO_MTL4") ?? String(localized: "Draws with stand-ins while new pipelines build, so scenes do not freeze.") + " " + Self.nextStart,
-                                       disabled: model.choices.isFixed("DM_PSO_MTL4"), changed: model.changed("DM_PSO_MTL4", on: model.metal4), focused: nav.isFocused(.metal4), tint: tint).id(MenuItem.metal4)
-                        }
-                        Button(role: .destructive, action: quit) {
-                            Label("Quit Game", systemImage: "rectangle.portrait.and.arrow.right")
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        }
-                        .buttonStyle(.plain).foregroundStyle(.red).focusRing(nav.isFocused(.quit), tint, radius: 12).id(MenuItem.quit)
-                        .accessibilityHint("Closes the game after it has written what it still has to save")
                     }
                     .padding(.horizontal, 16).padding(.vertical, 14)
                 }
+                .id(page)   // each page from its top
+                .transition(reduceMotion || page == nil ? .opacity : .opacity.combined(with: .offset(x: 24)))
                 .onChange(of: nav.focus) { _, f in if let f { withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(f, anchor: .center) } } }
             }
             if nav.active {
                 HStack(spacing: 14) {
                     Label("Choose", systemImage: nav.glyphs.a)
-                    Label("Resume", systemImage: nav.glyphs.b)
+                    Label(page == nil ? "Resume" : "Back", systemImage: nav.glyphs.b)
                 }
-                .font(.footnote).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
+                .font(.footnote).foregroundStyle(.dim).labelStyle(.titleAndIcon)
                 .padding(.vertical, 10)
                 .accessibilityElement(children: .combine)
             }
         }
-        .tint(tint.fill)   // sliders, switches and segments in the game's colour, as on the launcher
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background { ZStack { LookBackdrop(art: icon); if look.isDark { Color.black.opacity(0.12) } }.clipShape(shape) }
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(look.boxLine, lineWidth: 1).allowsHitTesting(false) }
         .padding(.vertical, 10).padding(.trailing, 10)
         .accessibilityAction(.escape, resume)
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            if let icon {
-                Image(uiImage: icon).resizable().frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator, lineWidth: 0.5))
-                    .accessibilityHidden(true)
+    /// The first settings of a page, under its name
+    private func detail(_ p: MenuPage) -> String {
+        let names: [String] = switch p {
+        case .picture: [String(localized: "Upscaling"), String(localized: "Sharpness"), String(localized: "Pixels")]
+        case .controllers: [String(localized: "Button layout"), String(localized: "Stick dead zone")]
+        case .touch: [String(localized: "Layout"), String(localized: "Opacity"), String(localized: "Size")]
+        case .performance: [String(localized: "Frame-rate counter")] + (model.choices.offers("DM_PSO_MTL4") ? [String(localized: "Metal 4 pipelines")] : [])
+        }
+        return names.joined(separator: ", ")
+    }
+
+    @ViewBuilder private var firstPage: some View {
+        MenuAction(title: String(localized: "Take Screenshot"), about: String(localized: "Resumes the game and saves its next picture to Photos"), symbol: "camera",
+                   focused: nav.isFocused(.screenshot), tint: tint, action: screenshot).id(MenuItem.screenshot)
+        if model.choices.offers("DM_AUDIO_MUTE") {
+            MenuToggle(title: String(localized: "Mute sound"), about: model.choices.about("DM_AUDIO_MUTE"), symbol: "speaker.slash", isOn: $model.muted, note: fixedNote("DM_AUDIO_MUTE"),
+                       disabled: model.choices.isFixed("DM_AUDIO_MUTE"), changed: model.changed("DM_AUDIO_MUTE", on: model.muted), focused: nav.isFocused(.mute), tint: tint).id(MenuItem.mute)
+        }
+        LookHeading(text: String(localized: "Options")).padding(.top, 8).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+        VStack(spacing: 0) {
+            ForEach(MenuPage.allCases, id: \.self) { p in
+                if p != MenuPage.allCases.first { Rectangle().fill(look.boxLine).frame(height: 1).padding(.leading, 50) }
+                GroupRow(icon: p.symbol, title: p.title, detail: detail(p), focused: nav.isFocused(.page(p))) { open(p) }.id(MenuItem.page(p))
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.headline).lineLimit(2)
-                Text("Paused").font(.subheadline).foregroundStyle(.secondary)
+        }
+        .modifier(LookSurface())
+        MenuAction(title: String(localized: "Quit Game"), about: String(localized: "Closes the game after it has written what it still has to save"), symbol: "rectangle.portrait.and.arrow.right",
+                   role: .destructive, focused: nav.isFocused(.quit), tint: tint, action: quit).padding(.top, 8).id(MenuItem.quit)
+    }
+
+    @ViewBuilder private var performanceRows: some View {
+        MenuToggle(title: String(localized: "Frame-rate counter"), about: model.choices.about("DM_SHOW_FPS"), isOn: $model.fpsCounter, note: fixedNote("DM_SHOW_FPS"), disabled: model.choices.isFixed("DM_SHOW_FPS"),
+                   changed: model.changed("DM_SHOW_FPS", on: model.fpsCounter), focused: nav.isFocused(.fps), tint: tint).id(MenuItem.fps)
+        if model.choices.offers("DM_METAL_HUD") {
+            MenuToggle(title: String(localized: "Performance HUD"), about: model.choices.about("DM_METAL_HUD"), isOn: $model.metalHUD, note: fixedNote("DM_METAL_HUD"), disabled: model.choices.isFixed("DM_METAL_HUD"),
+                       changed: model.changed("DM_METAL_HUD", on: model.metalHUD), focused: nav.isFocused(.hud), tint: tint).id(MenuItem.hud)
+        }
+        if model.choices.offers("DM_PSO_MTL4") {
+            MenuToggle(title: String(localized: "Metal 4 pipelines"), about: model.choices.about("DM_PSO_MTL4"), isOn: $model.metal4, note: fixedNote("DM_PSO_MTL4") ?? Self.nextStart,
+                       disabled: model.choices.isFixed("DM_PSO_MTL4"), changed: model.changed("DM_PSO_MTL4", on: model.metal4), focused: nav.isFocused(.metal4), tint: tint).id(MenuItem.metal4)
+        }
+    }
+
+    @ViewBuilder private var header: some View {
+        HStack(spacing: 12) {
+            if let page {
+                Button { open(nil) } label: { Label("Back", systemImage: "chevron.left").labelStyle(.iconOnly).font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(.rect) }
+                    .buttonStyle(.plain).foregroundStyle(look.link)
+                    .focusRing(nav.isFocused(.back), tint, radius: 10).id(MenuItem.back)
+                Text(page.title).font(look.title(20)).lineLimit(1).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
+            } else {
+                if let icon {
+                    Image(uiImage: icon).resizable().frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: min(look.radius, 10), style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(look.title(17)).lineLimit(2)
+                    Text("Paused").font(.subheadline).foregroundStyle(.dim)
+                }
             }
             Spacer(minLength: 8)
             Button(action: resume) { Label("Resume", systemImage: "play.fill") }
-                .buttonStyle(.borderedProminent).tint(tint.fill)
+                .buttonStyle(LookPlayStyle(compact: true)).fixedSize()
                 .focusCapsule(nav.isFocused(.resume), tint)
                 .keyboardShortcut(.cancelAction)
         }
-        .padding(16)
+        .padding(.horizontal, 16).padding(.vertical, 12)
         .id(MenuItem.resume)
     }
 
-    private func sectionTitle(_ t: LocalizedStringKey, note: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t).font(.headline)
-            if let note { Text(note).font(.footnote).foregroundStyle(.secondary) }
-        }
-        .padding(.top, 8).padding(.leading, 4)
-        .accessibilityAddTraits(.isHeader)
-    }
-
     @ViewBuilder private var pictureRows: some View {
-        MenuRow(title: "Upscaling", note: model.upscaleSupported ? (fixedNote("DM_PRESENT_UPSCALE") ?? String(localized: "MetalFX uses more GPU time and can increase heat.")) : String(localized: "This GPU has no MetalFX spatial scaler."),
+        MenuRow(title: String(localized: "Upscaling"), about: model.choices.about("DM_PRESENT_UPSCALE"), note: model.upscaleSupported ? fixedNote("DM_PRESENT_UPSCALE") : String(localized: "This GPU has no MetalFX spatial scaler."),
                 changed: model.changed("DM_PRESENT_UPSCALE", model.upscale ? "metalfx" : "off"), inline: true, focused: nav.isFocused(.upscale), tint: tint) {
             ChoicePicker(title: "Upscaling", selection: $model.upscale) { Text("Standard").tag(false); Text("MetalFX").tag(true) }
                 .disabled(!model.upscaleSupported || model.choices.isFixed("DM_PRESENT_UPSCALE"))
         }.id(MenuItem.upscale)
-        MenuRow(title: "Sharpness", value: model.sharpen > 0 ? percent(model.sharpen) : String(localized: "Off"), note: fixedNote("DM_PRESENT_SHARPEN"),
+        MenuRow(title: String(localized: "Sharpness"), about: model.choices.about("DM_PRESENT_SHARPEN"), value: model.sharpen > 0 ? percent(model.sharpen) : String(localized: "Off"), note: fixedNote("DM_PRESENT_SHARPEN"),
                 changed: model.changed("DM_PRESENT_SHARPEN", String(format: "%.2f", model.sharpen)), focused: nav.isFocused(.sharpen), tint: tint) {
             Slider(value: $model.sharpen, in: 0...1, step: 0.05) { Text("Sharpness") }
                 .disabled(model.choices.isFixed("DM_PRESENT_SHARPEN"))
                 .accessibilityValue(model.sharpen > 0 ? percent(model.sharpen) : String(localized: "Off"))
         }.id(MenuItem.sharpen)
-        MenuRow(title: "Pixels", note: fixedNote("DM_PRESENT_FILTER") ?? (model.sharpPixels ? String(localized: "Each pixel as the game draws it; MetalFX is not used.") : nil),
+        MenuRow(title: String(localized: "Pixels"), about: model.choices.about("DM_PRESENT_FILTER"), note: fixedNote("DM_PRESENT_FILTER"),
                 changed: model.changed("DM_PRESENT_FILTER", model.sharpPixels ? "nearest" : "linear"), inline: true, focused: nav.isFocused(.pixels), tint: tint) {
             ChoicePicker(title: "Pixels", selection: $model.sharpPixels) { Text("Smooth").tag(false); Text("Sharp").tag(true) }
                 .disabled(model.choices.isFixed("DM_PRESENT_FILTER"))
         }.id(MenuItem.pixels)
-        MenuRow(title: "Screen", note: fixedNote("DM_PRESENT_FIT"), changed: model.changed("DM_PRESENT_FIT", model.stretch ? "stretch" : "aspect"), inline: true,
+        MenuRow(title: String(localized: "Picture shape"), about: model.choices.about("DM_PRESENT_FIT"), note: fixedNote("DM_PRESENT_FIT"), changed: model.changed("DM_PRESENT_FIT", model.stretch ? "stretch" : "aspect"), inline: true,
                 focused: nav.isFocused(.fit), tint: tint) {
-            ChoicePicker(title: "Screen", selection: $model.stretch) { Text("Game's shape").tag(false); Text("Fill screen").tag(true) }
+            ChoicePicker(title: "Picture shape", selection: $model.stretch) { Text("Game's shape").tag(false); Text("Fill screen").tag(true) }
                 .disabled(model.choices.isFixed("DM_PRESENT_FIT"))
         }.id(MenuItem.fit)
-        MenuToggle(title: "Frame-rate counter", isOn: $model.fpsCounter, note: fixedNote("DM_SHOW_FPS"), disabled: model.choices.isFixed("DM_SHOW_FPS"),
-                   changed: model.changed("DM_SHOW_FPS", on: model.fpsCounter), focused: nav.isFocused(.fps), tint: tint).id(MenuItem.fps)
-        if model.choices.offers("DM_METAL_HUD") {
-            MenuToggle(title: "Performance HUD", isOn: $model.metalHUD, note: fixedNote("DM_METAL_HUD"), disabled: model.choices.isFixed("DM_METAL_HUD"),
-                       changed: model.changed("DM_METAL_HUD", on: model.metalHUD), focused: nav.isFocused(.hud), tint: tint).id(MenuItem.hud)
-        }
         if !model.anisoOptions.isEmpty {
-            MenuRow(title: "Texture filtering", note: fixedNote("DM_ANISO") ?? String(localized: "Sharper textures seen at an angle.") + " " + Self.nextStart,
+            MenuRow(title: String(localized: "Texture filtering"), about: model.choices.about("DM_ANISO"), note: fixedNote("DM_ANISO") ?? Self.nextStart,
                     changed: model.changed("DM_ANISO", model.aniso), focused: nav.isFocused(.aniso), tint: tint) {
                 ChoicePicker(title: "Texture filtering", selection: $model.aniso) { ForEach(model.anisoOptions, id: \.[0]) { o in Text(Setting.label(of: o)).tag(o[0]) } }
                     .disabled(model.choices.isFixed("DM_ANISO"))
@@ -492,58 +596,58 @@ struct InGameMenuView: View {
     }
 
     @ViewBuilder private var controllerRows: some View {
-        MenuRow(title: "Button layout", note: fixedNote("DM_PAD_BUTTONS") ?? String(localized: "Nintendo controllers always use Switch positions."),
+        MenuRow(title: String(localized: "Button layout"), about: model.choices.about("DM_PAD_BUTTONS"), note: fixedNote("DM_PAD_BUTTONS"),
                 changed: model.changed("DM_PAD_BUTTONS", model.buttonsByLabel ? "label" : "position"), focused: nav.isFocused(.buttons), tint: tint) {
-            ChoicePicker(title: "Button layout", selection: $model.buttonsByLabel) { Text("Switch: A on the right").tag(false); Text("Xbox / PlayStation: A at the bottom").tag(true) }
+            Picker("Button layout", selection: $model.buttonsByLabel) { Text("Switch: A on the right").tag(false); Text("Xbox / PlayStation: A at the bottom").tag(true) }
+                .pickerStyle(.menu).labelsHidden().tint(look.link)   // names too long for two halves of the panel
                 .disabled(model.choices.isFixed("DM_PAD_BUTTONS"))
         }.id(MenuItem.buttons)
-        MenuRow(title: "Stick dead zone", value: percent(model.deadzone), note: fixedNote("DM_PAD_DEADZONE"),
+        MenuRow(title: String(localized: "Stick dead zone"), about: model.choices.about("DM_PAD_DEADZONE"), value: percent(model.deadzone), note: fixedNote("DM_PAD_DEADZONE"),
                 changed: model.changed("DM_PAD_DEADZONE", String(format: "%.2f", model.deadzone)), focused: nav.isFocused(.deadzone), tint: tint) {
             Slider(value: $model.deadzone, in: 0...0.3, step: 0.01) { Text("Stick dead zone") }
                 .disabled(model.choices.isFixed("DM_PAD_DEADZONE")).accessibilityValue(percent(model.deadzone))
         }.id(MenuItem.deadzone)
-        if controllers.rows.isEmpty { Text("Pair a controller in the system's Bluetooth settings, or connect a USB cable where supported.").font(.footnote).foregroundStyle(.secondary) }
+        HStack(spacing: 6) {
+            LookHeading(text: String(localized: "Connected controllers")).fixedSize().accessibilityAddTraits(.isHeader)
+            InfoButton(title: String(localized: "Connected controllers"), text: String(localized: "The controllers this device sees. Choose which player each one is."))
+        }
+        .padding(.top, 8).padding(.leading, 4)
+        if controllers.rows.isEmpty { Text("Pair a controller in the system's Bluetooth settings, or connect a USB cable where supported.").font(.footnote).foregroundStyle(.dim) }
         ForEach(controllers.rows) { row in
             ControllerSettingRow(row: row, controllers: controllers, tint: tint, focused: nav.isFocused(.controller(row.id)))
-                .padding(12).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(12).modifier(LookSurface())
                 .id(MenuItem.controller(row.id))
         }
     }
 
     @ViewBuilder private var controlRows: some View {
-        MenuRow(title: "Layout", inline: true, focused: nav.isFocused(.layout), tint: tint) {
+        if controllers.rows.contains(where: { $0.player >= 0 }) { Text("Hidden while a controller is connected.").font(.footnote).foregroundStyle(.dim) }
+        MenuToggle(title: String(localized: "Show touch controls"), about: String(localized: "Turned off, only the menu button stays and every other touch goes to the game."), isOn: $model.controlsShown,
+                   focused: nav.isFocused(.shown), tint: tint).id(MenuItem.shown)
+        MenuRow(title: String(localized: "Layout"), about: model.tapAllowed
+                    ? String(localized: "2D has the buttons most games need. 3D adds a D-pad, a right stick, L3 and R3. Tap leaves only the menu button: you touch the game itself.")
+                    : String(localized: "2D has the buttons most games need. 3D adds a D-pad, a right stick, L3 and R3."),
+                inline: true, focused: nav.isFocused(.layout), tint: tint) {
             ChoicePicker(title: "Layout", selection: $model.layout) { ForEach(model.layoutOptions, id: \.0) { o in Text(o.1).tag(o.0) } }
         }.id(MenuItem.layout)
-        MenuRow(title: "Opacity", value: percent(model.opacity), focused: nav.isFocused(.opacity), tint: tint) {
+        MenuRow(title: String(localized: "Opacity"), about: String(localized: "How clearly the touch controls show over the game."), value: percent(model.opacity), focused: nav.isFocused(.opacity), tint: tint) {
             Slider(value: $model.opacity, in: 0.2...1, step: 0.1) { Text("Opacity") }.accessibilityValue(percent(model.opacity))
         }.id(MenuItem.opacity)
-        MenuRow(title: "Size", value: percent(model.size), focused: nav.isFocused(.size), tint: tint) {
+        MenuRow(title: String(localized: "Size"), about: String(localized: "How large the touch controls are."), value: percent(model.size), focused: nav.isFocused(.size), tint: tint) {
             Slider(value: $model.size, in: 0.7...1.3, step: 0.05) { Text("Size") }.accessibilityValue(percent(model.size))
         }.id(MenuItem.size)
-        Button(action: edit) {
-            Label("Move the controls…", systemImage: "hand.draw")
-                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain).focusRing(nav.isFocused(.edit), tint, radius: 12).id(MenuItem.edit)
-        .accessibilityHint("Closes the menu; drag the controls, then Done resumes the game")
+        MenuAction(title: String(localized: "Move the controls…"), about: String(localized: "Closes the menu; drag the controls, then Done resumes the game"), symbol: "hand.draw",
+                   focused: nav.isFocused(.edit), tint: tint, action: edit).id(MenuItem.edit)
         if model.layout != 2 {   // Tap draws no controls
-            MenuToggle(title: "Swap A/B and X/Y", isOn: $model.swapFace, focused: nav.isFocused(.swapFace), tint: tint).id(MenuItem.swapFace)
-            MenuToggle(title: "Left stick", isOn: $model.leftStick, note: model.leftStick ? nil : String(localized: "The D-pad takes its place."), focused: nav.isFocused(.leftStick), tint: tint).id(MenuItem.leftStick)
-            MenuToggle(title: "D-pad", isOn: $model.dpad, focused: nav.isFocused(.dpad), tint: tint).id(MenuItem.dpad)
-            MenuToggle(title: "Right stick", isOn: $model.rightStick, focused: nav.isFocused(.rightStick), tint: tint).id(MenuItem.rightStick)
+            MenuToggle(title: String(localized: "Left stick"), about: String(localized: "Shows the left stick. Without it, the D-pad takes its place."), isOn: $model.leftStick, focused: nav.isFocused(.leftStick), tint: tint).id(MenuItem.leftStick)
+            MenuToggle(title: String(localized: "D-pad"), about: String(localized: "Shows the D-pad among the touch controls."), isOn: $model.dpad, focused: nav.isFocused(.dpad), tint: tint).id(MenuItem.dpad)
+            MenuToggle(title: String(localized: "Right stick"), about: String(localized: "Shows the right stick among the touch controls."), isOn: $model.rightStick, focused: nav.isFocused(.rightStick), tint: tint).id(MenuItem.rightStick)
+            MenuToggle(title: String(localized: "Swap A/B and X/Y"), about: String(localized: "Exchanges A with B, and X with Y, on the touch controls."), isOn: $model.swapFace, focused: nav.isFocused(.swapFace), tint: tint).id(MenuItem.swapFace)
         }
-        MenuToggle(title: "Touch feedback", isOn: $model.haptics, note: fixedNote("DM_TOUCH_HAPTICS"), disabled: model.choices.isFixed("DM_TOUCH_HAPTICS"),
+        MenuToggle(title: String(localized: "Touch feedback"), about: model.choices.about("DM_TOUCH_HAPTICS"), isOn: $model.haptics, note: fixedNote("DM_TOUCH_HAPTICS"), disabled: model.choices.isFixed("DM_TOUCH_HAPTICS"),
                    changed: model.changed("DM_TOUCH_HAPTICS", on: model.haptics), focused: nav.isFocused(.haptics), tint: tint).id(MenuItem.haptics)
-        MenuToggle(title: "Show touch controls", isOn: $model.controlsShown, note: model.controlsShown ? nil : String(localized: "Only the menu button stays; every other touch goes to the game."),
-                   focused: nav.isFocused(.shown), tint: tint).id(MenuItem.shown)
-        Button(action: model.resetControls) {
-            Label("Reset touch controls", systemImage: "arrow.counterclockwise")
-                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain).focusRing(nav.isFocused(.reset), tint, radius: 12).id(MenuItem.reset)
-        .accessibilityHint("Positions, size, opacity, visibility and the buttons shown back to the defaults")
+        MenuAction(title: String(localized: "Reset touch controls"), about: String(localized: "Positions, size, opacity, visibility and the buttons shown back to the defaults"), symbol: "arrow.counterclockwise",
+                   focused: nav.isFocused(.reset), tint: tint, action: model.resetControls).id(MenuItem.reset)
     }
 }
 
@@ -553,7 +657,7 @@ public func dmShowIngameMenu(_ viewController: UnsafeMutableRawPointer, _ closed
     MainActor.assumeIsolated { showIngameMenu(Unmanaged<UIViewController>.fromOpaque(viewController).takeUnretainedValue(), closed) }   // front_ios.m calls it on the main queue
 }
 @MainActor private func showIngameMenu(_ parent: UIViewController, _ closed: @convention(c) () -> Void) -> Bool {
-    let icon = appIcon()
+    let icon = appIcon(), look = GameLook.current
     let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? String(localized: "Game")
     weak var host: UIViewController?
     var finished = false
@@ -570,13 +674,13 @@ public func dmShowIngameMenu(_ viewController: UnsafeMutableRawPointer, _ closed
             }
         }
     }
-    let view = InGameMenuView(model: InGameMenuModel(), name: name, icon: icon, tint: GameTint.from(icon?.cgImage), resume: { finish(.resume) }, edit: { finish(.edit) },
+    let view = InGameMenuView(model: InGameMenuModel(), name: name, icon: icon, tint: look.tint, resume: { finish(.resume) }, edit: { finish(.edit) },
                               screenshot: { finish(.screenshot) }, quit: { finish(.quit) })
-    let h = UIHostingController(rootView: view)
+    let h = UIHostingController(rootView: view.wearing(look))
     h.modalPresentationStyle = .overFullScreen
     h.modalTransitionStyle = .crossDissolve
     h.view.backgroundColor = .clear
-    h.overrideUserInterfaceStyle = .dark
+    h.overrideUserInterfaceStyle = look.isDark ? .dark : .light
     host = h
     parent.present(h, animated: true)
     return true

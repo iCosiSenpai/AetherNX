@@ -1,7 +1,8 @@
 // Launcher: the settings screen shown before the game starts (front_ios.m dm_show_launcher), in the Switch-style card layout it shares with the Mac settings window
 // (LauncherRow.swift). In landscape the game's tile, name, publisher, version and Play take the left third and the settings the rest; upright, the game is above them.
-// The main page holds the basic settings, the user, cloud saves, the game folder's mods and cheats, online play, the prewarm list and the support links; the other settings
-// are on a secondary Advanced settings page with the connected controllers, the env files in use and Reset to Tested Defaults.
+// It wears the look AetherNX Companion shows (GameLook.swift). The main page holds the basic settings, a button for each group of the others (Game, Picture, Screen, Sound,
+// Controls, Rumble, Performance: the list's sections), which opens the group's own page, then the user, cloud saves, the game folder's mods and cheats, online play and the
+// support links. The connected controllers are on the Controls page, the prewarm list and the memory on Performance's. Every row has an info button that says what it is.
 // Its settings come from the app's dm/launcher.json (an app of several programs: dm/p<N>/launcher.json), which build_ipa.sh writes for this game from dm/games/settings.tsv
 // (dm/games/settings.py): each sets an environment variable the host reads when the game starts. A variable an env file set (Documents/env.txt, the bundle's dm/env.txt;
 // main.m lists them in DM_ENV_FILE_KEYS) or the launch environment set is shown, locked. Choices that differ from the game's default are kept in UserDefaults; Reset to
@@ -84,11 +85,11 @@ private struct CloudSavesRow: View {
                     Text("Cloud saves").opacity(cloudOverride == nil ? 1 : 0.5)
                     InfoButton(title: String(localized: "Cloud saves"), text: explain)
                 }
-                Text(state.status).font(.footnote).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                Text(state.status).font(.footnote).foregroundStyle(.dim).lineLimit(2).truncationMode(.middle)
                 if cloudOverride != nil {
-                    Label("DM_SAVE_SYNC is set by an env file or at launch, so this start uses it.", systemImage: "lock.fill").font(.footnote).foregroundStyle(.secondary)
+                    Label("DM_SAVE_SYNC is set by an env file or at launch, so this start uses it.", systemImage: "lock.fill").font(.footnote).foregroundStyle(.dim)
                 } else if !state.note.isEmpty {
-                    Text(state.note).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(state.note).font(.footnote).foregroundStyle(.dim).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if cloudOverride == nil {
@@ -157,13 +158,17 @@ private struct GameExtrasBox: View {
     var body: some View {
         if let f = state.folder, let cloud = state.cloud {
             VStack(alignment: .leading, spacing: 8) {
-                BoxTitle(text: String(localized: "Mods and Cheats"))
+                HStack(spacing: 6) {
+                    BoxTitle(text: String(localized: "Mods and Cheats")).fixedSize()
+                    InfoButton(title: String(localized: "Mods and Cheats"), text: String(localized: "Turn them on and off in AetherNX on the Mac or in AetherNX Companion: they apply at the next Play."))
+                    Spacer(minLength: 0)
+                }
                 Box {
                     if f.mods.isEmpty { line(icon: "shippingbox", String(localized: "Mods"), f.hasMods ? String(localized: "None") : String(localized: "No Mods folder"), on: false) }
                     ForEach(f.mods, id: \.name) { m in line(icon: "shippingbox", m.name, status(m, f), on: m.used && !f.stateWaiting) }
                     line(icon: "wand.and.stars", String(localized: "Cheats"), cheats(f), on: f.cheatFile != nil && !f.cheatsOff && !f.cheatWaiting)
                 }
-                Text(footer(f, cloud: cloud)).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10).fixedSize(horizontal: false, vertical: true)
+                Text(footer(f, cloud: cloud)).font(.footnote).foregroundStyle(.dim).padding(.horizontal, 10).fixedSize(horizontal: false, vertical: true)
             }
             .id("extras")
         }
@@ -173,7 +178,7 @@ private struct GameExtrasBox: View {
         HStack(spacing: 12) {
             RowLabel(icon: icon) { Text(name).lineLimit(1).truncationMode(.middle) }
             Spacer(minLength: 8)
-            Text(value).foregroundStyle(on ? .primary : .secondary).multilineTextAlignment(.trailing)
+            Text(value).foregroundStyle(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.dim)).multilineTextAlignment(.trailing)
         }
     }
 
@@ -203,7 +208,6 @@ private struct GameExtrasBox: View {
         if f.stateUnread { t.append(String(localized: "mods.json cannot be read, so every mod is on.")) }
         if !f.mods.isEmpty { t.append(String(localized: "Mods higher in the list win when two change the same file.")) }
         if f.cheatFile != nil, let b = mainBuildID { t.append(String(localized: "Cheats: \(b).txt; they change data only on the iPhone.")) }
-        t.append(String(localized: "Turn them on and off in AetherNX on the Mac or in AetherNX Companion: they apply at the next Play."))
         return t.joined(separator: " ")
     }
 }
@@ -254,7 +258,7 @@ private struct LauncherView: View {
     @StateObject private var extras = GameExtrasState()
     @ObservedObject private var online = GameOnline.shared
     @State private var memory = os_proc_available_memory()
-    @State private var inAdvanced = false
+    @State private var page: String?   // the group of settings that is open (a section of the list, or `filesPage`); nil: the main page
     @State private var checking = false
     @State private var connecting = false   // Play asks Nextendo for what the game needs online (GameOnline.prepare)
     @State private var offlineReason: String?   // why the game would start offline: the player picks
@@ -271,11 +275,47 @@ private struct LauncherView: View {
 
     private static let publisher: String? = LauncherPublisher.read()
     private let icon = appIcon()
-    private let tint = GameTint.from(appIcon()?.cgImage)
+    private let look = GameLook.current
+    private var tint: GameTint { look.tint }
     private let name = (info("CFBundleDisplayName") as? String) ?? (info("CFBundleName") as? String) ?? String(localized: "Game")
     private let version = (info("CFBundleShortVersionString") as? String) ?? ""
 
     private var basicRows: [Setting] { m.settings.filter { $0.basic && m.visible($0) } }
+
+    /// The page of the env files, which only a game that has some shows
+    private static let filesPage = "Env files"
+    /// The groups with a page: the list's sections with a setting that is not on the main page, and those with something else on theirs
+    private var groups: [String] {
+        let others = m.sections(basic: false)
+        var g = settingsSections.filter { others.contains($0) || $0 == "Controls" || $0 == "Performance" }
+        if !EnvFiles.read.isEmpty { g.append(Self.filesPage) }
+        return g
+    }
+    private var settingsSections: [String] {
+        var g = m.sections
+        for own in ["Controls", "Performance"] where !g.contains(own) { g.append(own) }
+        return g
+    }
+    private func groupTitle(_ g: String) -> String { g == Self.filesPage ? String(localized: "Env files") : Setting.text(g) }
+    /// The first settings of a group, under its name
+    private func groupDetail(_ g: String) -> String {
+        g == Self.filesPage ? "env.txt" : m.rows(in: g, basic: false).prefix(4).map(\.label).joined(separator: ", ")
+    }
+
+    /// A page's stops for a controller, in screen order
+    private func pageOrder(_ g: String) -> [LauncherFocus] {
+        var o: [LauncherFocus] = [.back]
+        for row in m.rows(in: g, basic: false) where !m.fixed.contains(row.env) {
+            o.append(.row(row.env))
+            if row.env == "DM_LDN", m.values["DM_LDN"] == "lan", !m.fixed.contains("DM_LAN_PEERS") { o.append(.lanPeers) }
+        }
+        if g == "Controls", !controllers.merge { o += controllers.rows.filter { $0.player >= 0 }.map { .controller($0.id) } }
+        if g == "Performance" {
+            if PrewarmManifestUpdate.available { o.append(.prewarmUpdate) }
+            if PrewarmUpload.available { o.append(.prewarmUpload) }
+        }
+        return o
+    }
 
     private var mainOrder: [LauncherFocus] {
         var o: [LauncherFocus] = [.play]
@@ -283,6 +323,8 @@ private struct LauncherView: View {
             o.append(.row(row.env))
             if row.env == "DM_LDN", m.values["DM_LDN"] == "lan", !m.fixed.contains("DM_LAN_PEERS") { o.append(.lanPeers) }
         }
+        o += groups.map { .group($0) }
+        if m.changed { o.append(.reset) }
         if AccountUsers.fixedEnvValue() == nil { o.append(.user) }
         if cloudOverride == nil {
             o.append(.cloud)
@@ -291,21 +333,19 @@ private struct LauncherView: View {
         }
         o.append(.online)
         if online.isOn { o.append(.onlineAccount) }
-        if PrewarmManifestUpdate.available { o.append(.prewarmUpdate) }
-        if PrewarmUpload.available { o.append(.prewarmUpload) }
-        o.append(.advanced)
         o += SupportLink.allCases.map { .support($0.rawValue) }
         return o
     }
 
-    private func openAdvanced() {
-        if reduceMotion { inAdvanced = true } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { inAdvanced = true } }
+    private func openPage(_ g: String) {
+        if reduceMotion { page = g } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { page = g } }
         if nav.active { nav.focus = .back }
     }
 
-    private func closeAdvanced() {
-        if reduceMotion { inAdvanced = false } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { inAdvanced = false } }
-        if nav.active { nav.focus = .advanced }
+    private func closePage() {
+        let was = page
+        if reduceMotion { page = nil } else { withAnimation(.snappy(duration: 0.24, extraBounce: 0)) { page = nil } }
+        if nav.active, let was { nav.focus = .group(was) }
     }
 
     /// The game starts with these settings and controller choices; with online play on, once Nextendo has answered (GameOnline.prepare), or offline when the player says so
@@ -398,14 +438,14 @@ private struct LauncherView: View {
                 }
             }
         }
-        .background(Surface.ground.ignoresSafeArea())
-        .preferredColorScheme(.dark)   // the game starts on black: a light screen before it would flash
+        .background { LookBackdrop(art: icon) }
+        .wearing(look)
         .onAppear {
             cloud.refresh()   // resolves the picked folder, holding its scope (CloudSaves.m), before its game folder is read
             extras.refresh(cloud: cloud.inUse)
-            nav.order = { inAdvanced ? AdvancedSettingsContent.order(m, controllers) : mainOrder }
+            nav.order = { page.map(pageOrder) ?? mainOrder }
             nav.play = start
-            nav.back = { if inAdvanced { closeAdvanced(); return true }; return false }
+            nav.back = { if page != nil { closePage(); return true }; return false }
             nav.adjust = { f, d in
                 switch f {
                 case .controller(let id): controllers.step(id, d)
@@ -467,8 +507,8 @@ private struct LauncherView: View {
             guard let s = m.settings.first(where: { $0.env == e }), s.kind != "range" else { return }
             m.step(s, by: s.kind == "toggle" ? (m.value(s) == s.onValue ? -1 : 1) : 1)
         case .user: if AccountUsers.step(by: 1) { userNudge += 1 }
-        case .advanced: openAdvanced()
-        case .back: closeAdvanced()
+        case .group(let g): openPage(g)
+        case .back: closePage()
         case .reset: m.reset()
         case .cloud: if !checking { cloud.picking = true }
         case .cloudOff: if !checking { cloud.turnOff(); nav.focus = .cloud }
@@ -486,48 +526,47 @@ private struct LauncherView: View {
     }
 
     private func header(icon size: CGFloat) -> some View {
-        VStack(spacing: size > 72 ? 14 : 8) {
-            GameIcon(art: icon.map { Image(uiImage: $0) }, side: size)
-            Text(name).font(.system(.title, design: .rounded).weight(.bold)).multilineTextAlignment(.center).lineLimit(3).accessibilityAddTraits(.isHeader)
-            Text(launcherByline(publisher: Self.publisher, version: version)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+        let edge: HorizontalAlignment = look.name == .neoJapanese ? .leading : .center   // the magazine sets its titles at the margin
+        return VStack(alignment: edge, spacing: size > 72 ? 14 : 8) {
+            LookTile(art: icon, side: size).padding(.vertical, 6).padding(.leading, edge == .leading ? 8 : 0)
+            Text(name).font(look.title(size > 72 ? 27 : 24)).multilineTextAlignment(edge == .leading ? .leading : .center).lineLimit(3).accessibilityAddTraits(.isHeader)
+            Text(launcherByline(publisher: Self.publisher, version: version)).font(.callout).foregroundStyle(.dim).lineLimit(1)
             playButton
             PadHint(nav: nav)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: edge == .leading ? .leading : .center)
         .id(LauncherFocus.play.scrollID)
     }
 
     @ViewBuilder private var playButton: some View {
         Button(action: start) {
-            Label("Play", systemImage: "play.fill").font(.system(.title3, design: .rounded).weight(.semibold)).frame(maxWidth: 220)
+            Label("Play", systemImage: "play.fill").frame(maxWidth: 200)
         }
-        .buttonStyle(.glassProminent)   // a solid capsule in the game's colour (white text on it passes 4.5:1, GameTint)
-        .tint(tint.fill)
-        .controlSize(.large)
+        .buttonStyle(LookPlayStyle())
         .keyboardShortcut(.defaultAction)   // Return on an iPad keyboard, as in the Mac window
         .focusCapsule(nav.isFocused(.play), tint)
         .accessibilityHint("Starts the game with these settings")
         .disabled(checking || connecting)
         if checking {   // the cloud save is being compared (start)
             VStack(spacing: 6) {
-                HStack(spacing: 6) { ProgressView(); Text("Checking the cloud save…").font(.callout).foregroundStyle(.secondary) }
+                HStack(spacing: 6) { ProgressView(); Text("Checking the cloud save…").font(.callout).foregroundStyle(.dim) }
                 Button("Play Without It") { check += 1; checking = false; go("offline") }.font(.callout)   // the check still reads the folder: the cloud buttons stay off until the game starts
             }
         }
-        if connecting { HStack(spacing: 6) { ProgressView(); Text("Connecting to Nextendo…").font(.callout).foregroundStyle(.secondary) } }
+        if connecting { HStack(spacing: 6) { ProgressView(); Text("Connecting to Nextendo…").font(.callout).foregroundStyle(.dim) } }
     }
 
     private var settingsPane: some View {
         ZStack {
-            if inAdvanced {
-                advancedPage
+            if let page {
+                groupPage(page)
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)))
             } else {
                 mainPage
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)))
             }
         }
-        .clipped()
+        .mask { Rectangle().ignoresSafeArea() }   // the pages slide past the edge of their pane, and scroll under the home indicator
     }
 
     /// Scrolls to what a controller focuses
@@ -550,62 +589,99 @@ private struct LauncherView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("This app's settings list cannot be read.")
-                                Text("Play starts the game with its tested defaults. Packing the game again restores the list. (\(problem))").font(.footnote).foregroundStyle(.secondary)
+                                Text("Play starts the game with its tested defaults. Packing the game again restores the list. (\(problem))").font(.footnote).foregroundStyle(.dim)
                             }
-                        } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(look.warning) }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                Box {
-                    ForEach(basicRows) { row in
-                        SettingLine(row, m, focused: nav.isFocused(.row(row.env)), tint: tint).equatable()
-                        if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersRow(m: m, focused: nav.isFocused(.lanPeers), tint: tint, edit: editPeers) }
+                VStack(alignment: .leading, spacing: 8) {
+                    BoxTitle(text: String(localized: "Main settings"), first: true)
+                    Box { rows(basicRows) }
+                    BoxTitle(text: String(localized: "More settings"))
+                    Box(inset: false) {
+                        ForEach(groups, id: \.self) { g in
+                            GroupRow(icon: GroupSymbols.all[g] ?? "doc.text", title: groupTitle(g), detail: groupDetail(g), changed: AdvancedSettingsContent.changedCount(m, in: g),
+                                     focused: nav.isFocused(.group(g))) { openPage(g) }
+                                .id(LauncherFocus.group(g).scrollID)
+                        }
                     }
-                    AccountUserRow(checking: checking, focused: nav.isFocused(.user), tint: tint, nudge: userNudge)
-                    CloudSavesRow(state: cloud, name: name, tint: tint, nav: nav, checking: checking)
+                    if m.changed { ResetSettings(m: m, nav: nav, tint: tint) }
+                    BoxTitle(text: String(localized: "Player and saves"))
+                    Box {
+                        AccountUserRow(checking: checking, focused: nav.isFocused(.user), tint: tint, nudge: userNudge)
+                        CloudSavesRow(state: cloud, name: name, tint: tint, nav: nav, checking: checking)
+                    }
                 }
                 GameExtrasBox(state: extras, titleID: String(cString: dm_save_title()))
                 OnlineBox(online: online, tint: tint, focused: nav.isFocused(.online), accountFocused: nav.isFocused(.onlineAccount), signIn: signInOnline)
-                if PrewarmManifestUpdate.available || PrewarmUpload.available {
-                    Box {
-                        if PrewarmManifestUpdate.available { PrewarmManifestRow(focused: nav.isFocused(.prewarmUpdate), tint: tint, run: prewarmRun) }   // this game's prewarm list from AetherNX's repository
-                        if PrewarmUpload.available { PrewarmUploadRow(focused: nav.isFocused(.prewarmUpload), tint: tint) }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
-                    }
-                }
-                Box(inset: false) {
-                    AdvancedNavRow(changed: AdvancedSettingsContent.changedCount(m), focused: nav.isFocused(.advanced), tint: tint, open: openAdvanced)
-                }
-                if memory > 0 {   // what the system leaves this app now: a large game needs the Increased Memory Limit entitlement
-                    Box {
-                        HStack(spacing: 12) {
-                            RowLabel(icon: "memorychip") { Text("Memory available") }
-                            Spacer(minLength: 8)
-                            Text(ByteCountFormatter.string(fromByteCount: Int64(memory), countStyle: .memory)).monospacedDigit().foregroundStyle(.secondary)
-                        }
-                    }
-                }
                 SupportBox(tint: tint) { nav.isFocused(.support($0.rawValue)) }
             }
             .padding(.horizontal, 16).padding(.vertical, 16)
         }
     }
 
-    private var advancedPage: some View {
+    @ViewBuilder private func rows(_ settings: [Setting]) -> some View {
+        ForEach(settings) { row in
+            SettingLine(row, m, focused: nav.isFocused(.row(row.env)), tint: tint).equatable()
+            if row.env == "DM_LDN", m.values["DM_LDN"] == "lan" { LanPeersRow(m: m, focused: nav.isFocused(.lanPeers), tint: tint, edit: editPeers) }
+        }
+    }
+
+    /// One group of settings, with what belongs to it besides: the connected controllers under Controls; the prewarm list and the memory under Performance
+    private func groupPage(_ g: String) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Button(action: closeAdvanced) {
-                    Label("Back", systemImage: "chevron.left")
+            HStack(spacing: 12) {
+                Button(action: closePage) {
+                    Label("Back", systemImage: "chevron.left").frame(minHeight: 44).contentShape(.rect)
                 }
+                .buttonStyle(.plain).foregroundStyle(look.link)
                 .focusRing(nav.isFocused(.back), tint, radius: 8)
                 .accessibilityLabel("Back to game settings")
-                Text("Advanced settings").font(.headline).lineLimit(1)
+                Text(groupTitle(g)).font(look.title(20)).lineLimit(1).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .background(Surface.ground)
-            .overlay(alignment: .bottom) { Divider() }
+            .padding(.horizontal, 16).padding(.vertical, 6)
+            .overlay(alignment: .bottom) { Rectangle().fill(look.boxLine).frame(height: 1) }
             following {
-                AdvancedSettingsContent(m: m, nav: nav, controllers: controllers, tint: tint, editPeers: editPeers)
+                VStack(alignment: .leading, spacing: 8) {
+                    if g == Self.filesPage { EnvFilesBoxes(m: m) }
+                    let settings = m.rows(in: g, basic: false)
+                    if !settings.isEmpty { Box { rows(settings) } }
+                    if g == "Controls" {
+                        HStack(spacing: 6) {
+                            BoxTitle(text: String(localized: "Connected controllers")).fixedSize()
+                            InfoButton(title: String(localized: "Connected controllers"), text: String(localized: "The controllers this device sees. Choose which player each one is."))
+                            Spacer(minLength: 0)
+                        }
+                        ConnectedControllers(controllers: controllers, tint: tint) { nav.isFocused(.controller($0)) }
+                    }
+                    if g == "Performance" { performanceExtras }
+                }
+                .padding(16)
+            }
+        }
+    }
+
+    @ViewBuilder private var performanceExtras: some View {
+        if PrewarmManifestUpdate.available || PrewarmUpload.available {
+            Box {
+                if PrewarmManifestUpdate.available { PrewarmManifestRow(focused: nav.isFocused(.prewarmUpdate), tint: tint, run: prewarmRun) }   // this game's prewarm list from AetherNX's repository
+                if PrewarmUpload.available { PrewarmUploadRow(focused: nav.isFocused(.prewarmUpload), tint: tint) }   // a build packed with a prewarm inbox (dm/services/prewarm-inbox): none by default
+            }
+        }
+        if memory > 0 {   // what the system leaves this app now: a large game needs the Increased Memory Limit entitlement
+            Box {
+                HStack(spacing: 12) {
+                    RowLabel(icon: "memorychip") {
+                        HStack(spacing: 6) {
+                            Text("Memory available")
+                            InfoButton(title: String(localized: "Memory available"), text: String(localized: "How much memory the system leaves to this game now. Closing other apps can free some."))
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(memory), countStyle: .memory)).monospacedDigit().foregroundStyle(.dim)
+                }
             }
         }
     }
@@ -651,6 +727,7 @@ public func dmShowLauncher(_ viewController: UnsafeMutableRawPointer, _ done: @c
     }
     let h = DmHostingController(rootView: view)
     h.modalPresentationStyle = .fullScreen
+    h.overrideUserInterfaceStyle = GameLook.current.isDark ? .dark : .light
     host = h
     parent.present(h, animated: false)
     fputs("launcher: \(settings.count) settings shown\(problem == nil ? "" : " (the settings list cannot be read)")\n", stderr)

@@ -13,57 +13,57 @@
 #             ldn: one of the game's rewritten modules imports a call of nn::ldn (the game plays local wireless; the host's hle_ldn.c, docs/online.md);
 #             vi-res: main or an NRO imports nn::vi::QueryDisplayBufferMaxResolution, or nn::vi::ListDisplays / nn::oe::GetDefaultDisplayResolution on a Switch 2 SDK (spec: Ounce in sdk / subsdk*, as loader.c dm_sdk_ounce reads them);
 #             platform:<ios | mac>: the app's platform (SETTINGS_PLATFORM, ios when unset), for a switch only that platform's front end reads
-#   section   Game, Controls or Performance: a heading on the single settings screen. Rows appear in table order within each section
+#   section   Game, Picture, Screen, Sound, Controls, Rumble or Performance: a heading on the single settings screen. Rows appear in table order within each section
 #             Reset to tested defaults clears all launcher choices; values fixed by an env file stay
-#   label, note  the setting's name and the line under it (may be empty; only for a setting with a cost: latency, memory, heat)
+#   label, note  the setting's name and what its info button says: what it does in plain words, then what it costs (latency, memory, heat). Every row has one
 #   meta      optional, key=value pairs separated by ; (settings.py META lists the keys; docs/frontends.md, The settings list, describes them):
 #             level=basic  a setting a front end shows first;  needs=<VAR>=<value>  a sub-setting, drawn only while the row that sets <VAR> has that value
-DM_FPS_TARGET	choice	30=30 fps,40=40 fps?fixups:FRAME_STEP_120,60=60 fps,120=120 fps?DM_GAME_FPS_MAX==120	DM_GAME_FPS_TARGET	DM_GAME_FPS_TARGET!=0	Game	Frame rate		level=basic
-DM_FRAMEGEN	toggle	-	0	gfxapi:nvn	Game	Frame generation	Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.	needs=DM_FPS_TARGET=30
-DM_DYNAMIC_RESOLUTION	toggle	-	0	fixups:DYNAMIC_RESOLUTION	Game	Dynamic resolution	Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode.
-DM_RENDER_SCALE	range	0.5:1.0:0.05	1.0	fixups:RENDER_SCALE	Game	Render scale		level=basic
-DM_OPMODE	choice	1=Docked,0=Handheld	DM_GAME_OPMODE	always	Game	Console mode		level=basic
-DM_DISPLAY_RES	choice	auto=Automatic,720=720p,1080=1080p,1440=1440p,2160=4K	auto	vi-res	Game	TV resolution	Higher renders more pixels: slower and warmer.	needs=DM_OPMODE=1
-DM_PRESENT_UPSCALE	choice	off=Standard,metalfx=MetalFX	off	always	Game	Upscaling	Uses more GPU time and can increase heat.
-DM_PRESENT_SHARPEN	range	0:1:0.05	0	always	Game	Sharpness	Uses a little GPU time.
-DM_PRESENT_FILTER	choice	linear=Smooth,nearest=Sharp pixels	linear	always	Game	Pixels
-DM_PRESENT_FIT	choice	aspect=Game's shape,stretch=Fill the screen	aspect	always	Game	Screen
-DM_ANISO	choice	0=Game,2=2×,4=4×,8=8×,16=16×	0	gfxapi:nvn|vulkan	Game	Texture filtering	Sharper textures seen at an angle; uses a little more GPU time.
-DM_UPSCALER	choice	game=Game's own,metalfx=MetalFX	game	DM_GAME_UPSCALER_N!=0	Game	Game's upscaler
-DM_HDR	choice	0=Off,1=BT.2446,2=Game's HDR?vi-hdr	0	always	Game	HDR	Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.
-DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	Game language		level=basic
+DM_OPMODE	choice	1=Docked,0=Handheld	DM_GAME_OPMODE	always	Game	Console mode	Docked draws the game as on a TV: sharper, and heavier for the device. Handheld draws it as on the console's own screen: lighter and cooler.	level=basic
+DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	Game language	The language of the game's texts and, in some games, of its voices.	level=basic
 DM_LDN	toggle	lan/off	0	ldn	Game	Local wireless	Plays with other players on the same Wi-Fi: the game's LAN play and local wireless, also with other nxnative-family apps and a Switch running ldn_mitm; not with online play. The system asks for local network access when this is turned on. If a player does not appear, add their address.
-DM_AUDIO_MUTE	toggle	-	0	always	Game	Mute sound
-DM_FULLSCREEN	choice	0=Window,1=Fullscreen	0	platform:mac	Game	Display mode		level=basic
-DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	Pause when the game window loses focus	Suspends the game, graphics, and audio until its window is active again.
-DM_WINDOW_TOP	toggle	-	0	platform:mac	Game	Keep the game window on top	Stays above other apps' windows. Fullscreen still works.
-DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	Custom viewport	Sizes and moves the landscape picture while keeping its shape and the touch controls in place.
-DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	Picture size	Relative to the picture fitted to the screen, in landscape.	needs=DM_VIEWPORT_CUSTOM=1
-DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	Horizontal position	Negative moves left; positive moves right.	needs=DM_VIEWPORT_CUSTOM=1
-DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	Vertical position	Negative moves up; positive moves down.	needs=DM_VIEWPORT_CUSTOM=1
-DM_ROTATION	choice	auto=Automatic,landscape=Landscape,portrait=Portrait	auto	platform:ios	Game	Rotation
-DM_SHOW_FPS	toggle	-	build:DM_SHOW_FPS	platform:ios	Game	Frame-rate counter
-DM_PAD_BUTTONS	choice	position=Switch: A on the right,label=Xbox / PlayStation: A at the bottom	position	always	Controls	Button layout	Nintendo controllers always use Switch positions.	level=basic
-DM_PAD_DEADZONE	range	0:0.3:0.01	0	always	Controls	Stick dead zone
-DM_PAD_MERGE	toggle	-	0	always	Controls	All controllers are player 1	Applies when the game starts.
-DM_MOTION	toggle	-	build:DM_MOTION=1	always	Controls	Motion controls	Applies when the game starts.
-DM_TOUCH_HAPTICS	toggle	-	1	platform:ios	Controls	Touch feedback
-DM_MENU_BUTTON	choice	dim=Dimmed,fade=Auto-hide,off=Off	dim	platform:ios	Controls	Menu button
-DM_RUMBLE	toggle	-	1	always	Controls	Game rumble		level=basic
-DM_RUMBLE_GAIN	range	0:16:0.5	1.0	always	Controls	Rumble strength		needs=DM_RUMBLE=1
-DM_RUMBLE_MIN	range	0:0.9:0.05	0	always	Controls	Rumble cutoff
-DM_PAD_PRESS_TO_JOIN	toggle	-	0	always	Controls	Press a button to join
+DM_FPS_TARGET	choice	30=30 fps,40=40 fps?fixups:FRAME_STEP_120,60=60 fps,120=120 fps?DM_GAME_FPS_MAX==120	DM_GAME_FPS_TARGET	DM_GAME_FPS_TARGET!=0	Picture	Frame rate	How many frames a second the game draws. More is smoother, and uses more battery and heat.	level=basic
+DM_FRAMEGEN	toggle	-	0	gfxapi:nvn	Picture	Frame generation	Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.	needs=DM_FPS_TARGET=30
+DM_RENDER_SCALE	range	0.5:1.0:0.05	1.0	fixups:RENDER_SCALE	Picture	Render scale	The size the game draws its 3D scenes at. Lower is faster and cooler; higher is sharper.	level=basic
+DM_DYNAMIC_RESOLUTION	toggle	-	0	fixups:DYNAMIC_RESOLUTION	Picture	Dynamic resolution	Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode.
+DM_DISPLAY_RES	choice	auto=Automatic,720=720p,1080=1080p,1440=1440p,2160=4K	auto	vi-res	Picture	TV resolution	Higher renders more pixels: slower and warmer.	needs=DM_OPMODE=1
+DM_PRESENT_UPSCALE	choice	off=Standard,metalfx=MetalFX	off	always	Picture	Upscaling	How the picture is enlarged to fit your screen. MetalFX keeps edges sharper, but uses more GPU time and can increase heat.
+DM_UPSCALER	choice	game=Game's own,metalfx=MetalFX	game	DM_GAME_UPSCALER_N!=0	Picture	Game's upscaler	What enlarges the game's 3D scenes: the method the game came with, or Apple's MetalFX, which can be faster.
+DM_PRESENT_SHARPEN	range	0:1:0.05	0	always	Picture	Sharpness	Makes edges and details crisper. Uses a little GPU time.
+DM_PRESENT_FILTER	choice	linear=Smooth,nearest=Sharp pixels	linear	always	Picture	Pixels	Smooth blends the pixels when the picture is enlarged. Sharp pixels keeps each one as the game draws it, for pixel-art games; MetalFX is then not used.
+DM_ANISO	choice	0=Game,2=2×,4=4×,8=8×,16=16×	0	gfxapi:nvn|vulkan	Picture	Texture filtering	Keeps ground and walls sharp when you see them at an angle. Uses a little more GPU time.
+DM_HDR	choice	0=Off,1=BT.2446,2=Game's HDR?vi-hdr	0	always	Picture	HDR	A brighter picture on an HDR screen; it uses more power. BT.2446 brightens the usual picture. Game's HDR, where it is listed, shows the game's own.
+DM_FULLSCREEN	choice	0=Window,1=Fullscreen	0	platform:mac	Screen	Display mode	Whether the game starts in a window or over the whole screen.	level=basic
+DM_PRESENT_FIT	choice	aspect=Game's shape,stretch=Fill the screen	aspect	always	Screen	Picture shape	Game's shape keeps the picture as the game made it, with black bars where the screen is wider. Fill the screen stretches it.
+DM_ROTATION	choice	auto=Automatic,landscape=Landscape,portrait=Portrait	auto	platform:ios	Screen	Rotation	Automatic keeps the game sideways on an iPhone and follows the device on an iPad. Landscape and Portrait lock it.
+DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Screen	Custom viewport	Sizes and moves the landscape picture while keeping its shape and the touch controls in place.
+DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Screen	Picture size	Relative to the picture fitted to the screen, in landscape.	needs=DM_VIEWPORT_CUSTOM=1
+DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Screen	Horizontal position	Negative moves left; positive moves right.	needs=DM_VIEWPORT_CUSTOM=1
+DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Screen	Vertical position	Negative moves up; positive moves down.	needs=DM_VIEWPORT_CUSTOM=1
+DM_SHOW_FPS	toggle	-	build:DM_SHOW_FPS	platform:ios	Screen	Frame-rate counter	Shows in a corner how many frames a second the game draws.
+DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Screen	Pause when the game window loses focus	Suspends the game, graphics, and audio until its window is active again.
+DM_WINDOW_TOP	toggle	-	0	platform:mac	Screen	Keep the game window on top	Stays above other apps' windows. Fullscreen still works.
+DM_AUDIO_MUTE	toggle	-	0	always	Sound	Mute sound	Silences the game. Music and podcasts from other apps can go on.
+DM_MIC	toggle	-	0	mac-mic	Sound	Microphone	Lets the game hear your microphone. macOS asks for access when you launch with this enabled.	level=basic
+DM_MIC_GAIN	range	1:8:0.5	1	mac-mic	Sound	Microphone gain	How loudly the game hears you. Raise it if the game does not notice your voice.	needs=DM_MIC=1
+DM_PAD_BUTTONS	choice	position=Switch: A on the right,label=Xbox / PlayStation: A at the bottom	position	always	Controls	Button layout	Where A, B, X and Y are on your controller: as on a Switch, or as printed on Xbox and PlayStation controllers. Nintendo controllers always use Switch positions.	level=basic
+DM_MOTION	toggle	-	build:DM_MOTION=1	always	Controls	Motion controls	Aiming and gestures that follow how you move the device or the controller. Applies when the game starts.
+DM_PAD_DEADZONE	range	0:0.3:0.01	0	always	Controls	Stick dead zone	How far both sticks must move before the game notices. Raise it if something moves by itself; 0 % leaves it to the two settings below.
+DM_STICK_DEADZONE_L	choice	default=Default,0=Off,5=5%,10=10%,15=15%,20=20%,25=25%,30=30%,40=40%,50=50%	default	always	Controls	Left stick dead zone	For this stick alone. Default uses the controller's own value; a higher one stops a worn stick that drifts.
+DM_STICK_DEADZONE_R	choice	default=Default,0=Off,5=5%,10=10%,15=15%,20=20%,25=25%,30=30%,40=40%,50=50%	default	always	Controls	Right stick dead zone	For this stick alone. Default uses the controller's own value; a higher one stops a worn stick that drifts.
+DM_PAD_MERGE	toggle	-	0	always	Controls	All controllers are player 1	Every connected controller moves the same player. Applies when the game starts.
+DM_PAD_PRESS_TO_JOIN	toggle	-	0	always	Controls	Press a button to join	A controller becomes a player when you press a button on it, so you choose the order of the players.
 DM_KBD_PLAYER	choice	default=Shared,separate=Separate,each=Per keyboard	default	platform:mac	Controls	Keyboard mode	Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).
-DM_PAD_BACKGROUND	toggle	-	0	platform:mac	Controls	Controllers in the background	Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.
-DM_STICK_DEADZONE_L	choice	default=Default,0=Off,5=5%,10=10%,15=15%,20=20%,25=25%,30=30%,40=40%,50=50%	default	always	Controls	Left stick dead zone
-DM_STICK_DEADZONE_R	choice	default=Default,0=Off,5=5%,10=10%,15=15%,20=20%,25=25%,30=30%,40=40%,50=50%	default	always	Controls	Right stick dead zone
 DM_SW2	toggle	-	0	always	Controls	Switch 2 controllers	Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.
-DM_MIC	toggle	-	0	mac-mic	Controls	Microphone	Lets the game hear your microphone. macOS asks for access when you launch with this enabled.	level=basic
-DM_MIC_GAIN	range	1:8:0.5	1	mac-mic	Controls	Microphone gain		needs=DM_MIC=1
-DM_PRESENT_SNAP	toggle	-	DM_GAME_PRESENT_SNAP	gfxapi:nvn	Performance	Frame buffering	Up to one frame more display latency.
-DM_PSO_MTL4	toggle	-	mem>=10?1:0|1	gfxapi:nvn	Performance	Metal 4 pipelines	Keeps a pipeline archive; uses more memory.
-DM_PSO_PREBUILD	toggle	-	1	gfxapi:nvn	Performance	Pipeline prebuild	The first start waits a few minutes for it, once.	needs=DM_PSO_MTL4=1
-DM_PSO_WARM_MAX	choice	0=No limit,3000=3000,6000=6000,12000=12000,20000=20000,30000=30000	0	gfxapi:nvn	Performance	Startup shader limit	Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.
-DM_NVN_ENC_THREAD	toggle	-	1	gfxapi:nvn	Performance	Encode thread
-DM_FPS_HOLD	toggle	on/off	DM_GAME_FPS_HOLD	fixups:FPS_STATE_OFF	Performance	Hold frames when late
-DM_METAL_HUD	toggle	-	0	always	Performance	Performance HUD
+DM_PAD_BACKGROUND	toggle	-	0	platform:mac	Controls	Controllers in the background	Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.
+DM_MENU_BUTTON	choice	dim=Dimmed,fade=Auto-hide,off=Off	dim	platform:ios	Controls	Menu button	The button that opens the menu during the game: faint, hidden until you touch the screen, or off. With it off, a controller's Home button opens the menu, or − and + held together.
+DM_RUMBLE	toggle	-	1	always	Rumble	Game rumble	Vibrates the controller or the device when the game asks for it.	level=basic
+DM_RUMBLE_GAIN	range	0:16:0.5	1.0	always	Rumble	Rumble strength	How strong the vibration is. 100 % is as the game asks.	needs=DM_RUMBLE=1
+DM_RUMBLE_MIN	range	0:0.9:0.05	0	always	Rumble	Rumble cutoff	Vibrations weaker than this are left out. Raise it if a faint buzz bothers you.
+DM_TOUCH_HAPTICS	toggle	-	1	platform:ios	Rumble	Touch feedback	A light tap under your finger when you press a touch control.
+DM_PRESENT_SNAP	toggle	-	DM_GAME_PRESENT_SNAP	gfxapi:nvn	Performance	Frame buffering	Keeps a finished frame ready, so the game does not wait for the screen. Up to one frame more delay between your input and the picture.
+DM_FPS_HOLD	toggle	on/off	DM_GAME_FPS_HOLD	fixups:FPS_STATE_OFF	Performance	Hold frames when late	When the game is late, shows an even 30 fps instead of a mix of 30 and 60. Turn it off if the game often drops to 30 for a small delay.
+DM_PSO_MTL4	toggle	-	mem>=10?1:0|1	gfxapi:nvn	Performance	Metal 4 pipelines	Prepares the game's graphics in the background, so new scenes do not freeze. Uses more memory: turn it off only if the game runs out of it.
+DM_PSO_PREBUILD	toggle	-	1	gfxapi:nvn	Performance	Pipeline prebuild	Prepares at the first start the graphics the game will need. That start takes a few minutes more, once.	needs=DM_PSO_MTL4=1
+DM_PSO_WARM_MAX	choice	0=No limit,3000=3000,6000=6000,12000=12000,20000=20000,30000=30000	0	gfxapi:nvn	Performance	Startup shader limit	How many shaders are prepared before the first frame. A lower limit starts faster and uses less memory, with more short stutters while you play.
+DM_NVN_ENC_THREAD	toggle	-	1	gfxapi:nvn	Performance	Encode thread	Spreads the graphics work over one more processor core. Leave it on unless a game misbehaves.
+DM_METAL_HUD	toggle	-	0	always	Performance	Performance HUD	Apple's panel over the game, with frame rate, GPU time and memory. For looking into problems.

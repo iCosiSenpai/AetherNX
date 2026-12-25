@@ -183,18 +183,18 @@ struct AccountUserRow: View {
                 }
                 if fixedEnv != nil {
                     #if os(macOS)
-                    Text("Set at launch or by an env file (User \(selectedSlot + 1))").font(.footnote).foregroundStyle(.secondary)
+                    Text("Set at launch or by an env file (User \(selectedSlot + 1))").font(.footnote).foregroundStyle(.dim)
                     #else
-                    Text("Set in env.txt (User \(selectedSlot + 1))").font(.footnote).foregroundStyle(.secondary)
+                    Text("Set in env.txt (User \(selectedSlot + 1))").font(.footnote).foregroundStyle(.dim)
                     #endif
                 } else if corrupt {
-                    Text("User list could not be read; using User 1.").font(.footnote).foregroundStyle(.secondary)
+                    Text("User list could not be read; using User 1.").font(.footnote).foregroundStyle(.dim)
                 } else if selectedSlot > 0 || users.count > 1 {
-                    Text("User \(selectedSlot + 1) of \(users.count)").font(.footnote).foregroundStyle(.secondary)
+                    Text("User \(selectedSlot + 1) of \(users.count)").font(.footnote).foregroundStyle(.dim)
                 }
                 #if !os(macOS)
                 if !errorNote.isEmpty {
-                    Text(errorNote).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(errorNote).font(.footnote).foregroundStyle(.dim).fixedSize(horizontal: false, vertical: true)
                 }
                 #endif
             }

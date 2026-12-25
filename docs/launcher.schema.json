@@ -18,9 +18,9 @@
       "properties": {
         "env": {"description": "The environment switch the setting sets.", "type": "string", "pattern": "^DM_[A-Z0-9_]+$"},
         "kind": {"enum": ["choice", "range", "toggle"]},
-        "section": {"description": "The heading it goes under (Game, Controls and Performance today); sections and rows come in the order to show them. A reader draws a section it does not know like the others, under its name.", "type": "string"},
+        "section": {"description": "The heading it goes under (Game, Picture, Screen, Sound, Controls, Rumble and Performance today); sections and rows come in the order to show them. A reader draws a section it does not know like the others, under its name.", "type": "string"},
         "label": {"type": "string"},
-        "note": {"description": "The line under the label; empty for most settings.", "type": "string"},
+        "note": {"description": "What the setting does in plain words, then what it costs; a front end shows it on request (an info button). Older lists leave it empty for most settings.", "type": "string"},
         "default": {"description": "The tested default for this app's platform, with profile defaults resolved.", "type": "string"},
         "options": {"description": "choice: [value, label] pairs.", "type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2}},
         "min": {"description": "range: the lowest value.", "type": "number"},

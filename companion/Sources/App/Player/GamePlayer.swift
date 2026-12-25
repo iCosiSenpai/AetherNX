@@ -11,6 +11,8 @@ final class GamePlayer {
     private(set) var held: [HeldGame] = []
     /// The game on screen; nil while the Companion is a library.
     private(set) var running: HeldGame?
+    /// The look on screen, which the game's own screens (its settings, the menu over it) take when it starts: dm/ios/Sources/GameLook.swift
+    @ObservationIgnored var look = Appearance.proposed
     @ObservationIgnored private var window: UIWindow?
     @ObservationIgnored private var allowed: (@convention(c) () -> UInt)?
 
@@ -45,6 +47,7 @@ final class GamePlayer {
         guard running == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.session.role == .windowApplication }) else {
             return String(localized: "The game could not start. Close AetherNX and open it again.")
         }
+        setenv("DM_LOOK", look.rawValue, 1)
         guard let library = dlopen(game.library.path, RTLD_NOW | RTLD_LOCAL) else {
             let reason = String(cString: dlerror())
             NSLog("[RED] player: %@", reason)

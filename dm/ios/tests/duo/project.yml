@@ -14,6 +14,7 @@ targets:
       - path: ../../Sources/DmHostingController.swift
       - path: ../../Sources/InGameMenu.swift
       - path: ../../Sources/LauncherRow.swift
+      - path: ../../Sources/GameLook.swift
       - path: ../../Sources/PrewarmUpload.swift
       - path: ../../Sources/LauncherSettings.swift
       - path: ../../Sources/DmGamepad.m

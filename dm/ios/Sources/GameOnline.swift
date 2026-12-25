@@ -256,15 +256,22 @@ struct OnlineBox: View {
     let focused: Bool
     let accountFocused: Bool
     let signIn: () -> Void
+    @Environment(\.look) private var look
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             BoxTitle(text: String(localized: "Online"))
             Box {
                 HStack(spacing: 12) {
-                    RowLabel(icon: "network", changed: online.isOn, changedHelp: String(localized: "Online play on")) { Text("Play Online with Nextendo Network") }
+                    RowLabel(icon: "network", changed: online.isOn, changedHelp: String(localized: "Online play on")) {
+                        HStack(spacing: 6) {
+                            Text("Play Online with Nextendo Network")
+                            InfoButton(title: String(localized: "Play Online with Nextendo Network"),
+                                       text: String(localized: "Nextendo Network is a free online service run by its community, not by Nintendo. Sign in once in each game. While a game plays online, its mods and cheats are off."))
+                        }
+                    }
                     Spacer(minLength: 8)
-                    Toggle(String(localized: "Play Online with Nextendo Network"), isOn: Binding(get: { online.isOn }, set: { online.setOn($0) })).labelsHidden().toggleStyle(.switch)
+                    Toggle(String(localized: "Play Online with Nextendo Network"), isOn: Binding(get: { online.isOn }, set: { online.setOn($0) })).labelsHidden().toggleStyle(.switch).accented(look)
                 }
                 .focusRing(focused, tint, radius: 8)
                 .task(id: online.isOn) { if online.isOn { await online.refresh() } }
@@ -273,11 +280,11 @@ struct OnlineBox: View {
                         RowLabel(icon: "person.crop.circle") {
                             if let session = online.session {
                                 Text("Nextendo Account")
-                                Text(session.profile?.name ?? "").font(.footnote).foregroundStyle(.secondary)
-                                if let status = online.status { Text(status.message).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                                Text(session.profile?.name ?? "").font(.footnote).foregroundStyle(.dim)
+                                if let status = online.status { Text(status.message).font(.footnote).foregroundStyle(.dim).fixedSize(horizontal: false, vertical: true) }
                             } else {
                                 Text("Nextendo Account")
-                                Text("Not signed in").font(.footnote).foregroundStyle(.secondary)
+                                Text("Not signed in").font(.footnote).foregroundStyle(.dim)
                             }
                         }
                         Spacer(minLength: 8)
@@ -293,17 +300,15 @@ struct OnlineBox: View {
                         HStack(spacing: 12) {
                             RowLabel(icon: "gamecontroller") { Text("This Game") }
                             Spacer(minLength: 8)
-                            Text(availability.summary).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                            Text(availability.summary).foregroundStyle(.dim).multilineTextAlignment(.trailing)
                         }
                     }
                     if let problem = online.problem {
-                        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(look.warning).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
             .id(LauncherFocus.online.scrollID)
-            Text("Nextendo Network is a free online service run by its community, not by Nintendo. Sign in once in each game. While a game plays online, its mods and cheats are off.")
-                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

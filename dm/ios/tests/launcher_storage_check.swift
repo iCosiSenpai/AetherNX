@@ -84,10 +84,10 @@ private func gzipTest(_ text: String) -> Data {
         d.removeObject(forKey: "launcher.DM_FPS_TARGET"); d.removeObject(forKey: "launcher.DM_RUMBLE")
         // Sub-settings: a row with "needs" is drawn only while the setting it names has that value
         m.values["DM_RUMBLE"] = "1"
-        expect(m.rows(in: "Controls").contains { $0.env == "DM_RUMBLE_GAIN" }, "a sub-setting is drawn while its setting is on")
+        expect(m.rows(in: "Rumble").contains { $0.env == "DM_RUMBLE_GAIN" }, "a sub-setting is drawn while its setting is on")
         m.values["DM_RUMBLE"] = "0"
-        expect(!m.rows(in: "Controls").contains { $0.env == "DM_RUMBLE_GAIN" }, "a sub-setting is hidden while its setting is off")
-        expect(m.rows(in: "Controls").contains { $0.env == "DM_RUMBLE" }, "the setting it depends on stays drawn")
+        expect(!m.rows(in: "Rumble").contains { $0.env == "DM_RUMBLE_GAIN" }, "a sub-setting is hidden while its setting is off")
+        expect(m.rows(in: "Rumble").contains { $0.env == "DM_RUMBLE" }, "the setting it depends on stays drawn")
         m.values["DM_RUMBLE"] = "1"
         let viewportPicks = ["DM_VIEWPORT_CUSTOM": "1", "DM_VIEWPORT_SCALE": "0.60", "DM_VIEWPORT_X": "-1.00", "DM_VIEWPORT_Y": "0.50"]
         for (key, value) in viewportPicks {
@@ -100,9 +100,9 @@ private func gzipTest(_ text: String) -> Data {
         expect(reopened.values["DM_RENDER_SCALE"] == scale.def, "Custom viewport keeps render scale independent")
         let customToggle = file.settings.first { $0.env == "DM_VIEWPORT_CUSTOM" }!
         reopened.choose(customToggle, "0")
-        expect(!reopened.rows(in: "Game").contains { $0.env.hasPrefix("DM_VIEWPORT_") && $0.env != "DM_VIEWPORT_CUSTOM" }, "turning off Custom viewport hides its three ranges")
+        expect(!reopened.rows(in: "Screen").contains { $0.env.hasPrefix("DM_VIEWPORT_") && $0.env != "DM_VIEWPORT_CUSTOM" }, "turning off Custom viewport hides its three ranges")
         reopened.choose(customToggle, "1")
-        expect(reopened.rows(in: "Game").filter { $0.env.hasPrefix("DM_VIEWPORT_") && $0.env != "DM_VIEWPORT_CUSTOM" }.count == 3, "turning on Custom viewport restores its three ranges")
+        expect(reopened.rows(in: "Screen").filter { $0.env.hasPrefix("DM_VIEWPORT_") && $0.env != "DM_VIEWPORT_CUSTOM" }.count == 3, "turning on Custom viewport restores its three ranges")
         for key in viewportPicks.keys {
             d.removeObject(forKey: "launcher." + key)
             unsetenv(key)
@@ -158,8 +158,8 @@ private func gzipTest(_ text: String) -> Data {
         let mac = try! JSONDecoder().decode(SettingsFile.self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2])))
         setenv("DM_ENV_FILE_KEYS", "", 1); unsetenv("DM_FULLSCREEN"); unsetenv("DM_OPMODE")
         let mm = LauncherModel(mac.settings, defaults: d)
-        expect(mm.sections(basic: true) == ["Game", "Controls"] && mm.sections(basic: false) == ["Game", "Controls", "Performance"], "Basic and Advanced keep the list's sections")
-        expect(mm.rows(in: "Game", basic: true).map(\.env) == ["DM_FPS_TARGET", "DM_RENDER_SCALE", "DM_OPMODE", "DM_LANG", "DM_FULLSCREEN"], "Basic rows in the list's order")
+        expect(mm.sections(basic: true) == ["Game", "Picture", "Screen", "Controls", "Rumble"] && mm.sections(basic: false) == ["Picture", "Screen", "Sound", "Controls", "Rumble", "Performance"], "Basic and Advanced keep the list's sections")
+        expect(mm.settings.filter(\.basic).map(\.env) == ["DM_OPMODE", "DM_LANG", "DM_FPS_TARGET", "DM_RENDER_SCALE", "DM_FULLSCREEN", "DM_PAD_BUTTONS", "DM_RUMBLE"], "Basic rows in the list's order")
         expect(!file.settings.contains { $0.env == "DM_FULLSCREEN" } && mm.values["DM_FULLSCREEN"] == "0", "Display mode is the Mac's, Window by default")
         mm.values["DM_FULLSCREEN"] = "1"; mm.apply()
         expect(String(cString: getenv("DM_FULLSCREEN")) == "1" && d.string(forKey: "launcher.DM_FULLSCREEN") == "1", "Fullscreen goes into the environment and is saved")
