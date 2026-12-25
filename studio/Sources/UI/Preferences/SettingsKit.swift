@@ -146,7 +146,8 @@ private struct StudioToggleRow: View {
     }
 }
 
-/// A label and its value: the label in ink on the leading side, the value in the secondary colour on the trailing side.
+/// A label and its value: the label in ink on the leading side (a second `Text` in it goes under the first, as in a switch), the value in the secondary colour on the
+/// trailing side.
 struct StudioLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         StudioLabeledRow(configuration: configuration)
@@ -159,9 +160,14 @@ private struct StudioLabeledRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            configuration.label
-                .foregroundStyle(palette.ink)
-                .fixedSize()
+            Group(subviews: configuration.label) { lines in
+                VStack(alignment: .leading, spacing: 2) {
+                    if let first = lines.first { first.foregroundStyle(palette.ink).fixedSize() }
+                    ForEach(lines.dropFirst()) { line in
+                        line.font(.callout).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             Spacer(minLength: 8)
             configuration.content
                 .foregroundStyle(palette.secondary)
