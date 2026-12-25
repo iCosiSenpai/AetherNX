@@ -233,7 +233,7 @@ class PackReuse(unittest.TestCase):
             'pso/gpu-prewarm-00.mtl4a': b'bases', 'pso/gpu-prewarm-00.keys': b'DMPSOIX1', 'pso/prewarm.tsv': b'stamp',   # --prebake's files and their index
             'env.txt': b'DM_TEST=1', 'split.tsv': b'split', 'icon.jpg': b'jpeg', 'source/launcher.c': b'launcher',
             'host/env_file.h': b'env filter', 'host/romfs_image.h': b'validator', 'host/save_sync.c': b'sync', 'host/save_sync.h': b'sync api', 'host/save_sync_apple.m': b'apple sync', 'host/session_events.c': b'events', 'host/session_events.h': b'events api', 'tools/romfs.py': b'reader', 'tools/nso_syms.py': b'symbols',
-            'source/Launcher.swift': b'window', 'ios/Sources/LauncherSettings.swift': b'model', 'ios/Sources/LauncherRow.swift': b'rows', 'ios/Sources/LauncherUsers.swift': b'users', 'ios/Sources/SupportLinks.swift': b'support', 'ios/Sources/SaveSyncReport.swift': b'report',
+            'source/Launcher.swift': b'window', 'ios/Sources/LauncherSettings.swift': b'model', 'ios/Sources/LauncherRow.swift': b'rows', 'ios/Sources/GameLook.swift': b'look', 'ios/Sources/LauncherUsers.swift': b'users', 'ios/Sources/SupportLinks.swift': b'support', 'ios/Sources/SaveSyncReport.swift': b'report',
             'ios/Sources/PrewarmUpload.swift': b'upload', 'ios/Sources/GameExtras.swift': b'extras', 'ios/Sources/CloudFolders.swift': b'cloud',
             'ios/Sources/en.lproj/Localizable.strings': b'english', 'ios/Sources/it.lproj/Localizable.strings': b'italian', 'ios/Sources/it.lproj/Settings.strings': b'settings',
             # the languages the iPhone app ships, which the launcher's tables follow (pack_app.shipped_languages): a folder of another language is a draft
@@ -416,7 +416,7 @@ class PackReuse(unittest.TestCase):
         names = ['dmhost', 'patched/main.patched.bin', 'patched/main.fixups.tsv', 'patched/main.gates.tsv', 'patched/main.cuts.tsv',
                  'patched/main.obs.tsv', 'patched/nro.tsv', 'msl/k.metallib', 'msl/k.json', 'msl/inputs.tsv', 'font/nintendo_ext.ttf',
                  'pso/gpu.mtl4a', 'pso/prebuilt.tsv', 'pso/rest_pairs.tsv', 'pso/archive.tsv', 'pso/gpu-prewarm-00.mtl4a', 'pso/gpu-prewarm-00.keys', 'pso/prewarm.tsv', 'env.txt', 'icon.jpg', 'source/launcher.c',
-                 'tools/nso_syms.py', 'source/Launcher.swift', 'ios/Sources/LauncherSettings.swift', 'ios/Sources/LauncherRow.swift', 'ios/Sources/LauncherUsers.swift', 'ios/Sources/SupportLinks.swift', 'ios/Sources/SaveSyncReport.swift',
+                 'tools/nso_syms.py', 'source/Launcher.swift', 'ios/Sources/LauncherSettings.swift', 'ios/Sources/LauncherRow.swift', 'ios/Sources/GameLook.swift', 'ios/Sources/LauncherUsers.swift', 'ios/Sources/SupportLinks.swift', 'ios/Sources/SaveSyncReport.swift',
                  'ios/Sources/PrewarmUpload.swift', 'ios/Sources/GameExtras.swift', 'ios/Sources/CloudFolders.swift',   # the settings window's sources
                  'ios/Sources/en.lproj/Localizable.strings', 'ios/Sources/it.lproj/Localizable.strings', 'ios/Sources/it.lproj/Settings.strings',   # and its texts in each language
                  'host/save_sync.c', 'host/save_sync.h', 'host/save_sync_apple.m', 'host/hle_account_users.c', 'host/account_users.h',   # the cloud-save and local-account code the launcher links
@@ -486,7 +486,7 @@ class PackReuse(unittest.TestCase):
         self.assertIn(sync_apple[sync_apple.index('-o') + 1], s)   # save_sync_apple.m's object: NSFileCoordinator wrapper shared with host/iOS
         events = next(c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c and c[-1].endswith('session_events.c'))
         self.assertIn(events[events.index('-o') + 1], s)   # session_events.c's object: pre-spawn boot_failed events under DM_EVENTS
-        self.assertEqual([Path(x).name for x in s if x.endswith('.swift')], ['Launcher.swift', 'LauncherSettings.swift', 'LauncherRow.swift', 'LauncherUsers.swift', 'SupportLinks.swift', 'SaveSyncReport.swift',
+        self.assertEqual([Path(x).name for x in s if x.endswith('.swift')], ['Launcher.swift', 'LauncherSettings.swift', 'LauncherRow.swift', 'GameLook.swift', 'LauncherUsers.swift', 'SupportLinks.swift', 'SaveSyncReport.swift',
                                                                          'PrewarmUpload.swift', 'GameExtras.swift', 'CloudFolders.swift'])
 
     def test_string_tables_go_into_the_app_and_name_its_languages(self):
@@ -858,7 +858,7 @@ class PackReuse(unittest.TestCase):
     def test_missing_selected_inputs_fail_before_reuse_or_partial_creation(self):
         self.pack()
         for name in ('dmhost', 'patched/main.fixups.tsv', 'msl/k.metallib', 'romfs/marker', 'pso/prebuilt.tsv', 'env.txt', 'icon.jpg',
-                     'font', 'aoc', 'profile', 'bin/clang', 'bin/swiftc', 'sdk', 'bin/codesign', 'source/launcher.c', 'source/Launcher.swift', 'ios/Sources/LauncherRow.swift', 'ios/Sources/SaveSyncReport.swift'):
+                     'font', 'aoc', 'profile', 'bin/clang', 'bin/swiftc', 'sdk', 'bin/codesign', 'source/launcher.c', 'source/Launcher.swift', 'ios/Sources/LauncherRow.swift', 'ios/Sources/GameLook.swift', 'ios/Sources/SaveSyncReport.swift'):
             with self.subTest(name=name):
                 p = self.tmp / name; hidden = p.with_name(p.name + '.hidden'); p.rename(hidden)
                 try:
