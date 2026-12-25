@@ -882,6 +882,8 @@ def cmd_install(args, rest):
         if place == 'auto':
             dev = di.pick_device(di.list_devices(), device)
             device = dev['udid']
+            if title is None:   # a build folder named by hand: the game is still looked at, for one of several programs
+                with contextlib.redirect_stdout(sys.stderr): title = (scan_game(folder, keys_given(args)) or {}).get('title_id')
             own, why = game_module.takes(dev, title)
             place = own or 'companion'
             if why: di.Report(args.progress == 'json', 0).say(why)

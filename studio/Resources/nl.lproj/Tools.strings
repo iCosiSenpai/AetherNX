@@ -400,6 +400,7 @@
 "companion.game_no_afc" = "Een game gaat met afcclient in AetherNX Companion, en dat staat niet op deze Mac: brew install libimobiledevice";
 "companion.game_no_companion" = "AetherNX Companion op {device} is niet vanaf deze Mac geïnstalleerd, of staat er niet: installeer die eerst en dan de game";
 "companion.game_save_carried" = "De savegame van de eigen app van de game is meegekomen. Die app houdt de zijne, en de twee gaan los van elkaar verder";
+"companion.game_save_failed" = "De savegame van de eigen app van de game is niet volledig van {device} gekomen ({file}): de app houdt hem, en in Companion is niets op zijn plek gezet. Installeer de game opnieuw, liefst met de kabel";
 "companion.game_copy_failed" = "De game is niet volledig op {device} aangekomen ({reason}): de vorige kopie is ongewijzigd. Installeer die opnieuw";
 "companion.game_no_image" = "{folder}: de bestanden van de game zitten niet in één image, die de IPA nodig heeft. Bouw de game opnieuw";
 "companion.game_no_room" = "{device} heeft {free} GB vrij en de game heeft {need} GB nodig: maak nog {more} GB vrij en installeer de game opnieuw. Er is niets gekopieerd";

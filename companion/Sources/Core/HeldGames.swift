@@ -54,12 +54,16 @@ enum HeldGames {
                         hasFiles: files.contains { fm.fileExists(atPath: $0.path) })
     }
 
-    /// Takes a game out of the Companion: its code and files go, what the player made (saves, their backups, screenshots) stays for the next time.
+    /// What the player made with a game: saves, their backups and the state of their cloud copy, screenshots, the SD card, Miis and amiibo (`system`), mods and cheats.
+    /// The Mac carries the same over from the game's own app (scripts/game_module.py, PLAYER_MADE; a test compares the two lists).
+    static let playerMade: Set<String> = ["save", "save-backups", "save.sync", "album", "sdmc", "system", "Mods", "Cheats", "Backups"]
+
+    /// Takes a game out of the Companion: its code and files go, what the player made stays for the next time.
     @discardableResult
     static func remove(_ game: HeldGame) -> Bool {
-        let fm = FileManager.default, kept: Set<String> = ["save", "save-backups", "save.sync", "album", "Mods", "Cheats", "Backups"]
+        let fm = FileManager.default
         var ok = true
-        for name in (try? fm.contentsOfDirectory(atPath: game.home.path)) ?? [] where !kept.contains(name) {
+        for name in (try? fm.contentsOfDirectory(atPath: game.home.path)) ?? [] where !playerMade.contains(name) {
             if (try? fm.removeItem(at: game.home.appending(path: name))) == nil { ok = false }
         }
         return ok

@@ -400,6 +400,7 @@
 "companion.game_no_afc" = "ゲームをAetherNX Companionに入れるにはafcclientが必要ですが、このMacにありません：brew install libimobiledevice";
 "companion.game_no_companion" = "{device}のAetherNX CompanionはこのMacからインストールされていないか、入っていません。先にCompanionを、次にゲームをインストールしてください";
 "companion.game_save_carried" = "ゲーム単体のAppのセーブデータも引き継ぎました。そのAppのセーブデータは残り、以後は別々に進みます";
+"companion.game_save_failed" = "ゲーム単体のAppのセーブデータが{device}から完全には届きませんでした（{file}）。Appのセーブデータはそのままで、Companionには何も置いていません。できればケーブルでつないで、もう一度ゲームをインストールしてください";
 "companion.game_copy_failed" = "ゲームが{device}に完全には届きませんでした（{reason}）。以前のコピーはそのままです。もう一度インストールしてください";
 "companion.game_no_image" = "{folder}：ゲームのファイルが、IPAに必要な1つのイメージにまとまっていません。ゲームをもう一度ビルドしてください";
 "companion.game_no_room" = "{device}の空き容量は{free} GBですが、ゲームには{need} GB必要です。あと{more} GB空けてから、もう一度インストールしてください。何もコピーされていません";

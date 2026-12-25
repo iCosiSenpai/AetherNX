@@ -442,6 +442,7 @@ TEXTS = {
     'companion.game_no_afc': 'A game goes inside AetherNX Companion with afcclient, which is not on this Mac: brew install libimobiledevice',
     'companion.game_no_companion': 'AetherNX Companion on {device} was not installed from this Mac, or is not there: install it first, then the game',
     'companion.game_save_carried': "The save of the game's own app came along. That app keeps its own, and the two go on apart",
+    'companion.game_save_failed': "The save of the game's own app did not come along whole from {device} ({file}): the app keeps it, and nothing was put in its place in the Companion. Install the game again, with the cable if you can",
     'companion.game_copy_failed': 'The game did not reach {device} whole ({reason}): the copy there before is unchanged. Install it again',
     'companion.game_no_image': "{folder}: the game's files are not packed as one image, which the IPA needs. Build the game again",
     'companion.game_no_room': '{device} has {free} GB free and the game needs {need}: free {more} GB more on it, then install the game again. Nothing was copied',

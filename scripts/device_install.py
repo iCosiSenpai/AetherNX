@@ -257,6 +257,7 @@ class Report:
 
     def __init__(self, as_json, extra):
         self.as_json, self.extra, self.k, self.n, self.stage_name, self.t0 = as_json, extra, 0, extra, '', time.time()
+        self.base = 0   # the stages of the builds before this one (`another_build`)
         self.game = {}
 
     def emit(self, ev, **fields):
@@ -266,6 +267,10 @@ class Report:
         if self.as_json: self.emit('say', msg=msg)
         else: print(msg, flush=True)
 
+    def another_build(self):
+        """Another run of the build script follows in the same report: its stages go on from the ones already told, instead of starting from 1 again"""
+        self.base = self.k
+
     def build_line(self, line):
         """One stdout line of the build script (always run with --progress json)"""
         try: ev = json.loads(line) if line.startswith('{') else None
@@ -274,9 +279,10 @@ class Report:
             if line.strip(): self.say(line.rstrip())
             return
         if ev['ev'] == 'stage':
-            self.k = int(ev.get('k') or self.k); self.n = int(ev.get('n') or 0) + self.extra; ev['n'] = self.n
+            self.k = self.base + int(ev.get('k') or self.k - self.base); self.n = self.base + int(ev.get('n') or 0) + self.extra; ev['n'] = self.n
             if not self.as_json: print(f"[{self.k}/{self.n}] {ev.get('name', '')}", flush=True)
-        elif ev['ev'] == 'game': self.game = ev
+        if self.base and 'k' in ev: ev['k'] = self.k
+        if ev['ev'] == 'game': self.game = ev
         elif ev['ev'] == 'say' and not self.as_json: print(re.sub(r'^\[[0-9:]+\] ', '', str(ev.get('msg', ''))), flush=True)
         elif ev['ev'] == 'stage_end' and not self.as_json and ev.get('summary'): print(f"      {ev['summary']}", flush=True)
         if self.as_json: print(json.dumps(ev, ensure_ascii=False), flush=True)

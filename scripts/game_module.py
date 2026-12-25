@@ -27,8 +27,10 @@ from tool_messages import T
 
 GAMES = 'Documents/Games'
 OWN_APP = 'io.github.icosisenpai.horizonnative.'   # the bundle ID of a game's own app starts so (build_ipa.sh DM_BUNDLE_ID)
-# What a game's own app holds that the player made: carried over once, when the Companion's copy has no save yet. pso_user.tsv: the pipelines the game asked for, which spare its first minutes
-PLAYER_FILES = ('save', 'pso_user.tsv')
+# What the player made with a game, in its own app's Documents as in the Companion: saves and their backups, the state of their cloud copy, screenshots, the SD card, Miis and
+# amiibo (system), mods and cheats. Carried over once, when the Companion's copy has no save yet; removing a game in the Companion keeps the same (HeldGames.swift, remove)
+PLAYER_MADE = ('save', 'save-backups', 'save.sync', 'album', 'sdmc', 'system', 'Mods', 'Cheats', 'Backups')
+PLAYER_FILES = (*PLAYER_MADE, 'pso_user.tsv')   # the last: the pipelines the game asked for, which spare its first minutes
 SPARE = 500_000_000   # left free after the copy: the game writes its pipelines and saves, and a full iPhone stops both
 
 
@@ -113,6 +115,16 @@ class Device:
         m = re.search(r'"st_size":\s*(\d+)', self.afc('info', path, timeout=60)[1])
         return int(m[1]) if m else -1
 
+    def sizes(self, path):
+        """{relative path: bytes} of every file under a folder on the device: one listing a folder. afcclient exits 0 whatever happened, so only this says what arrived"""
+        found = {}
+        for line in self.afc('ls', '-l', path, timeout=120)[1].splitlines():
+            m = re.match(r'(\S)\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\d+ \w+ \d+ [\d:]+ (.+)$', line)
+            if not m or m[3] in ('.', '..'): continue
+            if m[1] == 'd': found.update({f'{m[3]}/{rel}': size for rel, size in self.sizes(f'{path}/{m[3]}').items()})
+            else: found[m[3]] = int(m[2])
+        return found
+
     def free(self):   # bytes free on the device, or -1 when it does not say
         m = re.search(r'"FSFreeBytes":\s*(\d+)', self.afc('devinfo', timeout=60)[1])
         return int(m[1]) if m else -1
@@ -128,37 +140,59 @@ def room(device, framework, image, folder):
     return (free, need) if 0 <= free < need else None
 
 
+def local_sizes(folder): return {p.relative_to(folder).as_posix(): p.stat().st_size for p in Path(folder).rglob('*') if p.is_file()}
+
+
 def push_module(device, framework, folder):
-    """The framework into the game's folder: copied beside the one there, checked, then put in its place, so a copy cut off leaves the game as it was"""
-    part, final = f'/{folder}/module.part', f'/{folder}/{framework.name}'
+    """The framework into the game's folder: copied beside the one there, every file checked, then put in its place, so a copy cut off leaves the game as it was. Returns why
+    it could not, '' when it did"""
+    part, final, old = f'/{folder}/module.part', f'/{folder}/{framework.name}', f'/{folder}/module.old'
     for path in ('/' + '/'.join(folder.split('/')[:i + 1]) for i in range(1, len(folder.split('/')))):
         if not device.kind(path): device.afc('mkdir', path)
+    if device.kind(old):   # a swap cut off between its two renames: the module there before is whole
+        if device.kind(final): device.afc('rm', '-rf', old)
+        else: device.afc('mv', old, final)
     if device.kind(part): device.afc('rm', '-rf', part)
     device.afc('put', '-r', '-f', str(framework), part, timeout=3600)
-    for f in (p for p in framework.rglob('*') if p.is_file()):
-        rel = f.relative_to(framework).as_posix()
-        if '/_CodeSignature' in '/' + rel or f.stat().st_size < 1 << 20: continue   # the large ones say whether the copy ended
-        if device.size(f'{part}/{rel}') != f.stat().st_size: return f'{rel} did not reach the device whole'
-    if device.size(f'{part}/DmIOS') != (framework / 'DmIOS').stat().st_size: return 'the game did not reach the device whole'
-    if device.kind(final): device.afc('rm', '-rf', final)
+    there = device.sizes(part)
+    missing = [rel for rel, size in local_sizes(framework).items() if there.get(rel) != size]
+    if missing: return f'{missing[0]} did not reach the device whole'
+    if device.kind(final): device.afc('mv', final, old)
     device.afc('mv', part, final)
-    return '' if device.kind(final) == 'S_IFDIR' else 'the new copy could not take the place of the old one'
+    if device.kind(final) != 'S_IFDIR':
+        if device.kind(old): device.afc('mv', old, final)
+        return 'the new copy could not take the place of the old one'
+    if device.kind(old): device.afc('rm', '-rf', old)
+    return ''
 
 
-def carry_player_files(dev, title, companion, folder):
-    """The save of the game's own app on this device into the Companion's copy, once: only when that copy has none. The app keeps its own, untouched. Returns the names carried"""
+def carry_player_files(dev, title, companion, folder, bundle_id=None):
+    """What the player made in the game's own app on this device into the Companion's copy, once: only when that copy has no save. The app keeps its own, untouched. Returns the
+    names carried. Each is copied beside its place, compared with the app's own and only then put there, the save last: a copy cut off is no save, and the next install
+    starts again. Raises InstallError then. bundle_id: the one the app was signed under, when the team could not have the usual one (install.json)"""
     app = Device(dev, OWN_APP + title.lower(), companion.run)
+    if bundle_id and bundle_id != app.bundle_id and not app.listing('/Documents/save'): app = Device(dev, bundle_id, companion.run)
     if companion.listing(f'/{folder}/save') or not app.listing('/Documents/save'): return []
     done = []
     with tempfile.TemporaryDirectory(prefix='aethernx-save-') as tmp:
-        for name in PLAYER_FILES:
+        for name in sorted(PLAYER_FILES, key=lambda n: n == 'save'):
             kind = app.kind(f'/Documents/{name}')
-            if not kind: continue
-            local, rec = Path(tmp) / name, ['-r'] if kind == 'S_IFDIR' else []
-            app.afc('get', *rec, f'/Documents/{name}', str(local))
-            if not local.exists(): continue
-            companion.afc('put', *rec, '-f', str(local), f'/{folder}/{name}')
-            if companion.kind(f'/{folder}/{name}'): done.append(name)
+            if not kind or companion.size(f'/{folder}/{name}') > 0 and companion.kind(f'/{folder}/{name}') == 'S_IFREG' or companion.sizes(f'/{folder}/{name}'): continue   # the Companion's own stays
+            local, there, part = Path(tmp) / name, f'/{folder}/{name}', f'/{folder}/{name}.part'
+            is_dir = kind == 'S_IFDIR'; rec = ['-r'] if is_dir else []
+            app.afc('get', *rec, f'/Documents/{name}', str(local), timeout=3600)
+            if is_dir: local.mkdir(exist_ok=True)   # an empty folder may not come
+            wanted = app.sizes(f'/Documents/{name}') if is_dir else {'': app.size(f'/Documents/{name}')}
+            here = local_sizes(local) if is_dir else {'': local.stat().st_size if local.exists() else -1}
+            if here == wanted and (here or not is_dir):
+                if companion.kind(part): companion.afc('rm', '-rf', part)
+                companion.afc('put', *rec, '-f', str(local), part, timeout=3600)
+                here = companion.sizes(part) if is_dir else {'': companion.size(part)}
+            if here != wanted: raise di.InstallError(T('companion.game_save_failed', device=dev['name'], file=name))
+            if not wanted: continue   # nothing in it
+            if companion.kind(there): companion.afc('rm', '-rf', there)
+            companion.afc('mv', part, there)
+            if companion.kind(there): done.append(name)
     return done
 
 
@@ -227,7 +261,8 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
         if there.kind('/Documents') != 'S_IFDIR': why = T('install.not_reachable', device=dev['name'])   # it locked, or left the network, while the copy went on
         report.end(False, why); report.say(di.messages.wrap('[RED] ', T('companion.game_copy_failed', device=dev['name'], reason=why)))
         return 1
-    if 'save' in carry_player_files(dev, title, there, place): report.say(T('companion.game_save_carried'))
+    own = di.remembered(work)
+    if 'save' in carry_player_files(dev, title, there, place, own.get('bundle_id') if own.get('device') == dev['udid'] else None): report.say(T('companion.game_save_carried'))
     report.end(True)
 
     # the game's files, once
@@ -263,6 +298,7 @@ def ipa(folders, out=None, *, files='bundle', keys=None, as_json=False):
         with contextlib.redirect_stdout(sys.stderr): g = cli.scan_game(folder, keys)
         if not g or g['kind'] == 'archives': raise di.InstallError(T('cli.no_game', folder=folder))
         work = Path(g['work_dir']); cli.prepare_work(folder, g['title_id'], work)
+        report.another_build()
         code, framework, title, _ = build(folder, work, report, build_args=['--work-dir', str(work)], keys=Path(keys).expanduser() if keys else cli.default_keys())
         if code or framework is None: return code or 1
         if any(fw.name == framework.name for fw, _ in games): continue   # the same game in two folders: once

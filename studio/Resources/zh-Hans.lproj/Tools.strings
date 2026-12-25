@@ -400,6 +400,7 @@
 "companion.game_no_afc" = "把游戏放进 AetherNX Companion 需要 afcclient，但这台 Mac 上没有：brew install libimobiledevice";
 "companion.game_no_companion" = "{device} 上的 AetherNX Companion 不是从这台 Mac 安装的，或者尚未安装：请先安装它，再安装游戏";
 "companion.game_save_carried" = "游戏自己的 App 中的存档也一并带来了。那个 App 保留自己的存档，此后两者各自独立";
+"companion.game_save_failed" = "游戏自己的 App 中的存档未能从 {device} 完整传来（{file}）：该 App 仍保留存档，Companion 中没有放入任何内容。请重新安装游戏，最好使用数据线";
 "companion.game_copy_failed" = "游戏未能完整传到 {device}（{reason}）：之前的副本没有变化。请重新安装";
 "companion.game_no_image" = "{folder}：游戏文件没有打包成 IPA 所需的单一映像。请重新构建游戏";
 "companion.game_no_room" = "{device} 剩余 {free} GB，而游戏需要 {need} GB：请再腾出 {more} GB，然后重新安装。没有复制任何内容";

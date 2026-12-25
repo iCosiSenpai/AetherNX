@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import sys
 import tempfile
@@ -45,6 +46,8 @@ class Container:
         if name == 'info' and there(paths[0]).exists():
             p = there(paths[0]); out = json.dumps({'st_size': p.stat().st_size, 'st_ifmt': 'S_IFDIR' if p.is_dir() else 'S_IFREG'}, indent=1)
         elif name == 'devinfo': out = json.dumps({'FSTotalBytes': 10 ** 12, 'FSFreeBytes': self.free}, indent=1)
+        elif name == 'ls' and '-l' in flags and there(paths[0]).is_dir():
+            out = '\n'.join(f"{'d' if p.is_dir() else '-'}rwxr-xr-x    1 mobile mobile {p.stat().st_size:10} 25 Dec 2026 00:58:08 {p.name}" for p in sorted(there(paths[0]).iterdir()))
         elif name == 'ls' and there(paths[0]).is_dir(): out = '\n'.join(['.', '..', *sorted(p.name for p in there(paths[0]).iterdir())])
         elif name == 'mkdir': there(paths[0]).mkdir(parents=True)
         elif name == 'rm': shutil.rmtree(there(paths[0])) if '-rf' in flags else there(paths[0]).unlink()
@@ -53,7 +56,7 @@ class Container:
             src, dst = (Path(paths[0]), there(paths[1])) if name == 'put' else (there(paths[0]), Path(paths[1]))
             if src.is_dir(): shutil.copytree(src, dst, dirs_exist_ok=True)
             else: shutil.copy(src, dst)
-            if name == 'put' and self.cut: (dst / self.cut).write_bytes(b'')
+            if self.cut and dst.is_dir() and (dst / self.cut).is_file(): (dst / self.cut).write_bytes(b'')   # either way: the copy ended early
         return 0, out, ''   # afcclient exits 0 whatever happened
 
 
@@ -97,18 +100,64 @@ class Module(unittest.TestCase):
         self.assertNotEqual(gm.push_module(self.there, fw, self.place), '')
         self.assertTrue((self.home / fw.name / 'mark').is_file())
         self.assertEqual((self.home / fw.name / 'DmIOS').read_bytes(), DYLIB)
+        self.box.cut = 'Info.plist'   # a small file cut short is no whole game either: the Companion would not list it
+        self.assertIn('Info.plist', gm.push_module(self.there, fw, self.place)); self.assertTrue((self.home / fw.name / 'mark').is_file())
+
+    def test_a_swap_that_stops_half_way_never_loses_the_module(self):
+        fw = self.framework(); gm.push_module(self.there, fw, self.place); (self.home / fw.name / 'mark').write_text('before')
+        said = self.box
+        class Stops(Container):   # the second rename does not happen: afcclient says nothing of it
+            def __call__(self, cmd, timeout=None):
+                if cmd[-3] == 'mv' and cmd[-2].endswith('module.part'): return 0, '', ''
+                return said(cmd, timeout)
+        there = gm.Device(DEV, ci.BUNDLE_ID, Stops(self.tmp / 'device'))
+        self.assertNotEqual(gm.push_module(there, fw, self.place), '')
+        self.assertTrue((self.home / fw.name / 'mark').is_file())
+        (self.home / fw.name).rename(self.home / 'module.old')   # the cable came out between the two renames: the next install starts from the module kept aside
+        self.assertEqual(gm.push_module(self.there, fw, self.place), '')
+        self.assertEqual([p.name for p in self.home.iterdir()], [fw.name])
 
     def test_the_save_of_the_games_own_app_is_carried_once_and_never_over_another(self):
         app = self.tmp / 'device' / (gm.OWN_APP + TITLE.lower()) / 'Documents'
         (app / 'save').mkdir(parents=True); (app / 'save' / 'slot').write_text('played in the app'); (app / 'pso_user.tsv').write_text('list')
         self.home.mkdir(parents=True)
-        self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), ['save', 'pso_user.tsv'])
+        self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), ['pso_user.tsv', 'save'])
         self.assertEqual((self.home / 'save' / 'slot').read_text(), 'played in the app')
         (self.home / 'save' / 'slot').write_text('played in the Companion')
         self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), [])
         self.assertEqual((self.home / 'save' / 'slot').read_text(), 'played in the Companion')
         self.assertEqual((app / 'save' / 'slot').read_text(), 'played in the app')
         self.assertFalse([s for s in self.box.said if s[0].startswith(gm.OWN_APP) and s[1] not in ('info', 'ls', 'get')])   # the app is only read
+
+    def test_what_the_player_made_comes_along_and_only_whole(self):
+        app = self.tmp / 'device' / 'TEAM.io.example.game' / 'Documents'   # signed under the team's own bundle ID
+        for name in ('save', 'system/mii', 'sdmc'): (app / name).mkdir(parents=True)
+        (app / 'save' / 'slot').write_text('progress'); (app / 'system' / 'mii' / 'db').write_text('miis'); (app / 'save.sync').write_text('state'); (app / 'log.txt').write_text('no')
+        (self.home / 'Mods').mkdir(parents=True); (self.home / 'Mods' / 'mine').write_text('here'); (app / 'Mods').mkdir(); (app / 'Mods' / 'theirs').write_text('there')
+        carry = lambda: gm.carry_player_files(DEV, TITLE, self.there, self.place, 'TEAM.io.example.game')   # noqa: E731
+        self.box.cut = 'slot'
+        with self.assertRaises(di.InstallError) as e: carry()
+        self.assertEqual(e.exception.args[0].code, 'companion.game_save_failed'); self.assertFalse((self.home / 'save').exists())   # no save rather than half of one
+        self.box.cut = ''
+        self.assertEqual(carry(), ['save'])   # the rest came the first time, and stays
+        self.assertEqual(((self.home / 'save' / 'slot').read_text(), (self.home / 'system' / 'mii' / 'db').read_text(), (self.home / 'save.sync').read_text()), ('progress', 'miis', 'state'))
+        self.assertEqual([p.name for p in (self.home / 'Mods').iterdir()], ['mine']); self.assertFalse((self.home / 'log.txt').exists())
+
+    def test_the_companion_keeps_what_the_mac_carries(self):
+        swift = (REPO / 'companion/Sources/Core/HeldGames.swift').read_text()
+        kept = re.search(r'playerMade: Set<String> = \[([^\]]*)\]', swift)[1]
+        self.assertEqual(set(re.findall(r'"([^"]+)"', kept)), set(gm.PLAYER_MADE))
+
+    def test_two_games_in_one_ipa_count_their_stages_on(self):
+        report = di.Report(True, 2)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            for _ in range(2):
+                report.another_build()
+                for k in (1, 2, 3): report.build_line(json.dumps({'ev': 'stage', 'k': k, 'n': 3, 'name': 'x'})); report.build_line(json.dumps({'ev': 'stage_end', 'k': k, 'ok': True}))
+                report.stage('pack'); report.end(True)
+        told = [json.loads(ln) for ln in out.getvalue().splitlines()]
+        self.assertEqual([e['k'] for e in told if e['ev'] == 'stage'], list(range(1, 9)))
+        self.assertTrue(all(e['n'] >= e['k'] for e in told if e['ev'] == 'stage')); self.assertEqual([e['k'] for e in told if e['ev'] == 'stage_end'], list(range(1, 9)))
 
     def test_a_device_without_room_is_told_before_anything_is_copied(self):
         fw = self.tmp / f'{TITLE}.framework'; fw.mkdir(); (fw / 'DmIOS').write_bytes(bytes(1000))
