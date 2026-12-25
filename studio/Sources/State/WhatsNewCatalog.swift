@@ -102,7 +102,11 @@ enum WhatsNewCatalog {
         ], settings: [
             SettingReview(.engineAutoUpdate, title: "Engine automatic updates",
                           changed: "A version that does not pass its check waits for the next one, instead of being tried again every day.")
-        ])
+        ]),
+        WhatsNewRelease(version: "2.4.1", highlights: [
+            WhatsNewHighlight(symbol: "gyroscope", title: "Aim by turning your iPhone or iPad",
+                              text: "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again."),
+        ], settings: [])
     ]
 
     static var versions: [ReleaseVersion] { releases.map(\.version) }

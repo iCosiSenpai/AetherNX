@@ -289,3 +289,7 @@
 "A game installed again from the Mac has Quit Game in its menu: it writes its save, then closes." = "Ein erneut vom Mac installiertes Spiel hat Spiel beenden im Menü: Es schreibt seinen Spielstand und schließt sich dann.";
 "Games stay open in the background" = "Spiele bleiben im Hintergrund offen";
 "iOS no longer closes a game for a file it kept locked while you used another app. Install the game again from the Mac." = "iOS schließt ein Spiel nicht mehr wegen einer gesperrten Datei, während du eine andere App benutzt. Installiere das Spiel erneut vom Mac.";
+
+/* What's New 2.4.1 */
+"Aim by turning the device" = "Zielen durch Drehen des Geräts";
+"In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac." = "Im TV-Modus bewegt sich das Ziel jetzt mit, wenn du iPhone oder iPad nach links und rechts drehst, wie beim Fotografieren. Installiere das Spiel erneut vom Mac.";

@@ -289,3 +289,7 @@
 "A game installed again from the Mac has Quit Game in its menu: it writes its save, then closes." = "Macからもう一度インストールしたゲームのメニューには「ゲームを終了」があります。セーブを書き込んでから終了します。";
 "Games stay open in the background" = "ゲームはバックグラウンドでも開いたまま";
 "iOS no longer closes a game for a file it kept locked while you used another app. Install the game again from the Mac." = "ほかのAppを使っている間に、ロックしたままのファイルを理由にiOSがゲームを終了することはなくなりました。Macからゲームをもう一度インストールしてください。";
+
+/* What's New 2.4.1 */
+"Aim by turning the device" = "デバイスの向きで照準";
+"In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac." = "TVモードで、写真の構図を決めるようにiPhoneやiPadを左右に向けると、照準が動くようになりました。Macからゲームをもう一度インストールしてください。";

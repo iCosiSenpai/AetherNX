@@ -52,6 +52,10 @@ struct CompanionWhatsNewRelease {
 /// Every release of the Companion. A release without a setting it touched has an empty `settings`; it still has its entry.
 enum CompanionWhatsNewCatalog {
     static let releases: [CompanionWhatsNewRelease] = [
+        CompanionWhatsNewRelease(version: "2.4.1", highlights: [
+            CompanionHighlight(symbol: "gyroscope", title: "Aim by turning the device",
+                               text: "In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac."),
+        ], settings: []),
         CompanionWhatsNewRelease(version: "2.4.0", highlights: [
             CompanionHighlight(symbol: "rectangle.portrait.and.arrow.right", title: "Quit Game, in the game's menu",
                                text: "A game installed again from the Mac has Quit Game in its menu: it writes its save, then closes."),

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.1
 
 - **Aiming with the iPhone's or iPad's motion works as you point it.** In TV mode, turning the device left and right turns the aim; before, only turning it like a steering wheel did. Prepare the game and install it again to have it.
 

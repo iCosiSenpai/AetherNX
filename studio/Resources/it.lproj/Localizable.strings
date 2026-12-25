@@ -1826,3 +1826,7 @@
 "A failed engine update waits" = "Un aggiornamento non riuscito aspetta";
 "An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself." = "Una versione di un motore che non supera la verifica non viene ritentata ogni giorno. AetherNX aspetta la successiva, e puoi comunque provarla tu.";
 "A version that does not pass its check waits for the next one, instead of being tried again every day." = "Una versione che non supera la verifica aspetta la successiva, invece di essere ritentata ogni giorno.";
+
+/* What's New 2.4.1 */
+"Aim by turning your iPhone or iPad" = "Mira girando iPhone o iPad";
+"In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "In modalità TV, girare il dispositivo a destra e a sinistra ora sposta la mira, come quando inquadri una foto. Per averlo, prepara il gioco e installalo di nuovo.";

@@ -1808,3 +1808,7 @@
 "A failed engine update waits" = "失敗的引擎更新會等待";
 "An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself." = "未通過檢查的引擎版本不再每天重試。AetherNX 會等待下一個版本，你仍可自行嘗試。";
 "A version that does not pass its check waits for the next one, instead of being tried again every day." = "未通過檢查的版本會等待下一個版本，不再每天重試。";
+
+/* What's New 2.4.1 */
+"Aim by turning your iPhone or iPad" = "轉動 iPhone 或 iPad 來瞄準";
+"In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "在電視模式下，像拍照取景那樣左右轉動裝置，準星現在會隨之移動。如需使用，請準備遊戲並重新安裝。";

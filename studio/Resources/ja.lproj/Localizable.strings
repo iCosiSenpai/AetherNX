@@ -1809,3 +1809,7 @@
 "A failed engine update waits" = "失敗したエンジンのアップデートは保留";
 "An engine version that does not pass its check is not tried again every day. AetherNX waits for the next one, and you can still try it yourself." = "確認に通らなかったエンジンのバージョンを、毎日試し直すことはなくなりました。AetherNXは次のバージョンを待ちます。自分で試すこともできます。";
 "A version that does not pass its check waits for the next one, instead of being tried again every day." = "確認に通らなかったバージョンは毎日試し直さず、次のバージョンを待ちます。";
+
+/* What's New 2.4.1 */
+"Aim by turning your iPhone or iPad" = "iPhoneやiPadの向きで照準";
+"In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "TVモードで、写真の構図を決めるようにデバイスを左右に向けると、照準が動くようになりました。使うには、ゲームを準備してもう一度インストールしてください。";
