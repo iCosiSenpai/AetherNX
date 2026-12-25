@@ -223,6 +223,7 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
         return 1
     why = push_module(there, framework, place)
     if why:
+        if there.kind('/Documents') != 'S_IFDIR': why = T('install.not_reachable', device=dev['name'])   # it locked, or left the network, while the copy went on
         report.end(False, why); report.say(di.messages.wrap('[RED] ', T('companion.game_copy_failed', device=dev['name'], reason=why)))
         return 1
     if 'save' in carry_player_files(dev, title, there, place): report.say(T('companion.game_save_carried'))

@@ -138,6 +138,15 @@ class Module(unittest.TestCase):
             signed.return_value = (ci.BUNDLE_ID, 'AB'); shutil.rmtree(self.tmp / 'device' / ci.BUNDLE_ID)   # the person deleted it from the device
             self.assertEqual(ask()[0], 'app')
 
+    def test_a_device_that_goes_away_during_the_copy_is_named_as_the_reason(self):
+        made = self.framework(); documents = self.tmp / 'device' / ci.BUNDLE_ID / 'Documents'
+        def leaves(device, framework, folder): shutil.rmtree(documents); return 'DmIOS did not reach the device whole'
+        with (mock.patch.object(di, 'list_devices', return_value=[{**DEV, 'identifier': 'X', 'developer_mode': True}]), mock.patch.object(gm.shutil, 'which', return_value='/usr/bin/true'),
+              mock.patch.object(gm, 'companion_signature', return_value=(ci.BUNDLE_ID, 'AB')), mock.patch.object(gm, 'Device', lambda dev, bundle, run=None: self.there),
+              mock.patch.object(gm, 'build', return_value=(0, made, TITLE, self.tmp)), mock.patch.object(gm, 'push_module', leaves), contextlib.redirect_stdout(io.StringIO()) as out):
+            self.assertEqual(gm.install(self.tmp, self.tmp / 'w', build_args=[], as_json=True), 1)
+        self.assertIn('install.not_reachable', out.getvalue()); self.assertFalse((self.tmp / 'w' / 'xcode-module').exists())   # nothing recorded
+
     def test_the_later_of_the_two_installs_is_the_games_last_one(self):
         cli, work = importlib.import_module('aethernx_cli'), self.tmp / 'build'
         self.assertIsNone(cli.device_install_record(work))
