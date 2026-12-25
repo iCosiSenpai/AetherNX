@@ -124,7 +124,6 @@
 "The code on the Mac" = "Mac 上顯示的代碼";
 "The connection to the Mac was lost." = "與 Mac 的連線已中斷。";
 "The demo looks for no Mac." = "示範模式不會尋找 Mac。";
-"The games stay their own apps: iOS lets no app install or run another app's code. This one keeps their folders in order and opens them." = "遊戲仍是各自獨立的 App：iOS 不允許任何 App 安裝或執行其他 App 的程式碼。此 App 負責整理它們的檔案夾並打開它們。";
 "The install is done." = "安裝已完成。";
 "The library folder could not be found again: choose it once more." = "找不到資料庫檔案夾：請再次選擇。";
 "The restored save could not be written to the game's folder." = "無法將回復的存檔寫入遊戲的檔案夾。";
@@ -293,3 +292,18 @@
 /* What's New 2.4.1 */
 "Aim by turning the device" = "轉動裝置來瞄準";
 "In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac." = "在電視模式下，像拍照取景那樣左右轉動 iPhone 或 iPad，準星現在會隨之移動。請從 Mac 重新安裝遊戲。";
+
+/* Games inside the Companion (GamePlayer.swift) */
+"A game plays right here once the Mac puts it inside this app. The others stay their own apps, and this one keeps their folders in order and opens them." = "Mac 把遊戲放進此 App 後，就能直接在這裡玩。其他遊戲仍是各自獨立的 App，此 App 負責整理它們的檔案夾並打開它們。";
+"Game Settings" = "遊戲設定";
+"iOS did not accept this game: it is not signed by the account that signed AetherNX Companion. Install the game again from the Mac." = "iOS 未接受此遊戲：它不是由為 AetherNX Companion 簽署的帳號簽署的。請從 Mac 重新安裝此遊戲。";
+"Its code and files leave this device. Its saves stay, for when you install it again from the Mac." = "遊戲的程式碼和檔案會從此裝置移除。存檔會保留，供你日後從 Mac 重新安裝時使用。";
+"On this device" = "在此裝置上";
+"Plays here" = "可在此遊玩";
+"Remove" = "移除";
+"Remove This Game?" = "要移除此遊戲嗎？";
+"Remove This Game…" = "移除此遊戲…";
+"Some of the game's files could not be removed." = "無法移除遊戲的部分檔案。";
+"The game could not be loaded. Install it again from the Mac." = "無法載入遊戲。請從 Mac 重新安裝。";
+"The game could not start. Close AetherNX and open it again." = "無法啟動遊戲。請關閉 AetherNX，然後重新打開。";
+"This game was made for another version of AetherNX Companion. Install it again from the Mac." = "此遊戲是為另一版本的 AetherNX Companion 製作的。請從 Mac 重新安裝。";

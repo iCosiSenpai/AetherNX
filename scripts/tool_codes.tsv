@@ -582,3 +582,9 @@ engines.reason_stonejing_nxnative	-	-
 engines.blocked_alfaizusman_nxforge	-	-
 engines.not_removed	-	folder,reason
 updates.failed_hold	-	version
+companion.game_done	-	device,game
+companion.game_no_afc	-	-
+companion.game_no_companion	-	device
+companion.game_save_carried	-	-
+companion.game_copy_failed	-	device,reason
+companion.game_no_image	-	folder

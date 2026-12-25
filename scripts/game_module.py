@@ -9,7 +9,7 @@ Documents/Games/<title ID>/   <title ID>.framework   the game's code, tables, sh
                               romfs.img, aoc/        its files (scripts/push_romfs.sh)
                               save/, log.txt, …      what the game writes, as its own app does in Documents
 """
-import json
+import contextlib
 import os
 import plistlib
 import re
@@ -161,11 +161,11 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
     """Build the game in `folder` as a module, sign it as the Companion is and copy it with its files into the Companion on the device. Returns the exit code"""
     environ, work = dict(os.environ if environ is None else environ), Path(work)
     dev = di.pick_device(di.list_devices(), device)
-    if not shutil.which('afcclient'): raise di.InstallError('a game inside the Companion is copied with afcclient: brew install libimobiledevice')
+    if not shutil.which('afcclient'): raise di.InstallError(T('companion.game_no_afc'))
     bundle_id, certificate = companion_signature()
     there = Device(dev, bundle_id or ci.BUNDLE_ID)
     if not certificate or there.kind('/Documents') != 'S_IFDIR':
-        raise di.InstallError(f"AetherNX Companion on {dev['name']} was not installed from this Mac: run ./aethernx companion install first")
+        raise di.InstallError(T('companion.game_no_companion', device=dev['name']))
     report = di.Report(as_json, 3)
     logs = work / 'logs'
     code, framework, title, project = build(folder, work, report, build_args=build_args, keys=keys, certificate=certificate, python=python, environ=environ)
@@ -176,10 +176,9 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
     place = f'{GAMES}/{title}'
     why = push_module(there, framework, place)
     if why:
-        report.end(False, why); report.say(f'[RED] {why}')
+        report.end(False, why); report.say(di.messages.wrap('[RED] ', T('companion.game_copy_failed', device=dev['name'], reason=why)))
         return 1
-    carried = carry_player_files(dev, title, there, place)
-    if carried: report.say(f"carried over from the game's own app, which keeps its own: {', '.join(carried)}")
+    if 'save' in carry_player_files(dev, title, there, place): report.say(T('companion.game_save_carried'))
     report.end(True)
 
     # the game's files, once
@@ -197,5 +196,26 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
     report.end(True)
     if launch:
         di.run_text(['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', dev['udid'], there.bundle_id], timeout=90)
-    report.say(f"done: {report.game.get('name') or title} is inside AetherNX Companion on {dev['name']}")
+    report.say(T('companion.game_done', game=report.game.get('name') or title, device=dev['name']))
+    return 0
+
+
+def ipa(folders, out=None, *, files='bundle', keys=None, as_json=False):
+    """An unsigned IPA of the Companion with these games inside, for a sideloading tool, which signs the app and its Frameworks together: one app and one App ID for every
+    game. Returns the exit code"""
+    import aethernx_cli as cli
+    report, games = di.Report(as_json, 2), []
+    for given in folders:
+        folder = Path(given).expanduser().resolve()
+        if not folder.is_dir(): raise di.InstallError(T('cli.no_such_folder', folder=folder))
+        with contextlib.redirect_stdout(sys.stderr): g = cli.scan_game(folder, keys)
+        if not g or g['kind'] == 'archives': raise di.InstallError(T('cli.no_game', folder=folder))
+        work = Path(g['work_dir']); cli.prepare_work(folder, g['title_id'], work)
+        code, framework, title, _ = build(folder, work, report, build_args=['--work-dir', str(work)], keys=Path(keys).expanduser() if keys else cli.default_keys())
+        if code: return code
+        if any(fw.name == framework.name for fw, _ in games): continue   # the same game in two folders: once
+        image = di.local_image(work)
+        if files == 'bundle' and image is None: raise di.InstallError(T('companion.game_no_image', folder=work))
+        games.append((framework, image if files == 'bundle' else None))
+    ci.build_ipa(out, as_json=as_json, games=games, report=report)
     return 0

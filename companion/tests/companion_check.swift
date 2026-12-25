@@ -857,5 +857,38 @@ do {
            "reopening shows the newest entry not newer than the build")
 }
 
+// MARK: The games the Companion holds (Core/HeldGames.swift)
+do {
+    let docs = root.appending(path: "player/Documents"), packed = root.appending(path: "player/Frameworks")
+    func module(_ folder: URL, _ title: String, name: String, named: String? = nil) {
+        let framework = folder.appending(path: (named ?? title) + ".framework")
+        try! fm.createDirectory(at: framework.appending(path: "dm"), withIntermediateDirectories: true)
+        let info: [String: Any] = ["DMTitleID": title, "CFBundleDisplayName": name, "CFBundleShortVersionString": "1.0.1"]
+        try! PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0).write(to: framework.appending(path: "Info.plist"))
+        try! Data("code".utf8).write(to: framework.appending(path: "DmIOS"))
+    }
+    let other = "0100F00DF00D0000", home = docs.appending(path: "Games/\(title)")
+    expect(HeldGames.scan(documents: docs, frameworks: packed).isEmpty, "no games inside: none is listed")
+    module(packed, title, name: "Packed"); module(packed, other, name: "Another"); module(home, title, name: "Copied by the Mac")
+    module(packed, "0100F00DF00D1000", name: "Misnamed", named: "0100F00DF00D2000")
+    try! fm.createDirectory(at: packed.appending(path: "Other.framework"), withIntermediateDirectories: true)
+    let held = HeldGames.scan(documents: docs, frameworks: packed)
+    expect(held.map(\.name) == ["Another", "Copied by the Mac"], "the games of the app and of Documents, the Mac's copy first, no other framework")
+    let mine = held.first { $0.titleId == title }!
+    expect(mine.home.path == home.path && mine.version == "1.0.1" && !mine.hasFiles, "a game's folder is Documents/Games/<title ID>, and it says that its files are missing")
+    for name in ["romfs.img", "log.txt", "save/slot", "save-backups/one"] {
+        let file = home.appending(path: name)
+        try! fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try! Data("x".utf8).write(to: file)
+    }
+    expect(HeldGames.scan(documents: docs, frameworks: nil).first?.hasFiles == true, "the copied files are found")
+    var known = GameFolder(url: root.appending(path: "library/Known"))
+    known.titleId = title.lowercased()
+    let merged = HeldGames.merge([known], held: held)
+    expect(merged.count == 2 && merged.contains { $0.titleId == other && $0.name == "Another" }, "a game with no folder in the library is listed all the same, one with a folder once")
+    expect(HeldGames.remove(mine), "a game is removed")
+    expect(Set((try? fm.contentsOfDirectory(atPath: home.path)) ?? []) == ["save", "save-backups"], "its code and files are gone, its saves stay")
+}
+
 print("companion check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

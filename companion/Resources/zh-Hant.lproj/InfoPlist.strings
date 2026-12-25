@@ -1,5 +1,9 @@
-/* AetherNX Companion, Traditional Chinese: what iOS shows when it asks for the local network. */
+/* AetherNX Companion, Traditional Chinese: what iOS shows when it asks for a permission. */
 
-"NSLocalNetworkUsageDescription" = "在區域網路上尋找你 Mac 上的 AetherNX，以追蹤其建置與安裝，並提出安裝要求。";
+"NSLocalNetworkUsageDescription" = "在區域網路上尋找你 Mac 上的 AetherNX，以追蹤其建置與安裝，並提出安裝要求。在遊戲中，尋找此 Wi-Fi 上的其他玩家。";
 
 "NSCameraUsageDescription" = "讀取 Mac 上 AetherNX 顯示的 QR 碼，以配對本裝置。也可以輸入代碼。";
+
+"NSBluetoothAlwaysUsageDescription" = "在你按住控制器上的同步按鈕時，透過藍牙使用 Nintendo Switch 2 控制器。";
+
+"NSPhotoLibraryAddUsageDescription" = "將你在遊戲中擷取的螢幕截圖儲存到照片圖庫。";

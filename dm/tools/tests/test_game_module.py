@@ -1,0 +1,136 @@
+"""A game inside AetherNX Companion (scripts/game_module.py): how the module is packed, that a copy cut off leaves the game there as it was, that a save is carried over once
+and never over another, and the IPA with games inside. No device, no Xcode and no game file: a folder stands for the app's container."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import plistlib
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import zipfile
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / 'scripts'))
+import companion_install as ci   # noqa: E402
+import device_install as di   # noqa: E402
+import game_module as gm   # noqa: E402
+
+TITLE = '0100A1B2C3D40000'
+DYLIB = b'\xcf\xfa\xed\xfe' + bytes(8) + (6).to_bytes(4, 'little') + bytes(64)
+DEV = {'udid': '00008150-0000000000000001', 'name': 'Fixture iPhone', 'connection': 'cable'}
+
+
+def built_app(folder):   # what Xcode leaves of a module: an app's folder whose executable is a library
+    app = Path(folder) / 'DmIOS.app'
+    (app / 'dm').mkdir(parents=True); (app / '_CodeSignature').mkdir()
+    (app / 'DmIOS').write_bytes(DYLIB); (app / 'dm' / 'launcher.json').write_text('{}'); (app / 'embedded.mobileprovision').write_text('a profile')
+    (app / 'Info.plist').write_bytes(plistlib.dumps({'DMTitleID': TITLE, 'CFBundleExecutable': 'DmIOS', 'CFBundlePackageType': 'APPL', 'CFBundleURLTypes': [{}],
+                                                     'UIApplicationSceneManifest': {}, 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft']}))
+    return app
+
+
+class Container:
+    """afcclient's commands on folders: <root>/<bundle ID>/Documents/…"""
+
+    def __init__(self, root): self.root, self.cut, self.said = Path(root), None, []
+
+    def __call__(self, cmd, timeout=None):
+        bundle, args = cmd[cmd.index('--container') + 1], cmd[cmd.index('--') + 1:]
+        self.said.append((bundle, *args))
+        name, flags, paths = args[0], [a for a in args[1:] if a.startswith('-')], [a for a in args[1:] if not a.startswith('-')]
+        there = lambda p: self.root / bundle / p.lstrip('/')   # noqa: E731
+        out = ''
+        if name == 'info' and there(paths[0]).exists():
+            p = there(paths[0]); out = json.dumps({'st_size': p.stat().st_size, 'st_ifmt': 'S_IFDIR' if p.is_dir() else 'S_IFREG'}, indent=1)
+        elif name == 'ls' and there(paths[0]).is_dir(): out = '\n'.join(['.', '..', *sorted(p.name for p in there(paths[0]).iterdir())])
+        elif name == 'mkdir': there(paths[0]).mkdir(parents=True)
+        elif name == 'rm': shutil.rmtree(there(paths[0])) if '-rf' in flags else there(paths[0]).unlink()
+        elif name == 'mv': there(paths[0]).rename(there(paths[1]))
+        elif name in ('put', 'get'):
+            src, dst = (Path(paths[0]), there(paths[1])) if name == 'put' else (there(paths[0]), Path(paths[1]))
+            if src.is_dir(): shutil.copytree(src, dst, dirs_exist_ok=True)
+            else: shutil.copy(src, dst)
+            if name == 'put' and self.cut: (dst / self.cut).write_bytes(b'')
+        return 0, out, ''   # afcclient exits 0 whatever happened
+
+
+class Module(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='aethernx-module-')))
+        self.box = Container(self.tmp / 'device')
+        (self.tmp / 'device' / ci.BUNDLE_ID / 'Documents').mkdir(parents=True)
+        self.there = gm.Device(DEV, ci.BUNDLE_ID, self.box)
+        self.place = f'{gm.GAMES}/{TITLE}'
+        self.home = self.tmp / 'device' / ci.BUNDLE_ID / self.place
+
+    def framework(self): return gm.pack(built_app(self.tmp / 'build'), TITLE, self.tmp / 'module')
+
+    def test_the_built_app_becomes_a_framework_with_nobodys_signature(self):
+        fw = self.framework()
+        self.assertEqual(fw.name, f'{TITLE}.framework')
+        self.assertFalse((fw / '_CodeSignature').exists() or (fw / 'embedded.mobileprovision').exists())
+        info = plistlib.loads((fw / 'Info.plist').read_bytes())
+        self.assertEqual(info['CFBundlePackageType'], 'FMWK')
+        self.assertNotIn('CFBundleURLTypes', info); self.assertNotIn('UIApplicationSceneManifest', info)
+        self.assertIn('UISupportedInterfaceOrientations', info)   # the game reads its orientations there (front_ios.m plist_orientations)
+
+    def test_only_a_library_is_a_module(self):
+        lib, app = self.tmp / 'lib', self.tmp / 'app'
+        lib.write_bytes(DYLIB); app.write_bytes(DYLIB[:12] + (2).to_bytes(4, 'little'))
+        self.assertTrue(gm.is_library(lib)); self.assertFalse(gm.is_library(app))
+
+    def test_a_game_goes_into_a_folder_of_its_own_and_replaces_its_old_copy(self):
+        fw = self.framework()
+        self.assertEqual(gm.push_module(self.there, fw, self.place), '')
+        (self.home / 'save').mkdir(); (self.home / fw.name / 'old').write_text('from the build before')
+        self.assertEqual(gm.push_module(self.there, fw, self.place), '')
+        self.assertEqual(sorted(p.name for p in self.home.iterdir()), [fw.name, 'save'])
+        self.assertFalse((self.home / fw.name / 'old').exists())
+
+    def test_a_copy_cut_off_leaves_the_game_as_it_was(self):
+        fw = self.framework(); gm.push_module(self.there, fw, self.place)
+        (self.home / fw.name / 'mark').write_text('the copy that works')
+        self.box.cut = 'DmIOS'
+        self.assertNotEqual(gm.push_module(self.there, fw, self.place), '')
+        self.assertTrue((self.home / fw.name / 'mark').is_file())
+        self.assertEqual((self.home / fw.name / 'DmIOS').read_bytes(), DYLIB)
+
+    def test_the_save_of_the_games_own_app_is_carried_once_and_never_over_another(self):
+        app = self.tmp / 'device' / (gm.OWN_APP + TITLE.lower()) / 'Documents'
+        (app / 'save').mkdir(parents=True); (app / 'save' / 'slot').write_text('played in the app'); (app / 'pso_user.tsv').write_text('list')
+        self.home.mkdir(parents=True)
+        self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), ['save', 'pso_user.tsv'])
+        self.assertEqual((self.home / 'save' / 'slot').read_text(), 'played in the app')
+        (self.home / 'save' / 'slot').write_text('played in the Companion')
+        self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), [])
+        self.assertEqual((self.home / 'save' / 'slot').read_text(), 'played in the Companion')
+        self.assertEqual((app / 'save' / 'slot').read_text(), 'played in the app')
+        self.assertFalse([s for s in self.box.said if s[0].startswith(gm.OWN_APP) and s[1] not in ('info', 'ls', 'get')])   # the app is only read
+
+    def test_no_app_of_the_game_means_nothing_to_carry(self):
+        self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), [])
+
+    def test_the_ipa_holds_the_games_in_frameworks_and_asks_for_the_memory(self):
+        app = self.tmp / 'derived' / ci.APP_NAME
+        (app / 'PlugIns' / 'W.appex').mkdir(parents=True); (app / 'AetherNXCompanion').write_bytes(b'app')
+        fw = self.framework(); (fw / '_CodeSignature').mkdir(); (fw / '_CodeSignature' / 'CodeResources').write_text('mine')
+        image = self.tmp / 'RomFS.img'; image.write_bytes(b'files' * 1000)
+        ran = []
+        with mock.patch.object(ci, 'generate_project'), mock.patch.object(di, 'stream', return_value=(0, '')), mock.patch.object(ci, 'built_app', return_value=app), \
+             mock.patch.object(ci, 'work_root', return_value=self.tmp / 'work'), mock.patch.object(ci, 'run', side_effect=lambda cmd, timeout=0: ran.append(cmd) or (0, '', '')), \
+             mock.patch.object(ci, 'STORED', 1000), contextlib.redirect_stdout(io.StringIO()):
+            out = ci.build_ipa(self.tmp / 'out.ipa', games=[(fw, image)])
+        with zipfile.ZipFile(out) as z:
+            top = f'Payload/{ci.APP_NAME}/Frameworks/{TITLE}.framework/'
+            names = [n for n in z.namelist() if n.startswith(top)]
+            self.assertEqual(sorted(n[len(top):] for n in names), ['DmIOS', 'Info.plist', 'dm/launcher.json', 'romfs.img'])
+            self.assertEqual(z.read(top + 'romfs.img'), image.read_bytes())
+            self.assertEqual(z.getinfo(top + 'romfs.img').compress_type, zipfile.ZIP_STORED)
+        self.assertTrue(any('--entitlements' in c and str(ci.ENTITLEMENTS / 'Memory.entitlements') in c for c in ran))
+
+
+if __name__ == '__main__':
+    unittest.main()

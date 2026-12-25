@@ -396,6 +396,12 @@
 "companion.personal_path" = "App 在 {file} 中寫有這部 Mac 上的檔案夾：不會發布它";
 "companion.ipa_zip_failed" = "無法壓縮 IPA：{reason}";
 "companion.ipa_written" = "已寫入未簽署的 IPA：{path}";
+"companion.game_done" = "完成：{game} 已放進 {device} 上的 AetherNX Companion";
+"companion.game_no_afc" = "把遊戲放進 AetherNX Companion 需要 afcclient，但這部 Mac 上沒有：brew install libimobiledevice";
+"companion.game_no_companion" = "{device} 上的 AetherNX Companion 不是從這部 Mac 安裝的，或者尚未安裝：請先安裝它，再安裝遊戲";
+"companion.game_save_carried" = "遊戲自己的 App 中的存檔也一併帶來了。那個 App 保留自己的存檔，此後兩者各自獨立";
+"companion.game_copy_failed" = "遊戲未能完整傳到 {device}（{reason}）：先前的副本沒有變化。請重新安裝";
+"companion.game_no_image" = "{folder}：遊戲檔案沒有打包成 IPA 所需的單一映像檔。請重新建置遊戲";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "未安裝 Xcode（可從 Mac App Store 免費取得）";
 "companion.fix_xcode" = "從 Mac App Store 安裝 Xcode，並開啟一次";

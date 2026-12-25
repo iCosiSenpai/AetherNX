@@ -30,7 +30,7 @@ class Tools(test_messages.Catalog, unittest.TestCase):
     catalog = tool_messages.T
     ledger = tool_messages.LEDGER
     sources = [REPO / 'scripts' / n for n in ('aethernx_cli.py', 'engine_adapters.py', 'device_install.py', 'engine_sources.py',
-                                         'engine_updates.py', 'verified_games.py', 'companion_install.py', 'compatibility.py', 'diagnosis.py')]
+                                         'engine_updates.py', 'verified_games.py', 'companion_install.py', 'game_module.py', 'compatibility.py', 'diagnosis.py')]
     names = {'T'}
     script = 'scripts/tool_messages.py'
 

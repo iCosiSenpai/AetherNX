@@ -1,5 +1,9 @@
-/* AetherNX Companion, Dutch: what iOS shows when it asks for the local network. */
+/* AetherNX Companion, Dutch: what iOS shows when it asks for a permission. */
 
-"NSLocalNetworkUsageDescription" = "Vindt AetherNX op je Mac via het lokale netwerk, om de builds en installaties ervan te volgen en om een installatie te vragen.";
+"NSLocalNetworkUsageDescription" = "Vindt AetherNX op je Mac via het lokale netwerk, om de builds en installaties ervan te volgen en om een installatie te vragen. Vindt in games andere spelers op dit wifi-netwerk.";
 
 "NSCameraUsageDescription" = "Leest de QR-code die AetherNX op de Mac toont, om dit apparaat te koppelen. Typen van de code werkt ook.";
+
+"NSBluetoothAlwaysUsageDescription" = "Gebruikt Nintendo Switch 2-controllers via Bluetooth terwijl je Sync op een controller ingedrukt houdt.";
+
+"NSPhotoLibraryAddUsageDescription" = "Bewaart de schermafbeeldingen die je in de game maakt in je fotobibliotheek.";

@@ -396,6 +396,12 @@
 "companion.personal_path" = "앱의 {file}에 이 Mac의 폴더가 적혀 있어서 배포하지 않아요";
 "companion.ipa_zip_failed" = "IPA를 zip으로 압축하지 못했어요: {reason}";
 "companion.ipa_written" = "서명되지 않은 IPA를 저장했어요: {path}";
+"companion.game_done" = "완료: {game}이(가) {device}의 AetherNX Companion 안에 있어요";
+"companion.game_no_afc" = "게임을 AetherNX Companion에 넣으려면 afcclient가 필요한데 이 Mac에 없어요: brew install libimobiledevice";
+"companion.game_no_companion" = "{device}의 AetherNX Companion이 이 Mac에서 설치되지 않았거나 없어요. Companion을 먼저 설치한 다음 게임을 설치하세요";
+"companion.game_save_carried" = "게임 전용 앱의 세이브 데이터도 가져왔어요. 그 앱의 세이브 데이터는 그대로 남고, 이후에는 따로 진행돼요";
+"companion.game_copy_failed" = "게임이 {device}에 온전히 도착하지 않았어요({reason}). 이전 복사본은 그대로예요. 다시 설치하세요";
+"companion.game_no_image" = "{folder}: 게임 파일이 IPA에 필요한 하나의 이미지로 묶여 있지 않아요. 게임을 다시 빌드하세요";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "Xcode가 설치되어 있지 않아요(Mac App Store에서 무료로 받을 수 있어요)";
 "companion.fix_xcode" = "Mac App Store에서 Xcode를 설치하고 한 번 여세요";

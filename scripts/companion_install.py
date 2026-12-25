@@ -463,11 +463,12 @@ def team_name(team_id):
 
 # ---- the IPA ----
 
-def build_ipa(out=None, *, as_json=False):
+def build_ipa(out=None, *, as_json=False, games=(), report=None):
     """An unsigned IPA of the Companion, for a sideloading tool: Payload/AetherNXCompanion.app with its widget extension in PlugIns, and no person's
-    path inside it. Returns the path written"""
+    path inside it. games: (framework, the game's files image or None) of each game to put inside (game_module.build), in the app's Frameworks, where the tool signs
+    them with the app. Returns the path written"""
     work = work_root(); work.mkdir(parents=True, exist_ok=True)
-    report = di.Report(as_json, 1)
+    report = report or di.Report(as_json, 1)
     generate_project()
     report.stage(T('companion.stage_build_ipa'))
     code, _ = di.stream(compile_app(work, unsigned=True), lambda ln: (s := di.xcode_step(ln)) and report.step(s), log=work / 'ipa_build.log', limit=IPA_LIMIT)
@@ -478,7 +479,7 @@ def build_ipa(out=None, *, as_json=False):
     app = built_app(work, unsigned=True)
     if not app.is_dir(): raise CompanionError(T('install.no_app', app=app))
     if not (app / 'PlugIns').is_dir() or not any((app / 'PlugIns').glob('*.appex')): raise CompanionError(T('companion.no_widget'))
-    name = f'AetherNXCompanion-{_version_of(app) or "unsigned"}-unsigned.ipa'
+    name = f'AetherNXCompanion-{_version_of(app) or "unsigned"}{"-games" if games else ""}-unsigned.ipa'
     out = Path(out).expanduser() if out else ROOT / 'build' / name
     if out.is_dir(): out = out / name
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -492,7 +493,15 @@ def build_ipa(out=None, *, as_json=False):
                 run(['xcrun', 'strip', '-S', '-x', str(macho)], timeout=120)
         leaks = personal_paths(payload / APP_NAME, work)
         if leaks: raise CompanionError(T('companion.personal_path', file=leaks[0]))
-        try: write_zip(payload, out)
+        inside = []
+        for framework, files in games:   # a person's own games: the IPA is theirs alone, and is never shipped
+            top = f'Payload/{APP_NAME}/Frameworks/{Path(framework).name}'
+            inside += [(f'{top}/{p.relative_to(framework).as_posix()}', p) for p in sorted(Path(framework).rglob('*')) if p.is_file() and '_CodeSignature' not in p.parts]
+            if files: inside.append((f'{top}/romfs.img', Path(files)))
+        if games:   # the request for more memory, in an ad-hoc signature a sideloading tool replaces and takes the entitlements from (dm/ios/tools/build_ipa.sh does the same)
+            code, _, err = run(['/usr/bin/codesign', '--force', '--sign', '-', '--entitlements', str(ENTITLEMENTS / 'Memory.entitlements'), str(payload / APP_NAME / 'AetherNXCompanion')], timeout=120)
+            if code: raise CompanionError(T('companion.ipa_zip_failed', reason=err.strip()))
+        try: write_zip(payload, out, inside)
         except OSError as e: raise CompanionError(T('companion.ipa_zip_failed', reason=str(e))) from e
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -501,18 +510,22 @@ def build_ipa(out=None, *, as_json=False):
     return out
 
 
-def write_zip(folder, out):
-    """The folder as a zip with its own top folder (Payload/), the modes kept (an executable stays one) and no resource-fork files: an IPA for a sideloading tool"""
+def write_zip(folder, out, extra=()):
+    """The folder as a zip with its own top folder (Payload/), the modes kept (an executable stays one) and no resource-fork files: an IPA for a sideloading tool.
+    extra: (name in the zip, file) pairs taken from where they are"""
     import zipfile
     tmp = out.with_suffix('.tmp')
-    try: _zip(zipfile, folder, tmp)
+    try: _zip(zipfile, folder, tmp, extra)
     except BaseException:   # a full disk, or a stop: no half an IPA is left
         tmp.unlink(missing_ok=True)
         raise
     tmp.replace(out)
 
 
-def _zip(zipfile, folder, tmp):
+STORED = 32 << 20   # a file this large is an image already compressed inside (the game's files, its shader libraries): stored, not deflated for minutes
+
+
+def _zip(zipfile, folder, tmp, extra=()):
     with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p in sorted(Path(folder).rglob('*')):
             arc = p.relative_to(folder.parent).as_posix()
@@ -524,6 +537,12 @@ def _zip(zipfile, folder, tmp):
                 z.writestr(info, str(p.readlink()))
             else:
                 with p.open('rb') as f: z.writestr(info, f.read(), compress_type=zipfile.ZIP_DEFLATED)
+        for arc, p in extra:
+            st = p.stat()
+            info = zipfile.ZipInfo(arc, date_time=max(time.gmtime(st.st_mtime)[:6], (1980, 1, 1, 0, 0, 0)))
+            info.external_attr, info.file_size = (st.st_mode & 0xFFFF) << 16, st.st_size
+            info.compress_type = zipfile.ZIP_STORED if st.st_size >= STORED else zipfile.ZIP_DEFLATED
+            with p.open('rb') as src, z.open(info, 'w', force_zip64=st.st_size >= 1 << 31) as dst: shutil.copyfileobj(src, dst, 8 << 20)
 
 
 HOME = str(Path.home())
@@ -557,6 +576,10 @@ def main(argv):
     p.add_argument('--api-issuer', help="the API key's issuer ID (default: $AETHERNX_ASC_ISSUER)")
     p = sub.add_parser('ipa', help='an unsigned IPA of the Companion, for SideStore, AltStore or Sideloadly')
     p.add_argument('--out', help='the IPA to write, or the folder to put it in (default: build/AetherNXCompanion-<version>-unsigned.ipa)')
+    p.add_argument('--game', action='append', default=[], metavar='FOLDER', help="a game's folder to put inside the Companion, which then runs it (once per game). The IPA is for you alone: it holds your games")
+    p.add_argument('--files', choices=('bundle', 'separate'), default='bundle', help="with --game: bundle = the games' files inside the IPA (default); separate = without them, for you to copy as "
+                   'AetherNX/Games/<title ID>/romfs.img with the Files app or the Finder')
+    p.add_argument('-k', '--keys', help='with --game: your prod.keys (default: $AETHERNX_KEYS, else ~/.switch/prod.keys)')
     p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line (docs/frontends.md)')
     args = ap.parse_args(argv)
     as_json = getattr(args, 'progress', None) == 'json'
@@ -565,6 +588,9 @@ def main(argv):
         if args.cmd == 'install':
             return install(device=args.device, team=args.team, as_json=as_json, api_key=args.api_key, api_key_id=args.api_key_id,
                            api_issuer=args.api_issuer)
+        if args.game:
+            import game_module
+            return game_module.ipa(args.game, args.out, files=args.files, keys=args.keys, as_json=as_json)
         build_ipa(args.out, as_json=as_json); return 0
     except (CompanionError, di.InstallError, OSError) as e:   # as the other commands (aethernx_cli.main): a sentence on every channel a front end reads, never a traceback
         msg = e.args[0] if e.args and isinstance(e.args[0], messages.Message) else str(e)

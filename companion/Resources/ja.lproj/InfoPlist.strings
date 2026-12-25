@@ -1,5 +1,9 @@
-/* AetherNX Companion, Japanese: what iOS shows when it asks for the local network. */
+/* AetherNX Companion, Japanese: what iOS shows when it asks for a permission. */
 
-"NSLocalNetworkUsageDescription" = "ローカルネットワーク上でMacのAetherNXを見つけ、ビルドやインストールの状況を確認したり、インストールを依頼したりします。";
+"NSLocalNetworkUsageDescription" = "ローカルネットワーク上でMacのAetherNXを見つけ、ビルドやインストールの状況を確認したり、インストールを依頼したりします。ゲームでは、このWi-Fi上のほかのプレイヤーを見つけます。";
 
 "NSCameraUsageDescription" = "Mac の AetherNX が表示する QR コードを読み取り、この機器とペアリングします。コードを入力することもできます。";
+
+"NSBluetoothAlwaysUsageDescription" = "コントローラーのシンクロボタンを長押ししている間に、Nintendo Switch 2のコントローラーをBluetoothで接続します。";
+
+"NSPhotoLibraryAddUsageDescription" = "ゲーム中に撮影したスクリーンショットを写真ライブラリに保存します。";

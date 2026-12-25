@@ -21,6 +21,11 @@ final class GamePlayer {
         guard running == nil else { return }
         let found = HeldGames.scan(documents: .documentsDirectory, frameworks: Bundle.main.privateFrameworksURL)
         if found != held { held = found }
+        for var url in found.map(\.framework) where url.path.hasPrefix(URL.documentsDirectory.path) {   // the Mac copies it again: no place in a device backup
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+        }
     }
 
     func game(_ titleId: String?) -> HeldGame? {

@@ -239,11 +239,12 @@ class Profiles(unittest.TestCase):
 
 class Commands(unittest.TestCase):
     def test_a_signed_build_asks_for_the_team_and_the_app_group_and_nothing_else(self):
-        cmd = ci.compile_app(Path('/tmp/work'), team=TEAM, identifier=None, entitlements=str(ci.ENTITLEMENTS), device=UDID)
+        cmd = ci.compile_app(Path('/tmp/work'), team=TEAM, identifier=None, entitlements=(True, True), device=UDID)
         self.assertIn('-allowProvisioningUpdates', cmd)
         self.assertIn(f'id={UDID}', cmd)
         self.assertIn(f'DEVELOPMENT_TEAM={TEAM}', cmd)
-        self.assertIn(f'CODE_SIGN_ENTITLEMENTS={ci.ENTITLEMENTS}', cmd)
+        self.assertIn(f"COMPANION_APP_ENTITLEMENTS={ci.ENTITLEMENTS / 'Player.entitlements'}", cmd)   # the App Group, and the memory a game that runs inside needs
+        self.assertIn(f"COMPANION_WIDGET_ENTITLEMENTS={ci.ENTITLEMENTS / 'AppGroup.entitlements'}", cmd)
         self.assertFalse([c for c in cmd if c.startswith('COMPANION_BUNDLE_ID=')])
         self.assertEqual(cmd[-1], 'build')
 
@@ -315,8 +316,8 @@ class Install(unittest.TestCase):
         refused = "error: Provisioning profile 'x' doesn't include the com.apple.security.application-groups entitlement"
         code, ran, record = self.install([refused, ''])
         self.assertEqual(code, 0)
-        self.assertIn('CODE_SIGN_ENTITLEMENTS=', ran[1])   # the second run signs with no entitlements file: no App Group
-        self.assertNotIn(f'CODE_SIGN_ENTITLEMENTS={ci.ENTITLEMENTS}', ran[1])
+        self.assertIn(f"COMPANION_APP_ENTITLEMENTS={ci.ENTITLEMENTS / 'Memory.entitlements'}", ran[1])   # the second run signs without the App Group, and keeps the memory limit
+        self.assertIn('COMPANION_WIDGET_ENTITLEMENTS=', ran[1])
 
     def test_a_bundle_identifier_of_another_team_is_signed_with_the_team_variant(self):
         taken = "error: Bundle identifier 'io.github.icosisenpai.aethernx.companion' cannot be registered to your development team"

@@ -124,7 +124,6 @@
 "The code on the Mac" = "Mac에 표시된 코드";
 "The connection to the Mac was lost." = "Mac과의 연결이 끊어졌어요.";
 "The demo looks for no Mac." = "데모에서는 Mac을 찾지 않아요.";
-"The games stay their own apps: iOS lets no app install or run another app's code. This one keeps their folders in order and opens them." = "게임은 각각 별도의 앱으로 남아요. iOS에서는 어떤 앱도 다른 앱의 코드를 설치하거나 실행할 수 없어요. 이 앱은 게임 폴더를 정리하고 게임을 열어요.";
 "The install is done." = "설치가 완료되었어요.";
 "The library folder could not be found again: choose it once more." = "보관함 폴더를 다시 찾을 수 없었어요. 한 번 더 선택하세요.";
 "The restored save could not be written to the game's folder." = "복원된 세이브 데이터를 게임 폴더에 기록할 수 없었어요.";
@@ -293,3 +292,18 @@
 /* What's New 2.4.1 */
 "Aim by turning the device" = "기기를 돌려 조준";
 "In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac." = "TV 모드에서 사진 구도를 잡듯 iPhone이나 iPad를 좌우로 돌리면 이제 조준점이 움직여요. Mac에서 게임을 다시 설치해 주세요.";
+
+/* Games inside the Companion (GamePlayer.swift) */
+"A game plays right here once the Mac puts it inside this app. The others stay their own apps, and this one keeps their folders in order and opens them." = "Mac이 게임을 이 앱 안에 넣으면 여기서 바로 플레이할 수 있어요. 나머지 게임은 별도의 앱으로 남고, 이 앱이 게임 폴더를 정리하고 게임을 열어요.";
+"Game Settings" = "게임 설정";
+"iOS did not accept this game: it is not signed by the account that signed AetherNX Companion. Install the game again from the Mac." = "iOS가 이 게임을 허용하지 않았어요. AetherNX Companion에 서명한 계정으로 서명되지 않았어요. Mac에서 게임을 다시 설치하세요.";
+"Its code and files leave this device. Its saves stay, for when you install it again from the Mac." = "게임의 코드와 파일이 이 기기에서 삭제돼요. 세이브 데이터는 남아 있어서 Mac에서 다시 설치하면 이어서 쓸 수 있어요.";
+"On this device" = "이 기기";
+"Plays here" = "여기서 플레이 가능";
+"Remove" = "제거";
+"Remove This Game?" = "이 게임을 제거할까요?";
+"Remove This Game…" = "이 게임 제거…";
+"Some of the game's files could not be removed." = "게임 파일 일부를 제거하지 못했어요.";
+"The game could not be loaded. Install it again from the Mac." = "게임을 불러오지 못했어요. Mac에서 다시 설치하세요.";
+"The game could not start. Close AetherNX and open it again." = "게임을 시작하지 못했어요. AetherNX를 닫았다가 다시 여세요.";
+"This game was made for another version of AetherNX Companion. Install it again from the Mac." = "이 게임은 다른 버전의 AetherNX Companion용으로 만들어졌어요. Mac에서 다시 설치하세요.";

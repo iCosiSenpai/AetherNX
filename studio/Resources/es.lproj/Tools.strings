@@ -381,6 +381,12 @@
 "companion.personal_path" = "La app nombra una carpeta de este Mac en {file}: no se distribuye";
 "companion.ipa_zip_failed" = "No se pudo comprimir el IPA: {reason}";
 "companion.ipa_written" = "IPA sin firmar escrito: {path}";
+"companion.game_done" = "Listo: {game} está dentro de AetherNX Companion en {device}";
+"companion.game_no_afc" = "Un juego entra en AetherNX Companion con afcclient, que no está en este Mac: brew install libimobiledevice";
+"companion.game_no_companion" = "AetherNX Companion en {device} no se instaló desde este Mac, o no está: instálalo primero y luego el juego";
+"companion.game_save_carried" = "También ha venido la partida guardada de la app del juego. Esa app conserva la suya, y las dos siguen por separado";
+"companion.game_copy_failed" = "El juego no ha llegado entero a {device} ({reason}): la copia anterior sigue igual. Vuelve a instalarlo";
+"companion.game_no_image" = "{folder}: los archivos del juego no están en una sola imagen, que el IPA necesita. Vuelve a compilar el juego";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "Xcode no está instalado (es gratis en la Mac App Store)";
 "companion.fix_xcode" = "Instala Xcode desde la Mac App Store y ábrelo una vez";

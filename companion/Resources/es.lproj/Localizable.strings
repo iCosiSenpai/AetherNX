@@ -124,7 +124,6 @@
 "The code on the Mac" = "El código del Mac";
 "The connection to the Mac was lost." = "Se ha perdido la conexión con el Mac.";
 "The demo looks for no Mac." = "La demostración no busca ningún Mac.";
-"The games stay their own apps: iOS lets no app install or run another app's code. This one keeps their folders in order and opens them." = "Los juegos siguen siendo apps independientes: iOS no permite que ninguna app instale ni ejecute el código de otra. Esta mantiene en orden sus carpetas y los abre.";
 "The install is done." = "La instalación ha terminado.";
 "The library folder could not be found again: choose it once more." = "No se ha podido volver a encontrar la carpeta de la biblioteca: elígela otra vez.";
 "The restored save could not be written to the game's folder." = "No se ha podido escribir la partida restaurada en la carpeta del juego.";
@@ -293,3 +292,18 @@
 /* What's New 2.4.1 */
 "Aim by turning the device" = "Apunta girando el dispositivo";
 "In TV mode, turning your iPhone or iPad left and right now turns the aim, as when you frame a photo. Install the game again from the Mac." = "En modo TV, girar el iPhone o iPad a izquierda y derecha ahora mueve la mira, como al encuadrar una foto. Vuelve a instalar el juego desde el Mac.";
+
+/* Games inside the Companion (GamePlayer.swift) */
+"A game plays right here once the Mac puts it inside this app. The others stay their own apps, and this one keeps their folders in order and opens them." = "Un juego se juega aquí mismo cuando el Mac lo pone dentro de esta app. Los demás siguen siendo apps independientes: esta mantiene en orden sus carpetas y los abre.";
+"Game Settings" = "Ajustes del juego";
+"iOS did not accept this game: it is not signed by the account that signed AetherNX Companion. Install the game again from the Mac." = "iOS no ha aceptado este juego: no está firmado por la cuenta que firmó AetherNX Companion. Vuelve a instalar el juego desde el Mac.";
+"Its code and files leave this device. Its saves stay, for when you install it again from the Mac." = "El código y los archivos del juego salen de este dispositivo. Las partidas guardadas se quedan, para cuando vuelvas a instalarlo desde el Mac.";
+"On this device" = "En este dispositivo";
+"Plays here" = "Se juega aquí";
+"Remove" = "Eliminar";
+"Remove This Game?" = "¿Eliminar este juego?";
+"Remove This Game…" = "Eliminar este juego…";
+"Some of the game's files could not be removed." = "No se han podido eliminar algunos archivos del juego.";
+"The game could not be loaded. Install it again from the Mac." = "No se ha podido cargar el juego. Vuelve a instalarlo desde el Mac.";
+"The game could not start. Close AetherNX and open it again." = "El juego no se ha podido iniciar. Cierra AetherNX y vuelve a abrirlo.";
+"This game was made for another version of AetherNX Companion. Install it again from the Mac." = "Este juego se preparó para otra versión de AetherNX Companion. Vuelve a instalarlo desde el Mac.";

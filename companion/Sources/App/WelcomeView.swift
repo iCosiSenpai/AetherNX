@@ -495,7 +495,7 @@ private struct LibraryPage: View {
                 }
                 .frame(maxWidth: 420)
                 .arrives(7)
-                Text("The games stay their own apps: iOS lets no app install or run another app's code. This one keeps their folders in order and opens them.")
+                Text("A game plays right here once the Mac puts it inside this app. The others stay their own apps, and this one keeps their folders in order and opens them.")
                     .font(.footnote)
                     .foregroundStyle(palette.secondary)
                     .multilineTextAlignment(.center)
