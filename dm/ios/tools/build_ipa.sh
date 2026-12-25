@@ -209,7 +209,7 @@ else TD=Gen/dm; program_tables; LJ=Gen/dm/launcher.json; fi
 # The pipeline archive made offline (dm/gfx/tools/pso_offline.py): the base of every shader pair and a pipeline per compute shader of the shader map, compiled here by metal-tt for each GPU architecture in DM_PSO_GPUS (comma-separated:
 # g18p = A19 / A19 Pro; another family's device has its own architecture, applegpu_g19p = the family after the A19 (its archive compiles with the current toolchain); none = no archive), so the device
 # does not build them on its first start (Breath of the Wild: 15,767 bases, 7-8 minutes on an iPhone 17 Pro Max).
-# Built for DM_PSO_GPUS's GPU architectures; unset, HorizonNative's default g18p (game.py DEFAULT_IOS_GPUS: every NVN game, as Metal 4 pipelines are on for them); empty or none builds no archive (the device builds the bases on its first start). It goes into the app as pso/ (main.m hands it to the host as
+# Built for DM_PSO_GPUS's GPU architectures; unset, AetherNX's default g18p (game.py DEFAULT_IOS_GPUS: every NVN game, as Metal 4 pipelines are on for them); empty or none builds no archive (the device builds the bases on its first start). It goes into the app as pso/ (main.m hands it to the host as
 # DM_PSO_BUNDLE), with the pulling vertex libraries the bases are made of. Each architecture adds about 650 MB to the app (Breath of the Wild; 220 MB in the IPA) and 4 minutes to the first build;
 # made again only when its inputs change (the libraries, the pairs, the profile's depth_mode, metal-tt)
 PSO=; GPUS=$("${DM_PYTHON:-python3}" "$DM/games/game.py" pso-gpus) || die "game profile $GD: pipeline archive GPUs (DM_PSO_GPUS)"

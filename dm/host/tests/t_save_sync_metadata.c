@@ -233,7 +233,7 @@ static int checks, failures;
 #define CHECK(c, label) do { checks++; if (!(c)) { failures++; fprintf(stderr, "FAIL: %s (%s)\n", name, label); } } while (0)
 static const char old_hash[] = "00000000000000000000000000000000";
 static const char new_hash[] = "123456789abcdef0123456789abcdef0";
-static const char cloud[] = "/cloud/HorizonNative/save.bin";   // the first sync with this folder: a .sync written before the cloud line counts for any folder
+static const char cloud[] = "/cloud/AetherNX/save.bin";   // the first sync with this folder: a .sync written before the cloud line counts for any folder
 
 static void run_case(const char *save, const char *name, int open_error, int write_error,
                      int close_error, int rename_error, int expected_errno) {

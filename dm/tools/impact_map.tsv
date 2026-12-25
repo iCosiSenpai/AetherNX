@@ -253,6 +253,6 @@ dm/tools/prewarm_skey.c	-	offline tool that merges uploaded pipeline rows into p
 dm/tools/lint_c_baseline.tsv	-	C lint baseline
 scripts/aethernx_cli.py	-	the command-line front end, outside the game app
 scripts/device_install.py	-	signing and install on a device, outside the game app
-scripts/engine_adapters.py	-	other engines' adapters, outside HorizonNative's game app
+scripts/engine_adapters.py	-	other engines' adapters, outside AetherNX's game app
 site/*	-	website
 LICENSE	-	license map

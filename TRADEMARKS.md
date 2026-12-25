@@ -17,7 +17,7 @@ Distributing AetherNX's apps, changed or not, is not allowed at all: their licen
 
 ## Forks of the engine
 
-The HorizonNative engine (`dm/`, `scripts/`) is MIT and can be forked. A fork takes a name of its own, leaves out the AetherNX names, logo, icons and artwork, and keeps the MIT notices ([LICENSES/MIT.txt](LICENSES/MIT.txt)).
+The AetherNX engine (`dm/`, `scripts/`) is MIT and can be forked. A fork takes a name of its own, leaves out the AetherNX names, logo, icons and artwork, and keeps the MIT notices ([LICENSES/MIT.txt](LICENSES/MIT.txt)).
 
 ## Official builds
 

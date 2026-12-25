@@ -828,7 +828,7 @@ Frame pacing: the host's frame step, engine frame limiters, present intervals an
 - **Fix:** `gui/build_app.sh` sets `LSApplicationCategoryType` to `public.app-category.developer-tools` (removing `labelReason=Plist category type`) and writes `LSSupportsGameMode` false.
 - **Limit:** macOS remembers apps it has previously labelled as games ([above](#macos-game-mode-holds-the-gpu-at-its-lowest-clock)). Whether changing the category clears an existing label for `io.github.icosisenpai.horizonnative.gui` on an already-affected Mac is **open**; if `gamepolicyd` still logs `Found game` after updating, turn Game Mode off for it once in the Game Overlay.
 - **Found on:** Mac GUI (`io.github.icosisenpai.horizonnative.gui`) on an M-series MacBook Pro, macOS 27.2, Chrome 158 (upstream issue #4227).
-- **Check:** upstream's `test_gui_app.py` (`GuiNotAGame.test_not_labelled_a_game`) checks its `gui/build_app.sh`'s `Info.plist`; that GUI is not part of HorizonNative, and a front end such as AetherNX Studio should not declare the games category either. On a Mac, verify with `/usr/bin/log show --last 10m --predicate 'process == "gamepolicyd"' --style compact | grep -E "Found game|Game mode"`.
+- **Check:** upstream's `test_gui_app.py` (`GuiNotAGame.test_not_labelled_a_game`) checks its `gui/build_app.sh`'s `Info.plist`; that GUI is not part of AetherNX, and a front end such as AetherNX Studio should not declare the games category either. On a Mac, verify with `/usr/bin/log show --last 10m --predicate 'process == "gamepolicyd"' --style compact | grep -E "Found game|Game mode"`.
 
 ### A game's own 30 fps fallback held by the GPU clock its longer hold lowered
 

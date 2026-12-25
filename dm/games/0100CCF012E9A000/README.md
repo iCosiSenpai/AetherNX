@@ -26,8 +26,8 @@ Plays on the Mac: boots natively, passes heap/address region checks, compiles al
 
 - Build with `scripts/build_ipa_from_nsp.py <NSP folder> -k <prod.keys> --platform mac-app --romfs bundle`.
 - The application is created in the game folder as `ENDER LILIES - Quietus of the Knights.app`.
-- Save files live in `~/Library/Application Support/HorizonNative/0100CCF012E9A000/`.
-- Logs write to `~/Library/Logs/HorizonNative/0100CCF012E9A000.log`.
+- Save files live in `~/Library/Application Support/AetherNX/0100CCF012E9A000/`.
+- Logs write to `~/Library/Logs/AetherNX/0100CCF012E9A000.log`.
 
 ## Open
 

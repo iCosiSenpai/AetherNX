@@ -22,7 +22,7 @@ enum PrewarmUpload {
     static let filteredHeader = "# prewarm-filtered-v2"
     private static let receipt = "prewarm.uploadedDigest"
     private static let maxBytes = 32 * 1024 * 1024
-    private static let queue = DispatchQueue(label: "horizonnative.prewarm-upload", qos: .utility)
+    private static let queue = DispatchQueue(label: "aethernx.prewarm-upload", qos: .utility)
     private static let session = URLSession(configuration: .ephemeral, delegate: PrewarmUploadDelegate(), delegateQueue: nil)
     private static var task: URLSessionTask?
     private static var inFlight = false

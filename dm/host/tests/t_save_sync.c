@@ -414,7 +414,7 @@ int main(int argc, char **argv) {
     CHECK(ss_decide("B", "B", "", 0, 0, 0, &both) == SS_PUSH && both, "no front end: no save in the cloud though this device synced one: send, as before");
 
     char A[1200], B[1200], cloud[1200], cf[1400], id[24], back[1400];
-    snprintf(A, sizeof A, "%s/mac/save", root); snprintf(B, sizeof B, "%s/iphone/save", root); snprintf(cloud, sizeof cloud, "%s/iCloud Drive/HorizonNative Saves", root);
+    snprintf(A, sizeof A, "%s/mac/save", root); snprintf(B, sizeof B, "%s/iphone/save", root); snprintf(cloud, sizeof cloud, "%s/iCloud Drive/AetherNX Saves", root);
     mkd(A); mkd(B); mkd(cloud);
     for (size_t i = 0; i <= strlen(DM_GAME_ID); i++) id[i] = (char)toupper((unsigned char)DM_GAME_ID[i]);
     snprintf(cf, sizeof cf, "%s/%s/save.dmsync", cloud, id);

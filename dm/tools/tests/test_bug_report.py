@@ -26,11 +26,11 @@ class BugReport(unittest.TestCase):
         self.home = self.root / 'home'
         self.system = self.root / 'system/Library/Logs/DiagnosticReports'
         self.system.mkdir(parents=True)
-        (self.home / 'Library/Logs/HorizonNative').mkdir(parents=True)
+        (self.home / 'Library/Logs/AetherNX').mkdir(parents=True)
         (self.home / 'Library/Logs/DiagnosticReports').mkdir(parents=True)
-        (self.home / f'Library/Application Support/HorizonNative/{TID}').mkdir(parents=True)
-        (self.home / f'Library/Application Support/HorizonNative/{TID}/env.txt').write_text('DM_FPS_TARGET=60\n')
-        (self.home / f'Library/Logs/HorizonNative/{TID}.log').write_text(f'start {self.home}/Games/x\ntitle_key = {KEY}\nok\n')
+        (self.home / f'Library/Application Support/AetherNX/{TID}').mkdir(parents=True)
+        (self.home / f'Library/Application Support/AetherNX/{TID}/env.txt').write_text('DM_FPS_TARGET=60\n')
+        (self.home / f'Library/Logs/AetherNX/{TID}.log').write_text(f'start {self.home}/Games/x\ntitle_key = {KEY}\nok\n')
         self.app = self.root / 'Game.app'; (self.app / 'Contents').mkdir(parents=True)
         (self.app / 'Contents/Info.plist').write_bytes(plistlib.dumps({'DMTitleID': TID, 'CFBundleDisplayName': 'Fake Game', 'CFBundleShortVersionString': '1.2.3',
                                                                       'CFBundleExecutable': 'FakeGame', 'DMCommit': 'abc1234'}))
@@ -59,7 +59,7 @@ class BugReport(unittest.TestCase):
     def names(self, out): return set(zipfile.ZipFile(out).namelist())
 
     def test_only_allowed_files(self):
-        (self.home / f'Library/Logs/HorizonNative/{TID}.prev.log').write_text('prev\n')
+        (self.home / f'Library/Logs/AetherNX/{TID}.prev.log').write_text('prev\n')
         code, out = self.run_main(str(self.nsp))
         self.assertEqual(code, 0)
         n = self.names(out)
@@ -95,7 +95,7 @@ class BugReport(unittest.TestCase):
         self.assertEqual(code, 0)
         z = zipfile.ZipFile(out); report = z.read('report.md').decode()
         self.assertIn(f'Packed Game, {TID}, 4.5.6', report)
-        self.assertIn('## HorizonNative commit\nunknown (not recorded by the app)', report)
+        self.assertIn('## AetherNX commit\nunknown (not recorded by the app)', report)
         self.assertIn('## Shader chain version\n0123456789ab', report)
         self.assertIn('Contents/Resources/msl/b-0123456789ab', report)
         self.assertIn('Collector checkout: collector-commit; shader chain: collector-chain', report)
@@ -110,7 +110,7 @@ class BugReport(unittest.TestCase):
             code, out = self.run_main(str(self.app))
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
-        self.assertIn('## HorizonNative commit\nabc1234', report)
+        self.assertIn('## AetherNX commit\nabc1234', report)
         self.assertIn('## Shader chain version\nabcdef012345', report)
 
     def test_build_shader_locations_and_unknown_provenance(self):
@@ -121,7 +121,7 @@ class BugReport(unittest.TestCase):
             code, out = self.run_main(str(self.nsp))
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
-        self.assertIn('## HorizonNative commit\nunknown (not recorded by the build)', report)
+        self.assertIn('## AetherNX commit\nunknown (not recorded by the build)', report)
         for folder in ('shader/cache/b-0123456789ab', 'shader/ios/b-abcdef012345', 'shader/b-deadbeef0001'):
             self.assertIn(folder, report)
 
@@ -143,7 +143,7 @@ class BugReport(unittest.TestCase):
         self.nsp_app('Fake Game.app')
         for target in (self.nsp, self.nsp / f'{TID}_build'):
             report, names = self.nsp_report(target)
-            self.assertIn('## HorizonNative commit\nabc1234 (recorded by Fake Game.app in the NSP folder)', report)
+            self.assertIn('## AetherNX commit\nabc1234 (recorded by Fake Game.app in the NSP folder)', report)
             self.assertIn('## Shader chain version\nabcdef012345 (recorded by Fake Game.app in the NSP folder)', report)
             self.assertIn('Contents/Resources/msl/b-abcdef012345, shader/b-deadbeef0001', report)
             self.assertIn('Mac app in the NSP folder: Fake Game.app', report)
@@ -154,7 +154,7 @@ class BugReport(unittest.TestCase):
     def test_nsp_folder_never_guesses_between_apps(self):
         self.nsp_app('Fake Game.app'); self.nsp_app('Fake Game-provisional.app')
         report, _ = self.nsp_report()
-        self.assertIn('## HorizonNative commit\nunknown (not recorded by the build)', report)
+        self.assertIn('## AetherNX commit\nunknown (not recorded by the build)', report)
         self.assertIn('## Shader chain version\nunknown (not recorded by the build)', report)
         self.assertIn('Mac app in the NSP folder: 2 with title ID', report)
 
@@ -162,42 +162,42 @@ class BugReport(unittest.TestCase):
         self.nsp_app('Other Game.app', tid='0100BBBB0000C000')
         (self.nsp / 'Not An App.app').mkdir()   # no Info.plist
         report, _ = self.nsp_report()
-        self.assertIn('## HorizonNative commit\nunknown (not recorded by the build)', report)
+        self.assertIn('## AetherNX commit\nunknown (not recorded by the build)', report)
         self.assertIn('## Shader chain version\nunknown (not recorded by the build)', report)
         self.assertIn(f'Mac app in the NSP folder: none with title ID {TID}', report)
         self.assertEqual(br.nsp_apps(self.root / 'missing', TID), [])
 
     def test_runtime_log_provenance_for_title_id_and_nsp_folder(self):
-        log = self.home / f'Library/Logs/HorizonNative/{TID}.log'
+        log = self.home / f'Library/Logs/AetherNX/{TID}.log'
         log.write_text(f'[dm] build: commit 786715256f37+dirty, shader chain ded41f8d62ed, profile {TID}\n')
         with mock.patch.object(br, 'git_state', return_value='collector-commit'), mock.patch.object(br, 'chain_version', return_value='collector-chain'):
             code, out = self.run_main(TID)
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
-        self.assertIn(f'## HorizonNative commit\n786715256f37+dirty (logged by logs/mac-app/{TID}.log)', report)
+        self.assertIn(f'## AetherNX commit\n786715256f37+dirty (logged by logs/mac-app/{TID}.log)', report)
         self.assertIn(f'## Shader chain version\nded41f8d62ed (logged by logs/mac-app/{TID}.log)', report)
         # Runtime log beats a stale sibling .app in the NSP folder.
         self.nsp_app('Fake Game.app')
         report, _ = self.nsp_report()
-        self.assertIn(f'## HorizonNative commit\n786715256f37+dirty (logged by logs/mac-app/{TID}.log)', report)
+        self.assertIn(f'## AetherNX commit\n786715256f37+dirty (logged by logs/mac-app/{TID}.log)', report)
         self.assertIn(f'## Shader chain version\nded41f8d62ed (logged by logs/mac-app/{TID}.log)', report)
         # "commit not recorded" in a runtime log keeps commit unknown instead of mixing with the sibling .app.
         log.write_text(f'[dm] build: commit not recorded, shader chain ded41f8d62ed, profile {TID}\n')
         report, _ = self.nsp_report()
-        self.assertIn(f'## HorizonNative commit\nunknown (not recorded by logs/mac-app/{TID}.log)', report)
+        self.assertIn(f'## AetherNX commit\nunknown (not recorded by logs/mac-app/{TID}.log)', report)
         self.assertIn(f'## Shader chain version\nded41f8d62ed (logged by logs/mac-app/{TID}.log)', report)
         # Falls back to .prev.log only when .log is absent.
         log.unlink()
-        (self.home / f'Library/Logs/HorizonNative/{TID}.prev.log').write_text(f'[dm] build: commit 111122223333, shader chain 444455556666, profile {TID}\n')
+        (self.home / f'Library/Logs/AetherNX/{TID}.prev.log').write_text(f'[dm] build: commit 111122223333, shader chain 444455556666, profile {TID}\n')
         with mock.patch.object(br, 'git_state', return_value='collector-commit'), mock.patch.object(br, 'chain_version', return_value='collector-chain'):
             code, out = self.run_main(TID)
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
-        self.assertIn(f'## HorizonNative commit\n111122223333 (logged by logs/mac-app/{TID}.prev.log)', report)
+        self.assertIn(f'## AetherNX commit\n111122223333 (logged by logs/mac-app/{TID}.prev.log)', report)
         self.assertIn(f'## Shader chain version\n444455556666 (logged by logs/mac-app/{TID}.prev.log)', report)
 
     def test_mods_of_the_last_host_start(self):
-        log = self.home / f'Library/Logs/HorizonNative/{TID}.log'
+        log = self.home / f'Library/Logs/AetherNX/{TID}.log'
         log.write_text(f'[dm] build: commit aaaa, shader chain 111111111111, profile {TID}\n[dm] mods: cheat on: Old run\n'
                        f'[dm] mods: 0 ExeFS patches baked in, 0 RomFS overlays, 0 add-on content overlays, 0 code plugins, 1 cheat on\n'
                        f'[dm] build: commit bbbb, shader chain 222222222222, profile {TID}\n'
@@ -240,21 +240,21 @@ class BugReport(unittest.TestCase):
         self.assertNotIn('Mac only', report.split('## Logs and files included')[0])
 
     def test_ios_log_provenance_does_not_use_mac_sources(self):
-        (self.home / f'Library/Logs/HorizonNative/{TID}.log').write_text(f'[dm] build: commit mac111111111, shader chain aaaaaaaaaaaa, profile {TID}\n')
+        (self.home / f'Library/Logs/AetherNX/{TID}.log').write_text(f'[dm] build: commit mac111111111, shader chain aaaaaaaaaaaa, profile {TID}\n')
         self.nsp_app('Fake Game.app')
         ios = self.root / 'log.txt'
         ios.write_text(f'[dm] build: commit ios222222222, shader chain bbbbbbbbbbbb, profile {TID}\n')
         code, out = self.run_main(str(self.nsp), '--ios-log', str(ios))
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
-        self.assertIn('## HorizonNative commit\nios222222222 (logged by logs/ios/log.txt)', report)
+        self.assertIn('## AetherNX commit\nios222222222 (logged by logs/ios/log.txt)', report)
         self.assertIn('## Shader chain version\nbbbbbbbbbbbb (logged by logs/ios/log.txt)', report)
         # Without a build line in --ios-log, do not cross-attribute Mac log or sibling Mac .app stamps.
         ios.write_text('early crash\n')
         code, out = self.run_main(str(self.nsp), '--ios-log', str(ios))
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
-        self.assertIn('## HorizonNative commit\nunknown (not recorded by the iPhone log)', report)
+        self.assertIn('## AetherNX commit\nunknown (not recorded by the iPhone log)', report)
         self.assertIn('## Shader chain version\nunknown (not recorded by the iPhone log)', report)
 
     def test_data_bundle_msl_and_img_chain_fallback(self):
@@ -263,7 +263,7 @@ class BugReport(unittest.TestCase):
         bundle_msl.mkdir(parents=True)
         (bundle_msl / 'b-0123456789ab.img').write_bytes(b'img')
         res = app / 'Contents/Resources'; res.mkdir(parents=True)
-        (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({'DMTitleID': TID, 'CFBundleDisplayName': 'Bundled Game', 'CFBundleExecutable': 'HorizonNative'}))
+        (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({'DMTitleID': TID, 'CFBundleDisplayName': 'Bundled Game', 'CFBundleExecutable': 'AetherNX'}))
         code, out = self.run_main(str(app))
         self.assertEqual(code, 0)
         report = zipfile.ZipFile(out).read('report.md').decode()
@@ -321,7 +321,7 @@ class BugReport(unittest.TestCase):
             self.assertEqual(br.redact(line + '\n', '/nope')[1], 1 if bad else 0, line)
 
     def test_size_cap(self):
-        (self.home / f'Library/Logs/HorizonNative/{TID}.log').write_text('HEAD\n' + 'x' * 100 + '\n' * 1 + ('line\n' * 5000) + 'TAIL\n')
+        (self.home / f'Library/Logs/AetherNX/{TID}.log').write_text('HEAD\n' + 'x' * 100 + '\n' * 1 + ('line\n' * 5000) + 'TAIL\n')
         b, _ = br.collect(br.resolve(TID), None, home=str(self.home), file_cap=2000)
         t = b.files[f'logs/mac-app/{TID}.log']
         self.assertLess(len(t), 2500); self.assertIn('HEAD', t); self.assertIn('TAIL', t); self.assertIn('bytes cut here', t)
@@ -349,7 +349,7 @@ class BugReport(unittest.TestCase):
                     value = ' ' * 128 + KEY
                     suffix = '\n' + 'x' * (half - len(value) - len('\nTAIL\n') - 1) + '\nTAIL\n'
                     text = 'HEAD\n' + 'x' * br.FILE_CAP + '\ntitle_key =' + value + suffix
-                path = self.home / f'Library/Logs/HorizonNative/{TID}.log'
+                path = self.home / f'Library/Logs/AetherNX/{TID}.log'
                 path.write_text(text)
                 code, out = self.run_main(TID)
                 self.assertEqual(code, 0)
@@ -375,7 +375,7 @@ class BugReport(unittest.TestCase):
     def test_report_and_utf8_text_share_hard_caps(self):
         self.mocks[0].return_value = {'launcher.DM_TEST': '\u00e9' * 20000}
         for name in (f'{TID}.log', f'{TID}.prev.log'):
-            (self.home / 'Library/Logs/HorizonNative' / name).write_text('log\n' * 600)
+            (self.home / 'Library/Logs/AetherNX' / name).write_text('log\n' * 600)
         code, out = self.run_main(str(self.app))
         self.assertEqual(code, 0)
         b, report = br.collect(br.resolve(str(self.app)), home=str(self.home), total_cap=5000, file_cap=2000)
@@ -414,7 +414,7 @@ class BugReport(unittest.TestCase):
             self.assertEqual(br.redact(line + '\n', '/nope')[1], 0, line)
 
     def test_missing_log_is_a_note(self):
-        (self.home / f'Library/Logs/HorizonNative/{TID}.log').unlink()
+        (self.home / f'Library/Logs/AetherNX/{TID}.log').unlink()
         code, out = self.run_main(TID)
         self.assertEqual(code, 0)
         self.assertIn('not found', zipfile.ZipFile(out).read('report.md').decode())
@@ -444,7 +444,7 @@ class BugReport(unittest.TestCase):
         t = time.time() - age_s; os.utime(p, (t, t)); return p
 
     def _set_run_log(self, name, start_age_s, end_age_s):
-        p = self.home / 'Library/Logs/HorizonNative' / name
+        p = self.home / 'Library/Logs/AetherNX' / name
         p.write_text('[RED] command buffer error: Caused GPU Hang Error\n')
         now = time.time()
         # Setting an earlier mtime also moves APFS st_birthtime back; the second call advances only mtime to the run's end.
@@ -487,8 +487,8 @@ class BugReport(unittest.TestCase):
         self.assertEqual(crash, {'crash/gpuEvent-dmhost-current.ips', 'crash/gpuEvent-dmhost-margin.ips', 'crash/gpuEvent-dmhost-prev.ips'})
         self.assertIn("1 from outside this game's last two Mac app runs left out", report)
         # No Mac app logs: fall back to last 7 days, explicitly marked as not matched
-        (self.home / f'Library/Logs/HorizonNative/{TID}.log').unlink()
-        (self.home / f'Library/Logs/HorizonNative/{TID}.prev.log').unlink()
+        (self.home / f'Library/Logs/AetherNX/{TID}.log').unlink()
+        (self.home / f'Library/Logs/AetherNX/{TID}.prev.log').unlink()
         b, report = br.collect(br.resolve(str(self.app)), home=str(self.home), system_reports=str(self.system))
         self.assertIn('crash/gpuEvent-dmhost-other.ips', b.files)
         self.assertIn('not matched to this game', report)
@@ -528,7 +528,7 @@ class BugReport(unittest.TestCase):
         b, report = br.collect(br.resolve(str(self.app)), home=str(self.home), system_reports=str(self.system))
         self.assertIn('Metal compiler crash reports: 6 more of these runs left out (the newest 5 taken)', report)
         # No Mac app log and no build: those of the last 7 days, this app's coalition matched and the others marked as not matched
-        (self.home / f'Library/Logs/HorizonNative/{TID}.log').unlink()
+        (self.home / f'Library/Logs/AetherNX/{TID}.log').unlink()
         comp, outside, more = br.compiler_reports(str(self.home), ['dmhost'], str(self.system), bundle_id=mine)
         self.assertEqual(outside, 0); self.assertEqual(len(comp), 5)
         self.assertTrue(all(not ok for _, ok in comp))

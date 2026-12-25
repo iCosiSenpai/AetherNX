@@ -1,4 +1,4 @@
-// Which lines of a player's env.txt the apps take: Documents/env.txt on the iPhone and iPad (dm/ios/Sources/main.m), <Application Support>/HorizonNative/<title ID>/env.txt
+// Which lines of a player's env.txt the apps take: Documents/env.txt on the iPhone and iPad (dm/ios/Sources/main.m), <Application Support>/AetherNX/<title ID>/env.txt
 // on the Mac (dm/mac/launcher.c). That file can come from anyone (a fix shared on a forum, a copied setup), and both apps run in the folder that holds the save (save/,
 // save.sync, save.pull, save.size), so a bare name in it is a path to the save. It takes only the switches listed here (dm_env_player), each with a value that names no
 // path (no '/', not "." or ".."); the one exception is DM_SAVE_SYNC, the cloud saves folder (docs/frontends.md), whose files are written with exclusive staging (save_sync.c).
@@ -81,7 +81,7 @@ static inline const char *dm_env_file_why(const char *key, const char *value) {
     if (!strncmp(key, "DM_TEST_", 8)) return "a test switch, which makes saves fail or ends the game";
     for (size_t i = 0; i < sizeof dm_env_app_only / sizeof *dm_env_app_only; i++) if (!strcmp(key, dm_env_app_only[i])) return "only the app sets it";
     if (!bsearch(&key, dm_env_player, sizeof dm_env_player / sizeof *dm_env_player, sizeof *dm_env_player, dm_env_name_cmp))
-        return strncmp(key, "DM_", 3) && strncmp(key, "MTL_", 4) ? "not a HorizonNative or Metal switch"
+        return strncmp(key, "DM_", 3) && strncmp(key, "MTL_", 4) ? "not an AetherNX or Metal switch"
              : "not a switch a player's env.txt may set: it names a file or folder, or it is a test switch (docs/settings.md, Settings in a file)";
     if (!strcmp(key, "DM_SAVE_SYNC")) return NULL;
     if (strchr(value, '/') || !strcmp(value, ".") || !strcmp(value, "..")) return "its value is a path";

@@ -34,7 +34,7 @@ TABLES = ('shader_map.tsv', 'c1_full.tsv', 'cb_extent.tsv', 'shader_pairs.tsv', 
 MANIFEST_TABLES = ('pso_manifest.tsv.gz', 'pso_manifest.tsv')   # prefer the compressed seed list when both exist
 RUNTIME_TABLES = ('game.tsv', 'shader_facts.tsv', 'bf_want.tsv')
 PSO_FILES = ('*.mtl4a', '*.keys', 'prebuilt.tsv', 'rest_pairs.tsv', 'archive.tsv', 'prewarm.tsv')   # what the app takes of pso_offline.py's output folder
-EXE = 'HorizonNative'   # the launcher's file name (Contents/MacOS/HorizonNative)
+EXE = 'AetherNX'   # the launcher's file name (Contents/MacOS/AetherNX)
 ICON_SIZES = (16, 32, 128, 256, 512)
 DETRITUS = ('.DS_Store',)   # Finder leftovers beside the AppleDouble "._name" files, see detritus() and strip_detritus()
 

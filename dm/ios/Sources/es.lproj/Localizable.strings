@@ -1,4 +1,4 @@
-/* HorizonNative game app (the launcher, the in-game menu, the app's notices), Spanish (Spain). Keys are the English text in the sources (the keys of
+/* AetherNX game app (the launcher, the in-game menu, the app's notices), Spanish (Spain). Keys are the English text in the sources (the keys of
    it.lproj/Localizable.strings and .stringsdict); dm/tools/tests/test_launcher_strings.py checks them. */
 
 "%@ (User %lld)" = "%@ (usuario %lld)";
@@ -92,7 +92,7 @@
 "Hidden while a controller is connected." = "Ocultos mientras haya un mando conectado.";
 "Hide %@" = "Ocultar %@";
 "Hold Option (⌥) while opening the app to see it again." = "Mantén pulsada la tecla Opción (⌥) al abrir la app para volver a verla.";
-"HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNative es gratuito y lo crea iCosiSenpai. Una donación ayuda a que siga adelante.";
+"AetherNX is free and made by iCosiSenpai. A donation keeps it going." = "AetherNX es gratuito y lo crea iCosiSenpai. Una donación ayuda a que siga adelante.";
 "How clearly the touch controls show over the game." = "Cuánto se ven los controles táctiles sobre el juego.";
 "How large the touch controls are." = "El tamaño de los controles táctiles.";
 "How much memory the system leaves to this game now. Closing other apps can free some." = "Cuánta memoria deja ahora el sistema a este juego. Cerrar otras apps puede liberar algo.";
@@ -241,7 +241,7 @@
 "Starts the game with these settings" = "Inicia el juego con estos ajustes";
 "Stick dead zone" = "Zona muerta de los sticks";
 "Storage is full, so progress was not saved. Free up space and save again." = "El almacenamiento está lleno, así que el progreso no se ha guardado. Libera espacio y vuelve a guardar.";
-"Support HorizonNative" = "Apoyar HorizonNative";
+"Support AetherNX" = "Apoyar AetherNX";
 "Support development" = "Apoyar el desarrollo";
 "Swap A/B and X/Y" = "Intercambiar A/B y X/Y";
 "Switch: A on the right" = "Switch: A a la derecha";

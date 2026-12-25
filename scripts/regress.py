@@ -52,7 +52,7 @@
 # 3. Baselines: `baseline` records the runs of a revision in <NSP folder>/<id>-work/regress/baselines/<commit>/; `check` compares with the one of the baseline revision and records it first when there is none.
 #
 # report.json (beside report.md, in --out, default <root>/reports/<date-time>-<command>/):
-#   {"schema": "horizonnative-regress/1", "command", "mode": "quick"|"full", "status", "exit", "started", "secs", "machine": {model, gpu, macos, xcode},
+#   {"schema": "aethernx-regress/1", "command", "mode": "quick"|"full", "status", "exit", "started", "secs", "machine": {model, gpu, macos, xcode},
 #    "baseline": {"rev", "sha"}, "candidate": {"rev", "sha", "dirty"},
 #    "games": {<title ID>: {"name", "status", "reasons": [text], "known": [text], "secs": {"chain", "smoke"},
 #       "chain": {"kind": "nvn"|"vk"|"gl", "baseline": BUILD, "candidate": BUILD, "newly_failing": [{"key", "status", "error"}], "added_failing": [same],
@@ -2053,7 +2053,7 @@ def cmd_impact(a):
     out = Path(a.out) if a.out else ROOT / 'reports' / f'{datetime.datetime.now():%Y%m%d-%H%M%S}-impact' if a.root and ROOT.is_dir() else None   # without a harness root, the report is only printed
     if out:
         out.mkdir(parents=True, exist_ok=True)
-        (out / 'impact.json').write_text(json.dumps({'schema': 'horizonnative-impact/1', 'range': rng, **r}, indent=1, default=list)); (out / 'impact.md').write_text(md)
+        (out / 'impact.json').write_text(json.dumps({'schema': 'aethernx-impact/1', 'range': rng, **r}, indent=1, default=list)); (out / 'impact.md').write_text(md)
     say(md + (f'\nreport: {out / "impact.md"}' if out else ''))
     return 0
 
@@ -2076,7 +2076,7 @@ def machine():
 
 
 def new_report(a, command, baseline, candidate):
-    return {'schema': 'horizonnative-regress/1', 'command': command, 'mode': 'static' if command == 'chain' else 'quick' if a.quick else 'full', 'started': datetime.datetime.now().isoformat(timespec='seconds'),
+    return {'schema': 'aethernx-regress/1', 'command': command, 'mode': 'static' if command == 'chain' else 'quick' if a.quick else 'full', 'started': datetime.datetime.now().isoformat(timespec='seconds'),
             't0': time.time(), 'machine': machine(), 'baseline': baseline.describe() if baseline else None, 'candidate': candidate.describe() if candidate else None,
             'tolerances': TOL, 'games': {}}
 

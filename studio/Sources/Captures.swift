@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// The screenshots the games save on this Mac: each game's album folder, ~/Pictures/HorizonNative/<title ID> (the launcher's DM_ALBUM_DIR,
+/// The screenshots the games save on this Mac: each game's album folder, ~/Pictures/AetherNX/<title ID> (the launcher's DM_ALBUM_DIR,
 /// dm/mac/launcher.c), where the engine writes PNG files (Window → Take Screenshot, or the controller's Capture button, in the game's own
 /// window). Listed and read here, never written: a capture is only ever moved to the Trash, by the person.
 enum Captures {
@@ -20,7 +20,7 @@ enum Captures {
 
     /// The album folder of a title ID.
     static func folder(for titleID: String, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        home.appending(path: "Pictures/HorizonNative/\(titleID.uppercased())", directoryHint: .isDirectory)
+        home.appending(path: "Pictures/AetherNX/\(titleID.uppercased())", directoryHint: .isDirectory)
     }
 
     /// Whether a file name is a capture: a visible PNG file (the engine's names are `<stamp>.png` or `<stamp>_<id>.png`).

@@ -45,7 +45,7 @@ GUIDES = {   # a page of the documentation that says more, by the action of the 
     'rollback_engine': 'docs/engines.md', 'play_options': 'docs/settings.md', 'mods': 'docs/playing.md', 'devices': 'docs/companion.md',
 }
 GUIDE_URL = 'https://github.com/iCosiSenpai/AetherNX/blob/main/'
-LOG_FOLDERS = ('HorizonNative',)   # ~/Library/Logs/<folder>/<title ID>.log: the Mac apps whose launcher writes the ending this module reads
+LOG_FOLDERS = ('AetherNX',)   # ~/Library/Logs/<folder>/<title ID>.log: the Mac apps whose launcher writes the ending this module reads
 CRASH_SIGNALS = (4, 5, 6, 7, 8, 10, 11, 14)   # SIGILL, SIGTRAP, SIGABRT, SIGEMT, SIGFPE, SIGBUS, SIGSEGV, and SIGALRM of a crash dump that took too long
 ASKED_SIGNALS = (1, 2, 15)   # SIGHUP, SIGINT, SIGTERM: someone asked the game to stop
 LINES, LINE_LENGTH = 8, 300   # how many of the last lines are shown, and how much of each

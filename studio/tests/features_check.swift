@@ -124,7 +124,7 @@ expect(sunday.thisWeek == 61, "a week starting on Sunday starts on the 20th: bot
 // MARK: Captures
 
 let albumHome = URL(filePath: "\(root)/captures/home")
-let album = albumHome.appending(path: "Pictures/HorizonNative/0100000000990000")
+let album = albumHome.appending(path: "Pictures/AetherNX/0100000000990000")
 try? FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
 FileManager.default.createFile(atPath: album.appending(path: "2026-12-22 10.00.00.png").path, contents: Data(repeating: 1, count: 300))
 FileManager.default.createFile(atPath: album.appending(path: "2026-12-23 09.00.00_0100000000990000.PNG").path, contents: Data(repeating: 2, count: 500))
@@ -332,8 +332,8 @@ MainActor.assumeIsolated {
     let home = FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false)
     var shared = said
     shared.note = "slow in \(home)Games"
-    let sharedText = PlayerVerdictText.share(shared, game: game, mac: knownCard?.here?.mac, engineName: "HorizonNative", appVersion: "2.2.0")
-    expect(!sharedText.contains(home) && sharedText.contains("Apple M5, Mac17,3, macOS 27.2") && sharedText.contains("AetherNX 2.2.0") && sharedText.contains("HorizonNative (0696af07)"),
+    let sharedText = PlayerVerdictText.share(shared, game: game, mac: knownCard?.here?.mac, engineName: "AetherNX", appVersion: "2.2.0")
+    expect(!sharedText.contains(home) && sharedText.contains("Apple M5, Mac17,3, macOS 27.2") && sharedText.contains("AetherNX 2.2.0") && sharedText.contains("AetherNX (0696af07)"),
            "the text to share has the Mac and the versions, never the home folder: \(sharedText)")
     // The same word pressed again: for another version or build it is said anew, for the same one it changes nothing
     var updated = said

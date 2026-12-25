@@ -132,7 +132,7 @@ class Regress(unittest.TestCase):
             out = root / 'explicit'
             result = regress.sh([*command, 'impact', 'HEAD..HEAD', '--out', out], cwd=root, env=env)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads((out / 'impact.json').read_text())['schema'], 'horizonnative-impact/1')
+            self.assertEqual(json.loads((out / 'impact.json').read_text())['schema'], 'aethernx-impact/1')
             self.assertTrue((out / 'impact.md').is_file())
             harness = root / 'harness'; harness.mkdir()
             result = regress.sh([*command, '--root', harness, 'impact', 'HEAD..HEAD'], cwd=root, env=env)

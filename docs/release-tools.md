@@ -11,8 +11,8 @@ dotnet publish dm/gfx/tools/dmsh_xlate/dmsh_xlate.csproj \
   -c Release --self-contained false -p:UseAppHost=false \
   -p:IncludeSourceRevisionInInformationalVersion=false \
   -p:EnableSourceControlManagerQueries=false \
-  --artifacts-path /tmp/horizonnative-xlate-artifacts \
-  -o /tmp/horizonnative-xlate-publish
+  --artifacts-path /tmp/aethernx-xlate-artifacts \
+  -o /tmp/aethernx-xlate-publish
 ```
 
 The existing universal `dmsh_xlate` apphost is kept. Replace only `dmsh_xlate.dll`, `Ryujinx.Graphics.Shader.dll` and `Ryujinx.Common.dll` with the rebuilt versions when the dependency graph is unchanged. Do not distribute a stale `dmsh_xlate.pdb`. Dependency updates require reviewing the full publish output and dependency manifest together.

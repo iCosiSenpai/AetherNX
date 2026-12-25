@@ -1,4 +1,4 @@
-/* HorizonNative game app (the launcher, the in-game menu, the app's notices), Italian. Keys are the English text in the sources:
+/* AetherNX game app (the launcher, the in-game menu, the app's notices), Italian. Keys are the English text in the sources:
    the Swift sources of dm/ios/Sources and dm/mac/Launcher.swift, NSLocalizedString in front_ios.m and DmGamepad.m, and the alerts of dm/mac/launcher.c.
    dm/tools/tests/test_launcher_strings.py checks that every text has its Italian and that no key is left unused. */
 
@@ -93,7 +93,7 @@
 "Hidden while a controller is connected." = "Nascosti finché è collegato un controller.";
 "Hide %@" = "Nascondi %@";
 "Hold Option (⌥) while opening the app to see it again." = "Tieni premuto Opzione (⌥) mentre apri l'app per rivederla.";
-"HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNative è gratuito ed è realizzato da iCosiSenpai. Una donazione lo aiuta ad andare avanti.";
+"AetherNX is free and made by iCosiSenpai. A donation keeps it going." = "AetherNX è gratuito ed è realizzato da iCosiSenpai. Una donazione lo aiuta ad andare avanti.";
 "How clearly the touch controls show over the game." = "Quanto si vedono i comandi touch sopra il gioco.";
 "How large the touch controls are." = "Quanto sono grandi i comandi touch.";
 "How much memory the system leaves to this game now. Closing other apps can free some." = "Quanta memoria lascia ora il sistema a questo gioco. Chiudere altre app può liberarne un po'.";
@@ -242,7 +242,7 @@
 "Starts the game with these settings" = "Avvia il gioco con queste impostazioni";
 "Stick dead zone" = "Zona morta degli stick";
 "Storage is full, so progress was not saved. Free up space and save again." = "Lo spazio è esaurito, quindi i progressi non sono stati salvati. Libera spazio e salva di nuovo.";
-"Support HorizonNative" = "Sostieni HorizonNative";
+"Support AetherNX" = "Sostieni AetherNX";
 "Support development" = "Sostieni lo sviluppo";
 "Swap A/B and X/Y" = "Scambia A/B e X/Y";
 "Switch: A on the right" = "Switch: A a destra";

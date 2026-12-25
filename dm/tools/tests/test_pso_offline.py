@@ -2231,7 +2231,7 @@ class IpaFallback(unittest.TestCase):
 
 
 class Default(unittest.TestCase):
-    """Which games get an iOS offline archive: build_ipa.sh's own line (game.py pso-gpus) defaults to HorizonNative's g18p when DM_PSO_GPUS is unset,
+    """Which games get an iOS offline archive: build_ipa.sh's own line (game.py pso-gpus) defaults to AetherNX's g18p when DM_PSO_GPUS is unset,
     and validates and returns explicit DM_PSO_GPUS (including '' or 'none')."""
 
     def lines(self):
@@ -2248,7 +2248,7 @@ class Default(unittest.TestCase):
 
     def test_build_ipa_sh_pso_gpus(self):
         out, err, rc = self.gpus()
-        self.assertEqual((rc, out.strip(), err), (0, 'g18p', ''))   # HorizonNative's default (game.py DEFAULT_IOS_GPUS)
+        self.assertEqual((rc, out.strip(), err), (0, 'g18p', ''))   # AetherNX's default (game.py DEFAULT_IOS_GPUS)
         for val in ('g17p', 'applegpu_g19p,g18p', 'none', ''):
             out, err, rc = self.gpus(DM_PSO_GPUS=val)
             self.assertEqual((rc, out.strip(), err), (0, val, ''), val)

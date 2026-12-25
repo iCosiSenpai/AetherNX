@@ -36,7 +36,7 @@ spec = importlib.util.spec_from_file_location('pack_app', REPO / 'dm/mac/pack_ap
 pack_app = importlib.util.module_from_spec(spec); spec.loader.exec_module(pack_app)
 TID = '01008CF01BAAC000'
 SHIPPED = ['en', 'it', 'fr', 'de', 'nl', 'es', 'pt-BR', 'pt-PT', 'ja', 'zh-Hans', 'zh-Hant', 'ko']   # dm/ios/project.yml CFBundleLocalizations: the languages the apps ship
-TEST_ROOT = Path(os.environ.get('HORIZONNATIVE_TEST_ROOT', tempfile.gettempdir()))
+TEST_ROOT = Path(os.environ.get('AETHERNX_TEST_ROOT', tempfile.gettempdir()))
 MISSING_DATA = ('The game data inside this app is missing or incomplete (RomFS, Contents/Resources/dm or Contents/MacOS/dmhost): '
                 'pack it again with build_ipa_from_nsp.py --platform mac-app.')   # launcher.c's alert, as its log has it
 
@@ -477,7 +477,7 @@ class PackReuse(unittest.TestCase):
         c = next(c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c)
         s = next(c for c in self.commands if Path(c[0]).name == 'swiftc' and '-o' in c)
         self.assertIn('-c', c); self.assertIn('-parse-as-library', s)
-        self.assertEqual(s[s.index('-o') + 1], str(Path(self.args.out).resolve().with_name('Game.app.partial') / 'Contents/MacOS/HorizonNative'))
+        self.assertEqual(s[s.index('-o') + 1], str(Path(self.args.out).resolve().with_name('Game.app.partial') / 'Contents/MacOS/AetherNX'))
         self.assertIn(c[c.index('-o') + 1], s)   # launcher.c's object, with its main
         sync = next(c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c and c[-1].endswith('save_sync.c'))
         self.assertIn(sync[sync.index('-o') + 1], s)   # save_sync.c's object: the launcher sends the save once the host has exited
@@ -520,7 +520,7 @@ class PackReuse(unittest.TestCase):
 
     def test_finder_detritus_is_not_an_input_and_never_reaches_the_bundle(self):
         # An exFAT build folder (an external drive) keeps a file's extended attributes in a "._name" file beside it: taken as an input they would be packed as a module or a
-        # shader, and left in the bundle they fail codesign ("code object is not signed at all", In subcomponent: Contents/MacOS/._HorizonNative).
+        # shader, and left in the bundle they fail codesign ("code object is not signed at all", In subcomponent: Contents/MacOS/._AetherNX).
         for name in ('patched/._main.patched.bin', 'msl/._k.metallib', 'font/._nintendo_ext.ttf', 'pso/._gpu.mtl4a', 'romfs/._marker'):
             (self.tmp / name).write_bytes(b'appledouble')
         (self.tmp / 'romfs/.DS_Store').write_bytes(b'finder')
@@ -549,7 +549,7 @@ class PackReuse(unittest.TestCase):
 
     def test_output_missing_modified_mode_time_path_and_directory_invalidate(self):
         self.pack()
-        launcher = Path(self.args.out) / 'Contents/MacOS/HorizonNative'
+        launcher = Path(self.args.out) / 'Contents/MacOS/AetherNX'
         launcher.chmod(0o644); self.assert_repacked()
         launcher.unlink(); self.assert_repacked()
         launcher.write_bytes(b'broken'); self.assert_repacked()
@@ -1039,7 +1039,7 @@ class App(unittest.TestCase):
         home = self.tmp / 'home'
         e = dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin', **{'DM_LAUNCHER': '0', **env})   # never the settings window in a test
         if wait: e['STANDIN_WAIT'] = '1'
-        return subprocess.Popen([(app or self.app) / 'Contents/MacOS/HorizonNative', *args], env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return subprocess.Popen([(app or self.app) / 'Contents/MacOS/AetherNX', *args], env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
     def host_run(self):
         out = {}
@@ -1050,7 +1050,7 @@ class App(unittest.TestCase):
     def test_layout(self):
         c = self.app / 'Contents'
         self.assertFalse(self.app.with_name(self.app.name + '.partial').exists())
-        self.assertEqual(sorted(p.name for p in (c / 'MacOS').iterdir()), ['HorizonNative', 'dmhost'])
+        self.assertEqual(sorted(p.name for p in (c / 'MacOS').iterdir()), ['AetherNX', 'dmhost'])
         self.assertEqual(sorted(p.name for p in (c / 'Resources/dm').iterdir()),
                          ['c1_full.tsv', 'env.txt', 'font', 'launcher.json', 'main.changed.tsv', 'main.cuts.tsv', 'main.fixups.tsv', 'main.gates.tsv', 'main.obs.tsv', 'main.patched.bin', 'pso_manifest.tsv', 'pso_pairs.tsv',
                           'shader_map.tsv', 'shader_pairs.tsv'])   # the shader pairs: the pipeline prebuild's, without which hybrid draws have no stand-in
@@ -1145,7 +1145,7 @@ class App(unittest.TestCase):
 
     def test_info_plist(self):
         p = plistlib.loads((self.app / 'Contents/Info.plist').read_bytes())
-        self.assertEqual((p['CFBundleExecutable'], p['CFBundleName'], p['CFBundleIdentifier'], p['CFBundleShortVersionString']), ('HorizonNative', 'Game: Test', 'io.github.icosisenpai.horizonnative.01008cf01baac000', '1.0.1'))
+        self.assertEqual((p['CFBundleExecutable'], p['CFBundleName'], p['CFBundleIdentifier'], p['CFBundleShortVersionString']), ('AetherNX', 'Game: Test', 'io.github.icosisenpai.horizonnative.01008cf01baac000', '1.0.1'))
         self.assertEqual((p['DMTitleID'], p['DMLanguage'], p['DMRomfsMarker'], p['CFBundleIconFile']), (TID, 'fr', 'region_common/audio/edward.bfsar', 'AppIcon'))
         self.assertIs(p['LSSupportsGameMode'], False)   # macOS's Game Mode holds the GPU at its lowest clock (frame-rate.md)
         self.assertNotIn('DMSettings', p)   # launcher.json is the single source of truth; no duplicate Info.plist rules
@@ -1190,7 +1190,7 @@ class App(unittest.TestCase):
             {'env': 'DM_LANG', 'kind': 'choice', 'section': 'Game', 'label': 'Language', 'note': '', 'default': 'fr', 'options': [['fr', 'French'], ['ja', 'Japanese']]},
             {'env': 'DM_THR', 'kind': 'choice', 'section': 'Game', 'label': 'Both', 'note': '', 'default': 'bundle', 'options': [['bundle', 'b'], ['player', 'p'], ['saved', 's']]},
             {'env': 'DM_BAKED', 'kind': 'toggle', 'section': 'Game', 'label': 'Baked', 'note': '', 'default': '1', 'on': '1', 'off': '0'}]}
-        sup = self.tmp / f'home/Library/Application Support/HorizonNative/{TID}'; sup.mkdir(parents=True, exist_ok=True); (sup / 'env.txt').write_text('DM_THR=player\n')
+        sup = self.tmp / f'home/Library/Application Support/AetherNX/{TID}'; sup.mkdir(parents=True, exist_ok=True); (sup / 'env.txt').write_text('DM_THR=player\n')
 
         def pack(name, settings):
             (self.tmp / f'{name}.json').write_text(json.dumps(settings))
@@ -1238,7 +1238,7 @@ class App(unittest.TestCase):
             listed['settings'][0]['options'] = [['60', '60 fps']]; listed['settings'][0]['default'] = '60'   # a rebuild that no longer offers 30 fps
             r = run(pack('Rebuilt', listed))
             self.assertEqual((r['DM_FPS_TARGET'], r['DM_LANG']), ('60', 'ja'))   # falls back to the new build's tested default; the other saved choices still hold
-            self.assertIn('saved choice DM_FPS_TARGET=30 ignored', (self.tmp / f'home/Library/Logs/HorizonNative/{TID}.log').read_text())
+            self.assertIn('saved choice DM_FPS_TARGET=30 ignored', (self.tmp / f'home/Library/Logs/AetherNX/{TID}.log').read_text())
         finally:
             subprocess.run(['defaults', 'delete', domain], capture_output=True)
             Path(os.path.expanduser(f'~/Library/Preferences/{domain}.plist')).unlink(missing_ok=True)
@@ -1256,7 +1256,7 @@ class App(unittest.TestCase):
         b = types.SimpleNamespace(**vars(self.args)); b.out = str(self.tmp / 'ControlsWithSettings.app'); b.icon = None; b.bundle_id = domain; b.settings = str(self.tmp / 'controls_settings.json')
         with mock.patch.object(pack_app, 'sign', lambda *x: None), mock.patch('sys.stdout'): pack_app.pack(b)   # with launcher.json (Swift LauncherModel runs too)
         app, app_with_settings = Path(a.out), Path(b.out)
-        log = self.tmp / f'home/Library/Logs/HorizonNative/{TID}.log'
+        log = self.tmp / f'home/Library/Logs/AetherNX/{TID}.log'
 
         def run(target=app, **env):
             p = self.launch(app=target, **env); out = p.communicate(timeout=30)[0].decode()
@@ -1264,7 +1264,7 @@ class App(unittest.TestCase):
             return self.host_run(), log.read_text()
 
         def save(key, *value): subprocess.run(['defaults', 'write', domain, f'launcher.{key}', *value], check=True)
-        sup_env = self.tmp / f'home/Library/Application Support/HorizonNative/{TID}/env.txt'
+        sup_env = self.tmp / f'home/Library/Application Support/AetherNX/{TID}/env.txt'
         try:
             r, text = run()
             self.assertEqual((r.get('DM_KEYMAP'), r.get('DM_PAD_MAP')), (None, None))
@@ -1334,7 +1334,7 @@ class App(unittest.TestCase):
         app = self.tmp / 'Users.app'; shutil.rmtree(app, ignore_errors=True)
         args = argparse.Namespace(**{**vars(self.args), 'out': str(app), 'bundle_id': domain})
         with contextlib.redirect_stdout(io.StringIO()): pack_app.pack(args)
-        home = self.tmp / 'home-users'; sup = home / f'Library/Application Support/HorizonNative/{TID}'
+        home = self.tmp / 'home-users'; sup = home / f'Library/Application Support/AetherNX/{TID}'
         cloud = self.tmp / 'cloud-users'; custom_save = self.tmp / 'custom-save/save'
         (sup / 'save').mkdir(parents=True, exist_ok=True)
         (sup / 'save_user2').mkdir(parents=True, exist_ok=True)
@@ -1351,7 +1351,7 @@ class App(unittest.TestCase):
 
         def run(cwd=None, **extra):
             env = dict(HOME=str(home), PATH='/usr/bin:/bin', DM_LAUNCHER='0', **extra)
-            p = subprocess.run([app / 'Contents/MacOS/HorizonNative'], env=env, cwd=cwd, capture_output=True, text=True, timeout=30)
+            p = subprocess.run([app / 'Contents/MacOS/AetherNX'], env=env, cwd=cwd, capture_output=True, text=True, timeout=30)
             self.assertEqual(p.returncode, 7, p.stderr)
             return dict(line.split('=', 1) for line in (home / 'host_run.txt').read_text().splitlines() if '=' in line)
 
@@ -1402,7 +1402,7 @@ class App(unittest.TestCase):
             self.assertIn('Signature=adhoc', d); self.assertNotIn('runtime', d.split('CodeDirectory', 1)[1].split('\n')[0])
 
     def test_launch(self):
-        home = self.tmp / 'home'; sup = home / f'Library/Application Support/HorizonNative/{TID}'; logs = home / 'Library/Logs/HorizonNative'
+        home = self.tmp / 'home'; sup = home / f'Library/Application Support/AetherNX/{TID}'; logs = home / 'Library/Logs/AetherNX'
         sup.mkdir(parents=True, exist_ok=True); (sup / 'env.txt').write_text('DM_THR=player\n')
         p = self.launch(DM_LANG='ja'); p.communicate(timeout=30)
         self.assertEqual(p.returncode, 7)   # the host's exit code
@@ -1414,8 +1414,8 @@ class App(unittest.TestCase):
         self.assertEqual(r['DM_PSO_BUNDLE'], str(plugins / 'PipelineArchive.bundle/Contents/Resources/pso'))   # the pipeline archive made offline, as the iOS app's main.m sets it
         self.assertEqual(r['DM_NVN_MISSING_KEYS'], str(sup / 'shader_missing.txt'))   # beside the save, not in the log folder: the log is renamed at every start
         self.assertEqual((r['DM_SAVE'], r['DM_TEMP'], r['DM_ROOT'], r['cwd']), (str(sup / 'save'), str(sup / 'temp'), str(sup), str(sup)))   # pso_user.tsv goes beside save/
-        self.assertEqual(r['DM_ALBUM_DIR'], str(home / f'Pictures/HorizonNative/{TID}'))
-        self.assertFalse((home / f'Pictures/HorizonNative/{TID}').exists())   # created lazily on first SaveScreenshot
+        self.assertEqual(r['DM_ALBUM_DIR'], str(home / f'Pictures/AetherNX/{TID}'))
+        self.assertFalse((home / f'Pictures/AetherNX/{TID}').exists())   # created lazily on first SaveScreenshot
         self.assertEqual((r['DM_WINDOW'], r['DM_AUDIO'], r['DM_LANG']), ('1', '1', 'ja'))   # the caller's DM_LANG wins over the packed language
         self.assertEqual((r['DM_BAKED'], r['DM_THR']), ('1', 'player'))   # the player's env.txt before the bundle's
         self.assertTrue((sup / 'save').is_dir()); self.assertTrue((sup / 'temp').is_dir())
@@ -1426,9 +1426,9 @@ class App(unittest.TestCase):
 
     def test_missing_shader_outlives_the_logs(self):   # issue #1519: a key a session reported is still there for the next --seen-shaders build after two more starts, which replace both logs
         home, key = self.tmp / 'home', 'a' * 16
-        logs = home / 'Library/Logs/HorizonNative'
-        (home / f'Library/Application Support/HorizonNative/{TID}').mkdir(parents=True, exist_ok=True)
-        (home / f'Library/Application Support/HorizonNative/{TID}/shader_missing.txt').unlink(missing_ok=True)
+        logs = home / 'Library/Logs/AetherNX'
+        (home / f'Library/Application Support/AetherNX/{TID}').mkdir(parents=True, exist_ok=True)
+        (home / f'Library/Application Support/AetherNX/{TID}/shader_missing.txt').unlink(missing_ok=True)
         for name in (f'{TID}.log', f'{TID}.prev.log'): (logs / name).unlink(missing_ok=True)
         table = self.tmp / 'seen-profile'; table.mkdir(exist_ok=True)
         (table / 'shader_map.tsv').write_text(f'p.bin\t0\tpixel\t{key}\tsrc\np.bin\t1\tpixel\t{"b" * 16}\tsrc\n')
@@ -1458,7 +1458,7 @@ class App(unittest.TestCase):
 
     def test_sigterm_during_the_cloud_send(self):   # once the host has exited it is not signalled again: the launcher itself ends, also while the cloud send waits
         home, cloud = self.tmp / 'home', self.tmp / 'cloud fifo'
-        save = home / f'Library/Application Support/HorizonNative/{TID}/save'; save.mkdir(parents=True, exist_ok=True); (save / 'game.dat').write_text('progress')
+        save = home / f'Library/Application Support/AetherNX/{TID}/save'; save.mkdir(parents=True, exist_ok=True); (save / 'game.dat').write_text('progress')
         (cloud / TID).mkdir(parents=True, exist_ok=True); fifo = cloud / TID / 'save.dmsync'; fifo.unlink(missing_ok=True); os.mkfifo(fifo)   # a read that never ends, as a download iCloud never finishes
         (home / 'host_run.txt').unlink(missing_ok=True)
         p = self.launch(DM_SAVE_SYNC=str(cloud))
@@ -1476,7 +1476,7 @@ class App(unittest.TestCase):
         shutil.rmtree(broken / 'Contents/PlugIns/GameData.bundle/Contents/Resources/romfs')
         (self.tmp / 'home/alert.txt').unlink(missing_ok=True)
         events = self.tmp / 'home/events.jsonl'; events.unlink(missing_ok=True)
-        p = subprocess.run([broken / 'Contents/MacOS/HorizonNative'], env=dict(HOME=str(self.tmp / 'home'), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin', DM_EVENTS=str(events)), capture_output=True, text=True, timeout=30)
+        p = subprocess.run([broken / 'Contents/MacOS/AetherNX'], env=dict(HOME=str(self.tmp / 'home'), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin', DM_EVENTS=str(events)), capture_output=True, text=True, timeout=30)
         self.assertEqual(p.returncode, 1)
         self.assertIn('[RED] ' + MISSING_DATA, p.stderr)   # the log is English whatever the dialog's language
         shown = (self.tmp / 'home/alert.txt').read_text()
@@ -1591,7 +1591,7 @@ class App(unittest.TestCase):
                 for name in missing: (broken / 'Contents/Resources/dm' / name).unlink()
                 home = self.tmp / 'home'
                 for name in ('alert.txt', 'host_run.txt'): (home / name).unlink(missing_ok=True)
-                p = subprocess.run([broken / 'Contents/MacOS/HorizonNative'], env=dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin'),
+                p = subprocess.run([broken / 'Contents/MacOS/AetherNX'], env=dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin'),
                                    capture_output=True, text=True, timeout=30)
                 self.assertEqual(p.returncode, 1)
                 self.assertFalse((home / 'host_run.txt').exists())
@@ -1606,7 +1606,7 @@ class App(unittest.TestCase):
         shutil.rmtree(broken / 'Contents/PlugIns/GameData.bundle/Contents/Resources/romfs')
         home = self.tmp / 'home'
         (home / 'alert.scpt').unlink(missing_ok=True)
-        p = subprocess.run([broken / 'Contents/MacOS/HorizonNative'], env=dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin'),
+        p = subprocess.run([broken / 'Contents/MacOS/AetherNX'], env=dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin'),
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(p.returncode, 1)
         self.assertTrue((home / 'alert.scpt').exists(), (home / 'alert.error').read_text())
@@ -1621,7 +1621,7 @@ class App(unittest.TestCase):
             hidden = self.tmp.with_name(self.tmp.name + '.unavailable')
             try:
                 self.tmp.rename(hidden)
-                p = subprocess.run([moved / 'Contents/MacOS/HorizonNative'], env=dict(HOME=str(home), PATH='/usr/bin:/bin'), capture_output=True, timeout=30)
+                p = subprocess.run([moved / 'Contents/MacOS/AetherNX'], env=dict(HOME=str(home), PATH='/usr/bin:/bin'), capture_output=True, timeout=30)
                 self.assertEqual(p.returncode, 7)
                 ran = (home / 'host_run.txt').read_text()
                 self.assertIn(f'argv1={moved}/Contents/Resources/dm\n', ran)
@@ -1654,7 +1654,7 @@ class App(unittest.TestCase):
                     (broken / 'Contents/Resources/dm' / f'main.{ext}').unlink()
                     home = self.tmp / 'home'
                     for name in ('alert.txt', 'host_run.txt'): (home / name).unlink(missing_ok=True)
-                    r = subprocess.run([broken / 'Contents/MacOS/HorizonNative'], env=dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin'),
+                    r = subprocess.run([broken / 'Contents/MacOS/AetherNX'], env=dict(HOME=str(home), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin'),
                                        capture_output=True, text=True, timeout=30)
                     self.assertEqual(r.returncode, 1)
                     self.assertFalse((home / 'host_run.txt').exists())
@@ -1721,11 +1721,11 @@ class App(unittest.TestCase):
                     else:
                         (app / 'Contents/Resources/dm/programs.tsv').write_text('0\texe=@C@/MacOS/dmhost\n')
                     home = d / f'home_{label}'; home.mkdir()
-                    r = subprocess.run([app / 'Contents/MacOS/HorizonNative', '--update-prewarm'],
+                    r = subprocess.run([app / 'Contents/MacOS/AetherNX', '--update-prewarm'],
                                        env={'HOME': str(home), 'PATH': '/usr/bin:/bin'}, capture_output=True, text=True, timeout=30)
                     self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
                     self.assertEqual(json.loads(r.stdout.strip()), {'result': 'unavailable'})
-                    self.assertFalse((home / 'Library/Logs/HorizonNative').exists())
+                    self.assertFalse((home / 'Library/Logs/AetherNX').exists())
 
 
 class Script(unittest.TestCase):
@@ -1735,7 +1735,7 @@ class Script(unittest.TestCase):
 
     def test_app_name(self):
         self.assertEqual(nsp.mac_app_name('The Legend of Zelda: Echoes of Wisdom'), 'The Legend of Zelda - Echoes of Wisdom')
-        self.assertEqual(nsp.mac_app_name('AC/DC'), 'AC - DC'); self.assertEqual(nsp.mac_app_name(':'), 'HorizonNative')
+        self.assertEqual(nsp.mac_app_name('AC/DC'), 'AC - DC'); self.assertEqual(nsp.mac_app_name(':'), 'AetherNX')
 
     def pack_cmd(self, gfx, **kw):
         ran, tmp = [], Path(tempfile.mkdtemp(dir=TEST_ROOT)); self.addCleanup(shutil.rmtree, tmp); self.said = []; self.settings_env = {}
@@ -2030,11 +2030,11 @@ class SeenShaders(unittest.TestCase):   # --seen-shaders: the keys, the partial 
 
     def test_logs_read(self):
         with mock.patch.dict(os.environ, {'HOME': '/h'}):
-            self.assertEqual(nsp.seen_logs(Path('/w'), 0x0400A3A01EE4C000), (Path('/w/run/host.log'), Path('/h/Library/Logs/HorizonNative/0400A3A01EE4C000.log'), Path('/h/Library/Logs/HorizonNative/0400A3A01EE4C000.prev.log')))
+            self.assertEqual(nsp.seen_logs(Path('/w'), 0x0400A3A01EE4C000), (Path('/w/run/host.log'), Path('/h/Library/Logs/AetherNX/0400A3A01EE4C000.log'), Path('/h/Library/Logs/AetherNX/0400A3A01EE4C000.prev.log')))
 
     def test_lists_read(self):   # the hosts' own lists, which outlast the logs: the run command's and the app's
         with mock.patch.dict(os.environ, {'HOME': '/h'}):
-            self.assertEqual(nsp.seen_lists(Path('/w'), 0x0400A3A01EE4C000), (Path('/w/run/shader_missing.txt'), Path('/h/Library/Application Support/HorizonNative/0400A3A01EE4C000/shader_missing.txt')))
+            self.assertEqual(nsp.seen_lists(Path('/w'), 0x0400A3A01EE4C000), (Path('/w/run/shader_missing.txt'), Path('/h/Library/Application Support/AetherNX/0400A3A01EE4C000/shader_missing.txt')))
 
     def test_keys_from_the_hosts_lists(self):
         a, b, c, d = self.keys('a', 'b', 'c', 'd')
@@ -2155,7 +2155,7 @@ class LastBuildRecordTest(unittest.TestCase):
                     seen_shaders=True, prebake=False, motion=False,
                 )
                 dest = nsp.last_build_path(tid)
-                self.assertEqual(dest, home / 'Library/Application Support/HorizonNative/01002CD00A51C000/last_build.json')
+                self.assertEqual(dest, home / 'Library/Application Support/AetherNX/01002CD00A51C000/last_build.json')
                 data = json.loads(dest.read_text(encoding='utf-8'))
                 self.assertEqual(data['inputPath'], '/Volumes/Games/Baba')
                 self.assertEqual(data['keysPath'], '/Users/test/.switch/prod.keys')

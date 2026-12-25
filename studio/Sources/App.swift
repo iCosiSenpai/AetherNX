@@ -13,6 +13,7 @@ struct AetherNXApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
+        AppFolders.adopt()   // before anything reads a game's save, log or screenshots
         // The two ambient switches of 2.1.0 become the one ambient-light setting, once (AmbientLight.migrate)
         AmbientLight.migrate()
         let model = AppModel()

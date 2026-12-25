@@ -205,8 +205,8 @@ class Runs(unittest.TestCase):
 
     def evidence(self, text):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(diagnosis, 'host_running', return_value=False):
-            (Path(tmp) / 'HorizonNative').mkdir()
-            (Path(tmp) / 'HorizonNative' / f'{TID}.log').write_text(text)
+            (Path(tmp) / 'AetherNX').mkdir()
+            (Path(tmp) / 'AetherNX' / f'{TID}.log').write_text(text)
             return diagnosis.run_evidence(TID, tmp), diagnosis.last_run(TID, tmp)
 
     def test_what_was_on(self):
@@ -230,8 +230,8 @@ class Runs(unittest.TestCase):
 
     def test_a_game_that_is_open_has_no_ending(self):
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / 'HorizonNative').mkdir()
-            (Path(tmp) / 'HorizonNative' / f'{TID}.log').write_text(log(end=None))
+            (Path(tmp) / 'AetherNX').mkdir()
+            (Path(tmp) / 'AetherNX' / f'{TID}.log').write_text(log(end=None))
             ps = mock.Mock(stdout=f'/sbin/launchd\n{HOST} /Games/Stray/Stray.app/Contents/Resources/dm\n')
             with mock.patch.object(diagnosis.subprocess, 'run', return_value=ps):
                 self.assertIsNone(diagnosis.run_evidence(TID, tmp))

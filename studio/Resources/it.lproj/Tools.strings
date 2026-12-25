@@ -14,7 +14,7 @@
 "cli.no_engine_recommended" = "qui non c'è un motore consigliato per questo gioco";
 "cli.engine_recommended_missing" = "{engine} è consigliato per questo gioco e non è installato: ./aethernx engines install {engine}";
 "cli.engine_not_installed" = "{engine} non è installato: ./aethernx engines install {engine}";
-"cli.engine_no_xcode_project" = "{engine} non crea un progetto Xcode che aethernx possa firmare e installare: l'installazione su un dispositivo funziona con HorizonNative e con i motori della famiglia nxnative";
+"cli.engine_no_xcode_project" = "{engine} non crea un progetto Xcode che aethernx possa firmare e installare: l'installazione su un dispositivo funziona con AetherNX e con i motori della famiglia nxnative";
 "scan.no_library" = "indica una cartella della libreria: ./aethernx scan ~/Games (oppure imposta AETHERNX_LIBRARY)";
 "scan.not_a_folder" = "non è una cartella";
 "scan.cannot_read" = "non leggibile ({reason})";
@@ -282,12 +282,12 @@
 "recommend.none_ios" = "nessun motore che AetherNX può pilotare registra {asked} su iPhone o iPad";
 "recommend.no_record" = "{none}; {fallback}";
 "recommend.no_record_others" = "{none} (ne hanno un record qui: {names}, ma AetherNX non può usarli per questo); {fallback}";
-"recommend.builtin_untested" = "HorizonNative, il motore integrato, compila il gioco dal suo profilo, o da uno provvisorio, senza verifica";
-"recommend.builtin_cannot" = "nemmeno HorizonNative può farlo: {reason}";
+"recommend.builtin_untested" = "AetherNX, il motore integrato, compila il gioco dal suo profilo, o da uno provvisorio, senza verifica";
+"recommend.builtin_cannot" = "nemmeno AetherNX può farlo: {reason}";
 "recommend.match_build" = "la sua build di main";
 "recommend.match_version" = "la versione {version}";
 "recommend.match_title" = "il gioco (nessuna versione indicata)";
-"recommend.by_inherited" = "verificato da {engine} con il profilo che HorizonNative ne ha, non riprodotto qui";
+"recommend.by_inherited" = "verificato da {engine} con il profilo che AetherNX ne ha, non riprodotto qui";
 "recommend.by_repository" = "questo repository";
 /* Who recorded a verification: the engine's own project, not AetherNX */
 "recommend.by_project" = "progetto d'origine";
@@ -463,10 +463,10 @@
 "card.not_possible" = "Qui non è possibile";
 "card.by_repository" = "L'ha registrato AetherNX stessa.";
 "card.by_project" = "L'ha registrato il progetto di {engine}; AetherNX non l'ha riprodotto.";
-"card.by_shared" = "L'ha registrato il progetto di {engine} con il profilo che HorizonNative condivide; AetherNX non l'ha riprodotto.";
-"card.has_profile" = "HorizonNative ha un profilo per questa versione, quindi può prepararla. Nessuno ha registrato come va.";
-"card.other_profile" = "HorizonNative ha un profilo per un'altra versione del gioco. Non si sa come va questa.";
-"card.provisional" = "Nessun motore conosce questo gioco: alla prima build HorizonNative lo studierebbe e creerebbe un profilo provvisorio. Non si sa come va.";
+"card.by_shared" = "L'ha registrato il progetto di {engine} con il profilo che AetherNX condivide; AetherNX non l'ha riprodotto.";
+"card.has_profile" = "AetherNX ha un profilo per questa versione, quindi può prepararla. Nessuno ha registrato come va.";
+"card.other_profile" = "AetherNX ha un profilo per un'altra versione del gioco. Non si sa come va questa.";
+"card.provisional" = "Nessun motore conosce questo gioco: alla prima build AetherNX lo studierebbe e creerebbe un profilo provvisorio. Non si sa come va.";
 "card.only_built" = "{engine} l'ha compilato; nessuno ha registrato che si avvii.";
 "card.only_declared" = "Gli autori di {engine} dicono che è supportato; nessuno ha registrato che si avvii.";
 "card.version_none" = "il gioco base";

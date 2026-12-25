@@ -1027,7 +1027,7 @@ def verify_installed(engine_id, checks):
 def uninstall(engine_id, version=None):
     """Removes one installed version (or every version) of an engine: the folder is moved aside, then deleted; state.json forgets it. The apps built with it and
     their saves stay, and so do MacNativeGames' off files (the opt-out outlives the engine). Returns what was removed"""
-    if engine_id == 'horizonnative': raise EngineError('input', 'HorizonNative is the built-in engine: it is not uninstalled')
+    if engine_id == 'horizonnative': raise EngineError('input', 'AetherNX is the built-in engine: it is not uninstalled')
     nx = engine_id == 'nxkit'
     root = ea.nxkit_root() if nx else engine_root(engine_id)
     if not nx: source(engine_id)
@@ -1086,7 +1086,7 @@ def newest(engine_id, versions):
 
 def build_options(engine_id, rest, target):
     """The options of build --engine <id> beside the game folder and -k: --progress, -o, --plan; an nxnative-family engine passes the rest to its own build script
-    (as HorizonNative's do), the others refuse what they do not know (exit 2)"""
+    (as AetherNX's do), the others refuse what they do not know (exit 2)"""
     import argparse
     s = source(engine_id)
     p = argparse.ArgumentParser(prog=f'aethernx build <game folder> --engine {engine_id}', allow_abbrev=False)

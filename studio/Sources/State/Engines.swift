@@ -191,7 +191,7 @@ final class EngineCatalog {
     func record(_ id: String) -> EngineRecord? { records.first { $0.id == id } }
     /// An engine's name: the catalog's, else the one a recommendation gives, else its ID.
     func name(_ id: String, fallback: String? = nil) -> String {
-        record(id)?.name ?? fallback ?? (id == EngineRecord.builtIn ? "HorizonNative" : id)
+        record(id)?.name ?? fallback ?? (id == EngineRecord.builtIn ? "AetherNX" : id)
     }
 
     /// Its name without what the catalog adds in parentheses ("nxnative" for "nxnative (seedds, command line)"), for a name inside a sentence.
@@ -253,7 +253,7 @@ final class EngineCatalog {
     }
 
     nonisolated static var builtInOnly: EngineRecord {
-        EngineRecord(id: EngineRecord.builtIn, name: "HorizonNative", role: "built-in", verdict: "built-in", status: "built-in", build: ["build"])
+        EngineRecord(id: EngineRecord.builtIn, name: "AetherNX", role: "built-in", verdict: "built-in", status: "built-in", build: ["build"])
     }
 }
 
@@ -310,7 +310,7 @@ enum EngineResolver {
         func installed(_ id: String) -> Bool { usableIDs.contains(id) || id == EngineRecord.builtIn }
         func name(_ id: String) -> String {
             usable.first { $0.id == id }?.name ?? recommendation?.candidates.first { $0.engine == id }?.name
-                ?? (recommendation?.engine == id ? recommendation?.name : nil) ?? (id == EngineRecord.builtIn ? "HorizonNative" : id)
+                ?? (recommendation?.engine == id ? recommendation?.name : nil) ?? (id == EngineRecord.builtIn ? "AetherNX" : id)
         }
 
         if let chosen, chosen != automatic {
@@ -332,7 +332,7 @@ enum EngineResolver {
                 return Choice(engine: id, reason: Self.recommendedReason(recommendation), app: built, basis: .recommended)
             }
             if let built = app(EngineRecord.builtIn), supports(EngineRecord.builtIn), recommendation.map({ $0.engine != EngineRecord.builtIn }) ?? false {
-                return Choice(engine: EngineRecord.builtIn, reason: String(localized: "Its HorizonNative build is the one on this Mac."), app: built, basis: .build)
+                return Choice(engine: EngineRecord.builtIn, reason: String(localized: "Its AetherNX build is the one on this Mac."), app: built, basis: .build)
             }
             if app(EngineRecord.builtIn) == nil, let other = usable.first(where: { !$0.isBuiltIn && app($0.id) != nil && supports($0.id) }),
                recommendation.map({ app($0.engine) == nil }) ?? true {
@@ -383,7 +383,7 @@ enum EngineOptions {
         }
         let usable = Set(catalog.filter(\.isUsable).map(\.id))
         let builtInMakes = game.capabilities?.engines[EngineRecord.builtIn].map { destination == .mac ? $0.mac : $0.ios } ?? (destination == .mac || !game.isSwitch2)
-        if builtInMakes { add(EngineRecord.builtIn, "HorizonNative", installed: true) }
+        if builtInMakes { add(EngineRecord.builtIn, "AetherNX", installed: true) }
         if let recommendation = game.capabilities?.recommendation(for: destination) {
             add(recommendation.engine, recommendation.name, installed: recommendation.installed || usable.contains(recommendation.engine))
             for candidate in recommendation.candidates where candidate.offered {

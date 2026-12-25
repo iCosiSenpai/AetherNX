@@ -14,7 +14,7 @@
 "cli.no_engine_recommended" = "此處沒有為這款遊戲建議的引擎";
 "cli.engine_recommended_missing" = "{engine} 是這款遊戲建議使用的引擎，但尚未安裝：./aethernx engines install {engine}";
 "cli.engine_not_installed" = "{engine} 尚未安裝：./aethernx engines install {engine}";
-"cli.engine_no_xcode_project" = "{engine} 不會產生 aethernx 可簽署並安裝的 Xcode 專案：安裝到裝置僅適用於 HorizonNative 與 nxnative 系列引擎";
+"cli.engine_no_xcode_project" = "{engine} 不會產生 aethernx 可簽署並安裝的 Xcode 專案：安裝到裝置僅適用於 AetherNX 與 nxnative 系列引擎";
 "scan.no_library" = "請指定資料庫檔案夾：./aethernx scan ~/Games（或設定 AETHERNX_LIBRARY）";
 "scan.not_a_folder" = "不是檔案夾";
 "scan.cannot_read" = "無法讀取（{reason}）";
@@ -282,12 +282,12 @@
 "recommend.none_ios" = "沒有 AetherNX 可操控的引擎在 iPhone 或 iPad 上記錄過 {asked}";
 "recommend.no_record" = "{none}；{fallback}";
 "recommend.no_record_others" = "{none}（此處有其記錄的引擎：{names}，但 AetherNX 無法將它們用於此遊戲）；{fallback}";
-"recommend.builtin_untested" = "內建的 HorizonNative 會根據其設定檔或暫定設定檔建置，未經測試";
-"recommend.builtin_cannot" = "HorizonNative 也無法建置：{reason}";
+"recommend.builtin_untested" = "內建的 AetherNX 會根據其設定檔或暫定設定檔建置，未經測試";
+"recommend.builtin_cannot" = "AetherNX 也無法建置：{reason}";
 "recommend.match_build" = "其 main 建置 ID";
 "recommend.match_version" = "版本 {version}";
 "recommend.match_title" = "這款遊戲（未指定版本）";
-"recommend.by_inherited" = "由 {engine} 使用 HorizonNative 的對應設定檔驗證，尚未在此重現";
+"recommend.by_inherited" = "由 {engine} 使用 AetherNX 的對應設定檔驗證，尚未在此重現";
 "recommend.by_repository" = "此儲存庫";
 /* Who recorded a verification: the engine's own project, not AetherNX */
 "recommend.by_project" = "來源專案";
@@ -463,10 +463,10 @@
 "card.not_possible" = "在此無法執行";
 "card.by_repository" = "由 AetherNX 自己記錄。";
 "card.by_project" = "由 {engine} 的專案記錄；AetherNX 沒有重現過。";
-"card.by_shared" = "由 {engine} 的專案以 HorizonNative 共用的設定檔記錄；AetherNX 沒有重現過。";
-"card.has_profile" = "HorizonNative 有這個版本的設定檔，因此可以準備它。沒有人記錄過執行情況。";
-"card.other_profile" = "HorizonNative 有這款遊戲其他版本的設定檔。這個版本的執行情況未知。";
-"card.provisional" = "沒有引擎認識這款遊戲：HorizonNative 會在第一次建置時分析它並產生暫時的設定檔。執行情況未知。";
+"card.by_shared" = "由 {engine} 的專案以 AetherNX 共用的設定檔記錄；AetherNX 沒有重現過。";
+"card.has_profile" = "AetherNX 有這個版本的設定檔，因此可以準備它。沒有人記錄過執行情況。";
+"card.other_profile" = "AetherNX 有這款遊戲其他版本的設定檔。這個版本的執行情況未知。";
+"card.provisional" = "沒有引擎認識這款遊戲：AetherNX 會在第一次建置時分析它並產生暫時的設定檔。執行情況未知。";
 "card.only_built" = "{engine} 建置過它；沒有人記錄它能啟動。";
 "card.only_declared" = "{engine} 的作者說支援它；沒有人記錄它能啟動。";
 "card.version_none" = "遊戲本體";

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Details › Engine: for the Mac and for iPhone and iPad, the engine recommended for this game's version and why (its evidence, how it
-/// matched the version, the measured frame rate, the date, and who recorded it: "verified by nxnative" for a record HorizonNative inherits),
+/// matched the version, the measured frame rate, the date, and who recorded it: "verified by nxnative" for a record AetherNX inherits),
 /// the other engines that have a record of it, and the engine chosen for this game. Automatic follows the recommendation; an engine that is
 /// not on this Mac is downloaded, checked and installed by Prepare first, which this section says before anything is downloaded.
 struct EngineDetails: View {
@@ -123,7 +123,7 @@ private struct RecommendationSummary: View {
                 Text(verbatim: facts).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if recommendation.isInherited {
-                Text("nxnative's record counts for HorizonNative because both build this game from the same profile: it was not reproduced by AetherNX.")
+                Text("nxnative's record counts for AetherNX because both build this game from the same profile: it was not reproduced by AetherNX.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             // The command's own sentence, with the record's words and its source: English, copyable

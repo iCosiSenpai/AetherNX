@@ -271,7 +271,7 @@ struct PreferencesLibraryPane: View {
         } header: {
             Text("Engine")
         } footer: {
-            Text("The AetherNX folder, with the aethernx command, the build scripts and the HorizonNative engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX.")
+            Text("The AetherNX folder, with the aethernx command, the build scripts and the AetherNX engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX.")
         }
     }
 

@@ -894,7 +894,8 @@ static int cloud_path_user(const char *v, const char *title, int user, char *out
             else SLOG("off: iCloud Drive is not on for this Mac (no %s)", drive);
             return 0;
         }
-        snprintf(dir, sizeof dir, "%s/HorizonNative Saves", drive);
+        snprintf(dir, sizeof dir, "%s/HorizonNative Saves", drive);   // the engine's old name: saves in it keep syncing (CloudFolders.swift legacyDrive has the same rule)
+        if (stat(dir, &st)) snprintf(dir, sizeof dir, "%s/AetherNX Saves", drive);
 #else
         SLOG("off: DM_SAVE_SYNC=icloud is the Mac's iCloud Drive folder; on this device, choose the folder in the launcher (Cloud saves)");
         return 0;

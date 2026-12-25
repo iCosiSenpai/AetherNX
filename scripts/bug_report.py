@@ -35,8 +35,8 @@ SYSTEM_REPORTS = '/Library/Logs/DiagnosticReports'
 # The allow-list: the only things this script reads into the bundle. Anything else (RomFS, NSO, NSP, NCA, .metallib, .metal, shader .json, saves, pso_*, screenshots, keys)
 # is not on it, so it cannot get in by a new file type turning up.
 ALLOWED = (
-    '~/Library/Logs/HorizonNative/<title ID>.log and .prev.log (the Mac app\'s log)',
-    '~/Library/Application Support/HorizonNative/<title ID>/env.txt (the player\'s settings file)',
+    '~/Library/Logs/AetherNX/<title ID>.log and .prev.log (the Mac app\'s log)',
+    '~/Library/Application Support/AetherNX/<title ID>/env.txt (the player\'s settings file)',
     'Contents/Resources/dm/env.txt of the app (settings baked in with --env-file)',
     'the app\'s saved choices: launcher.* keys and dataFolder of its preferences domain',
     '<NSP folder>/<title ID>_build/logs/*.log and *.txt (the NSP script\'s step logs; regular text files directly in logs/, nothing else under the build folder)',
@@ -277,11 +277,11 @@ def _log_window(path):
 
 
 def run_windows(home, tid):
-    """(start, end) of this title's last two Mac app runs, from the two logs the launcher keeps: it starts a new file at each start. Every packed app's process is called HorizonNative and its host dmhost,
+    """(start, end) of this title's last two Mac app runs, from the two logs the launcher keeps: it starts a new file at each start. Every packed app's process is called AetherNX and its host dmhost,
     so a report's name does not say which game it is of, and its time is what tells them apart"""
     out = []
     for name in (f'{tid}.log', f'{tid}.prev.log'):
-        w = _log_window(Path(home) / 'Library/Logs/HorizonNative' / name)
+        w = _log_window(Path(home) / 'Library/Logs/AetherNX' / name)
         if w: out.append(w)
     return out
 
@@ -411,10 +411,10 @@ def collect(target, ios_log=None, home=None, total_cap=TOTAL_CAP, file_cap=FILE_
     vtxt = version or (', '.join(f'{dv} ({v})' for v, dv in builds) + ' (the profile\'s builds; the one you packed is not recorded)' if builds else 'unknown')
 
     # logs
-    lg = Path(home) / 'Library/Logs/HorizonNative'
+    lg = Path(home) / 'Library/Logs/AetherNX'
     b.add_file(f'logs/mac-app/{tid}.log', lg / f'{tid}.log', 'Mac app log')
     b.add_file(f'logs/mac-app/{tid}.prev.log', lg / f'{tid}.prev.log', 'Mac app previous log')
-    env = Path(home) / 'Library/Application Support/HorizonNative' / tid / 'env.txt'
+    env = Path(home) / 'Library/Application Support/AetherNX' / tid / 'env.txt'
     env_text = read_text(env) if env.exists() else None
     bundled_env = read_text(app / 'Contents/Resources/dm/env.txt') if app else None
     ios_arc = 'logs/ios/log.txt' if ios_log else None   # never the file's own name, which may carry a person's or a device's
@@ -471,10 +471,10 @@ def collect(target, ios_log=None, home=None, total_cap=TOTAL_CAP, file_cap=FILE_
     mods_text = ([f'Mods in the run (its "mods:" lines, logged by {log_arc}):', block(mods)] if mods else
                  [f'Mods in the run: not recorded by {log_arc} (a host from before its "mods:" lines, or a run that ended before them)' if log_text is not None else 'Mods in the run: no run log collected'])
     kind = 'Mac app (--platform mac-app)' if app else None
-    r = ['# HorizonNative bug report data', '',
+    r = ['# AetherNX bug report data', '',
          f'Made by scripts/bug_report.py on {datetime.date.today().isoformat()}. Paste the sections into the bug form; attach this file.', '',
          '## Game, title ID and version', f'{name}, {tid}, {vtxt}', '',
-         '## HorizonNative commit', commit, '',
+         '## AetherNX commit', commit, '',
          '## Shader chain version', chain_text, '', collector, '',
          '## How it was built and run', kind or 'fill in', '',
          '## Device and OS'] + [f'{k}: {v}' for k, v in dev.items()] + ['', '## Settings and environment overrides',
@@ -500,13 +500,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Collect logs, versions and settings into one zip to attach to a bug report. Never includes game files or keys.')
     ap.add_argument('target', help='title ID (16 hex digits), path to the .app, or the NSP folder (or its <title ID>_build folder)')
     ap.add_argument('--ios-log', metavar='FILE', help='log.txt from the iPhone or iPad (Files app)')
-    ap.add_argument('--out', metavar='FILE', help='output zip (default HorizonNative-report-<title ID>-<date>.zip here)')
+    ap.add_argument('--out', metavar='FILE', help='output zip (default AetherNX-report-<title ID>-<date>.zip here)')
     a = ap.parse_args(argv)
     t = resolve(a.target)
     if not t:
         print('bug_report: the target is not a title ID, a Mac .app made by the NSP script, or an NSP folder with one <title ID>_build folder', file=sys.stderr); return 2
     b, report = collect(t, a.ios_log)
-    out = Path(a.out) if a.out else Path(f'HorizonNative-report-{t["title_id"]}-{datetime.date.today().isoformat()}.zip')
+    out = Path(a.out) if a.out else Path(f'AetherNX-report-{t["title_id"]}-{datetime.date.today().isoformat()}.zip')
     try: write_zip(out, b, report)
     except OSError as e:
         print(f'bug_report: cannot write {out}: {e}', file=sys.stderr); return 1

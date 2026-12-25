@@ -14,7 +14,7 @@
 "cli.no_engine_recommended" = "此处没有为此游戏推荐的引擎";
 "cli.engine_recommended_missing" = "{engine} 是此游戏的推荐引擎，但尚未安装：./aethernx engines install {engine}";
 "cli.engine_not_installed" = "{engine} 尚未安装：./aethernx engines install {engine}";
-"cli.engine_no_xcode_project" = "{engine} 不会生成 aethernx 可签名并安装的 Xcode 项目：安装到设备的功能支持 HorizonNative 和 nxnative 系列引擎";
+"cli.engine_no_xcode_project" = "{engine} 不会生成 aethernx 可签名并安装的 Xcode 项目：安装到设备的功能支持 AetherNX 和 nxnative 系列引擎";
 "scan.no_library" = "请指定资料库文件夹：./aethernx scan ~/Games（或设置 AETHERNX_LIBRARY）";
 "scan.not_a_folder" = "不是文件夹";
 "scan.cannot_read" = "无法读取（{reason}）";
@@ -282,12 +282,12 @@
 "recommend.none_ios" = "AetherNX 可驱动的引擎均未记录 {asked} 在 iPhone 或 iPad 上的结果";
 "recommend.no_record" = "{none}；{fallback}";
 "recommend.no_record_others" = "{none}（此处有其记录的引擎：{names}，但 AetherNX 无法将其用于此游戏）；{fallback}";
-"recommend.builtin_untested" = "内置的 HorizonNative 会根据其配置文件或临时配置文件构建它，未经测试";
-"recommend.builtin_cannot" = "HorizonNative 也无法构建：{reason}";
+"recommend.builtin_untested" = "内置的 AetherNX 会根据其配置文件或临时配置文件构建它，未经测试";
+"recommend.builtin_cannot" = "AetherNX 也无法构建：{reason}";
 "recommend.match_build" = "其 main 构建 ID";
 "recommend.match_version" = "版本 {version}";
 "recommend.match_title" = "该游戏（未指定版本）";
-"recommend.by_inherited" = "由 {engine} 使用 HorizonNative 为其准备的配置文件验证，未在此处复现";
+"recommend.by_inherited" = "由 {engine} 使用 AetherNX 为其准备的配置文件验证，未在此处复现";
 "recommend.by_repository" = "此仓库";
 /* Who recorded a verification: the engine's own project, not AetherNX */
 "recommend.by_project" = "源项目";
@@ -463,10 +463,10 @@
 "card.not_possible" = "在此无法运行";
 "card.by_repository" = "由 AetherNX 自己记录。";
 "card.by_project" = "由 {engine} 的项目记录；AetherNX 没有复现过。";
-"card.by_shared" = "由 {engine} 的项目用 HorizonNative 共享的配置文件记录；AetherNX 没有复现过。";
-"card.has_profile" = "HorizonNative 有这个版本的配置文件，因此可以准备它。没有人记录过运行情况。";
-"card.other_profile" = "HorizonNative 有这个游戏其他版本的配置文件。这个版本的运行情况未知。";
-"card.provisional" = "没有引擎认识这个游戏：HorizonNative 会在第一次构建时分析它并生成临时配置文件。运行情况未知。";
+"card.by_shared" = "由 {engine} 的项目用 AetherNX 共享的配置文件记录；AetherNX 没有复现过。";
+"card.has_profile" = "AetherNX 有这个版本的配置文件，因此可以准备它。没有人记录过运行情况。";
+"card.other_profile" = "AetherNX 有这个游戏其他版本的配置文件。这个版本的运行情况未知。";
+"card.provisional" = "没有引擎认识这个游戏：AetherNX 会在第一次构建时分析它并生成临时配置文件。运行情况未知。";
 "card.only_built" = "{engine} 构建过它；没有人记录它能启动。";
 "card.only_declared" = "{engine} 的作者说支持它；没有人记录它能启动。";
 "card.version_none" = "游戏本体";

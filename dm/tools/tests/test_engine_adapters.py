@@ -3,11 +3,11 @@ Ed25519 against RFC 8032's test vectors. nxkit releases made here, with fake nxb
 only these tests trust: a good release installs (staged, then renamed in) and verifies again in place; a changed byte in either program or the ZIP, a manifest of
 format 2, another arch, a macos_min above this macOS, a version from 0.9.3 to 0.10.0 (GPL), a bad or missing signature and a ZIP with more in it are each refused
 with their own reason. build --engine nxkit: the exact argument array for game packages (-k, --title-id) and for a NUP (--nup, no -k), NXB_NXKIT_HOST in the
-verified folder, the prod.keys path in no event, plan or log; an output that is a HorizonNative app, or an nxkit app not recorded, is refused before nxb starts; the
+verified folder, the prod.keys path in no event, plan or log; an output that is an AetherNX app, or an nxkit app not recorded, is refused before nxb starts; the
 stream passes stage, step, progress and stage_end with their unknown fields, turns a say of severity error into [RED], keeps unknown events and adds a game event;
 exit codes 1, 2, 3, 4, 6, 130 and others come back with their meaning; a SIGTERM, SIGINT or SIGHUP is forwarded to nxb's process group (SIGKILL for what is left
 of it), the exit is 143, 130 or 129 and no <out>.partial survives; the app is checked and recorded. The scan's capabilities: generation from the profile index or
-the title ID, HorizonNative's Switch 2 games Mac only, nxkit Mac only and never from a dump folder, a variant only for its allowlisted title and main build. The
+the title ID, AetherNX's Switch 2 games Mac only, nxkit Mac only and never from a dump folder, a variant only for its allowlisted title and main build. The
 registry: every record complete, evidence levels from the five, detected installs found by their paths with nothing written."""
 import base64
 import contextlib
@@ -383,7 +383,7 @@ class Build(Base):
         (hn / 'Contents/MacOS').mkdir(parents=True); (hn / 'Contents/MacOS/dmhost').write_text('host'); (hn / 'Contents/Resources/dm').mkdir(parents=True)
         code, out, _ = self.build('-o', hn)
         self.assertEqual(code, 1)
-        self.assertIn('HorizonNative app', events(out)[-1]['msg'])
+        self.assertIn('AetherNX app', events(out)[-1]['msg'])
         self.assertFalse(self.argv_log.exists())   # nxb never started
         self.assertTrue((hn / 'Contents/MacOS/dmhost').is_file())
         (self.out / 'Contents/MacOS').mkdir(parents=True); (self.out / 'Contents/MacOS/nxkit-host').write_text('x'); (self.out / 'Contents/Resources/nxkit').mkdir(parents=True)

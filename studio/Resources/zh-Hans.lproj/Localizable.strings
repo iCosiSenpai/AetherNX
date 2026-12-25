@@ -256,7 +256,7 @@
 "Collecting shaders" = "正在收集着色器";
 "Collection" = "合集";
 "Companion" = "Companion";
-"Compiles HorizonNative, the engine that plays the game in place of the console's system, with this game's settings." = "使用此游戏的设置编译 HorizonNative，即代替主机系统运行游戏的引擎。";
+"Compiles AetherNX, the engine that plays the game in place of the console's system, with this game's settings." = "使用此游戏的设置编译 AetherNX，即代替主机系统运行游戏的引擎。";
 "Compiles the iPhone and iPad app with Xcode's tools." = "使用 Xcode 的工具编译 iPhone 与 iPad App。";
 "Compiles the translated shaders into Metal libraries for Apple GPUs. Xcode downloads it as a separate component." = "将转换后的着色器编译为适用于 Apple GPU 的 Metal 库。Xcode 会将其作为单独的组件下载。";
 "compiling" = "正在编译";
@@ -798,7 +798,7 @@
 "Tested default: %@" = "经过测试的默认值：%@";
 "That backup holds no save." = "该备份不含存档。";
 "The AetherNX folder is not a Git checkout: download the tools again to get updates." = "AetherNX 文件夹不是 Git 检出副本：请重新下载工具以获取更新。";
-"The AetherNX folder, with the aethernx command, the build scripts and the HorizonNative engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "AetherNX 文件夹，包含 aethernx 命令、构建脚本和 HorizonNative 引擎：构建从这里运行，“更新”会使其保持最新。“下载”会将其放在 ~/AetherNX 中。";
+"The AetherNX folder, with the aethernx command, the build scripts and the AetherNX engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "AetherNX 文件夹，包含 aethernx 命令、构建脚本和 AetherNX 引擎：构建从这里运行，“更新”会使其保持最新。“下载”会将其放在 ~/AetherNX 中。";
 "The answer from Nextendo was for another sign-in. Sign in again." = "Nextendo 的回应属于另一次登录。请重新登录。";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "App 正在拷贝到设备。大型游戏需要几分钟：请保持设备解锁并靠近 Mac（使用线缆最快）。";
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "App 使用你自己的 Apple 团队（免费或付费）签名。列出的团队在这台 Mac 上有开发证书：要获取证书，请在 Xcode › Settings › Apple Accounts 中使用你的 Apple 账户登录。免费账户的 App 会在 7 天后无法打开：重新安装即可续期。";
@@ -1261,7 +1261,7 @@
 "%@ did not pass its check (%@): %@" = "%@ 未通过检查（%@）：%@";
 "%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ 尚未在这台 Mac 上运行过此游戏：在你游玩之前，它在此处未经测试。";
 "%@ has the best recorded verification of this version." = "%@ 拥有此版本的最佳验证记录。";
-"%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game." = "%@ 无法创建 AetherNX 可安装到 iPhone 或 iPad 上的 App：请为此游戏选择“自动”或 HorizonNative。";
+"%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or AetherNX for this game." = "%@ 无法创建 AetherNX 可安装到 iPhone 或 iPad 上的 App：请为此游戏选择“自动”或 AetherNX。";
 "%@ passed every check." = "%@ 已通过所有检查。";
 "%@, downloaded first" = "%@，需先下载";
 "%@: not usable here now" = "%@：目前无法在此使用";
@@ -1306,7 +1306,7 @@
 "Excluded" = "已排除";
 "Files written before it runs" = "运行前写入的文件";
 "First frame drawn" = "已绘制首帧";
-"For each game version AetherNX recommends the engine with the best recorded verification, and HorizonNative on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "对于每个游戏版本，AetherNX 会推荐验证记录最佳的引擎，并列时推荐 HorizonNative。当游戏需要这台 Mac 上没有的引擎时，准备游戏时会先从其官方仓库下载、检查并安装该引擎。目前无需安装任何内容。";
+"For each game version AetherNX recommends the engine with the best recorded verification, and its own on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "对于每个游戏版本，AetherNX 会推荐验证记录最佳的引擎，并列时推荐自带引擎。当游戏需要这台 Mac 上没有的引擎时，准备游戏时会先从其官方仓库下载、检查并安装该引擎。目前无需安装任何内容。";
 "For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another." = "对于每个游戏版本，AetherNX 会推荐该版本验证记录最佳的引擎，并列时推荐内置引擎。当你准备的游戏所需引擎不在这台 Mac 上时，AetherNX 会先从其官方仓库下载、检查并安装该引擎。游戏的“详细信息”›“引擎”会说明原因，并允许你选择其他引擎。";
 "Found on this Mac" = "在这台 Mac 上找到";
 "From %@, checked before it is installed." = "来自 %@，安装前会进行检查。";
@@ -1318,7 +1318,7 @@
 "Installed versions" = "已安装的版本";
 "Installed, %@" = "已安装，%@";
 "It has the best recorded verification of this version." = "它拥有此版本的最佳验证记录。";
-"Its HorizonNative build is the one on this Mac." = "这台 Mac 上的是它的 HorizonNative 构建。";
+"Its AetherNX build is the one on this Mac." = "这台 Mac 上的是它的 AetherNX 构建。";
 "Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again." = "其下载的文件会从这台 Mac 上删除。用它构建的 App 及其存档会保留，且可以再次安装它。";
 "Its publisher's signature where there is one, else the checksums pinned in AetherNX or the hashes of its pinned commit. A copy that fails a check is never installed." = "有发布者签名时检查签名，否则检查 AetherNX 中固定的校验和或其固定提交的哈希值。未通过检查的副本绝不会被安装。";
 "Launched" = "已启动";
@@ -1365,7 +1365,7 @@
 "its project's own claim, not reproduced here" = "其项目自述，未在此复现";
 "license %@" = "许可证 %@";
 "no version named" = "未指定版本";
-"nxnative's record counts for HorizonNative because both build this game from the same profile: it was not reproduced by AetherNX." = "nxnative 的记录适用于 HorizonNative，因为两者都根据同一配置文件构建此游戏：AetherNX 未复现该记录。";
+"nxnative's record counts for AetherNX because both build this game from the same profile: it was not reproduced by AetherNX." = "nxnative 的记录适用于 AetherNX，因为两者都根据同一配置文件构建此游戏：AetherNX 未复现该记录。";
 "recorded by AetherNX" = "由 AetherNX 记录";
 "this exact build" = "完全匹配此构建";
 "this version" = "此版本";
@@ -1721,7 +1721,7 @@
 "Unpack the archive first: then its version is known." = "先解压压缩包，才能知道它的版本。";
 "Most of these records come from the engines' own projects. AetherNX shows each one with its source, and has reproduced only those it recorded itself. Nothing of yours is sent." = "这些记录大多来自各引擎自己的项目。AetherNX 会连同来源一起显示每条记录，并且只复现过由它自己记录的那些。你的任何内容都不会被发送。";
 "Known problems and what was not tried" = "已知问题和没有试过的部分";
-"From HorizonNative's note on this game, in English." = "摘自 HorizonNative 关于这个游戏的说明（英文）。";
+"From AetherNX's note on this game, in English." = "摘自 AetherNX 关于这个游戏的说明（英文）。";
 "Open the Note" = "打开说明";
 "Records of other versions (%lld)" = "其他版本的记录（%lld）";
 "View Source" = "查看来源";

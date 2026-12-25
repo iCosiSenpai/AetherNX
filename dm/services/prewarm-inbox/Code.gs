@@ -9,7 +9,7 @@ function setupInbox() {
     const properties = PropertiesService.getScriptProperties();
     let folder = properties.getProperty(folderProperty);
     if (!folder) {
-        folder = Drive.Files.create({ name: "HorizonNative prewarm inbox", mimeType: "application/vnd.google-apps.folder" }).id;
+        folder = Drive.Files.create({ name: "AetherNX prewarm inbox", mimeType: "application/vnd.google-apps.folder" }).id;
         properties.setProperty(folderProperty, folder);
     }
     console.log("https://drive.google.com/drive/folders/" + folder);

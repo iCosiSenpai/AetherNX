@@ -95,7 +95,7 @@ final class PlayLog {
         return known.values.first { $0.uppercased() == id }
     }
 
-    /// Every Mac app of these games, by its path, with the game's key: HorizonNative's, and the ones other engines made (the scan lists those
+    /// Every Mac app of these games, by its path, with the game's key: AetherNX's, and the ones other engines made (the scan lists those
     /// under the engine, not among the game's own).
     nonisolated static func apps(of games: [Game]) -> [String: String] {
         var apps: [String: String] = [:]

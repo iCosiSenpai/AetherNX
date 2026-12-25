@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Engines beside the built-in HorizonNative, for the aethernx tool and AetherNX Studio (docs/engines.md).
+"""Engines beside the built-in one, for the aethernx tool and AetherNX Studio (docs/engines.md).
 
   The registry: one record per engine studied for AetherNX on 2026-12-17 (docs/engines.md), with its role, licence, inputs, outputs, platforms, its
     minimum macOS, its requirements and the evidence its claims rest on, never higher than what was recorded. Verdicts: built-in; (a) an adapter drives it; (a), gated,
@@ -9,7 +9,7 @@
     RFC 8032, in pure Python), both programs and the manifest match it, and the manifest is format 1 for an arm64 Mac this macOS can run; versions 0.9.3 to 0.10.0,
     published under GPL-3.0-only, are refused. A build runs nxb with an argument array (no shell), with nxkit-host from the same verified folder, writes its own app
     `<Game> (nxkit).app` and its own work folder `<title ID>_nxkit`, refuses an output that is an app it did not record as nxkit's (nxb deletes and replaces an app
-    of nxnative's layout, which a HorizonNative app has), and turns nxb's events into the stream of docs/frontends.md.
+    of nxnative's layout, which an AetherNX app has), and turns nxb's events into the stream of docs/frontends.md.
   capabilities: what each installed engine can make of one game, for `aethernx scan --json` (no extraction, no package read beyond a main module's header).
 
 Nothing here downloads, and nothing here runs a program of another engine except the verified nxb a build asks for."""
@@ -207,8 +207,8 @@ def shown(v): return '.'.join(map(str, v[:2] if v[2] == 0 else v))
 # exefs-romfs: loose exefs/ and romfs/), outputs per generation (mac-app, ipa, …), platforms, macos_min, requirements, evidence ({level, by, note}), then status and
 # reason, which engine_records() works out on this Mac.
 
-HORIZONNATIVE = {
-    'id': 'horizonnative', 'name': 'HorizonNative', 'role': 'built-in', 'verdict': 'built-in',
+BUILT_IN = {
+    'id': 'horizonnative', 'name': 'AetherNX', 'role': 'built-in', 'verdict': 'built-in',
     'source': {'url': 'https://github.com/iCosiSenpai/AetherNX', 'revision': None, 'note': "this repository's engine (dm/, scripts/), a fork of seedds/nxnative"},
     'license': 'MIT', 'generations': [1, 2], 'inputs': ['packages', 'nup', 'dump'],
     'outputs': {'1': ['mac-app', 'ipa'], '2': ['mac-app']}, 'platforms': ['macos', 'ios'], 'macos_min': '26.6',
@@ -216,7 +216,7 @@ HORIZONNATIVE = {
                      'the iOS SDK for an IPA (Switch 1 games)'],
     'evidence': {'level': 'gameplay', 'by': 'this repository',
                  'note': 'per game: the routes recorded in dm/games/<title ID>/validated.tsv and the game notes; a profile alone is no evidence, and no engine covers every game'},
-    'saves': '~/Library/Application Support/HorizonNative/<title ID>', 'build': ['build', '--engine', 'horizonnative'],
+    'saves': '~/Library/Application Support/AetherNX/<title ID>', 'build': ['build', '--engine', 'horizonnative'],
 }
 
 NXKIT = {
@@ -241,7 +241,7 @@ NXKIT = {
 NXNATIVE = {
     'id': 'nxnative', 'name': 'nxnative (seedds, command line)', 'role': 'generalist engine', 'verdict': 'a-pinned',
     'source': {'url': 'https://github.com/seedds/nxnative', 'revision': 'd22f8e1bf9d5e437b1434a6a8f8260ec7183f115',
-               'note': "HorizonNative's origin; no releases of its command line, so aethernx installs this commit, pinned by its full SHA"},
+               'note': "AetherNX's origin; no releases of its command line, so aethernx installs this commit, pinned by its full SHA"},
     'license': 'MIT', 'generations': [1, 2], 'inputs': ['packages', 'nup', 'dump'], 'outputs': {'1': ['mac-app', 'ipa'], '2': ['mac-app', 'ipa']},
     'platforms': ['macos', 'ios'], 'macos_min': '26.6',
     'requirements': ['Apple silicon, macOS 26.6 or later', 'Xcode 27.0 or later (27.2 tested) with the Metal toolchain; the iOS platform for an IPA',
@@ -289,7 +289,7 @@ VARIANTS = [
      'license': 'MIT', 'generations': [2], 'inputs': ['dump'], 'outputs': {'2': ['mac-app']}, 'platforms': ['macos'], 'macos_min': None,
      'requirements': ['Apple silicon', 'exactly Xcode 27.2', 'a dump of the game with update 1.8.0 (v917504); no keys'],
      'evidence': {'level': 'gameplay', 'by': 'source project',
-                  'note': 'self-reported on one M2 Pro: 56 to 60 fps with one player, 21 to 30 fps split four ways. To be dropped when HorizonNative matches it after its '
+                  'note': 'self-reported on one M2 Pro: 56 to 60 fps with one player, 21 to 30 fps split four ways. To be dropped when AetherNX matches it after its '
                           'next sync (scripts/bench.py on the same Mac and dump)'},
      'gates': {'xcode': ['27.2']},
      'allowlist': [{'title_id': '0400C3F00006E000', 'main_build_id': 'd00e4f399e411d0613aa8d26b1c02fef', 'version': 'v917504 (1.8.0)',
@@ -588,7 +588,7 @@ def refuse_blocked(repo):
 
 
 def records():   # every record, in the order Studio lists them
-    return [HORIZONNATIVE, NXKIT, NXNATIVE, *VARIANTS, *PORTS, *DEFERRED, *DETECTED, *EXCLUDED]
+    return [BUILT_IN, NXKIT, NXNATIVE, *VARIANTS, *PORTS, *DEFERRED, *DETECTED, *EXCLUDED]
 
 
 def record(engine_id):
@@ -1032,7 +1032,7 @@ def app_file_name(name):   # the game's name as a file name any disk takes ("Zel
 def app_kind(app):   # what an existing bundle is, from its layout alone (nothing in it is run)
     macos, res = app / 'Contents' / 'MacOS', app / 'Contents' / 'Resources'
     if (macos / 'nxkit-host').is_file() and (res / 'nxkit').is_dir(): return 'nxkit'
-    if (macos / 'dmhost').exists() and (res / 'dm').is_dir(): return 'horizonnative'   # HorizonNative's, and nxnative's: the layout nxb replaces as "an app of nxnative"
+    if (macos / 'dmhost').exists() and (res / 'dm').is_dir(): return 'horizonnative'   # AetherNX's, and nxnative's: the layout nxb replaces as "an app of nxnative"
     if (macos / 'nxnative').exists(): return 'nxnative'
     return 'other'
 
@@ -1060,7 +1060,7 @@ def record_app(out, title_id, version, bundle_id):
 
 
 def guard_output(out, title_id=None):
-    """nxb -o deletes and replaces an existing app that is nxkit's or of nxnative's layout, and a HorizonNative app has that layout (Contents/MacOS/dmhost and
+    """nxb -o deletes and replaces an existing app that is nxkit's or of nxnative's layout, and an AetherNX app has that layout (Contents/MacOS/dmhost and
     Contents/Resources/dm): the player's app would go, and the new one would not find its save. So an existing output must be an nxkit app aethernx recorded, and
     recorded for this game (title_id): two games of one name share a folder of the builds folder, and one must not replace the other's app"""
     if out.suffix != '.app': raise EngineError('output', f'{out}: nxkit writes a Mac app, whose name ends in .app')
@@ -1071,7 +1071,7 @@ def guard_output(out, title_id=None):
     if rec and title_id and str(rec.get('title_id') or title_id).upper() != title_id.upper():
         raise EngineError('output', f'{out} is the nxkit app of another game, {rec["title_id"]}. Give another output (-o)')
     if rec: return
-    what = {'horizonnative': 'a HorizonNative app, which nxb would delete and replace (its save would not follow)',
+    what = {'horizonnative': 'an AetherNX app, which nxb would delete and replace (its save would not follow)',
             'nxnative': 'an app of nxnative, which nxb would delete and replace', 'nxkit': 'an nxkit app that AetherNX did not build',
             'other': 'not an app AetherNX built with nxkit'}[kind]
     raise EngineError('output', f'{out} is there already and is {what}. Give another output (-o), or move that app away first')
@@ -1595,7 +1595,7 @@ def nso_build_id(path):   # the first 16 bytes of an NSO's module ID (its header
     return head[0x40:0x50].hex() if len(head) == 0x50 and head[:4] == b'NSO0' else None
 
 
-def is_installed(engine_id):   # whether a build with this engine can start on this Mac now, as far as its files go (HorizonNative always)
+def is_installed(engine_id):   # whether a build with this engine can start on this Mac now, as far as its files go (AetherNX always)
     if engine_id == 'horizonnative': return True
     if engine_id == 'nxkit': return nxkit_active() is not None
     rec = record(engine_id)
@@ -1759,7 +1759,7 @@ def main_build_of(title_id, mains, version):
 def add_parser(sub):
     import argparse
     import engine_sources as es
-    p = sub.add_parser('engines', help='the engines AetherNX can build with: the built-in HorizonNative, the engines it downloads, and other tools found on this Mac',
+    p = sub.add_parser('engines', help='the engines AetherNX can build with: the built-in one, the engines it downloads, and other tools found on this Mac',
                        allow_abbrev=False, description='Run with no command to list them (docs/engines.md).')
     p.add_argument('--json', action='store_true', help='as JSON: {"schema": 1, "engines": [...], "blocklist": [...]}')
     es_ = p.add_subparsers(dest='engines_cmd', metavar='<engines command>')

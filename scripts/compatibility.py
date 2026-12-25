@@ -82,7 +82,7 @@ def open_points(tid):
 
 def record_of(r, match, platform, offer):
     offered, reason, installed = offer(r['engine'])
-    shared = r['engine'] in vg.INHERITS and vg.profile_covers(r)   # HorizonNative builds from the profile this record verified
+    shared = r['engine'] in vg.INHERITS and vg.profile_covers(r)   # AetherNX builds from the profile this record verified
     return {'engine': r['engine'], 'name': (ea.record(r['engine']) or {}).get('name', r['engine']), 'engine_version': r['engine_version'] or None,
             'version': r['version'] or ('v' + r['version_number'] if r['version_number'] else None), 'version_number': r['version_number'] or None, 'main_build': r['main_build'] or None,
             'match': MATCH[match], 'platforms': ea.PLATFORM_LIST.get(r['platform'], []), 'device': device_of(r, platform), 'date': r['date'], 'level': r['level'], 'fps': r['fps'] or None,
@@ -114,7 +114,7 @@ def nearest(recs, version):
 
 def platform_card(tid, platform, gen, number, display, build, kind, nup, covered):
     """What is known on one platform: {state, level, headline, detail, engine, records}. state: verified (a record of a run of this version, by an engine that can make it
-    here or whose profile HorizonNative shares), other_version, elsewhere (only with engines AetherNX cannot use for it), not_tried, not_possible"""
+    here or whose profile AetherNX shares), other_version, elsewhere (only with engines AetherNX cannot use for it), not_tried, not_possible"""
     offer = functools.lru_cache(maxsize=None)(lambda e: ea.offer(e, platform, tid, gen, kind, nup, build or None))
     recs = [record_of(r, match_of(r, number, display, build), platform, offer) for r in vg.rows() if r['title_id'] == tid and vg.platform_match(r, platform)]
     recs.sort(key=lambda r: order(r, platform), reverse=True)

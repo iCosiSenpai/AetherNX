@@ -49,7 +49,7 @@ final class PrepareDraft {
         EngineResolver.resolve(game, at: destination, chosen: engineID == EngineResolver.automatic ? nil : engineID, usable: model.engines.usable)
     }
 
-    /// HorizonNative builds it: the options below are its own, and another engine refuses the ones it does not know.
+    /// AetherNX builds it: the options below are its own, and another engine refuses the ones it does not know.
     func usesBuiltIn(_ game: Game) -> Bool { (choice(for: game).engine ?? EngineRecord.builtIn) == EngineRecord.builtIn }
 
     /// What the game can be made into: a Switch 2 game is for the Mac only, unless another engine makes its iPhone and iPad app.
@@ -89,7 +89,7 @@ final class PrepareDraft {
         if choice.engine == nil { return choice.reason }
         if let id = choice.engine, id != EngineRecord.builtIn, let record = model.engines.record(id) {
             if target == .device, !record.installsOnDevices {
-                return String(localized: "\(record.name) makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game.")
+                return String(localized: "\(record.name) makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or AetherNX for this game.")
             }
             if target != .mac, !record.makesIPAs { return String(localized: "\(record.name) makes Mac apps only.") }
         }

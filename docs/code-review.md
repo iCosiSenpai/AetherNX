@@ -131,7 +131,7 @@ On 2026-10-30, after the first run on an iPhone, a review audited identity and a
 | Cross-review (P2) | − and + held still never opened the menu: the controller sends no change to time the hold by. | A deadline of its own checks both are still down after 0.5 s. | review |
 | Cross-review (P2) | A shake while paused played after Resume. | The shake detector is reset while the menu or the editor is up. | review |
 | Cross-review (P2) | The controller's step on Sharpness stuck at 5 %; a fixed Touch feedback could still be changed from the menu. | Step arithmetic fixed; the row is disabled and guarded when fixed. | review |
-| Identity (P2/P3) | The license credited only the original author; player docs pointed to another project's PR and launcher; two lines named another chain or front end. | The maintainer's copyright beside the original (MIT keeps it); the docs point to HorizonNative. Imported findings keep their `upstream PR #` provenance. | `test_docs` |
+| Identity (P2/P3) | The license credited only the original author; player docs pointed to another project's PR and launcher; two lines named another chain or front end. | The maintainer's copyright beside the original (MIT keeps it); the docs point to AetherNX. Imported findings keep their `upstream PR #` provenance. | `test_docs` |
 
 ### Security audit round
 
@@ -153,7 +153,7 @@ On 2026-10-31 a review audited the whole repository for security in four read-on
 | NRO collection (P2) | An NRR's hash count was not bounded by the file: 848 bytes asked for four billion iterations. | The table must lie inside the file, as `hle_ro.c` requires at run time. | `test_untrusted_inputs` |
 | Loader (P1, hardening) | Relocation tables and the slots they write were not checked against the module: an `r_offset` of `0xfffffffffffffff8` wrote before its base. A game module is code that runs natively in the host anyway, so this is no security boundary; a damaged module now stops with its name. | `reloc_slot`, bounded `DT_RELA`, `DT_JMPREL` and `DT_RELR` (aligned). | `t_symbols` relocation tables |
 | Build folder (P1, by design) | A `<title ID>_build/profile/*/patches.py` is executed by the rewriter. | Not changed: the build folder holds the rewritten code the app runs and stage stamps the next build reuses, so it is trusted like any build tree. [development.md](development.md#the-packing-script-in-detail) says to build only from one you made. | documented |
-| History (P3) | Two commits contain workstation paths of the imported base's author (a user name, a cloud-drive folder, a keys location; no key material). | Nothing to change here: those commits are only in the imported base's own history (the `upstream` remote); HorizonNative's history starts at its import commit and does not contain them. | `git branch -r --contains` |
+| History (P3) | Two commits contain workstation paths of the imported base's author (a user name, a cloud-drive folder, a keys location; no key material). | Nothing to change here: those commits are only in the imported base's own history (the `upstream` remote); AetherNX's history starts at its import commit and does not contain them. | `git branch -r --contains` |
 
 ### Fifth audit round
 

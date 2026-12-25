@@ -197,7 +197,7 @@ struct SupportBox: View {
     let focused: (SupportLink) -> Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            BoxTitle(text: String(localized: "Support HorizonNative"))
+            BoxTitle(text: String(localized: "Support AetherNX"))
             Box {
                 ForEach(SupportLink.allCases) { link in
                     Link(destination: link.url) {
@@ -220,7 +220,7 @@ struct SupportBox: View {
                     .id(LauncherFocus.support(link.rawValue).scrollID)
                 }
             }
-            Text("HorizonNative is free and made by iCosiSenpai. A donation keeps it going.").font(.footnote).foregroundStyle(.dim).padding(.horizontal, 10)
+            Text("AetherNX is free and made by iCosiSenpai. A donation keeps it going.").font(.footnote).foregroundStyle(.dim).padding(.horizontal, 10)
         }
     }
 }

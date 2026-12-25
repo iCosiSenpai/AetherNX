@@ -23,7 +23,7 @@ class DepthMode(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.work = self.root / 'work'; (self.work / 'logs').mkdir(parents=True)
-        self.home = self.root / 'home'; (self.home / 'Library/Logs/HorizonNative').mkdir(parents=True)
+        self.home = self.root / 'home'; (self.home / 'Library/Logs/AetherNX').mkdir(parents=True)
         self.profile_dir = self.root / TITLE; self.profile_dir.mkdir()
         patcher = mock.patch.object(build.Path, 'home', return_value=self.home); patcher.start(); self.addCleanup(patcher.stop)
 
@@ -32,7 +32,7 @@ class DepthMode(unittest.TestCase):
         return Game(self.profile_dir)
 
     def test_the_profile_wins(self):
-        (self.home / f'Library/Logs/HorizonNative/{TITLE}.log').write_text('[dm] [nvn] depth mode near=-w (GL)\n')
+        (self.home / f'Library/Logs/AetherNX/{TITLE}.log').write_text('[dm] [nvn] depth mode near=-w (GL)\n')
         self.assertEqual(build.depth_mode(self.profile('zero'), self.work), ('zero', 'the profile'))
 
     def test_without_a_run_it_is_nvns_default(self):
@@ -40,7 +40,7 @@ class DepthMode(unittest.TestCase):
         self.assertFalse((self.work / 'depth_mode').exists())
 
     def test_this_macs_log_of_the_game_is_learned_and_recorded(self):
-        log = self.home / f'Library/Logs/HorizonNative/{TITLE}.log'
+        log = self.home / f'Library/Logs/AetherNX/{TITLE}.log'
         log.write_text('[dm] boot\n[dm] [nvn] depth mode near=0 (as D3D / Metal)\n')
         self.assertEqual(build.depth_mode(self.profile(), self.work), ('zero', str(log)))
         self.assertEqual((self.work / 'depth_mode').read_text(), f'zero\t{log}\n')

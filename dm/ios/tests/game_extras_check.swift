@@ -111,8 +111,8 @@ import Foundation
 
         // The Mac app's launcher: the mods of mods.json before Studio's mods.folders
         let home = root + "/home"
-        expect(GameExtras.macCloud(saveSync: nil, titleID: tid.lowercased(), home: home) == home + "/Library/Application Support/HorizonNative/\(tid)" && GameExtras.macCloud(saveSync: "0", titleID: tid, home: home) == home + "/Library/Application Support/HorizonNative/\(tid)", "the Mac app without cloud saves: its own folder in Application Support")
-        expect(GameExtras.macCloud(saveSync: "icloud", titleID: tid, home: home) == home + "/Library/Mobile Documents/com~apple~CloudDocs/HorizonNative Saves" && GameExtras.macCloud(saveSync: game, titleID: tid, home: home) == game, "the Mac app's cloud folder")
+        expect(GameExtras.macCloud(saveSync: nil, titleID: tid.lowercased(), home: home) == home + "/Library/Application Support/AetherNX/\(tid)" && GameExtras.macCloud(saveSync: "0", titleID: tid, home: home) == home + "/Library/Application Support/AetherNX/\(tid)", "the Mac app without cloud saves: its own folder in Application Support")
+        expect(GameExtras.macCloud(saveSync: "icloud", titleID: tid, home: home) == home + "/Library/Mobile Documents/com~apple~CloudDocs/AetherNX Saves" && GameExtras.macCloud(saveSync: game, titleID: tid, home: home) == game, "the Mac app's cloud folder")
         expect(GameExtras.macOverlay(saveSync: game, titleID: tid, home: home) { _ in } == nil, "no mods.json: the launcher keeps mods.folders")
         make("\(game)/Mods/mods.json", #"{ "format" : 1, "off" : ["Both"], "order" : ["HD Textures"] }"#)
         lines = []
@@ -122,7 +122,7 @@ import Foundation
         expect(GameExtras.macOverlay(saveSync: game, titleID: tid, home: home) { _ in } == [], "every mod off in mods.json: none, and not mods.folders either")
         make("\(game)/Mods/mods.json", #"{ "format" : 3 }"#)
         expect(GameExtras.macOverlay(saveSync: game, titleID: tid, home: home) { _ in } == nil, "a later mods.json: the launcher keeps mods.folders, Studio's reading of it")
-        let local = home + "/Library/Application Support/HorizonNative/\(tid)"
+        let local = home + "/Library/Application Support/AetherNX/\(tid)"
         make("\(local)/Mods/Local/romfs/h.bin"); make("\(local)/Mods/mods.json", #"{ "format" : 1 }"#)
         expect(GameExtras.macOverlay(saveSync: nil, titleID: tid, home: home) { _ in } == ["\(local)/Mods/Local/romfs"], "the Mac app's own folder, with cloud saves off")
 

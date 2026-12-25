@@ -131,7 +131,7 @@ int main(int argc, char **argv) {
 
     printf("(1) the cloud folder's volume is full\n");
     char A[1200], cloud[1200], cf[1400], cdir[1400];
-    snprintf(A, sizeof A, "%s/mac/save", roomy); snprintf(cloud, sizeof cloud, "%s/iCloud Drive/HorizonNative Saves", small);
+    snprintf(A, sizeof A, "%s/mac/save", roomy); snprintf(cloud, sizeof cloud, "%s/iCloud Drive/AetherNX Saves", small);
     snprintf(cdir, sizeof cdir, "%s/%s", cloud, id); snprintf(cf, sizeof cf, "%s/save.dmsync", cdir);
     mkd(A); mkd(cloud);
     snprintf(p, sizeof p, "%s/game.dat", A); put(p, "v1");

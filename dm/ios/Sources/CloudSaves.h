@@ -28,8 +28,8 @@ void dm_cloud_saves_env(void);
 
 /// Automatic iCloud: a build signed with an iCloud container (DM_ICLOUD_CONTAINER, the maintainer's
 /// team) syncs through that container's Documents folder without a pick. iCloud Drive shows it as
-/// "HorizonNative" (Info.plist NSUbiquitousContainers), holding <title ID>/save.dmsync as a picked
-/// folder does, so the Mac app can choose iCloud Drive › HorizonNative. Resolved once at launch, off
+/// "AetherNX" (Info.plist NSUbiquitousContainers), holding <title ID>/save.dmsync as a picked
+/// folder does, so the Mac app can choose iCloud Drive › AetherNX. Resolved once at launch, off
 /// the main thread (the system may take a while): main.m calls dm_cloud_container_resolve, and the
 /// notification DMCloudContainerResolved follows on the main queue.
 void dm_cloud_container_resolve(void);

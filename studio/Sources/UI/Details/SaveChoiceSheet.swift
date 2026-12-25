@@ -13,7 +13,7 @@ struct SaveChoiceSheet: View {
     let titleID: String
     /// The game's folder in its cloud folder (`<game name>`), the folder that holds the title's folder and Backups
     let gameFolder: URL
-    /// Folders whose save is read and stays where it is (iCloud Drive › HorizonNative Saves)
+    /// Folders whose save is read and stays where it is (the one before the layout (CloudFolders.legacyDrive))
     var extra: [URL] = []
     var onChanged: () -> Void = {}
     @State private var places: [CloudFolders.SavePlace] = []

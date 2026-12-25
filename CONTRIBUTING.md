@@ -4,7 +4,7 @@ Issues and pull requests are welcome. This page says how a change gets in; what 
 
 ## Reporting a problem
 
-Open an issue with the bug report form. It asks for what a problem is traced with: the HorizonNative commit, the shader chain version, the game's title ID and version, the device and OS, how the game was built and run, environment overrides, and the whole log of the run. [Playing](docs/playing.md) says where the iPhone app's log is; a Mac app writes `~/Library/Logs/HorizonNative/<title ID>.log`.
+Open an issue with the bug report form. It asks for what a problem is traced with: the AetherNX commit, the shader chain version, the game's title ID and version, the device and OS, how the game was built and run, environment overrides, and the whole log of the run. [Playing](docs/playing.md) says where the iPhone app's log is; a Mac app writes `~/Library/Logs/AetherNX/<title ID>.log`.
 
 `python3 scripts/bug_report.py <title ID | path to the .app | NSP folder>` collects most of this into one zip to attach: `report.md` with the game, commit, chain version, device, settings, the mods the last run started with and the list of files, plus the Mac app's logs, the NSP script's logs under `<title ID>_build/logs` and recent crash reports. Add `--ios-log log.txt` for an iPhone log. It reads only text logs and settings, never game files or keys; it writes your home folder as `~` and drops lines that look like key material. Look at the zip before you attach it.
 
@@ -38,13 +38,13 @@ Never commit or attach game files, keys, title keys or anything extracted from a
 
 ## Graphical front ends
 
-A graphical app can pack games, keep a library and start them using the existing HorizonNative tools: the NSP script reports its stages as JSON lines (`--progress json`), a built Mac app or IPA carries the list of its game's settings (`dm/launcher.json`, from `dm/games/settings.tsv`), and the app takes those settings as environment switches or as saved choices in its preferences, which every start reads ([Front ends](docs/frontends.md)). When a front end needs more from HorizonNative (a new event, a field in the settings list), open an issue or a small PR for that piece.
+A graphical app can pack games, keep a library and start them using the existing AetherNX tools: the NSP script reports its stages as JSON lines (`--progress json`), a built Mac app or IPA carries the list of its game's settings (`dm/launcher.json`, from `dm/games/settings.tsv`), and the app takes those settings as environment switches or as saved choices in its preferences, which every start reads ([Front ends](docs/frontends.md)). When a front end needs more from AetherNX (a new event, a field in the settings list), open an issue or a small PR for that piece.
 
-The settings screen inside the iPhone and iPad app and the settings window inside a Mac app are part of HorizonNative ([Settings](docs/settings.md)): they draw the same list and keep the same saved choices as any front end.
+The settings screen inside the iPhone and iPad app and the settings window inside a Mac app are part of AetherNX ([Settings](docs/settings.md)): they draw the same list and keep the same saved choices as any front end.
 
 ## How changes get in
 
-HorizonNative is maintained by iCosiSenpai. Changes are reviewed in this repository and merged after the relevant checks pass. Preserve authorship and any required notices when adapting third-party work. Useful upstream fixes are reviewed through [the update process](docs/upstream.md).
+AetherNX is maintained by iCosiSenpai. Changes are reviewed in this repository and merged after the relevant checks pass. Preserve authorship and any required notices when adapting third-party work. Useful upstream fixes are reviewed through [the update process](docs/upstream.md).
 
 ## License of contributions
 

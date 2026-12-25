@@ -933,7 +933,7 @@ final class AppModel {
         guard let engine, game.isBuildable, removingGameID != game.id else { return }
         if let engineID, engineID != EngineResolver.followRecommendation, target != .mac, let record = engines.record(engineID), !record.isBuiltIn {
             if target == .device, !record.installsOnDevices {
-                errorMessage = String(localized: "\(record.name) makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game.")
+                errorMessage = String(localized: "\(record.name) makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or AetherNX for this game.")
                 return
             }
             if !record.makesIPAs {
@@ -1148,7 +1148,7 @@ final class AppModel {
         // Off until the person chooses (Settings › Saves, Mods & Cheats): nothing is written to iCloud Drive or a game's settings before that
         // Without the trailing slash an open panel gives a folder: with it, iCloud Drive › AetherNX chosen there was not known for what it is
         var folder = CloudSaves.plain(defaults.string(forKey: Pref.cloudSavesFolder) ?? "")
-        // The library's folder before the one layout was iCloud Drive › HorizonNative Saves: moved to AetherNX's root, once iCloud Drive is there
+        // The library's folder before the one layout was the one before the layout (CloudFolders.legacyDrive): moved to AetherNX's root, once iCloud Drive is there
         if folder == CloudSaves.driveFolder(), !CloudSaves.preferredICloud().isEmpty {
             folder = CloudSaves.preferredICloud()
             defaults.set(folder, forKey: Pref.cloudSavesFolder)
@@ -1222,7 +1222,7 @@ final class AppModel {
             // Its save's folder is not moved while its app is on its way up, and its app waits while the folder is being moved (`play`)
             guard SaveTurns.shared.beginSettling(domain) else { continue }
             defer { SaveTurns.shared.endSettling() }
-            // The saves of the layout before, in the folder of this game and in the old iCloud Drive › HorizonNative Saves (one of the library's own)
+            // The saves of the layout before, in the folder of this game and in the old the one before the layout (CloudFolders.legacyDrive) (one of the library's own)
             let legacy = CloudFolders.legacyFolders(titleID: id)
             let old = CloudSaves.setting(domain: domain)
             if old == .off { continue }

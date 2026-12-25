@@ -1,5 +1,5 @@
 ---
-name: HorizonNative Launcher
+name: AetherNX Launcher
 description: The pre-game settings screen as the game's own product card, native SwiftUI on iPhone, iPad and Mac.
 colors:
   tint-fallback-accent: "#0A84FF"
@@ -85,7 +85,7 @@ components:
     size: "96pt"
 ---
 
-# Design System: HorizonNative Launcher
+# Design System: AetherNX Launcher
 
 ## Overview
 
@@ -206,7 +206,7 @@ Continuous (squircle) corners throughout. The app icon is clipped to 22.5% of it
 - Folder as labelled content (secondary value, truncated in the middle on iOS and at the head on the Mac, iCloud Drive paths shown as "iCloud Drive › …" on the Mac); a choose button; a turn-off button when a folder is set. When an env file or the launch fixes the folder, the buttons are replaced by a footnote lock label naming the source.
 
 ### Support Section
-- Last on both screens: "Support HorizonNative" with GitHub, PayPal and Buy Me a Coffee. Each row is a link: a 30 pt round chip in the brand's own colour carrying its published mark (Simple Icons paths drawn from their SVG data, the GitHub chip with a 0.22 white hairline on the dark ground), the name in semibold over a secondary footnote, and a tertiary "arrow.up.forward". The brand chips are the one place a hue is fixed: they are the brands' marks, not the launcher's accent. On iOS the list row keeps its tap highlight; on the Mac the row is plain in the Form. One accessibility element per link, hinted "Opens in the browser"; a controller reaches each one after Cloud Saves.
+- Last on both screens: "Support AetherNX" with GitHub, PayPal and Buy Me a Coffee. Each row is a link: a 30 pt round chip in the brand's own colour carrying its published mark (Simple Icons paths drawn from their SVG data, the GitHub chip with a 0.22 white hairline on the dark ground), the name in semibold over a secondary footnote, and a tertiary "arrow.up.forward". The brand chips are the one place a hue is fixed: they are the brands' marks, not the launcher's accent. On iOS the list row keeps its tap highlight; on the Mac the row is plain in the Form. One accessibility element per link, hinted "Opens in the browser"; a controller reaches each one after Cloud Saves.
 
 ### In-Game Menu (iPhone and iPad)
 - Opened over the paused game by the touch controls' menu button (a 15 pt circle at the top centre with a three-line icon), a controller's Home, or − and + held together. A panel at the trailing edge on `regularMaterial` with 26 pt corners, the game's last frame dimmed (black at 45 %) beside it; a tap beside it resumes.

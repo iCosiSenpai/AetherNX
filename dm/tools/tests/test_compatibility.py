@@ -144,7 +144,7 @@ class Here(unittest.TestCase):
             (app / 'Contents' / 'Info.plist').write_bytes(plistlib.dumps({'DMTitleID': TID, 'CFBundleShortVersionString': '1.2.1', 'DMCommit': 'abc', 'DMChain': '00aa'}))
             other = Path(tmp) / 'Stray (nxnative).app'; (other / 'Contents').mkdir(parents=True)
             (other / 'Contents' / 'Info.plist').write_bytes(plistlib.dumps({'DMTitleID': TID}))
-            logs = Path(tmp) / 'Logs' / 'HorizonNative'; logs.mkdir(parents=True)
+            logs = Path(tmp) / 'Logs' / 'AetherNX'; logs.mkdir(parents=True)
             (logs / f'{TID}.log').write_text(f'launcher: Stray ({TID}), host /x\n[dm] x\nlauncher: the host exited with 139\n')
             h = compatibility.here(TID, [str(app), str(other)], {'nxnative': {'apps': [str(other)]}}, logs.parent)
         self.assertEqual([(a['engine'], a['version'], a['commit'], a['chain']) for a in h['apps']], [('horizonnative', '1.2.1', 'abc', '00aa'), ('nxnative', None, None, None)])

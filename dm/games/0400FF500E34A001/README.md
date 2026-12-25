@@ -54,8 +54,8 @@ the add-on's `oj300001.wimdo` and `oj300021.wimdo`. Resolved by the general fix 
 ## Driving it on the Mac
 
 The Mac app's first launch after each pack spends about 70 s in macOS's launch check before
-the launcher writes anything; the log is `~/Library/Logs/HorizonNative/0400FF500E34A001.log`. Headless:
-`<app>/Contents/MacOS/HorizonNative --no-launcher` with `DM_CTL=<file>`. The title screen is up
+the launcher writes anything; the log is `~/Library/Logs/AetherNX/0400FF500E34A001.log`. Headless:
+`<app>/Contents/MacOS/AetherNX --no-launcher` with `DM_CTL=<file>`. The title screen is up
 about 30 s after the host starts. Then `A` (the Switch 2 Edition's "News Update"), `A` (to the
 menu), `A` (New Game). The prologue's cutscenes run about 6 minutes to "Battle Introduction 1"
 with no input. In battle, `R` targets, the D-pad picks an art and `A` uses it (not `B`), and `A`

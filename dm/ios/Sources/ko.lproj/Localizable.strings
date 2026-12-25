@@ -1,4 +1,4 @@
-/* HorizonNative game app (the launcher, the in-game menu, the app's notices), Korean. Keys are the English text in the sources:
+/* AetherNX game app (the launcher, the in-game menu, the app's notices), Korean. Keys are the English text in the sources:
    the Swift sources of dm/ios/Sources and dm/mac/Launcher.swift, NSLocalizedString in front_ios.m and DmGamepad.m, and the alerts of dm/mac/launcher.c.
    dm/tools/tests/test_launcher_strings.py checks that every text has its translation and that no key is left unused. */
 
@@ -93,7 +93,7 @@
 "Hidden while a controller is connected." = "컨트롤러가 연결되어 있는 동안 가려져요.";
 "Hide %@" = "%@ 가리기";
 "Hold Option (⌥) while opening the app to see it again." = "앱을 열 때 Option(⌥) 키를 누르고 있으면 다시 볼 수 있어요.";
-"HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNative는 무료이며 iCosiSenpai가 만들어요. 후원은 개발을 이어 가는 데 도움이 돼요.";
+"AetherNX is free and made by iCosiSenpai. A donation keeps it going." = "AetherNX는 무료이며 iCosiSenpai가 만들어요. 후원은 개발을 이어 가는 데 도움이 돼요.";
 "How clearly the touch controls show over the game." = "게임 위에 터치 컨트롤이 얼마나 뚜렷하게 보이는지예요.";
 "How large the touch controls are." = "터치 컨트롤의 크기예요.";
 "How much memory the system leaves to this game now. Closing other apps can free some." = "지금 시스템이 이 게임에 남겨 둔 메모리예요. 다른 앱을 닫으면 조금 늘 수 있어요.";
@@ -242,7 +242,7 @@
 "Starts the game with these settings" = "이 설정으로 게임을 시작해요";
 "Stick dead zone" = "스틱 데드존";
 "Storage is full, so progress was not saved. Free up space and save again." = "저장 공간이 가득 차서 진행 상황이 저장되지 않았어요. 공간을 확보한 다음 다시 저장하세요.";
-"Support HorizonNative" = "HorizonNative 후원하기";
+"Support AetherNX" = "AetherNX 후원하기";
 "Support development" = "개발 후원하기";
 "Swap A/B and X/Y" = "A/B와 X/Y 바꾸기";
 "Switch: A on the right" = "Switch: A가 오른쪽";

@@ -78,7 +78,7 @@ struct SetupEngineStep: View {
                     .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 8) {
-                            Text(verbatim: "HorizonNative").font(.system(size: 15, weight: .semibold))
+                            Text(verbatim: "AetherNX").font(.system(size: 15, weight: .semibold))
                             Text("Recommended")
                                 .font(.system(size: 10, weight: .bold))
                                 .textCase(.uppercase)
@@ -159,7 +159,7 @@ struct SetupEngineStep: View {
                         .foregroundStyle(skin.secondaryText)
                         .monospacedDigit()
                 }
-                Text("For each game version AetherNX recommends the engine with the best recorded verification, and HorizonNative on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now.")
+                Text("For each game version AetherNX recommends the engine with the best recorded verification, and its own on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now.")
                     .font(.system(size: 12))
                     .foregroundStyle(skin.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)

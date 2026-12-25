@@ -1380,7 +1380,7 @@ struct PrewarmUploadRow: View {
 
 // MARK: - The Advanced page
 
-/// The env files read before the launcher (Mac: ~/Library/Application Support/HorizonNative/<title ID>/env.txt then Resources/dm/env.txt;
+/// The env files read before the launcher (Mac: ~/Library/Application Support/AetherNX/<title ID>/env.txt then Resources/dm/env.txt;
 /// iOS: Documents/env.txt then Resources/dm/env.txt), each with the variables that took effect from it (DM_ENV_FILE_KEYS) and the value the game gets.
 enum EnvFiles {
     struct File { let path: String; let lines: [(key: String, value: String)] }
@@ -1392,7 +1392,7 @@ enum EnvFiles {
         var paths: [String] = []
         #if os(macOS)
         if let id = Bundle.main.object(forInfoDictionaryKey: "DMTitleID") as? String, !id.isEmpty {
-            paths.append(NSHomeDirectory() + "/Library/Application Support/HorizonNative/\(id)/env.txt")
+            paths.append(NSHomeDirectory() + "/Library/Application Support/AetherNX/\(id)/env.txt")
         }
         #else
         paths.append(dm_documents() + "/env.txt")

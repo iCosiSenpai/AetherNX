@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>AetherNX Studio</b> keeps your games, builds and saves in one place.<br>
-  <b>HorizonNative</b> rewrites a game's code once, ahead of time, and runs it with Metal.
+  It rewrites a game's code once, ahead of time, and runs it with Metal.
 </p>
 
 <p align="center">
@@ -137,7 +137,7 @@ Every theme reaches the same things: Home, the whole library with **Search** (<k
 - **Activity** shows the running job's real stage, the progress the tool counts (indeterminate when it cannot, "about" when the total is an estimate), Stop, Try Again, the queue, and a diagnostic log with your home folder hidden.
 - **Details** (<kbd>⌘</kbd> <kbd>I</kbd> or <kbd>Space</kbd>): an overview at each destination, the builds and what they made, the game's own **play options** (its launcher settings, kept as the game app keeps them), saves with backups, restore and **Export a Copy…**, mods and cheats, online availability, **Storage and Removal** with three separate actions (remove the build; remove the game from the library, by hiding it or by moving its files to the Trash; delete saved data, with a copy of the save made first), and **Advanced** for logs, bug reports and developer tools.
 - **Settings** (<kbd>⌘</kbd> <kbd>,</kbd>), a page of the window drawn by the theme: General, Appearance (the theme, and the name on the profile), Library (folders, hidden games, builds folder, keys, engine folder), Building, **Engines**, iPhone & iPad, Saves, Mods & Cheats, Online, Companion, Updates and Requirements.
-- **Engines.** The built-in engine, HorizonNative, makes Mac apps of Switch and Switch 2 games and iPhone and iPad apps of Switch games. For each game version AetherNX recommends the native-port engine with the best recorded verification of it, HorizonNative on a tie, and downloads that engine from its own repository when needed: nxkit, nxnative and its forks, and per-game ports, each checked (signature, pinned checksum or pinned commit) before anything of it runs, with its telemetry switched off. Engines are looked up once a day while nothing runs: one whose publisher's signature is pinned and that still fits its verified games installs by itself, any other waits for your click, and **Roll Back** returns to the version before. Other projects are listed with what they are and why AetherNX does not drive them ([Engines](docs/engines.md)).
+- **Engines.** The built-in engine, AetherNX's own, makes Mac apps of Switch and Switch 2 games and iPhone and iPad apps of Switch games. For each game version AetherNX recommends the native-port engine with the best recorded verification of it, its own on a tie, and downloads that engine from its own repository when needed: nxkit, nxnative and its forks, and per-game ports, each checked (signature, pinned checksum or pinned commit) before anything of it runs, with its telemetry switched off. Engines are looked up once a day while nothing runs: one whose publisher's signature is pinned and that still fits its verified games installs by itself, any other waits for your click, and **Roll Back** returns to the version before. Other projects are listed with what they are and why AetherNX does not drive them ([Engines](docs/engines.md)).
 - **Compatibility** (in a game's Details): does the version you have work, on what, and who says so. Each record names its engine and engine version, how far it went, its device ("device not stated" when it does not say), its date, its known problems and its source; records of another version are shown as such, and a game nobody recorded running reads "Not tried yet". After playing you can note how it works for you: it stays on this Mac, and you can copy it as text.
 - **When something fails**, a build, an install or a game that closes by itself, AetherNX says in plain words what happened, the cause (or the most likely one), and what to do, with a button where it can do it. When it does not know the cause it says so, and shows the last lines that mean something. It all happens on this Mac; in Terminal, `./aethernx diagnose <game>` and `./aethernx compatibility <game>` answer the same.
 - **Couch mode** (<kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>C</kbd>, or ≡ on a controller): the window full screen, in the theme you chose. The stick and d-pad move, **A** runs the primary action (or what the focus is on), **B** goes back, **X** opens Details, **Y** adds or removes the favorite, the triggers open where you play (left) and your panel (right), ≡ goes in and out of full screen.
@@ -179,17 +179,17 @@ Every theme reaches the same things: Home, the whole library with **Search** (<k
 
 ## What it is
 
-The Switch and Apple silicon speak the same processor language, 64-bit ARM. So a game's code does not need to be translated, instruction by instruction, while you play: it needs a few changes, made once. The engine in this repository, **HorizonNative**, makes them on your Mac:
+The Switch and Apple silicon speak the same processor language, 64-bit ARM. So a game's code does not need to be translated, instruction by instruction, while you play: it needs a few changes, made once. AetherNX's engine makes them on your Mac:
 
 1. **It rewrites the game's code once.** The few instructions that break Apple's rules (a Switch game uses the register `x18` freely; on Apple platforms it belongs to the system) move into small stubs beside the code.
-2. **It stands in for the console's system.** When the game asks for a file, a thread, a save or a frame on screen, HorizonNative answers in place of Horizon OS, with the Mac's own services.
+2. **It stands in for the console's system.** When the game asks for a file, a thread, a save or a frame on screen, the engine answers in place of Horizon OS, with the Mac's own services.
 3. **It draws with Metal.** The game's graphics API, NVN (or Vulkan, or OpenGL), is implemented on Metal, and its shaders are translated to Metal ahead of time.
 
 ```mermaid
 flowchart LR
     A["Your game"] --> B["Code, rewritten once"]
     A --> C["Shaders, translated to Metal"]
-    B --> D["HorizonNative"]
+    B --> D["AetherNX's engine"]
     C --> D
     D --> E["Mac app"]
     D --> F["iPhone and iPad app"]
@@ -206,7 +206,7 @@ The result is an ordinary app of that game: a Mac app, or an app for your iPhone
 - **`./aethernx`**, a command-line tool that does everything the app does.
 - **Developer tools** for reverse engineering your own copy: function and symbol tables, and a C translation with [nxrt](https://github.com/fedebuonco/nxrt).
 
-HorizonNative is a fork of [**nxnative**](https://github.com/seedds/nxnative) by seedds, which did the hard part. AetherNX bundles it with its game profiles; see [Thank you](#thank-you).
+The engine is a fork of [**nxnative**](https://github.com/seedds/nxnative) by seedds, which did the hard part. AetherNX bundles it with its game profiles; see [Thank you](#thank-you).
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&amp;height=3&amp;color=0:79F2CF,100:5FC7FF" width="100%" alt=""></p>
 
@@ -587,7 +587,7 @@ AetherNX exists because many people did years of careful work and gave it away. 
   <a href="https://github.com/seedds/nxnative/commits"><img alt="nxnative's last commit" src="https://img.shields.io/github/last-commit/seedds/nxnative?style=for-the-badge&amp;labelColor=24324D&amp;color=0F5C4C&amp;label=its%20last%20commit"></a>
 </p>
 
-- **[seedds](https://github.com/seedds)** and everyone who contributed to **[nxnative](https://github.com/seedds/nxnative)**: the engine at the heart of AetherNX, from the rewriter and the Horizon host to NVN on Metal and the profile of every game listed above. HorizonNative carries their work forward, and every sync brings their newest in.
+- **[seedds](https://github.com/seedds)** and everyone who contributed to **[nxnative](https://github.com/seedds/nxnative)**: the engine at the heart of AetherNX, from the rewriter and the Horizon host to NVN on Metal and the profile of every game listed above. AetherNX carries their work forward, and every sync brings their newest in.
 - **[d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile)**, where the approach began, for Diablo II: Resurrected.
 - **The Ryujinx team**, whose shader translator is inside the engine, and **[Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)**, **[switchbrew](https://switchbrew.org)**, **LibHac**, **hactool** and **yuzu**, for what everyone knows today about Horizon OS, its services and its file formats. Atmosphère's mod and cheat formats are the ones AetherNX reads.
 - **Khronos** ([SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross), [glslang](https://github.com/KhronosGroup/glslang), the Vulkan headers), **libvpx**, **dav1d**, **stb_vorbis**, **deko3d** and **NVIDIA FLIP**, inside the engine.
@@ -636,9 +636,9 @@ It helps as much to give the project a star, to say how a game runs for you (the
 
 ## Credits and legal
 
-**AetherNX** (the Studio app, the `aethernx` tool, the website and this packaging) is created by **Alessio Cosi** ([iCosiSenpai](https://github.com/iCosiSenpai)). **HorizonNative** is iCosiSenpai's fork of [nxnative](https://github.com/seedds/nxnative) by **seedds** and its contributors (MIT), which traces back to d2r-mobile (MIT). Third-party code in the engine keeps its own license ([dm/third_party](dm/third_party/README.md)).
+**AetherNX** (the Studio app, the `aethernx` tool, the website and this packaging) is created by **Alessio Cosi** ([iCosiSenpai](https://github.com/iCosiSenpai)). Its engine is iCosiSenpai's fork of [nxnative](https://github.com/seedds/nxnative) by **seedds** and its contributors (MIT), which traces back to d2r-mobile (MIT). Third-party code in the engine keeps its own license ([dm/third_party](dm/third_party/README.md)).
 
-**License.** AetherNX's apps and tools (Studio, Companion, the `aethernx` tool and the website) are under the PolyForm Strict License 1.0.0, © 2026 Alessio Cosi (iCosiSenpai): you may use them for any noncommercial purpose, such as playing your own games, but not distribute them, change them or build on them. The HorizonNative engine stays under the MIT License, © 2026 Alessio Cosi (iCosiSenpai) and © 2026 seedds. [LICENSE](LICENSE) says which license covers which folder. Code in `dm/third_party/` and in each `vendor/` submodule keeps its own license; the website's fonts are under the SIL Open Font License ([site/fonts/OFL.txt](site/fonts/OFL.txt)). AetherNX 1.2.0 and earlier were MIT. Contributions: [Contributing](CONTRIBUTING.md).
+**License.** AetherNX's apps and tools (Studio, Companion, the `aethernx` tool and the website) are under the PolyForm Strict License 1.0.0, © 2026 Alessio Cosi (iCosiSenpai): you may use them for any noncommercial purpose, such as playing your own games, but not distribute them, change them or build on them. The AetherNX engine stays under the MIT License, © 2026 Alessio Cosi (iCosiSenpai) and © 2026 seedds. [LICENSE](LICENSE) says which license covers which folder. Code in `dm/third_party/` and in each `vendor/` submodule keeps its own license; the website's fonts are under the SIL Open Font License ([site/fonts/OFL.txt](site/fonts/OFL.txt)). AetherNX 1.2.0 and earlier were MIT. Contributions: [Contributing](CONTRIBUTING.md).
 
 **Name and logo.** "AetherNX", its logo, icons and artwork are not licensed: a fork of the engine takes a name of its own, and only the downloads on [Releases](https://github.com/iCosiSenpai/AetherNX/releases) are official ([TRADEMARKS.md](TRADEMARKS.md)).
 

@@ -78,7 +78,7 @@ final class PlayerVerdicts {
 }
 
 enum PlayerVerdictText {
-    /// "Version 1.2.1 · made with HorizonNative (0696af07) · 22 Dec 2026": what it was about, and when it was said.
+    /// "Version 1.2.1 · made with AetherNX (0696af07) · 22 Dec 2026": what it was about, and when it was said.
     static func about(_ verdict: PlayerVerdict, engineName: String?) -> String {
         var parts: [String] = []
         if let version = verdict.version { parts.append(String(localized: "Version \(version)")) }

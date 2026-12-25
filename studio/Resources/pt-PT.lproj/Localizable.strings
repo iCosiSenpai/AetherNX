@@ -251,7 +251,7 @@
 "Collecting shaders" = "A recolher shaders";
 "Collection" = "Coleção";
 "Companion" = "Companion";
-"Compiles HorizonNative, the engine that plays the game in place of the console's system, with this game's settings." = "Compila o HorizonNative, o motor que executa o jogo em vez do sistema da consola, com as definições deste jogo.";
+"Compiles AetherNX, the engine that plays the game in place of the console's system, with this game's settings." = "Compila o AetherNX, o motor que executa o jogo em vez do sistema da consola, com as definições deste jogo.";
 "Compiles the iPhone and iPad app with Xcode's tools." = "Compila a aplicação para iPhone e iPad com as ferramentas do Xcode.";
 "Compiles the translated shaders into Metal libraries for Apple GPUs. Xcode downloads it as a separate component." = "Compila os shaders traduzidos em bibliotecas Metal para as GPU da Apple. O Xcode descarrega-o como componente separado.";
 "compiling" = "a compilar";
@@ -793,7 +793,7 @@
 "Tested default: %@" = "Predefinição testada: %@";
 "That backup holds no save." = "Essa cópia de segurança não contém nenhum jogo guardado.";
 "The AetherNX folder is not a Git checkout: download the tools again to get updates." = "A pasta do AetherNX não é um checkout Git: descarrega as ferramentas novamente para receber atualizações.";
-"The AetherNX folder, with the aethernx command, the build scripts and the HorizonNative engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "A pasta do AetherNX, com o comando aethernx, os scripts de compilação e o motor HorizonNative: as compilações são feitas a partir daí, e Atualizações mantém-na atual. Descarregar coloca-a em ~/AetherNX.";
+"The AetherNX folder, with the aethernx command, the build scripts and the AetherNX engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "A pasta do AetherNX, com o comando aethernx, os scripts de compilação e o motor AetherNX: as compilações são feitas a partir daí, e Atualizações mantém-na atual. Descarregar coloca-a em ~/AetherNX.";
 "The answer from Nextendo was for another sign-in. Sign in again." = "A resposta da Nextendo era para outro início de sessão. Inicia sessão novamente.";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "A aplicação é copiada para o dispositivo. Um jogo grande demora minutos: mantém o dispositivo desbloqueado e perto do Mac (por cabo é mais rápido).";
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "A aplicação é assinada com a tua própria equipa Apple, gratuita ou paga. As equipas da lista têm um certificado de programador neste Mac: para obteres um, inicia sessão com o teu ID Apple em Xcode › Settings › Apple Accounts. As aplicações de uma conta gratuita deixam de abrir após 7 dias: instala-as novamente para as renovar.";
@@ -1238,7 +1238,7 @@
 "%@ did not pass its check (%@): %@" = "%@ não passou na verificação (%@): %@";
 "%@ has not been tried with this game on this Mac: it is untested here until you play it." = "%@ não foi experimentado com este jogo neste Mac: aqui fica não testado até o jogares.";
 "%@ has the best recorded verification of this version." = "%@ tem a melhor verificação registada desta versão.";
-"%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or HorizonNative for this game." = "%@ não cria nenhuma aplicação que o AetherNX possa instalar num iPhone ou iPad: escolhe Automático ou HorizonNative para este jogo.";
+"%@ makes no app that AetherNX can install on an iPhone or iPad: choose Automatic or AetherNX for this game." = "%@ não cria nenhuma aplicação que o AetherNX possa instalar num iPhone ou iPad: escolhe Automático ou AetherNX para este jogo.";
 "%@ passed every check." = "%@ passou em todas as verificações.";
 "%@, downloaded first" = "%@, descarregado primeiro";
 "%@: not usable here now" = "%@: não utilizável aqui agora";
@@ -1283,7 +1283,7 @@
 "Excluded" = "Excluído";
 "Files written before it runs" = "Ficheiros escritos antes de ser executado";
 "First frame drawn" = "Primeiro fotograma desenhado";
-"For each game version AetherNX recommends the engine with the best recorded verification, and HorizonNative on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "Para cada versão de um jogo, o AetherNX recomenda o motor com a melhor verificação registada, e o HorizonNative em caso de empate. Quando um jogo precisa de um motor que este Mac não tem, ao prepará-lo, o motor é primeiro descarregado do seu repositório oficial, verificado e instalado. Agora não é preciso instalar nada.";
+"For each game version AetherNX recommends the engine with the best recorded verification, and its own on a tie. When a game needs an engine this Mac does not have, preparing it downloads the engine from its official repository, checks it and installs it first. Nothing needs installing now." = "Para cada versão de um jogo, o AetherNX recomenda o motor com a melhor verificação registada, e o seu próprio em caso de empate. Quando um jogo precisa de um motor que este Mac não tem, ao prepará-lo, o motor é primeiro descarregado do seu repositório oficial, verificado e instalado. Agora não é preciso instalar nada.";
 "For each game version, AetherNX recommends the engine with the best recorded verification of it, and the built-in engine on a tie. When you prepare a game whose engine this Mac does not have, AetherNX downloads it from its official repository, checks it and installs it first. A game's Details › Engine says why, and lets you choose another." = "Para cada versão de um jogo, o AetherNX recomenda o motor com a melhor verificação registada dessa versão, e o motor integrado em caso de empate. Quando preparas um jogo cujo motor este Mac não tem, o AetherNX primeiro descarrega-o do seu repositório oficial, verifica-o e instala-o. Detalhes › Motor de um jogo explica porquê e permite-te escolher outro.";
 "Found on this Mac" = "Encontrado neste Mac";
 "From %@, checked before it is installed." = "De %@, verificado antes de ser instalado.";
@@ -1295,7 +1295,7 @@
 "Installed versions" = "Versões instaladas";
 "Installed, %@" = "Instalado, %@";
 "It has the best recorded verification of this version." = "Tem a melhor verificação registada desta versão.";
-"Its HorizonNative build is the one on this Mac." = "A compilação do HorizonNative é a que está neste Mac.";
+"Its AetherNX build is the one on this Mac." = "A compilação do AetherNX é a que está neste Mac.";
 "Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again." = "Os ficheiros descarregados do motor são apagados deste Mac. As aplicações compiladas com ele e os respetivos jogos guardados ficam, e pode ser instalado novamente.";
 "Its publisher's signature where there is one, else the checksums pinned in AetherNX or the hashes of its pinned commit. A copy that fails a check is never installed." = "A assinatura do editor, quando existe; caso contrário, as somas de verificação fixadas no AetherNX ou os hashes do seu commit fixado. Uma cópia que falhe uma verificação nunca é instalada.";
 "Launched" = "Iniciado";
@@ -1342,7 +1342,7 @@
 "its project's own claim, not reproduced here" = "declaração do próprio projeto, não reproduzida aqui";
 "license %@" = "licença %@";
 "no version named" = "nenhuma versão indicada";
-"nxnative's record counts for HorizonNative because both build this game from the same profile: it was not reproduced by AetherNX." = "O registo do nxnative conta para o HorizonNative porque ambos compilam este jogo a partir do mesmo perfil: não foi reproduzido pelo AetherNX.";
+"nxnative's record counts for AetherNX because both build this game from the same profile: it was not reproduced by AetherNX." = "O registo do nxnative conta para o AetherNX porque ambos compilam este jogo a partir do mesmo perfil: não foi reproduzido pelo AetherNX.";
 "recorded by AetherNX" = "registado pelo AetherNX";
 "this exact build" = "este build exato";
 "this version" = "esta versão";
@@ -1698,7 +1698,7 @@
 "Unpack the archive first: then its version is known." = "Descomprime primeiro o arquivo: assim já se sabe a versão.";
 "Most of these records come from the engines' own projects. AetherNX shows each one with its source, and has reproduced only those it recorded itself. Nothing of yours is sent." = "A maioria destes registos vem dos projetos dos motores. O AetherNX mostra cada um com a fonte, e só reproduziu os que ele próprio registou. Nada teu é enviado.";
 "Known problems and what was not tried" = "Problemas conhecidos e o que não foi experimentado";
-"From HorizonNative's note on this game, in English." = "Da nota do HorizonNative sobre este jogo, em inglês.";
+"From AetherNX's note on this game, in English." = "Da nota do AetherNX sobre este jogo, em inglês.";
 "Open the Note" = "Abrir a nota";
 "Records of other versions (%lld)" = "Registos de outras versões (%lld)";
 "View Source" = "Ver a fonte";

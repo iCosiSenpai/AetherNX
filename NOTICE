@@ -2,14 +2,14 @@ AetherNX
 Copyright (c) 2026 Alessio Cosi (iCosiSenpai), https://github.com/iCosiSenpai/AetherNX
 
 AetherNX is the AetherNX Studio app, the AetherNX Companion app, the aethernx
-command-line tool, the website and the HorizonNative engine. LICENSE says
+command-line tool, the website and the AetherNX engine. LICENSE says
 which license covers which part:
 
 - AetherNX's apps and tools (studio/, companion/, site/, the aethernx tool):
   PolyForm Strict License 1.0.0 (LICENSES/PolyForm-Strict-1.0.0.md).
   Noncommercial use only; no distribution, no changes, no new works.
-- The HorizonNative engine (dm/, scripts/, docs/): MIT License
-  (LICENSES/MIT.txt). HorizonNative is a fork of nxnative, Copyright (c) 2026
+- The AetherNX engine (dm/, scripts/, docs/): MIT License
+  (LICENSES/MIT.txt). AetherNX is a fork of nxnative, Copyright (c) 2026
   seedds, MIT License (https://github.com/seedds/nxnative), which began as
   d2r-mobile (MIT).
 - Parts of the Studio app and of the device install follow NX2Apple, MIT

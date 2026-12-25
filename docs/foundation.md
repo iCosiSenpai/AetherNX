@@ -1,6 +1,6 @@
-# HorizonNative: reusable foundation
+# AetherNX: reusable foundation
 
-HorizonNative is maintained by iCosiSenpai. The source import includes the complete engine and its tooling, rather than only an application wrapper. Imported game notes and benchmarks are historical evidence, not new HorizonNative validation.
+AetherNX is maintained by iCosiSenpai. The source import includes the complete engine and its tooling, rather than only an application wrapper. Imported game notes and benchmarks are historical evidence, not new AetherNX validation.
 
 ## Components
 
@@ -19,16 +19,27 @@ HorizonNative is maintained by iCosiSenpai. The source import includes the compl
 
 ## Identity and compatibility
 
-New app bundles default to `io.github.icosisenpai.horizonnative.<title ID>`. Mac apps use the `HorizonNative` launcher, `~/Library/Application Support/HorizonNative/<title ID>/` and `~/Library/Logs/HorizonNative/`. Cloud saves use `HorizonNative Saves`. Prepared Xcode projects use `HorizonNative.xcworkspace`. Existing explicitly configured bundle IDs are still honored.
+Mac apps use the `AetherNX` launcher, `~/Library/Application Support/AetherNX/<title ID>/`, `~/Library/Logs/AetherNX/` and `~/Pictures/AetherNX/`. Prepared Xcode projects use `AetherNX.xcworkspace`. Existing explicitly configured bundle IDs are still honored.
 
-Old installations' saves and preferences are not migrated automatically. Back them up and copy them deliberately if moving an existing game to this new namespace. Regression and impact reports use `horizonnative-regress/1` and `horizonnative-impact/1`. Consumers of reports from the imported base must accept these HorizonNative identifiers. Internal `dm` names, environment switches, shader fingerprints and third-party source identities are preserved.
+### Names kept from before
+
+The engine was called HorizonNative until AetherNX 2.5. The name is gone from the apps, the code and the documentation. The three folders of the Mac above are renamed by themselves, at the first start of a game app, of AetherNX or of the `aethernx` tool; a link with the old name stays beside each one, for the game apps built before. What an older version or iOS finds a person's data by keeps its value:
+
+| Where | Value | Why |
+|---|---|---|
+| Bundle ID of a game's own app | `io.github.icosisenpai.horizonnative.<title ID>` | With another one, iOS and macOS see another app: its saves and choices would not follow |
+| iCloud container | `iCloud.io.github.icosisenpai.horizonnative` | The automatic iCloud saves are in it; people see it as AetherNX |
+| The built-in engine's ID in the tool's JSON and in saved choices | `horizonnative` | Studio 2.5 and earlier read it; `--engine aethernx` means the same |
+| `DM_SAVE_SYNC=icloud` | iCloud Drive › `HorizonNative Saves` when that folder is there, else `AetherNX Saves` | The saves already in it keep syncing |
+
+Regression and impact reports use `aethernx-regress/1` and `aethernx-impact/1`. Internal `dm` names, environment switches, shader fingerprints and third-party source identities are preserved.
 
 For rebuilding and checking the shipped translator, see [release tools](release-tools.md).
 
 ## Development priorities
 
 1. Establish a repeatable Mac build and an unsigned iOS build from this repository.
-2. Record HorizonNative's own tested games, devices and routes alongside the inherited notes.
+2. Record AetherNX's own tested games, devices and routes alongside the inherited notes.
 3. Build an application UI around the existing progress and settings contracts.
 4. Review upstream fixes and issue reports through the [update process](upstream.md), porting useful changes with focused tests.
 5. Compare compatibility, correctness and frame times on the same games and devices before claiming an improvement over the imported base.

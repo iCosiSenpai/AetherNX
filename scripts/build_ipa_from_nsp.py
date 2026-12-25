@@ -11,7 +11,7 @@
 #   The extracted files are kept whatever KEEP_EXTRACTED says (the game runs from them), and the last line is the command that runs the game in the Mac host, its save in <id>_build/run/save.
 # PLATFORM = 'mac-app' / --platform mac-app: everything 'mac' builds, then a self-contained, double-clickable Mac app of the game (dm/mac/pack_app.py) in the NSP folder, <game name>.app (OUT_IPA / -o
 #   names another path): the launcher dm/mac/launcher.c, the Mac host, the RomFS (APFS clones on the build's volume), the Mac shader libraries, the DLC and the rewritten modules inside it; the save
-#   in ~/Library/Application Support/HorizonNative/<title ID>/, the log in ~/Library/Logs/HorizonNative/<title ID>.log. Signed ad-hoc, or with MAC_SIGN / --mac-sign; no hardened runtime, no notarization.
+#   in ~/Library/Application Support/AetherNX/<title ID>/, the log in ~/Library/Logs/AetherNX/<title ID>.log. Signed ad-hoc, or with MAC_SIGN / --mac-sign; no hardened runtime, no notarization.
 # SEEN_SHADERS / --seen-shaders, with PLATFORM 'mac' or 'mac-app': only the shaders the profile's shader_seen.tsv lists and the last runs' logs reported missing, in minutes instead of hours; the rest do not draw (build_shaders).
 # Two ways to run it: open this file in Spyder and press F5 (it uses the values under "Settings" below; an empty NSP folder or prod.keys is asked for at run time);
 #   or in a terminal: python3 scripts/build_ipa_from_nsp.py <NSP folder> -k <prod.keys> [options] (values given on the command line override "Settings", -h lists every option;
@@ -86,7 +86,7 @@ PLATFORM = 'ios'                        # 'ios' = the IPA (or the Xcode project)
                                         #   Xcode project or IPA; keeps the extracted files and prints the command that runs the game (needs Apple silicon)
 MAC_SIGN = ''                            # PLATFORM 'mac-app': the codesign identity for the app, e.g. 'Developer ID Application: <name> (<team>)' (empty = ad-hoc); never with the hardened runtime
 TEAM_ID = ''                            # optional Apple team ID; empty = DM_TEAM_ID environment, saved Xcode selection, or select in Xcode
-XCODE_WORKSPACE = ''                    # shared .xcworkspace (empty = HorizonNative.xcworkspace beside the game's NSP folder)
+XCODE_WORKSPACE = ''                    # shared .xcworkspace (empty = AetherNX.xcworkspace beside the game's NSP folder)
 LANGUAGE = ''                           # game language, a code or a name: 'ja', 'fr', 'de', 'es', 'zh-Hans', 'zh-Hant', 'ko', 'Japanese', ... (empty = English); it must be one the game supports (the console line lists them);
                                         #   DM_LANG=<code> in the app's Documents/env.txt changes it without a rebuild
 KEEP_EXTRACTED = True                   # keep the extracted game files after the IPA is built (saves extraction next time; as big as the game files); False deletes them
@@ -97,7 +97,7 @@ PREBAKE = True                          # PLATFORM 'mac-app', NVN games: also ma
                                         #   so the app's first start builds none (Ocarina of Time, 40,000-line list: about 6,400 bases, 450-475 s on an M5 Max); minutes to hours when its inputs changed, about 1.3 GB more app for that game; False = the app builds them on its first start
 PSO_GPUS = ''                           # NVN games: GPU architectures the app gets the shader pairs' pipeline bases for, made on this Mac (metal-tt, comma-separated: 'g18p' = A19 / A19 Pro of the iPhone 17 family;
                                         #   another device's name is in its log when the app has none for it), so the device does not build them on its first start; each adds about 650 MB to the app (Breath of the Wild) and minutes to a first build;
-                                        #   empty on iOS = HorizonNative's default g18p (game.py DEFAULT_IOS_GPUS), 'none' = no archive (the device builds its bases on its first start);
+                                        #   empty on iOS = AetherNX's default g18p (game.py DEFAULT_IOS_GPUS), 'none' = no archive (the device builds its bases on its first start);
                                         #   PLATFORM 'mac-app': the Mac app's archive (Resources/pso), empty = this Mac's GPU (e.g. 'g14s' for an M2 Max), 'none' = the app builds its bases on its first start
 SHOW_FPS = True                         # True shows the game's frame rate on the iPhone (frames on screen per second, top left); DM_SHOW_FPS=0 / 1 in the app's Documents/env.txt changes it without a rebuild
 MOTION = True                           # True passes a gyro controller's motion (on iOS also the phone's own) to games that read it; False builds with DM_MOTION=0, for when motion misbehaves (DM_MOTION=1 in the app's Documents/env.txt turns it back on without a rebuild)
@@ -3696,12 +3696,12 @@ def seen_listed(g):   # the keys of the profile's shader_seen.tsv
 
 
 def seen_logs(work, app):   # the logs a --seen-shaders build reads: the run command's, the app's and the one before it (only opening the app and quitting in its settings window starts a new log)
-    logs = Path(os.path.expanduser('~/Library/Logs/HorizonNative'))
+    logs = Path(os.path.expanduser('~/Library/Logs/AetherNX'))
     return work / 'run/host.log', logs / f'{app:016X}.log', logs / f'{app:016X}.prev.log'
 
 
 def seen_lists(work, app):   # the keys the hosts themselves kept of what their library lacked (DM_NVN_MISSING_KEYS, nvn_mtl.m shader_missing_note): the run command's and the app's. A log is gone after two more starts; these stay, and hold each key once
-    return work / 'run/shader_missing.txt', Path(os.path.expanduser('~/Library/Application Support/HorizonNative')) / f'{app:016X}' / 'shader_missing.txt'
+    return work / 'run/shader_missing.txt', Path(os.path.expanduser('~/Library/Application Support/AetherNX')) / f'{app:016X}' / 'shader_missing.txt'
 
 
 def seen_keys(g, sh, logs, lists=()):
@@ -3857,7 +3857,7 @@ def pack_libraries(sh, chain, pull=None):
 
 
 def ios_gpus(gpu_option):
-    """The GPU architectures of the iPhone's pipeline archive, as build_ipa.sh gets them (DM_PSO_GPUS): --gpu / PSO_GPUS, else HorizonNative's default g18p (game.py DEFAULT_IOS_GPUS); none leaves it out (the device builds the bases on its first start)."""
+    """The GPU architectures of the iPhone's pipeline archive, as build_ipa.sh gets them (DM_PSO_GPUS): --gpu / PSO_GPUS, else AetherNX's default g18p (game.py DEFAULT_IOS_GPUS); none leaves it out (the device builds the bases on its first start)."""
     try:
         return gamemod.ios_pso_gpus((gpu_option or '').strip() or None)
     except ValueError as e:
@@ -4496,14 +4496,14 @@ def depth_in_log(path):   # 'zero' / 'gl' as the last such line of a host log sa
 
 def depth_mode(g, work, report=False):
     """(mode, where) of the game's depth mode for bases made before it runs: the profile's depth_mode, else the build folder's record, else this Mac's log of the game
-    (~/Library/Logs/HorizonNative/<title ID>.log), else the build's own logs, else ('gl', None), NVN's default. A mode learned from a log is recorded in the build folder"""
+    (~/Library/Logs/AetherNX/<title ID>.log), else the build's own logs, else ('gl', None), NVN's default. A mode learned from a log is recorded in the build folder"""
     if mode := g.get('depth_mode', ''): return mode, 'the profile'
     rec = Path(work) / 'depth_mode'
     try: mode, _, where = rec.read_text().strip().partition('\t')
     except OSError: mode, where = '', ''
     if mode not in ('gl', 'zero'):
         mode = where = ''
-        for log in [Path.home() / 'Library/Logs/HorizonNative' / f'{g.id}.log', *sorted((Path(work) / 'logs').glob('*.log'))]:
+        for log in [Path.home() / 'Library/Logs/AetherNX' / f'{g.id}.log', *sorted((Path(work) / 'logs').glob('*.log'))]:
             if (m := depth_in_log(log)): mode, where = m, str(log); break
         if mode:
             with contextlib.suppress(OSError): rec.write_text(f'{mode}\t{where}\n')
@@ -4555,7 +4555,7 @@ def mac_pso(py, repo, work, lib, g, gpus, env, logs, host=None):
 
 
 def mac_app_name(name):   # the app's file name: the game name with the characters Finder shows otherwise (':' and '/') as ' - '
-    return re.sub(r'\s*[:/]\s*', ' - ', name).strip(' .-') or 'HorizonNative'
+    return re.sub(r'\s*[:/]\s*', ' - ', name).strip(' .-') or 'AetherNX'
 
 
 def extracted_app_name(requested, configured, game, base, profile_name='', edition=None):
@@ -4636,7 +4636,7 @@ def mac_app(py, repo, out, app, work, game, patched, host, font, msl, aoc, gfx, 
 
 def last_build_path(app):
     """Per-title machine-local record of the last Mac app build's source input and options, shared between Terminal runs and the GUI."""
-    return Path(os.path.expanduser('~/Library/Application Support/HorizonNative')) / f'{app:016X}' / 'last_build.json'
+    return Path(os.path.expanduser('~/Library/Application Support/AetherNX')) / f'{app:016X}' / 'last_build.json'
 
 
 def save_last_build(app, input_path, *, keys=None, work_dir_path=None, build_root_path=None, build_folder=None, aoc_dir=None,
@@ -4721,7 +4721,7 @@ def parse_args(argv):
                     'keeps it, so a front end can pass a stand-in without knowing what the game carries (default: the FALLBACK_ICON setting, else such an app\'s icon is blank)')
     ap.add_argument('--mac-sign', help='--platform mac-app: the codesign identity for the app, e.g. "Developer ID Application: <name> (<team>)" (default: the MAC_SIGN setting, else ad-hoc)')
     ap.add_argument('--team-id', help='Apple developer team ID (default: TEAM_ID setting, DM_TEAM_ID environment, or saved Xcode selection)')
-    ap.add_argument('--xcode-workspace', help='workspace collecting prepared games (default: HorizonNative.xcworkspace beside the NSP folder; use with --prepare-xcode)')
+    ap.add_argument('--xcode-workspace', help='workspace collecting prepared games (default: AetherNX.xcworkspace beside the NSP folder; use with --prepare-xcode)')
     ap.add_argument('-l', '--language', help='game language, a code or a name: ja, fr, de, es, it, nl, pt, ru, ko, zh-Hans, zh-Hant, en-GB, fr-CA, es-419, pt-BR, pl, th, Japanese, ... (default: the LANGUAGE setting, else English); '
                     'it must be one the game supports, which the console lists')
     ap.add_argument('--keep-extracted', action=argparse.BooleanOptionalAction, help='keep the extracted game files after the IPA is built, for the next build (default: the KEEP_EXTRACTED setting, on)')
@@ -4730,7 +4730,7 @@ def parse_args(argv):
                     '(default: the BUILD_ROOT setting, else the NSP folder); the survey goes there too, and the IPA or app beside the build folder unless -o names it; --work-dir overrides it')
     ap.add_argument('--env-file', help='environment switches for a diagnostic build (one KEY=VALUE per line)')
     ap.add_argument('--gpu', help='NVN games: GPU architectures the app gets its pipeline archive for, made on this Mac with metal-tt, comma-separated: g18p (A19 / A19 Pro), or the name a device\'s log gives when the app has no archive for its GPU; '
-                    'none = no archive, the device builds the bases on its first start (default on iOS: the PSO_GPUS setting, else g18p, HorizonNative\'s default). '
+                    'none = no archive, the device builds the bases on its first start (default on iOS: the PSO_GPUS setting, else g18p, AetherNX\'s default). '
                     'With --platform mac-app: the Mac app\'s archive, by default for this Mac\'s GPU (none: the app builds the bases on its first start)')
     ap.add_argument('--prebake', action=argparse.BooleanOptionalAction, help='--platform mac-app, NVN games: also make the pipelines of the prewarm list (pso_manifest.tsv) here on this Mac with the host\'s prebuild tool, '
                     'and bundle them with the app after the pipeline archive, so its first start builds none (Ocarina of Time: about 6,400 bases, 450-475 s on an M5 Max at the first start); minutes to hours when its inputs changed and '
@@ -4939,7 +4939,13 @@ def reconcile_provisional_marker(g, rom):
     return type(g)(g.dir)
 
 
+def default_workspace(folder):   # AetherNX.xcworkspace, or the one made under the engine's old name when it is there: its games stay together
+    old = folder / 'HorizonNative.xcworkspace'
+    return old if old.exists() else folder / 'AetherNX.xcworkspace'
+
+
 def main(args=None):
+    import app_folders; app_folders.adopt()
     with contextlib.ExitStack() as cleanup:
         return _main(args, cleanup)
 
@@ -5152,7 +5158,7 @@ def _main(args, cleanup):
         out_ipa = out_ipa.with_name(out_ipa.stem + '-60fps.ipa')
     if mac_pack and out_file and out_ipa.suffix != '.app': raise BuildError(E('build.mac_app_suffix', path=out_ipa))
     project = work / ('xcode-module' if args.companion_module else 'xcode') / 'DmIOS.xcodeproj'   # the game's app and its module for AetherNX Companion keep a project each
-    workspace = Path(os.path.expanduser(args.xcode_workspace or XCODE_WORKSPACE)).resolve() if (args.xcode_workspace or XCODE_WORKSPACE) else nsp_dir.parent / 'HorizonNative.xcworkspace'
+    workspace = Path(os.path.expanduser(args.xcode_workspace or XCODE_WORKSPACE)).resolve() if (args.xcode_workspace or XCODE_WORKSPACE) else default_workspace(nsp_dir.parent)
     if prepare_xcode and workspace.suffix != '.xcworkspace': raise BuildError('--xcode-workspace must end in .xcworkspace')
     saved_signing = {}
     if prepare_xcode:
@@ -5438,7 +5444,7 @@ def _main(args, cleanup):
             )
         rmtree(work / 'tmp')
         say(f'done: {out_ipa} ({tree_size(out_ipa)[1] / 2**30:.1f} GB); '
-            f'open it from Finder. Its save is in ~/Library/Application Support/HorizonNative/{app:016X}/, its log in ~/Library/Logs/HorizonNative/{app:016X}.log')
+            f'open it from Finder. Its save is in ~/Library/Application Support/AetherNX/{app:016X}/, its log in ~/Library/Logs/AetherNX/{app:016X}.log')
         if seen_shaders: say('a partial shader library: where a shader is missing, the log says so in red and the draw goes without it. Run this script again with --seen-shaders to add what the log names, or without it for the whole map')
         report_profile_status(g, reg, pkg_ver, derived, provisional, 'Mac app', patched)
         return

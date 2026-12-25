@@ -352,21 +352,21 @@ do {
     let g13 = try CloudFolders.game(in: root13, name: "Quest", titleID: layoutID)
     let h13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: [horizon13.appendingPathComponent(layoutID, isDirectory: true)])
     expect(fileText(g13.appendingPathComponent(layoutID + "/save.dmsync")) == "H" && fileText(horizon13.appendingPathComponent(layoutID + "/save.dmsync")) == "H"
-           && h13.changed, "the save of iCloud Drive › HorizonNative Saves is copied into the game's layout; the HorizonNative copy stays where it is")
+           && h13.changed, "the save of iCloud Drive › HorizonNative Saves is copied into the game's layout; the AetherNX copy stays where it is")
     let extra13 = [horizon13.appendingPathComponent(layoutID, isDirectory: true)]
     try putFile(g13.appendingPathComponent(layoutID + "/save.dmsync"), "H, played on")   // the game saves in its own place from now on
     let later13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: extra13)
     expect(later13.kept.isEmpty && !later13.changed && CloudFolders.conflictPlaces(game: g13, titleID: layoutID, extra: extra13).isEmpty,
-           "a HorizonNative save copied once is not a conflict when the game has saved since")
+           "an AetherNX save copied once is not a conflict when the game has saved since")
     try putFile(horizon13.appendingPathComponent(layoutID + "/save.dmsync"), "H, from an old device")
     let changed13 = CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: extra13)
     let places13 = CloudFolders.conflictPlaces(game: g13, titleID: layoutID, extra: extra13)
     expect(changed13.kept.count == 1 && places13.count == 2, "one that changed since is a choice, and the chooser has both saves")
-    do { try CloudFolders.choose(g13.appendingPathComponent(layoutID + "/save.dmsync"), game: g13, titleID: layoutID, extra: extra13) } catch { expect(false, "choosing beside a HorizonNative save failed: \(error)") }
+    do { try CloudFolders.choose(g13.appendingPathComponent(layoutID + "/save.dmsync"), game: g13, titleID: layoutID, extra: extra13) } catch { expect(false, "choosing beside an AetherNX save failed: \(error)") }
     expect(fileText(horizon13.appendingPathComponent(layoutID + "/save.dmsync")) == "H, from an old device" && fileText(g13.appendingPathComponent(layoutID + "/save.dmsync")) == "H, played on"
            && CloudFolders.settleGameFolder(g13, titleID: layoutID, extra: extra13).kept.isEmpty
            && CloudFolders.conflictPlaces(game: g13, titleID: layoutID, extra: extra13).isEmpty,
-           "the choice is remembered, and the HorizonNative save stays where it is")
+           "the choice is remembered, and the AetherNX save stays where it is")
 
     // 13b. A copy an earlier run left half made is not a save, and the next run starts it over; another game's folder is left alone
     let root13b = layoutFolder("half")
@@ -429,7 +429,22 @@ let cloudHome = "/Users/jane"
 let drive = "\(cloudHome)/Library/Mobile Documents/com~apple~CloudDocs"
 expect(CloudSaves.displayName(CloudSaves.automaticFolder(home: cloudHome), home: cloudHome) == "iCloud Drive › AetherNX", "the iCloud container's folder by its name in iCloud Drive")
 expect(CloudSaves.displayName("\(drive)/Games/My Saves", home: cloudHome) == "iCloud Drive › Games › My Saves", "an iCloud Drive folder as the Finder shows it")
-expect(CloudSaves.displayName(CloudSaves.driveFolder(home: cloudHome), home: cloudHome) == "iCloud Drive › HorizonNative Saves", "the folder DM_SAVE_SYNC=icloud names")
+do {   // the games' folders take AetherNX's name, and the one with the old saves in iCloud Drive stays the one `icloud` names
+    let home = FileManager.default.temporaryDirectory.appending(path: "folders-\(UUID().uuidString)")
+    let support = home.appending(path: "Library/Application Support"), fm = FileManager.default
+    try! fm.createDirectory(at: support.appending(path: "HorizonNative/0100"), withIntermediateDirectories: true)
+    try! Data("save".utf8).write(to: support.appending(path: "HorizonNative/0100/save"))
+    AppFolders.adopt(home: home.path); AppFolders.adopt(home: home.path)
+    expect((try? fm.destinationOfSymbolicLink(atPath: support.appending(path: "HorizonNative").path)) == "AetherNX"
+           && fm.contents(atPath: support.appending(path: "AetherNX/0100/save").path) == Data("save".utf8)
+           && fm.contents(atPath: support.appending(path: "HorizonNative/0100/save").path) == Data("save".utf8), "a folder of the old name takes the new one, and its old path still works")
+    let old = CloudFolders.drive(home: home.path).appending(path: "HorizonNative Saves")
+    let before = CloudSaves.driveFolder(home: home.path)
+    try! fm.createDirectory(at: old, withIntermediateDirectories: true)
+    expect(before.hasSuffix("/AetherNX Saves") && CloudSaves.driveFolder(home: home.path) == old.path, "DM_SAVE_SYNC=icloud keeps the old folder where there is one")
+    try? fm.removeItem(at: home)
+}
+expect(CloudSaves.displayName(CloudSaves.driveFolder(home: cloudHome), home: cloudHome) == "iCloud Drive › AetherNX Saves", "the folder DM_SAVE_SYNC=icloud names")
 expect(CloudSaves.displayName("\(cloudHome)/Saves", home: cloudHome) == "~/Saves" && CloudSaves.displayName("/Volumes/Drive/Saves", home: cloudHome) == "/Volumes/Drive/Saves",
        "another folder from the home folder, or whole")
 expect(CloudSaves.cloudFile(folder: "/c/Saves", titleID: title) == "/c/Saves/\(title)/save.dmsync", "a game's file in a folder for every game")
@@ -603,10 +618,10 @@ expect(estimate("A", engine: "nxkit", [took("B", 60), took("C", 120)]) == nil, "
 // MARK: A compatibility report
 
 let said = PlayerVerdict(word: .problems, note: "60 fps + a glitch & \(NSHomeDirectory())/x", date: .now, version: "1.2.1", engine: "horizonnative", commit: "0696af07aa", made: nil)
-let form = PlayerVerdictText.report(said, game: game, mac: nil, engineName: "HorizonNative", appVersion: "2.3.0")
+let form = PlayerVerdictText.report(said, game: game, mac: nil, engineName: "AetherNX", appVersion: "2.3.0")
 let answers = Dictionary(uniqueKeysWithValues: (URLComponents(url: form, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
 expect(form.host() == "github.com" && form.path() == "/iCosiSenpai/AetherNX/issues/new" && answers["template"] == "compatibility_report.yml", "the report opens the form \(form)")
-expect(answers["result"] == "Works with problems" && answers["engine"] == "HorizonNative (0696af07), AetherNX 2.3.0" && answers["device"] == nil, "with the answers in it \(answers)")
+expect(answers["result"] == "Works with problems" && answers["engine"] == "AetherNX (0696af07), AetherNX 2.3.0" && answers["device"] == nil, "with the answers in it \(answers)")
 expect(answers["notes"]?.hasPrefix("60 fps + a glitch & ") == true && !form.absoluteString.contains("+") && !(answers["notes"] ?? NSHomeDirectory()).contains(NSHomeDirectory()),
        "the player's words as written, without the home folder")
 
@@ -702,9 +717,9 @@ expect(GameManifest.folder(macSetting: nil, libraryFolder: aether, gameName: "Fi
        "a game with no Mac app takes the library's game folder")
 expect(GameManifest.folder(macSetting: .folder(fireFolder, inherited: false), libraryFolder: "", gameName: "X", home: cloudHome) == fireFolder,
        "a Mac app's own game folder of AetherNX")
-expect(GameManifest.folder(macSetting: .folder("\(drive)/HorizonNative Saves", inherited: true), libraryFolder: aether, gameName: "X", home: cloudHome) == nil
+expect(GameManifest.folder(macSetting: .folder("\(drive)/AetherNX Saves", inherited: true), libraryFolder: aether, gameName: "X", home: cloudHome) == nil
        && GameManifest.folder(macSetting: .off, libraryFolder: aether, gameName: "X", home: cloudHome) == nil
-       && GameManifest.folder(macSetting: nil, libraryFolder: "\(drive)/HorizonNative Saves", gameName: "X", home: cloudHome) == nil
+       && GameManifest.folder(macSetting: nil, libraryFolder: "\(drive)/AetherNX Saves", gameName: "X", home: cloudHome) == nil
        && GameManifest.folder(macSetting: .folder(aether, inherited: false), libraryFolder: "", gameName: "X", home: cloudHome) == nil,
        "no game.json outside a game folder of iCloud Drive › AetherNX, nor in the AetherNX folder itself")
 let manifestFolder = "\(root)/manifest-check/AetherNX/Starfall Tactics"
@@ -939,7 +954,7 @@ let recommendedJSON = #"""
                           {"engine": "nxkit", "name": "nxkit", "offered": false, "reason": "nxkit is not installed", "installed": false, "match": "title",
                            "version": null, "level": "compiled", "fps": null, "date": "2026-11-30", "by": "source project", "inherited_from": null},
                           {"engine": 42, "name": "a candidate this version cannot read"}]},
-   "ios": {"engine": "horizonnative", "name": "HorizonNative", "installed": true, "why": "verified by nxnative with the profile", "level": "gameplay",
+   "ios": {"engine": "horizonnative", "name": "AetherNX", "installed": true, "why": "verified by nxnative with the profile", "level": "gameplay",
            "date": "2026-11-24", "source": null, "install": null, "inherited_from": "nxnative", "version": "1.6.9", "fps": null, "by": "source project",
            "match": "main build", "candidates": []}}}}
 """#
@@ -965,7 +980,7 @@ expect(scanGame(#"{"id": "/r/c", "kind": "dump", "title_id": "0100000000E60000",
 expect(RecommendationText.facts(macPick!)?.hasPrefix("Gameplay at \(59.5.formatted(.number.precision(.fractionLength(0...2)))) fps · version 1.6.9 · ") == true
        && RecommendationText.facts(macPick!)?.hasSuffix("its project's own claim, not reproduced here") == true, "the facts: evidence, rate, version, date and author")
 expect(RecommendationText.facts(iosPick!)?.contains("this exact build") == true && RecommendationText.facts(iosPick!)?.hasSuffix("verified by nxnative") == true,
-       "a record HorizonNative inherits reads verified by nxnative")
+       "a record AetherNX inherits reads verified by nxnative")
 expect(RecommendationText.author(by: "this repository", inheritedFrom: nil) == "recorded by AetherNX", "only this repository's records are AetherNX's")
 expect(RecommendationText.rate("50-52") == "50-52" && RecommendationText.rate("60") == 60.0.formatted(.number.precision(.fractionLength(0...2))),
        "a measured rate in the reader's numbers, a range as written")
@@ -973,12 +988,12 @@ expect(RecommendationText.date("2026-12-05") != "2026-12-05" && RecommendationTe
 var untested = macPick!
 untested.level = nil
 expect(RecommendationText.facts(level: nil, fps: nil, match: nil, version: nil, date: nil, by: nil, inheritedFrom: nil) == nil
-       && RecommendationText.headline(untested, name: "HorizonNative").hasPrefix("No engine has a record of this version"), "no record: built from the profile, untested")
+       && RecommendationText.headline(untested, name: "AetherNX").hasPrefix("No engine has a record of this version"), "no record: built from the profile, untested")
 
 // Which engine Automatic uses: the recommendation, installed first; a working build still plays
 let catalogJSON = #"""
 {"schema": 1, "engines": [
-  {"id": "horizonnative", "name": "HorizonNative", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build", "--engine", "horizonnative"],
+  {"id": "horizonnative", "name": "AetherNX", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build", "--engine", "horizonnative"],
    "outputs": {"1": ["mac-app", "ipa"], "2": ["mac-app"]}, "platforms": ["macos", "ios"], "license": "MIT"},
   {"id": "nxnative", "name": "nxnative (seedds, command line)", "role": "generalist engine", "verdict": "a-pinned", "status": "not installed", "adapter": "nxnative",
    "build": ["build", "--engine", "nxnative"], "outputs": {"1": ["mac-app", "ipa"]}, "platforms": ["macos", "ios"],
@@ -1026,7 +1041,7 @@ expect(kestrelPhone.engine == "nx18" && kestrelPhone.buildEngine == "auto" && Ga
 expect(GameAction.derive(for: kestrel, at: .iPhone, context: ready) == .unavailable(.switch2MobileUnsupported)
        && EngineResolver.resolve(kestrel, at: .mac, chosen: nil, usable: usableNow).engine == "horizonnative",
        "without one, a Switch 2 game stays on the Mac, with the built-in engine there")
-expect(EngineWords.shortName("NX 18 (kencalx/NX18)") == "NX 18" && EngineWords.shortName("HorizonNative") == "HorizonNative", "a name inside a sentence leaves its parenthesis out")
+expect(EngineWords.shortName("NX 18 (kencalx/NX18)") == "NX 18" && EngineWords.shortName("AetherNX") == "AetherNX", "a name inside a sentence leaves its parenthesis out")
 let options = EngineOptions.options(for: harbor, at: .mac, catalog: catalog?.records ?? [])
 expect(options.map(\.id) == ["horizonnative", "nxnative"] && options.last?.installed == false, "the choices: built in, then the offered candidates; never one not offered")
 
@@ -2047,7 +2062,7 @@ MainActor.assumeIsolated {
         expect(draft.row == .target, "and stops at the ends")
         draft.engineID = EngineRecord.builtIn
         expect(draft.usesBuiltIn(harbor) && draft.rows(for: harbor) == [.target, .engine, .language, .pipelineArchive, .keepExtracted, .playWhenReady],
-               "HorizonNative takes every option of a Mac app \(draft.rows(for: harbor))")
+               "AetherNX takes every option of a Mac app \(draft.rows(for: harbor))")
         draft.row = .playWhenReady
         draft.change(by: 1)
         expect(draft.options.playWhenReady, "right turns a switch on")
@@ -2429,7 +2444,7 @@ func standInGame(_ name: String, _ title: String) -> String {
 put("\(standIn)/scan.json", #"{"games": [\#(standInGame("Alder", "0100000000A10000")), \#(standInGame("Birch", "0100000000B10000")), \#(standInGame("Cedar", "0100000000C10000"))], "errors": []}"#)
 put("\(standIn)/engines.json", #"""
 {"schema": 1, "engines": [
- {"id": "horizonnative", "name": "HorizonNative", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build"], "platforms": ["macos", "ios"]},
+ {"id": "horizonnative", "name": "AetherNX", "role": "built-in", "verdict": "built-in", "status": "built-in", "build": ["build"], "platforms": ["macos", "ios"]},
  {"id": "nxnative", "name": "nxnative", "role": "generalist engine", "verdict": "a", "status": "installed", "adapter": "nxnative", "build": ["build", "--engine", "nxnative"],
   "platforms": ["macos", "ios"], "installed": {"active": "1", "versions": ["1"]}, "download": {"repo": "x/y", "version": "2"}}]}
 """#)

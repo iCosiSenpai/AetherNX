@@ -19190,7 +19190,7 @@ static int pso4_on(void) {
     if (v < 0) {
         const char *e = getenv("DM_PSO_MTL4");
 #if TARGET_OS_IPHONE
-        // HorizonNative: Metal 4 pipelines on iOS by default on a device with 10 GB of memory or more, the rule the launcher shows as its default (settings.tsv
+        // AetherNX: Metal 4 pipelines on iOS by default on a device with 10 GB of memory or more, the rule the launcher shows as its default (settings.tsv
         // mem>=10?1:0, LauncherSettings.swift Setting.resolve); the archive's footprint (about 300 MB for Hyrule Warriors: Age of Calamity) is what an 8 GB device is spared
         unsigned long long mem = NSProcessInfo.processInfo.physicalMemory;
         v = e ? strcmp(e, "0") != 0 : mem >= (10ull << 30);

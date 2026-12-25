@@ -1,5 +1,5 @@
 // Local screenshot album service (nn::album): saves RGBA8888 screenshot buffers submitted by the game to PNG files in DM_ALBUM_DIR.
-// Destination: DM_ALBUM_DIR (Mac apps default to ~/Pictures/HorizonNative/<title ID> in dm/mac/launcher.c; iOS apps default to Documents/album in dm/ios/Sources/main.m),
+// Destination: DM_ALBUM_DIR (Mac apps default to ~/Pictures/AetherNX/<title ID> in dm/mac/launcher.c; iOS apps default to Documents/album in dm/ios/Sources/main.m),
 // else <DM_ROOT>/album, else <dirname(DM_SAVE)>/album. The directory is created lazily on the first save, and files are written via a temporary file + hard link so no
 // half-written PNG is ever visible and rapid saves never overwrite one another.
 // Verified on Pokemon Pokopia (0400A3A01EE4C000, SDK 20.5.25: main+0x10fedc0 decodes its gallery JPEG with nn::image::JpegDecoder's default PixelFormat_Rgba32 into 0x7e9000 bytes

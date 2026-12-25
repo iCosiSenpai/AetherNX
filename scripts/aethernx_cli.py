@@ -52,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dm' / 'tools'), str(ROOT / 'dm' / 'games')]
 import messages   # dm/tools: a message's code and arguments beside its English text (docs/frontends.md, Messages in the player's language)
 from tool_messages import T   # this tool's messages, by code
+import app_folders   # the games' folders on this Mac, under their name
 import compatibility   # what is known of a game's version, and what this Mac has of it
 import diagnosis   # why a build or a run failed: the rules and their evidence
 import engine_adapters   # other engines: their records, nxkit's install and build, the scan's capabilities (small, standard library only)
@@ -68,8 +69,8 @@ TARGETS = {
 }
 NEEDS_PYTHON_312 = ('scan', 'unpack', 'build', 'install', 'move-build', 'gather', 'decomp-init', 'lift', 'engines')
 ALIASES = {'build-mac': 'mac', 'build-ios': 'ios', 'build-ios-slim': 'ios-slim', 'prepare-xcode': 'xcode'}
-HORIZON_SUPPORT = Path.home() / 'Library' / 'Application Support' / 'HorizonNative'
-HORIZON_LOGS = Path.home() / 'Library' / 'Logs' / 'HorizonNative'
+GAME_SUPPORT = Path.home() / 'Library' / 'Application Support' / 'AetherNX'
+GAME_LOGS = Path.home() / 'Library' / 'Logs' / 'AetherNX'
 
 
 class CliError(Exception):
@@ -480,8 +481,8 @@ def scan_game(folder, keys=None):
         'mac_apps': mac_apps,
         'ipas': [str(p) for d in dict.fromkeys([folder, work.parent]) if d == folder or online for p in sorted(d.glob('*.ipa')) if p.is_file() and not p.name.startswith('._')],
         'device_install': device_install_record(work),   # the last ./aethernx install: the device, the team and the bundle ID it was signed with
-        'save_dir': str(HORIZON_SUPPORT / tid),
-        'log_file': str(HORIZON_LOGS / f'{tid}.log'),
+        'save_dir': str(GAME_SUPPORT / tid),
+        'log_file': str(GAME_LOGS / f'{tid}.log'),
         'decomp_dir': str(decomp) if (decomp / 'manifest.json').is_file() else None,
         'lifted_files': len(list(lifted.rglob('*.c'))) if lifted.is_dir() else 0,
         'notes': notes,
@@ -750,7 +751,7 @@ def cmd_build(args, rest):
 
 def build_with_nxkit(args, rest):
     """build --engine nxkit (docs/engines.md): a Mac app with the installed nxkit, written as <Game> (nxkit).app with its work folder <title ID>_nxkit beside the
-    game, or in the game's folder of the builds folder (AETHERNX_BUILDS) as HorizonNative's are. With --progress json, a refusal is a say starting with [RED] too"""
+    game, or in the game's folder of the builds folder (AETHERNX_BUILDS) as AetherNX's are. With --progress json, a refusal is a say starting with [RED] too"""
     opts = engine_adapters.nxkit_options(rest, args.target)   # a usage error exits 2 here, before any event
     ev = engine_adapters.Events(opts.progress == 'json')
     try:
@@ -798,7 +799,7 @@ def scan_main_build(g):   # the main build ID of a scanned game folder (a dump's
     return engine_adapters.main_build_of(g['title_id'], main_modules(Path(g['work_dir']), fam, latest), latest)[0]
 
 
-def recommended_engine(g, platform):   # (engine id, why) of the scan's recommendation for that platform, else HorizonNative
+def recommended_engine(g, platform):   # (engine id, why) of the scan's recommendation for that platform, else AetherNX
     rec = ((g.get('capabilities') or {}).get('recommended') or {}).get(platform)
     return (rec['engine'], rec['why']) if rec else ('horizonnative', T('cli.no_engine_recommended'))
 
@@ -910,7 +911,7 @@ def cmd_install(args, rest):
 
 
 def install_with_engine(args, rest, folder):
-    """install --engine auto|<nxnative-family id>: the game built with that engine's own build script (its --prepare-xcode), signed and installed as HorizonNative's
+    """install --engine auto|<nxnative-family id>: the game built with that engine's own build script (its --prepare-xcode), signed and installed as AetherNX's
     install does it, in its own work folder <title ID>_<engine>; the engine installed first when --engine auto recommends one that is missing. Only an
     nxnative-family engine makes the Xcode project this install signs"""
     import device_install as di
@@ -1918,6 +1919,10 @@ def cmd_studio(args):
     return 0
 
 
+def engine_id(name):   # the built-in engine by its name; its ID is the one saved choices and Studio have (docs/foundation.md, Names kept from before)
+    return 'horizonnative' if name == 'aethernx' else name
+
+
 def engine_ids():   # the engines build --engine takes beside horizonnative and auto
     import engine_sources
     return [e for e in engine_sources.SOURCES if engine_sources.SOURCES[e]['adapter'] != 'none']
@@ -1930,6 +1935,7 @@ def engine_sources_adapter(e):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    app_folders.adopt()
     if argv and argv[0] == 'companion':   # its own subcommands (status, install, ipa): scripts/companion_install.py, docs/companion.md
         import companion_install
         return companion_install.main(argv[1:])
@@ -1951,8 +1957,8 @@ def main(argv=None):
     p.add_argument('folder', help="the game's folder: base game, update and DLC packages")
     p.add_argument('--target', choices=TARGETS, default='mac', help='mac = a Mac app (default); ios = an IPA; ios-slim = an IPA without the game files; xcode = an Xcode project')
     p.add_argument('-k', '--keys', help='your prod.keys (default: $AETHERNX_KEYS, else ~/.switch/prod.keys)')
-    p.add_argument('--engine', choices=('horizonnative', 'auto', *engine_ids()), default='horizonnative',
-                   help='horizonnative = the built-in engine (default); auto = the engine recommended for this game version (./aethernx engines recommend), '
+    p.add_argument('--engine', type=engine_id, choices=('horizonnative', 'auto', *engine_ids()), metavar='{aethernx,auto,' + ','.join(engine_ids()) + '}', default='horizonnative',
+                   help='aethernx = the built-in engine (default); auto = the engine recommended for this game version (./aethernx engines recommend), '
                         'downloaded and installed first when missing (--no-install: refuse instead); nxkit or another installed engine (their own options, '
                         '--progress json, -o and what they pass on, are in docs/engines.md)')
     sub.add_parser('companion', help='AetherNX Companion on an iPhone or iPad: companion status [--json], companion install, companion ipa (docs/companion.md)', allow_abbrev=False)
@@ -1977,8 +1983,9 @@ def main(argv=None):
     p.add_argument('--api-key', help='an App Store Connect API key file (AuthKey_<ID>.p8) for signing, when Xcode has no Apple ID signed in (default: $AETHERNX_ASC_KEY)')
     p.add_argument('--api-key-id', help="the API key's ID (default: from the file's name, else $AETHERNX_ASC_KEY_ID)")
     p.add_argument('--api-issuer', help="the API key's issuer ID (default: $AETHERNX_ASC_ISSUER)")
-    p.add_argument('--engine', choices=('horizonnative', 'auto', *[e for e in engine_ids() if engine_sources_adapter(e) == 'nxnative']), default='horizonnative',
-                   help='horizonnative = the built-in engine (default); auto = the engine recommended for this game version on an iPhone or iPad, installed first '
+    family = [e for e in engine_ids() if engine_sources_adapter(e) == 'nxnative']
+    p.add_argument('--engine', type=engine_id, choices=('horizonnative', 'auto', *family), metavar='{aethernx,auto,' + ','.join(family) + '}', default='horizonnative',
+                   help='aethernx = the built-in engine (default); auto = the engine recommended for this game version on an iPhone or iPad, installed first '
                         'when missing; or an installed nxnative-family engine')
     p = sub.add_parser('move-build', help="move a game's build folder and Mac apps to the builds folder ($AETHERNX_BUILDS), or back beside the game", allow_abbrev=False)
     p.add_argument('folder', help="the game's folder")
@@ -2005,7 +2012,7 @@ def main(argv=None):
     p = sub.add_parser('report', help='a zip for a bug report: logs, versions and settings, never game data', allow_abbrev=False)
     p.add_argument('target', help="the game's folder, its title ID or its Mac app")
     p.add_argument('--ios-log', metavar='FILE', help='log.txt from the iPhone or iPad (Files app)')
-    p.add_argument('--out', metavar='FILE', help='the zip to write (default: HorizonNative-report-<title ID>-<date>.zip here)')
+    p.add_argument('--out', metavar='FILE', help='the zip to write (default: AetherNX-report-<title ID>-<date>.zip here)')
     p = sub.add_parser('setup', help='create .venv and install the Python packages', allow_abbrev=False)
     p.add_argument('--tools', action='store_true', help='also the packages the developer tools need (unicorn, numpy: scripts/requirements-tools.txt)')
     p = sub.add_parser('doctor', help='check the tools and files a build needs', allow_abbrev=False)

@@ -36,7 +36,7 @@ Each launcher belongs to one game: the game's own name, icon and tested defaults
 
 ## Brand Commitments
 
-Product name HorizonNative (maintainer iCosiSenpai). No logo or brand palette exists; each launcher wears its game's own icon and name. Nothing from any game is shipped in the repository.
+Product name AetherNX (maintainer iCosiSenpai). No logo or brand palette exists; each launcher wears its game's own icon and name. Nothing from any game is shipped in the repository.
 
 ## Evidence on Hand
 

@@ -57,7 +57,7 @@ No code of the game is cut and no rewriter patch is involved: the stock host and
 - Build with `scripts/build_ipa_from_nsp.py "<NSP folder>" -k <prod.keys> --platform mac-app`: extract, rewrite, split (854 shaders), Mac shaders (854 of 854), host, pipeline archive, then the app. The tested bundle is 6.4 GB and 45 files, `codesign -v --strict` exit 0.
 - From a fresh save, headless (`DM_AUDIO=0`, `DM_WINDOW` **unset**, `DM_OE_SCRIPT=focus=1@5`, `DM_CTL=<file>`): `A` skips the intro movie, `A` at the title opens the main menu (NEW GAME), `A` takes the play style (Survival / Spartan), `A` the difficulty (NORMAL …), `A` closes the PROLOGUE card, and the opening level loads into first person. The "PRESS (A) TO SKIP" prompt on the load before the title needs one `A`, the title one more.
 - Stick input is `LUp~<s>` / `LLeft~<s>` / `LRight~<s>` / `LDown~<s>`; `shot <png>` captures the next presented frame headless, and `DM_NVN_SHOT=<frame>:<path%d>` works before the first drawable too. About 3.5 minutes of stick input in gameplay drove frames 18,000–30,900 on the fork build.
-- `DM_WINDOW=0` **opens** a window (the host tests `!getenv("DM_WINDOW")`), so leave it unset. Running `Contents/MacOS/dmhost` directly writes the log to stdout, not to `~/Library/Logs/HorizonNative/<id>.log`; only the launcher opens that file.
+- `DM_WINDOW=0` **opens** a window (the host tests `!getenv("DM_WINDOW")`), so leave it unset. Running `Contents/MacOS/dmhost` directly writes the log to stdout, not to `~/Library/Logs/AetherNX/<id>.log`; only the launcher opens that file.
 - With `--no-prebake` the first frame arrives at about 45 s and the title at about 2 min: the pipeline bases are built on first start because `pso_manifest.tsv` is empty.
 
 ## Open

@@ -1,4 +1,4 @@
-/* HorizonNative game app (the launcher, the in-game menu, the app's notices), Traditional Chinese. Keys are the English text in the sources:
+/* AetherNX game app (the launcher, the in-game menu, the app's notices), Traditional Chinese. Keys are the English text in the sources:
    the Swift sources of dm/ios/Sources and dm/mac/Launcher.swift, NSLocalizedString in front_ios.m and DmGamepad.m, and the alerts of dm/mac/launcher.c.
    dm/tools/tests/test_launcher_strings.py checks that every text has its translation and that no key is left unused. */
 
@@ -93,7 +93,7 @@
 "Hidden while a controller is connected." = "連接控制器時會隱藏。";
 "Hide %@" = "隱藏 %@";
 "Hold Option (⌥) while opening the app to see it again." = "打開 App 時按住 Option（⌥）即可再次看到。";
-"HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNative 是免費軟體，由 iCosiSenpai 製作。你的捐贈能讓它持續發展。";
+"AetherNX is free and made by iCosiSenpai. A donation keeps it going." = "AetherNX 是免費軟體，由 iCosiSenpai 製作。你的捐贈能讓它持續發展。";
 "How clearly the touch controls show over the game." = "觸控控制項在遊戲畫面上的清晰程度。";
 "How large the touch controls are." = "觸控控制項的大小。";
 "How much memory the system leaves to this game now. Closing other apps can free some." = "系統目前留給此遊戲的記憶體。關閉其他 App 可能會釋放一些。";
@@ -242,7 +242,7 @@
 "Starts the game with these settings" = "以這些設定啟動遊戲";
 "Stick dead zone" = "類比搖桿死區";
 "Storage is full, so progress was not saved. Free up space and save again." = "儲存空間已滿，因此進度未儲存。請釋放空間後再次存檔。";
-"Support HorizonNative" = "支持 HorizonNative";
+"Support AetherNX" = "支持 AetherNX";
 "Support development" = "支持開發";
 "Swap A/B and X/Y" = "互換 A/B 與 X/Y";
 "Switch: A on the right" = "Switch：A 在右側";

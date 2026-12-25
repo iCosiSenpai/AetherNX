@@ -5,7 +5,7 @@ Sparkle-signed disk image and an Ed25519-signed manifest install only with their
 whose packer cannot leave the prewarm inbox out is refused; its build runs with DM_PREWARM_UPLOAD_URL set and empty, and an app that still names an upload URL
 is removed. MacNativeGames' three off files are written before anything of it runs and outlive its uninstall. build --engine auto installs the recommended
 engine first (or, with --no-install, says which command does). The recommendation: the version's record, the best level, then a measured rate, then the
-platform named, then the date; HorizonNative on a tie."""
+platform named, then the date; AetherNX on a tie."""
 import base64
 import contextlib
 import hashlib
@@ -803,7 +803,7 @@ class Recommendation(unittest.TestCase):
         r = self.rec(self.rows({**HN, **same}, {'engine': 'nxnative', **same, 'platform': ''}), number='65536')
         self.assertEqual(r['engine'], 'horizonnative')   # the record that names the platform
         r = self.rec(self.rows({'engine': 'nxnative', **same}, {'engine': 'nxkit', **same}), installed=('nxkit',), number='65536')
-        self.assertEqual(r['engine'], 'nxkit')   # a tie without HorizonNative: the installed engine
+        self.assertEqual(r['engine'], 'nxkit')   # a tie without AetherNX: the installed engine
         r = self.rec(self.rows({'engine': 'nxnative', **same, 'version': '1.0.0', 'version_number': '0'}), number='65536')
         self.assertEqual((r['engine'], r['candidates']), ('horizonnative', []))   # another version does not count
         r = self.rec(self.rows({'engine': 'nxnative', **same, 'version': '', 'main_build': 'aaaaaaaa'}), build='aa' * 16, number='65536')
@@ -819,7 +819,7 @@ class Recommendation(unittest.TestCase):
         self.assertEqual(r['engine'], 'horizonnative')
         self.assertIn('no engine AetherNX can drive records 1.0.1', r['why'])
 
-    def test_horizonnative_inherits_nxnative_where_its_profile_covers_the_record(self):
+    def test_the_built_in_engine_inherits_nxnative_where_its_profile_covers_the_record(self):
         same = {'level': 'gameplay', 'date': '2026-12-01', 'platform': 'mac', 'engine': 'nxnative'}
         def rec(rows, profile=True, **kw):
             with mock.patch.object(vg, 'has_profile', return_value=profile): return self.rec(rows, **kw)

@@ -73,7 +73,7 @@ enum StageGuide {
                   detail: String(localized: "The pipelines are compiled now for the device's GPU, so a scene does not stutter the first time it appears. Minutes when the shaders changed."))
         case .engine:
             Entry(title: String(localized: "Building the engine"),
-                  detail: String(localized: "Compiles HorizonNative, the engine that plays the game in place of the console's system, with this game's settings."))
+                  detail: String(localized: "Compiles AetherNX, the engine that plays the game in place of the console's system, with this game's settings."))
         case .macApp:
             Entry(title: String(localized: "Making the Mac app"),
                   detail: String(localized: "Puts the engine, the translated shaders and the game data together into an app you open from the Finder."))

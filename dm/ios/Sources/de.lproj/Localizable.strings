@@ -1,4 +1,4 @@
-/* HorizonNative game app (the launcher, the in-game menu, the app's notices), German. Keys are the English text in the sources, as in
+/* AetherNX game app (the launcher, the in-game menu, the app's notices), German. Keys are the English text in the sources, as in
    it.lproj/Localizable.strings; dm/tools/tests/test_launcher_strings.py checks the tables of every shipped language. */
 
 "%@ (User %lld)" = "%@ (Benutzer %lld)";
@@ -92,7 +92,7 @@
 "Hidden while a controller is connected." = "Ausgeblendet, solange ein Controller verbunden ist.";
 "Hide %@" = "%@ ausblenden";
 "Hold Option (⌥) while opening the app to see it again." = "Halte beim Öffnen der App die Wahltaste (⌥) gedrückt, um sie wieder anzuzeigen.";
-"HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNative ist kostenlos und wird von iCosiSenpai entwickelt. Eine Spende hält es am Laufen.";
+"AetherNX is free and made by iCosiSenpai. A donation keeps it going." = "AetherNX ist kostenlos und wird von iCosiSenpai entwickelt. Eine Spende hält es am Laufen.";
 "How clearly the touch controls show over the game." = "Wie deutlich die Touch-Steuerung über dem Spiel zu sehen ist.";
 "How large the touch controls are." = "Wie groß die Touch-Steuerung ist.";
 "How much memory the system leaves to this game now. Closing other apps can free some." = "Wie viel Speicher das System diesem Spiel gerade lässt. Andere Apps zu schließen kann etwas freigeben.";
@@ -241,7 +241,7 @@
 "Starts the game with these settings" = "Startet das Spiel mit diesen Einstellungen";
 "Stick dead zone" = "Stick-Totzone";
 "Storage is full, so progress was not saved. Free up space and save again." = "Der Speicher ist voll, daher wurde der Fortschritt nicht gespeichert. Gib Speicherplatz frei und speichere erneut.";
-"Support HorizonNative" = "HorizonNative unterstützen";
+"Support AetherNX" = "AetherNX unterstützen";
 "Support development" = "Entwicklung unterstützen";
 "Swap A/B and X/Y" = "A/B und X/Y tauschen";
 "Switch: A on the right" = "Switch: A rechts";

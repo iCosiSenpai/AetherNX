@@ -56,7 +56,7 @@ class Format(unittest.TestCase):
 
 
 class Inherited(unittest.TestCase):
-    def test_horizonnative_holds_the_nxnative_records_its_profiles_cover(self):
+    def test_the_built_in_engine_holds_the_nxnative_records_its_profiles_cover(self):
         rows = vg.with_inherited(vg.read())
         inherited = [r for r in rows if r['inherited_from']]
         self.assertTrue(inherited and all(r['engine'] == 'horizonnative' and r['inherited_from'] == 'nxnative' and r['by'] == 'source project' for r in inherited))
@@ -69,7 +69,7 @@ class Inherited(unittest.TestCase):
         own = {key(r) for r in rows if r['engine'] == 'nxnative'}
         self.assertTrue({key(r) for r in inherited} <= own)
         oot = [r for r in rows if r['title_id'] == '0400486024DEC000' and r['engine'] == 'horizonnative']
-        self.assertEqual([r['version'] for r in oot], ['1.1.1', '1.1.3'])   # the profile names 1.1.3 (b2881798) since the 2026-12 sync, so HorizonNative holds that record too
+        self.assertEqual([r['version'] for r in oot], ['1.1.1', '1.1.3'])   # the profile names 1.1.3 (b2881798) since the 2026-12 sync, so AetherNX holds that record too
         self.assertTrue(any(r['title_id'] == '01004890117B2000' for r in inherited))   # A Short Hike's profile came with the 2026-12 sync: its nxnative record is inherited
 
 
@@ -162,7 +162,7 @@ class ScanCapabilities(unittest.TestCase):
             self.assertEqual((mac['engine'], mac['installed'], mac['level']), ('horizonnative', True, 'gameplay'))
             self.assertIn('59.4 fps', mac['why'])
             json.dumps(caps)
-            ios = caps['recommended']['ios']   # nxnative's 1.0.1 record, main 5441af3c, is the build HorizonNative's profile names
+            ios = caps['recommended']['ios']   # nxnative's 1.0.1 record, main 5441af3c, is the build AetherNX's profile names
             self.assertEqual((ios['engine'], ios['inherited_from'], ios['install']), ('horizonnative', 'nxnative', None))
             self.assertIsNone(mac['inherited_from'])   # its own record
             # What a front end shows beside why (additive): the record's version, rate, author and match, and the other engines' best records
@@ -178,7 +178,7 @@ class ScanCapabilities(unittest.TestCase):
             self.assertFalse(oot['recommended']['mac']['installed'])
             self.assertTrue(re.match(r'[a-z0-9-]+$', oot['recommended']['ios']['engine']))
             self.assertEqual(ea.capabilities(None, 'archives', False)['recommended'], {'mac': None, 'ios': None})
-            # A title no engine AetherNX drives records: HorizonNative from its profile, untested, with nothing matched
+            # A title no engine AetherNX drives records: AetherNX from its profile, untested, with nothing matched
             none = ea.capabilities('0100000000990000', 'packages', False, version=0)['recommended']['mac']
             self.assertEqual((none['engine'], none['match'], none['level'], none['fps'], none['candidates']), ('horizonnative', None, None, None, []))
 

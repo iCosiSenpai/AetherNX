@@ -76,7 +76,7 @@ def prepare_mod(mod_dir: Path, python: str = sys.executable) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description='Rewrite Atmosphère mod exefs/subsdk<N> plugins for HorizonNative.')
+    parser = argparse.ArgumentParser(description='Rewrite Atmosphère mod exefs/subsdk<N> plugins for AetherNX.')
     parser.add_argument('mods', nargs='+', type=Path, help='Mod folder(s) containing exefs/ (and optionally romfs/)')
     args = parser.parse_args(argv)
     for mod in args.mods:

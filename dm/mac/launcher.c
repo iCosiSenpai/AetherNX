@@ -3,7 +3,7 @@
 // dmhost) gets EPERM on every open on a removable volume, with no prompt, signed or not. The launcher forwards SIGTERM / SIGINT / SIGHUP to the host and returns its exit code.
 // Bundle layout: the signed data bundles in Contents/PlugIns hold RomFS (GameData), shader libraries (ShaderLibraries), DLC (AddOnContent), the pipeline archive (PipelineArchive) and
 // other programs' RomFS (GameDataPrograms) (pack_app.py). Older apps hold them in Contents/Resources. Resources/dm holds the rewritten modules, the shader tables and pairs, font/ and env.txt;
-// Resources/control.nacp and Resources/html stay in Resources (passed as DM_CONTROL_NACP and DM_HTML). Saves, the pipeline list and temporary files go to ~/Library/Application Support/HorizonNative/<title ID>/, the host's output to ~/Library/Logs/HorizonNative/<title ID>.log
+// Resources/control.nacp and Resources/html stay in Resources (passed as DM_CONTROL_NACP and DM_HTML). Saves, the pipeline list and temporary files go to ~/Library/Application Support/AetherNX/<title ID>/, the host's output to ~/Library/Logs/AetherNX/<title ID>.log
 // (the previous run's kept as <title ID>.prev.log). Environment switches: one KEY=VALUE per line in <Application Support folder>/env.txt, then Resources/dm/env.txt (the first one wins; neither
 // replaces a variable already set), as the iOS app reads Documents/env.txt and dm/env.txt. Then dm/mac/Launcher.swift (sharing dm/ios/Sources/LauncherSettings.swift's LauncherModel)
 // resolves the app's settings from Resources/dm/launcher.json: saved choices (launcher.<VAR> strings in the app's preferences domain, checked against launcher.json; DM_SAVED_CHOICES=0
@@ -381,6 +381,29 @@ static int resolve_save_env(const char *sup) {
     return 1;
 }
 
+// The folder `old` beside `now` takes the new name, with a link left under the old one for the apps built before; where both are folders, what only the old one has moves over.
+// The same rule as Studio's (AppFolders.swift) and the aethernx tool's (scripts/app_folders.py), whichever starts first
+static void adopt_folder(const char *home, const char *place) {
+    char old[PATH_MAX], now[PATH_MAX]; struct stat st;
+    snprintf(old, sizeof old, "%s/%s/HorizonNative", home, place); snprintf(now, sizeof now, "%s/%s/AetherNX", home, place);
+    if (lstat(old, &st) || !S_ISDIR(st.st_mode)) return;   // none, or the link already
+    if (!lstat(now, &st)) {
+        DIR *d = opendir(old); if (!d) return;
+        for (struct dirent *e; (e = readdir(d));) {
+            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+            char a[PATH_MAX], b[PATH_MAX]; snprintf(a, sizeof a, "%s/%s", old, e->d_name); snprintf(b, sizeof b, "%s/%s", now, e->d_name);
+            renamex_np(a, b, RENAME_EXCL);   // never over what the new folder has
+        }
+        closedir(d);
+        char junk[PATH_MAX]; snprintf(junk, sizeof junk, "%s/.DS_Store", old); unlink(junk);
+        if (rmdir(old)) return;   // both have a game's folder: each stays where it is
+    } else if (renamex_np(old, now, RENAME_EXCL)) return;
+    symlink("AetherNX", old);
+}
+static void adopt_folders(const char *home) {
+    adopt_folder(home, "Library/Application Support"); adopt_folder(home, "Library/Logs"); adopt_folder(home, "Pictures");
+}
+
 int main(int argc, char **argv) {
     char self[PATH_MAX], exe[PATH_MAX]; uint32_t n = sizeof self;
     if (_NSGetExecutablePath(self, &n) || !realpath(self, exe)) return 1;
@@ -388,8 +411,8 @@ int main(int argc, char **argv) {
     snprintf(contents, sizeof contents, "%s", exe); *strrchr(contents, '/') = 0; *strrchr(contents, '/') = 0;   // .../Contents/MacOS/<launcher> → .../Contents
     snprintf(res, sizeof res, "%s/Resources", contents); snprintf(host, sizeof host, "%s/MacOS/dmhost", contents);
     snprintf(dm, sizeof dm, "%s/dm", res);
-    char name[256] = "HorizonNative", id[64] = "", marker[512] = "", lang[32] = "";
-    if (!info_string("CFBundleName", name, sizeof name)) snprintf(name, sizeof name, "HorizonNative");
+    char name[256] = "AetherNX", id[64] = "", marker[512] = "", lang[32] = "";
+    if (!info_string("CFBundleName", name, sizeof name)) snprintf(name, sizeof name, "AetherNX");
     info_string("DMRomfsMarker", marker, sizeof marker); info_string("DMLanguage", lang, sizeof lang);
     if (!info_string("DMTitleID", id, sizeof id) || strchr(id, '/')) { boot_failed(NULL); alert(name, "This app has no title ID in its Info.plist (DMTitleID): pack it again with build_ipa_from_nsp.py --platform mac-app."); return 1; }
     for (int i = 1; i < argc; i++) if (!strcmp(argv[i], "--update-prewarm")) {
@@ -398,7 +421,8 @@ int main(int argc, char **argv) {
         const char *h = getenv("HOME");
         char sup[PATH_MAX] = "";
         if (h && *h) {
-            snprintf(sup, sizeof sup, "%s/Library/Application Support/HorizonNative/%s", h, id);
+            adopt_folders(h);
+            snprintf(sup, sizeof sup, "%s/Library/Application Support/AetherNX/%s", h, id);
             snprintf(p, sizeof p, "%s/env.txt", sup); env_file(p, 1);   // the player's: may come from anyone
         }
         snprintf(p, sizeof p, "%s/env.txt", dm); env_file(p, 0);    // packed in the signed app
@@ -428,10 +452,11 @@ int main(int argc, char **argv) {
         return 1;
     }
     const char *home = getenv("HOME"); if (!home || !*home) { boot_failed(id); return 1; }
+    adopt_folders(home);
     char sup[PATH_MAX], save[PATH_MAX], temp[PATH_MAX], logs[PATH_MAX], log[PATH_MAX], prev[PATH_MAX];
-    snprintf(sup, sizeof sup, "%s/Library/Application Support/HorizonNative/%s", home, id);
+    snprintf(sup, sizeof sup, "%s/Library/Application Support/AetherNX/%s", home, id);
     snprintf(save, sizeof save, "%s/save", sup); snprintf(temp, sizeof temp, "%s/temp", sup);
-    snprintf(logs, sizeof logs, "%s/Library/Logs/HorizonNative", home);
+    snprintf(logs, sizeof logs, "%s/Library/Logs/AetherNX", home);
     snprintf(log, sizeof log, "%s/%s.log", logs, id); snprintf(prev, sizeof prev, "%s/%s.prev.log", logs, id);
     mkdirs(save); mkdirs(temp); mkdirs(logs);
     rename(log, prev);
@@ -456,8 +481,8 @@ int main(int argc, char **argv) {
     microphone_at_launch();
     lan_at_launch();
     setenv("DM_ROOT", sup, 0); setenv("DM_ROMFS", romfs, 0); setenv("DM_TEMP", temp, 0);
-    snprintf(p, sizeof p, "%s/Pictures/HorizonNative/%s", home, id); setenv("DM_ALBUM_DIR", p, 0);   // local album screenshots (hle_album.c); created lazily on first save
-    snprintf(p, sizeof p, "%s/Library/Application Support/HorizonNative/system", home); setenv("DM_SYSTEM_DIR", p, 0);   // the player's own console files, for every game
+    snprintf(p, sizeof p, "%s/Pictures/AetherNX/%s", home, id); setenv("DM_ALBUM_DIR", p, 0);   // local album screenshots (hle_album.c); created lazily on first save
+    snprintf(p, sizeof p, "%s/Library/Application Support/AetherNX/system", home); setenv("DM_SYSTEM_DIR", p, 0);   // the player's own console files, for every game
     bundle_directory(p, sizeof p, contents, res, "ShaderLibraries", "msl"); setenv("DM_MSL_DIR", p, 0);
     snprintf(p, sizeof p, "%s/font", dm); setenv("DM_FONT_DIR", p, 0);
     snprintf(p, sizeof p, "%s/shader_map.tsv", dm); if (!stat(p, &st)) setenv("DM_NVN_SHMAP", p, 0);

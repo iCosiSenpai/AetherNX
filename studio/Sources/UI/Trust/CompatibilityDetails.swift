@@ -42,7 +42,7 @@ struct CompatibilityDetails: View {
             .font(.system(size: 13))
             .environment(\.locale, Locale(identifier: "en"))
             HStack(alignment: .firstTextBaseline) {
-                Text("From HorizonNative's note on this game, in English.").font(.caption).foregroundStyle(.secondary)
+                Text("From AetherNX's note on this game, in English.").font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
                 if let url = GameCompatibility.link(card.noteSource) { Button("Open the Note") { NSWorkspace.shared.open(url) }.controlSize(.small) }
             }

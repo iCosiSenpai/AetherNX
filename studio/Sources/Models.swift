@@ -119,7 +119,7 @@ struct GameCapabilities: Decodable, Hashable {
     }
 
     /// The engine with the best recorded verification of the folder's newest version on one platform (`capabilities.recommended`,
-    /// docs/engines.md, Recommending an engine): HorizonNative on a tie, and HorizonNative from its profile, untested, when no engine
+    /// docs/engines.md, Recommending an engine): AetherNX on a tie, and AetherNX from its profile, untested, when no engine
     /// AetherNX drives has a record of it. Every field but the engine may be missing (a scan older than it); a field this app cannot read is nil.
     struct Recommendation: Decodable, Hashable {
         /// One engine's best record of that version and platform, ranked best first.
@@ -164,13 +164,13 @@ struct GameCapabilities: Decodable, Hashable {
         var installed: Bool
         /// The command's own sentence, with the record's words in it: in the app's language when the command gave its code (`why_i18n`), else English.
         var why: String?
-        /// The winning record's evidence level and date; nil when no engine has a record of this version (HorizonNative, untested).
+        /// The winning record's evidence level and date; nil when no engine has a record of this version (AetherNX, untested).
         var level: String?
         var date: String?
         var source: String?
         /// The `aethernx` arguments that install it; nil when it is installed or built in.
         var install: [String]?
-        /// "nxnative" when HorizonNative is recommended on a record of nxnative's that its profile covers: verified by nxnative, not here.
+        /// "nxnative" when AetherNX is recommended on a record of nxnative's that its profile covers: verified by nxnative, not here.
         var inheritedFrom: String?
         var version: String?
         var fps: String?
@@ -206,7 +206,7 @@ struct GameCapabilities: Decodable, Hashable {
 
         /// The other engines' best records, one per engine, the recommended engine left out.
         var others: [Candidate] { candidates.filter { $0.engine != engine } }
-        /// Verified by nxnative, with the profile HorizonNative shares with it: the record is nxnative's, never AetherNX's own.
+        /// Verified by nxnative, with the profile AetherNX shares with it: the record is nxnative's, never AetherNX's own.
         var isInherited: Bool { !(inheritedFrom ?? "").isEmpty }
     }
 

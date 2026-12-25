@@ -103,7 +103,7 @@ def scan():
     reads, docs, macros, direct = {}, {}, set(), set()
     for p in tracked():
         if p == 'dm/ios/Sources/player_env.h': continue   # generated from docs/env_switches.tsv; never feeds back into the catalog
-        if p == 'dm/host/env_file.h': continue   # HorizonNative: the env.txt list is derived from the table (t_env_file checks it); a retired switch left in it is not read
+        if p == 'dm/host/env_file.h': continue   # AetherNX: the env.txt list is derived from the table (t_env_file checks it); a retired switch left in it is not read
         path = REPO / p
         if not path.is_file(): continue
         text = path.read_text(errors='replace')
@@ -154,7 +154,7 @@ def rows():
 
 
 def app_only_switches():
-    """HorizonNative: the switches only the apps set (dm/host/env_file.h dm_env_app_only: online play's DM_ONLINE and DM_NEXTENDO_*, the watchdog's DM_WATCH*, the
+    """AetherNX: the switches only the apps set (dm/host/env_file.h dm_env_app_only: online play's DM_ONLINE and DM_NEXTENDO_*, the watchdog's DM_WATCH*, the
     launchers' own): a player's env.txt cannot set them, and an opt-in player build blocks them in saved and bundled env.txt too"""
     text = (REPO / 'dm/host/env_file.h').read_text()
     m = re.search(r'dm_env_app_only\[\]\s*=\s*\{(.*?)\};', text, re.S)

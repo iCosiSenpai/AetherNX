@@ -1,4 +1,4 @@
-/* HorizonNative game app, the settings list, Portuguese (Brazil). Keys are the English text of dm/games/settings.tsv (sections, names, notes, choices), the
+/* AetherNX game app, the settings list, Portuguese (Brazil). Keys are the English text of dm/games/settings.tsv (sections, names, notes, choices), the
    languages' names (dm/tools/nacp.py) and their note (dm/games/settings.py): the keys of it.lproj/Settings.strings. */
 
 "10%" = "10%";

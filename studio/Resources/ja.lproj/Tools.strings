@@ -14,7 +14,7 @@
 "cli.no_engine_recommended" = "この環境では、このゲームにおすすめのエンジンはありません";
 "cli.engine_recommended_missing" = "{engine}はこのゲームにおすすめですが、インストールされていません：./aethernx engines install {engine}";
 "cli.engine_not_installed" = "{engine}はインストールされていません：./aethernx engines install {engine}";
-"cli.engine_no_xcode_project" = "{engine}はaethernxで署名・インストールできるXcodeプロジェクトを作成しません：デバイスへのインストールはHorizonNativeとnxnative系のエンジンで利用できます";
+"cli.engine_no_xcode_project" = "{engine}はaethernxで署名・インストールできるXcodeプロジェクトを作成しません：デバイスへのインストールはAetherNXとnxnative系のエンジンで利用できます";
 "scan.no_library" = "ライブラリフォルダを指定してください：./aethernx scan ~/Games（またはAETHERNX_LIBRARYを設定）";
 "scan.not_a_folder" = "フォルダではありません";
 "scan.cannot_read" = "読み込めません（{reason}）";
@@ -282,12 +282,12 @@
 "recommend.none_ios" = "AetherNXが制御できるエンジンで、iPhoneまたはiPadでの{asked}を記録しているものはありません";
 "recommend.no_record" = "{none}。{fallback}";
 "recommend.no_record_others" = "{none}（ここにある記録：{names}。ただしAetherNXはこれらをこのゲームには使用できません）。{fallback}";
-"recommend.builtin_untested" = "内蔵のHorizonNativeが、そのプロファイルまたは暫定プロファイルからビルドします（未テスト）";
-"recommend.builtin_cannot" = "HorizonNativeでもできません：{reason}";
+"recommend.builtin_untested" = "内蔵のAetherNXが、そのプロファイルまたは暫定プロファイルからビルドします（未テスト）";
+"recommend.builtin_cannot" = "AetherNXでもできません：{reason}";
 "recommend.match_build" = "mainのビルドID";
 "recommend.match_version" = "バージョン{version}";
 "recommend.match_title" = "ゲーム（バージョン指定なし）";
-"recommend.by_inherited" = "HorizonNativeが持つプロファイルを使って{engine}が検証済み。ここでは再現されていません";
+"recommend.by_inherited" = "AetherNXが持つプロファイルを使って{engine}が検証済み。ここでは再現されていません";
 "recommend.by_repository" = "このリポジトリ";
 /* Who recorded a verification: the engine's own project, not AetherNX */
 "recommend.by_project" = "元のプロジェクト";
@@ -463,10 +463,10 @@
 "card.not_possible" = "ここではできません";
 "card.by_repository" = "AetherNX自身による記録です。";
 "card.by_project" = "{engine}のプロジェクトによる記録です。AetherNXでは再現していません。";
-"card.by_shared" = "{engine}のプロジェクトが、HorizonNativeの共有するプロファイルで記録したものです。AetherNXでは再現していません。";
-"card.has_profile" = "HorizonNativeにこのバージョンのプロファイルがあるので準備はできます。動作の記録はありません。";
-"card.other_profile" = "HorizonNativeには別のバージョンのプロファイルがあります。このバージョンの動作は不明です。";
-"card.provisional" = "このゲームを知っているエンジンはありません。最初のビルドのときにHorizonNativeが調べて、仮のプロファイルを作ります。動作は不明です。";
+"card.by_shared" = "{engine}のプロジェクトが、AetherNXの共有するプロファイルで記録したものです。AetherNXでは再現していません。";
+"card.has_profile" = "AetherNXにこのバージョンのプロファイルがあるので準備はできます。動作の記録はありません。";
+"card.other_profile" = "AetherNXには別のバージョンのプロファイルがあります。このバージョンの動作は不明です。";
+"card.provisional" = "このゲームを知っているエンジンはありません。最初のビルドのときにAetherNXが調べて、仮のプロファイルを作ります。動作は不明です。";
 "card.only_built" = "{engine}でビルドされましたが、起動の記録はありません。";
 "card.only_declared" = "{engine}の作者は対応をうたっていますが、起動の記録はありません。";
 "card.version_none" = "本編";

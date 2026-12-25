@@ -126,7 +126,7 @@ class KeyedContents(unittest.TestCase):
                 seen = []
                 def scan_game(f, k=None, seen=seen, argv=argv):
                     seen.append(k)
-                    if argv == ['build', folder, '-k', keys]: raise cli.CliError('stop here')   # the HorizonNative build's scan, before os.execv
+                    if argv == ['build', folder, '-k', keys]: raise cli.CliError('stop here')   # the AetherNX build's scan, before os.execv
                     return None
                 with self.subTest(argv=argv[2:]), mock.patch.object(cli, 'scan_game', scan_game), mock.patch.object(cli.os, 'execv', side_effect=SystemExit(0)), \
                         mock.patch.dict(os.environ, {'AETHERNX_KEYS': ''}):
@@ -921,7 +921,7 @@ class MoveBuildSafety(Signals, Base):   # audit 2026-12-17, findings 6 to 10 and
     def test_an_open_app_whose_name_has_regex_characters_is_seen(self):
         work = self.folder / f'{self.TID}_build'; (work / 'logs').mkdir(parents=True)
         bundle = self.folder / 'Mario + Rabbids (Kingdom) [Battle].app'; app(bundle, self.TID)
-        exe = bundle / 'Contents/MacOS/HorizonNative'; exe.parent.mkdir()
+        exe = bundle / 'Contents/MacOS/AetherNX'; exe.parent.mkdir()
         # a real executable inside the bundle, as a running game's is, built here: a copied Python whose libpython is found through its own folder exits at once on
         # GitHub's runners (the test then saw no open app), and macOS refuses to run a copy of /bin/sleep
         subprocess.run(['cc', '-x', 'c', '-o', str(exe), '-'], input=b'#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n', check=True)

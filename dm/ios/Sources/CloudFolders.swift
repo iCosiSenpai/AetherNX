@@ -26,14 +26,17 @@ enum CloudFolders {
         URL(fileURLWithPath: home).appendingPathComponent("Library/Mobile Documents/iCloud~io~github~icosisenpai~horizonnative/Documents", isDirectory: true)
     }
 
-    /// iCloud Drive › HorizonNative Saves: where the engine's `icloud` value and older builds' Studio kept the saves (`DM_SAVE_SYNC=icloud`).
+    /// The folder `DM_SAVE_SYNC=icloud` names (dm/host/save_sync.c has the same rule): iCloud Drive › AetherNX Saves, or the one of the engine's old name when it is there, since
+    /// saves are in it. Older builds' Studio kept the saves there too.
     static func legacyDrive(home: String = NSHomeDirectory()) -> URL {
-        drive(home: home).appendingPathComponent("HorizonNative Saves", isDirectory: true)
+        let old = drive(home: home).appendingPathComponent(oldSaves, isDirectory: true)
+        return FileManager.default.fileExists(atPath: old.path) ? old : drive(home: home).appendingPathComponent("AetherNX Saves", isDirectory: true)
     }
+    private static let oldSaves = "HorizonNative Saves"
 
-    /// The older places of a title's save that are read and never moved from: its folder in iCloud Drive › HorizonNative Saves.
+    /// The older places of a title's save that are read and never moved from: its folder in either of those.
     static func legacyFolders(titleID: String, home: String = NSHomeDirectory()) -> [URL] {
-        [legacyDrive(home: home).appendingPathComponent(titleID.uppercased(), isDirectory: true)]
+        [oldSaves, "AetherNX Saves"].map { drive(home: home).appendingPathComponent($0, isDirectory: true).appendingPathComponent(titleID.uppercased(), isDirectory: true) }
     }
 
     static func accessible(_ root: URL, fileManager: FileManager = .default) -> Bool {
@@ -216,7 +219,7 @@ enum CloudFolders {
 
     // MARK: Saves that are copied and stay
 
-    /// The saves of a copy-only folder (iCloud Drive › HorizonNative Saves) that this game folder has already dealt with, one line each:
+    /// The saves of a copy-only folder (legacyDrive) that this game folder has already dealt with, one line each:
     /// `<file name> <size> <time>`. The original stays where it is, so without this a game that saved since would be told of two saves for ever.
     private static let copiedRecord = ".aethernx-copied"
 
@@ -288,7 +291,7 @@ enum CloudFolders {
     /// other folders in the same root (`<root>/<title ID>`, a duplicate `<game name> [<title ID>]`, a managed `<game name>` holding the save
     /// directly). Each old save is copied to `<game>/<ID>/save.dmsync`, the copy is checked byte for byte, and then the old copy is moved into
     /// `<game>/Backups/` as `migrated <time> <ID>.dmsync`, a backup the companion lists; other old entries of an ID folder go to
-    /// `<game>/Old copies/<ID>/`. A `copyOnly` folder (the old iCloud Drive › HorizonNative Saves) gives its save and keeps its own copy.
+    /// `<game>/Old copies/<ID>/`. A `copyOnly` folder (legacyDrive) gives its save and keeps its own copy.
     /// Nothing is deleted except a title-ID folder that is empty afterwards. Idempotent: a second run finds nothing to do. Never throws: what
     /// could not be done is in the result, and the save stays where it is.
     @discardableResult

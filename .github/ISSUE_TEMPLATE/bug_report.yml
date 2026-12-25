@@ -30,7 +30,7 @@ body:
   - type: input
     id: commit
     attributes:
-      label: HorizonNative commit
+      label: AetherNX commit
       description: "`git rev-parse --short HEAD` in the checkout you built from (or the date you downloaded it)."
       placeholder: 4639c511
     validations:
@@ -68,7 +68,7 @@ body:
     id: env
     attributes:
       label: Settings and environment overrides
-      description: "Settings you changed on the settings screen or in the Mac settings window, the contents of `env.txt` (`Documents/env.txt` on iOS; `~/Library/Application Support/HorizonNative/<title ID>/env.txt` or `--env-file` for a Mac app), and any `DM_*` variables set in the terminal or by a front end. Write \"none\" if there are none."
+      description: "Settings you changed on the settings screen or in the Mac settings window, the contents of `env.txt` (`Documents/env.txt` on iOS; `~/Library/Application Support/AetherNX/<title ID>/env.txt` or `--env-file` for a Mac app), and any `DM_*` variables set in the terminal or by a front end. Write \"none\" if there are none."
       placeholder: "DM_FPS_TARGET=60\nDM_PRESENT_UPSCALE=metalfx"
     validations:
       required: true
@@ -79,7 +79,7 @@ body:
       description: |
         Run `python3 scripts/bug_report.py <title ID>` to collect the logs, versions and settings into one file to attach (it contains no game files). Or attach the logs yourself:
         Attach the whole log from the start of the run (drag the file here), not excerpts:
-        - Mac app: `~/Library/Logs/HorizonNative/<title ID>.log` (the run before is `<title ID>.prev.log`)
+        - Mac app: `~/Library/Logs/AetherNX/<title ID>.log` (the run before is `<title ID>.prev.log`)
         - Terminal (`--platform mac`): the host's output, e.g. the command followed by `2>&1 | tee run.log`
         - iPhone or iPad: `log.txt` in the Files app under the app's name (the run before is `log.prev.txt`)
         - Graphics problems: also `<title ID>_build/logs/dmsh_build.log` from the build you ran

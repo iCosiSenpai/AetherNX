@@ -1,4 +1,4 @@
-/* HorizonNative game app (the launcher, the in-game menu, the app's notices), Japanese. Keys are the English text in the sources:
+/* AetherNX game app (the launcher, the in-game menu, the app's notices), Japanese. Keys are the English text in the sources:
    the Swift sources of dm/ios/Sources and dm/mac/Launcher.swift, NSLocalizedString in front_ios.m and DmGamepad.m, and the alerts of dm/mac/launcher.c.
    dm/tools/tests/test_launcher_strings.py checks that every text has its translation and that no key is left unused. */
 
@@ -93,7 +93,7 @@
 "Hidden while a controller is connected." = "コントローラの接続中は非表示になります。";
 "Hide %@" = "%@を非表示";
 "Hold Option (⌥) while opening the app to see it again." = "もう一度表示するには、Optionキー（⌥）を押しながらAppを開いてください。";
-"HorizonNative is free and made by iCosiSenpai. A donation keeps it going." = "HorizonNativeは無料で、iCosiSenpaiが開発しています。寄付が開発の継続を支えます。";
+"AetherNX is free and made by iCosiSenpai. A donation keeps it going." = "AetherNXは無料で、iCosiSenpaiが開発しています。寄付が開発の継続を支えます。";
 "How clearly the touch controls show over the game." = "ゲームの上のタッチコントロールがどれだけはっきり見えるかです。";
 "How large the touch controls are." = "タッチコントロールの大きさです。";
 "How much memory the system leaves to this game now. Closing other apps can free some." = "今このゲームが使えるメモリの量です。ほかのアプリを閉じると増えることがあります。";
@@ -242,7 +242,7 @@
 "Starts the game with these settings" = "この設定でゲームを起動します";
 "Stick dead zone" = "スティックのデッドゾーン";
 "Storage is full, so progress was not saved. Free up space and save again." = "ストレージがいっぱいのため、進行状況は保存されませんでした。空き容量を増やしてから、もう一度セーブしてください。";
-"Support HorizonNative" = "HorizonNativeを支援";
+"Support AetherNX" = "AetherNXを支援";
 "Support development" = "開発を支援";
 "Swap A/B and X/Y" = "A/BとX/Yを入れ替える";
 "Switch: A on the right" = "Switch：Aが右";

@@ -541,7 +541,7 @@ struct PlayOptionsData: Sendable {
     /// switches without a path.
     private static func readEnvFiles(game: Game, resources: URL, into result: inout PlayOptionsData) {
         var files: [(path: String, player: Bool)] = []
-        if let dir = game.saveDir ?? game.titleId.map({ NSHomeDirectory() + "/Library/Application Support/HorizonNative/\($0)" }) {
+        if let dir = game.saveDir ?? game.titleId.map({ NSHomeDirectory() + "/Library/Application Support/AetherNX/\($0)" }) {
             files.append(((dir as NSString).appendingPathComponent("env.txt"), true))
         }
         files.append((resources.appending(path: "dm/env.txt").path, false))

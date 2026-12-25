@@ -14,7 +14,7 @@
 "cli.no_engine_recommended" = "여기에서는 이 게임에 권장되는 엔진이 없어요";
 "cli.engine_recommended_missing" = "이 게임에는 {engine}이(가) 권장되지만 설치되어 있지 않아요: ./aethernx engines install {engine}";
 "cli.engine_not_installed" = "{engine}이(가) 설치되어 있지 않아요: ./aethernx engines install {engine}";
-"cli.engine_no_xcode_project" = "{engine}은(는) aethernx가 서명하고 설치할 수 있는 Xcode 프로젝트를 만들지 않아요. 기기에 설치하는 기능은 HorizonNative 및 nxnative 계열 엔진에서 작동해요";
+"cli.engine_no_xcode_project" = "{engine}은(는) aethernx가 서명하고 설치할 수 있는 Xcode 프로젝트를 만들지 않아요. 기기에 설치하는 기능은 AetherNX 및 nxnative 계열 엔진에서 작동해요";
 "scan.no_library" = "보관함 폴더를 지정하세요: ./aethernx scan ~/Games (또는 AETHERNX_LIBRARY 설정)";
 "scan.not_a_folder" = "폴더가 아님";
 "scan.cannot_read" = "읽을 수 없음({reason})";
@@ -282,12 +282,12 @@
 "recommend.none_ios" = "AetherNX가 구동할 수 있는 엔진 중 iPhone 또는 iPad에서 {asked}에 대한 기록이 있는 엔진이 없어요";
 "recommend.no_record" = "{none}. {fallback}";
 "recommend.no_record_others" = "{none}(여기에 있는 기록: {names}, AetherNX가 이 게임에 사용할 수 없음). {fallback}";
-"recommend.builtin_untested" = "내장 엔진 HorizonNative가 게임의 프로필 또는 임시 프로필로 빌드해요(테스트되지 않음)";
-"recommend.builtin_cannot" = "HorizonNative도 빌드할 수 없어요: {reason}";
+"recommend.builtin_untested" = "내장 엔진 AetherNX가 게임의 프로필 또는 임시 프로필로 빌드해요(테스트되지 않음)";
+"recommend.builtin_cannot" = "AetherNX도 빌드할 수 없어요: {reason}";
 "recommend.match_build" = "main 빌드 ID";
 "recommend.match_version" = "버전 {version}";
 "recommend.match_title" = "게임(지정된 버전 없음)";
-"recommend.by_inherited" = "{engine}이(가) HorizonNative의 해당 프로필로 검증함, 여기에서는 재현되지 않음";
+"recommend.by_inherited" = "{engine}이(가) AetherNX의 해당 프로필로 검증함, 여기에서는 재현되지 않음";
 "recommend.by_repository" = "이 저장소";
 /* Who recorded a verification: the engine's own project, not AetherNX */
 "recommend.by_project" = "원본 프로젝트";
@@ -463,10 +463,10 @@
 "card.not_possible" = "여기서는 할 수 없어요";
 "card.by_repository" = "AetherNX가 직접 기록했어요.";
 "card.by_project" = "{engine} 프로젝트가 기록했고, AetherNX가 재현하지는 않았어요.";
-"card.by_shared" = "{engine} 프로젝트가 HorizonNative가 공유하는 프로필로 기록했고, AetherNX가 재현하지는 않았어요.";
-"card.has_profile" = "HorizonNative에 이 버전의 프로필이 있어서 준비할 수 있어요. 어떻게 실행되는지는 기록이 없어요.";
-"card.other_profile" = "HorizonNative에는 이 게임의 다른 버전 프로필이 있어요. 이 버전이 어떻게 실행되는지는 알 수 없어요.";
-"card.provisional" = "이 게임을 아는 엔진이 없어요. HorizonNative가 첫 빌드 때 게임을 살펴보고 임시 프로필을 만들어요. 어떻게 실행되는지는 알 수 없어요.";
+"card.by_shared" = "{engine} 프로젝트가 AetherNX가 공유하는 프로필로 기록했고, AetherNX가 재현하지는 않았어요.";
+"card.has_profile" = "AetherNX에 이 버전의 프로필이 있어서 준비할 수 있어요. 어떻게 실행되는지는 기록이 없어요.";
+"card.other_profile" = "AetherNX에는 이 게임의 다른 버전 프로필이 있어요. 이 버전이 어떻게 실행되는지는 알 수 없어요.";
+"card.provisional" = "이 게임을 아는 엔진이 없어요. AetherNX가 첫 빌드 때 게임을 살펴보고 임시 프로필을 만들어요. 어떻게 실행되는지는 알 수 없어요.";
 "card.only_built" = "{engine}(으)로 빌드된 적은 있지만, 실행된다는 기록은 없어요.";
 "card.only_declared" = "{engine} 제작자는 지원한다고 하지만, 실행된다는 기록은 없어요.";
 "card.version_none" = "본편";

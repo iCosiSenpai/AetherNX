@@ -1,5 +1,5 @@
 name: Feature request
-description: Ask for something HorizonNative does not do yet
+description: Ask for something AetherNX does not do yet
 body:
   - type: markdown
     attributes:
@@ -17,7 +17,7 @@ body:
     id: proposal
     attributes:
       label: What you propose
-      description: How it could work, and the parts of HorizonNative it touches, if you know them.
+      description: How it could work, and the parts of AetherNX it touches, if you know them.
     validations:
       required: false
   - type: input

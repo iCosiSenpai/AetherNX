@@ -44,7 +44,7 @@ enum GameExtras {
         if let domain = CloudSaves.domain(for: game), let cloud = CloudSaves.setting(domain: domain).folder {
             return isOwnFolder(cloud, titleID: id, home: home) ? cloud : (cloud as NSString).appendingPathComponent(id)
         }
-        return home + "/Library/Application Support/HorizonNative/\(id)"
+        return home + "/Library/Application Support/AetherNX/\(id)"
     }
 
     /// A cloud folder that is the game's alone (iCloud Drive › AetherNX › its name, or a folder named by its title ID), not one every game shares.
@@ -105,7 +105,7 @@ enum GameExtras {
 
     /// The engine's own default on this Mac is `<DM_ROOT>/cheats`: a game's local folder keeps that name, so the cheats its Mac menu lists stay.
     static func cheatsFolder(in base: String, home: String = NSHomeDirectory()) -> String {
-        (base as NSString).appendingPathComponent(base.hasPrefix(home + "/Library/Application Support/HorizonNative/") ? "cheats" : "Cheats")
+        (base as NSString).appendingPathComponent(base.hasPrefix(home + "/Library/Application Support/AetherNX/") ? "cheats" : "Cheats")
     }
 
     /// The note's file name in every language Studio has (the string tables of `strings`) and in the one it runs in. A note written while Studio ran

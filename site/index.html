@@ -74,7 +74,7 @@
       <dt>Rewritten once</dt>
       <dd>A few instructions break Apple's rules: a Switch game uses the register <code>x18</code> freely, and on Apple platforms it belongs to the system. When you build a game, the rewriter moves each of them into a small stub beside the code. It happens once, on your Mac.</dd>
       <dt>A host for the console's system</dt>
-      <dd>When the game asks for a file, a thread or a frame on screen, HorizonNative answers in place of Horizon OS, with the Mac's own services.</dd>
+      <dd>When the game asks for a file, a thread or a frame on screen, AetherNX answers in place of Horizon OS, with the Mac's own services.</dd>
       <dt>Drawn with Metal</dt>
       <dd>The Switch's graphics API, NVN, is implemented on Metal, and every shader the game carries is translated to Metal ahead of time, so a scene does not stutter the first time it appears.</dd>
     </dl>
@@ -84,7 +84,7 @@
 <pre><code><span class="k">ldr</span>   x8, [x19, #0x18]
 <span class="k">add</span>   w9, w9, #1
 <del><span class="k">mov</span>   x18, x8         <i>; x18 is the system's on Apple silicon</i></del><ins><span class="k">b</span>     stub_0040       <i>; moved beside the code, kept in effect</i></ins><span class="k">cbz</span>   w0, done
-<span class="k">bl</span>    nn::fs::OpenFile <i>; answered by HorizonNative</i></code></pre>
+<span class="k">bl</span>    nn::fs::OpenFile <i>; answered by AetherNX</i></code></pre>
   </figure>
 </section>
 
@@ -203,7 +203,7 @@ cd ~/AetherNX && ./aethernx setup && ./aethernx doctor
   <div class="notes">
     <div>
       <h3>The engine</h3>
-      <p><a href="https://github.com/seedds/nxnative">nxnative</a> by <strong>seedds</strong> and its contributors, which did the hard part and keeps doing it: HorizonNative is its fork. It began as <a href="https://github.com/jhaizhou-ops/d2r-mobile">d2r-mobile</a>.</p>
+      <p><a href="https://github.com/seedds/nxnative">nxnative</a> by <strong>seedds</strong> and its contributors, which did the hard part and keeps doing it: AetherNX's engine is its fork. It began as <a href="https://github.com/jhaizhou-ops/d2r-mobile">d2r-mobile</a>.</p>
       <p>Inside it: the <strong>Ryujinx</strong> team's shader translator, <strong>Khronos</strong>' SPIRV-Cross and Vulkan headers, libvpx, dav1d, stb_vorbis, deko3d's texture layout and NVIDIA's FLIP.</p>
     </div>
     <div>
@@ -225,7 +225,7 @@ cd ~/AetherNX && ./aethernx setup && ./aethernx doctor
 
 <footer class="foot">
   <div class="foot-brand"><img src="icon.png" alt="" width="40" height="40"><div><strong>AetherNX</strong><span>© 2026 Alessio Cosi (iCosiSenpai)</span></div></div>
-  <p>AetherNX is free to use for the games you own. Its apps are under the <a href="https://github.com/iCosiSenpai/AetherNX/blob/main/LICENSE">PolyForm Strict License</a>; the HorizonNative engine, a fork of nxnative (© 2026 seedds), is under the MIT License. The AetherNX name and logo are not licensed (<a href="https://github.com/iCosiSenpai/AetherNX/blob/main/TRADEMARKS.md">TRADEMARKS.md</a>).</p>
+  <p>AetherNX is free to use for the games you own. Its apps are under the <a href="https://github.com/iCosiSenpai/AetherNX/blob/main/LICENSE">PolyForm Strict License</a>; the AetherNX engine, a fork of nxnative (© 2026 seedds), is under the MIT License. The AetherNX name and logo are not licensed (<a href="https://github.com/iCosiSenpai/AetherNX/blob/main/TRADEMARKS.md">TRADEMARKS.md</a>).</p>
   <p>AetherNX contains no game data, keys or firmware: you need your own games and the keys from your own Switch. Nintendo Switch is a trademark of Nintendo. AetherNX is not affiliated with Nintendo or any game publisher.</p>
   <nav class="foot-links" aria-label="Project"><a href="https://github.com/iCosiSenpai/AetherNX">GitHub</a><a href="https://github.com/iCosiSenpai/AetherNX/releases">Releases</a><a href="https://github.com/iCosiSenpai/AetherNX/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/iCosiSenpai/AetherNX/discussions">Discussions</a><a href="https://github.com/iCosiSenpai/AetherNX/issues">Report a problem</a></nav>
   <nav class="foot-links" aria-label="Support AetherNX"><a href="https://buymeacoffee.com/icosisenpai">Buy Me a Coffee</a><a href="https://paypal.me/AlessioCosi">PayPal</a></nav>

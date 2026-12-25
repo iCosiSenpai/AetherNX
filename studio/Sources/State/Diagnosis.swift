@@ -206,7 +206,7 @@ final class DiagnosisCenter {
     }
 
     /// Whether an answer is about the run that just closed: the log it read ends then. The app of another engine writes its log elsewhere, and
-    /// the last run of HorizonNative's app of the same game, days ago, is not told as this one.
+    /// the last run of AetherNX's app of the same game, days ago, is not told as this one.
     nonisolated static func isOf(_ answer: Diagnosis, runClosed closed: Date) -> Bool {
         CompatibilityText.moment(answer.ended).map { $0 > closed.addingTimeInterval(-180) } ?? false
     }

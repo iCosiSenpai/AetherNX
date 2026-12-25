@@ -111,7 +111,7 @@ enum EngineWords {
 }
 
 /// A recommendation in the player's words: its evidence, how it matched the version, its date and who recorded it. Never AetherNX's own
-/// verification unless this repository recorded it: nxnative's records that HorizonNative inherits read "verified by nxnative".
+/// verification unless this repository recorded it: nxnative's records that AetherNX inherits read "verified by nxnative".
 enum RecommendationText {
     /// "Gameplay at 59.4 fps", "First frame drawn"; nil with no record.
     static func evidence(level: String?, fps: String?) -> String? {

@@ -1752,7 +1752,7 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
 static DmAmiiboMenuDelegate *g_amiibo_menu;
 static DmCheatsMenuDelegate *g_cheats_menu;   // NSMenu keeps its delegate unretained
 // Screenshots: Window → Take Screenshot (⌘⇧S) or a controller's Capture / Share button saves the next presented frame asynchronously at the game's cropped presented
-// resolution (before window scaling; SDR skips the inverse tone map, PQ HDR decodes to SDR) as a PNG in DM_ALBUM_DIR (default ~/Pictures/HorizonNative/<title ID>/, as hle_album.c).
+// resolution (before window scaling; SDR skips the inverse tone map, PQ HDR decodes to SDR) as a PNG in DM_ALBUM_DIR (default ~/Pictures/AetherNX/<title ID>/, as hle_album.c).
 @interface DmShotOverlay : NSView @end
 @implementation DmShotOverlay
 - (NSView *)hitTest:(NSPoint)p { (void)p; return nil; }   // flash and toast never intercept mouse/pointer clicks
@@ -1762,7 +1762,7 @@ static uint64_t g_shot_seq;
 static NSString *shot_dir(void) {
     const char *env = getenv("DM_ALBUM_DIR");
     if (env && *env) return @(env);
-    return [NSHomeDirectory() stringByAppendingFormat:@"/Pictures/HorizonNative/%016llX", (unsigned long long)DM_GAME_PROGRAM_ID];
+    return [NSHomeDirectory() stringByAppendingFormat:@"/Pictures/AetherNX/%016llX", (unsigned long long)DM_GAME_PROGRAM_ID];
 }
 static void shot_toast(NSString *text, int flash) {
     NSView *cv = g_win.contentView; if (!cv) return;

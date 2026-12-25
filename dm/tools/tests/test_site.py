@@ -17,7 +17,7 @@ class SiteTests(unittest.TestCase):
     def test_macos_requirement_matches_the_built_in_engine(self):
         sys.path.insert(0, str(ROOT / 'scripts'))
         engine_adapters = importlib.import_module('engine_adapters')
-        self.assertIn(f"macOS {engine_adapters.HORIZONNATIVE['macos_min']} or later", PAGE)
+        self.assertIn(f"macOS {engine_adapters.BUILT_IN['macos_min']} or later", PAGE)
 
     def test_filter_leaves_the_shelf_a_tab_stop(self):
         # the filter hides spines, one of which holds the shelf's only tabindex 0: the shelf hands it on

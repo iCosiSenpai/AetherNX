@@ -441,7 +441,7 @@ class Nvn(Base):
         self.assertTrue(want(g(pairs=True), 'g18p', False, {}))   # the archive is made of them
         self.assertTrue(want(g(pairs=True), 'g18p', False, {'IOS_PULL': '0'}))   # an offline archive always keeps pulling libraries
         self.assertTrue(want(g(), 'g18p', False, {}))   # no offline archive: runtime lists can still need pulling entries
-        self.assertEqual(nsp.ios_gpus(''), 'g18p')   # HorizonNative's default (game.py DEFAULT_IOS_GPUS)
+        self.assertEqual(nsp.ios_gpus(''), 'g18p')   # AetherNX's default (game.py DEFAULT_IOS_GPUS)
         self.assertEqual(nsp.ios_gpus('none'), 'none')
         self.assertEqual(nsp.ios_gpus('g16p'), 'g16p')
         self.assertEqual(nsp.ios_gpus('applegpu_g19p,g18p'), 'applegpu_g19p,g18p')

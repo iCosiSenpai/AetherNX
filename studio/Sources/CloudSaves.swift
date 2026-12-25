@@ -28,9 +28,9 @@ enum CloudSaves {
         CloudFolders.native(home: home).path
     }
 
-    /// iCloud Drive › HorizonNative Saves, the folder `DM_SAVE_SYNC=icloud` names: one to choose in the iPhone app's Cloud saves too.
+    /// iCloud Drive › AetherNX Saves (or the folder an older version made), the one `DM_SAVE_SYNC=icloud` names: one to choose in the iPhone app's Cloud saves too.
     static func driveFolder(home: String = NSHomeDirectory()) -> String {
-        home + "/Library/Mobile Documents/com~apple~CloudDocs/HorizonNative Saves"
+        CloudFolders.legacyDrive(home: home).path
     }
 
     /// iCloud Drive › AetherNX: one folder per game, named after it, holding its save (in a folder named by its title ID, where the engine syncs it),
@@ -366,7 +366,7 @@ enum CloudSaves {
 
     /// `DM_SAVE_SYNC` in the game's own env.txt, which wins over the saved folder (docs/frontends.md): shown, since Studio's choice then has no effect.
     static func envOverride(titleID: String, home: String = NSHomeDirectory()) -> String? {
-        guard let text = try? String(contentsOfFile: "\(home)/Library/Application Support/HorizonNative/\(titleID)/env.txt", encoding: .utf8) else { return nil }
+        guard let text = try? String(contentsOfFile: "\(home)/Library/Application Support/AetherNX/\(titleID)/env.txt", encoding: .utf8) else { return nil }
         return envValue("DM_SAVE_SYNC", in: text)
     }
 

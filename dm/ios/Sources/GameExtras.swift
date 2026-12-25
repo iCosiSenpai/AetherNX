@@ -330,12 +330,12 @@ enum GameExtras {
     // MARK: The Mac app
 
     /// The folder the Mac app's game folder is found from, as Studio has it (GameExtras.folder): the cloud folder DM_SAVE_SYNC names, iCloud Drive ›
-    /// HorizonNative Saves for `icloud`, else, with cloud saves off, the app's own folder in Application Support (`<home>/Library/Application Support/HorizonNative/<title ID>`,
+    /// AetherNX Saves for `icloud` (CloudFolders.legacyDrive), else, with cloud saves off, the app's own folder in Application Support (`<home>/Library/Application Support/AetherNX/<title ID>`,
     /// its own by its name).
     static func macCloud(saveSync: String?, titleID: String, home: String = NSHomeDirectory()) -> String {
         if let s = saveSync, s.hasPrefix("/") { return s }
-        if saveSync == "icloud" { return home + "/Library/Mobile Documents/com~apple~CloudDocs/HorizonNative Saves" }
-        return home + "/Library/Application Support/HorizonNative/" + titleID.uppercased()
+        if saveSync == "icloud" { return CloudFolders.legacyDrive(home: home).path }
+        return home + "/Library/Application Support/AetherNX/" + titleID.uppercased()
     }
 
     /// The Mac app's mods from its game folder's mods.json (dm/mac/launcher.c mods_and_cheats): the RomFS folders, first wins, or nil when the folder has

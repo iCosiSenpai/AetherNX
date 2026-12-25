@@ -11,12 +11,12 @@
                                                                              its game.tsv build rows; the others: the games their recomplauncher.json names,
                                                                              which adds a game and changes no record), the other engines' rows kept
   python3 scripts/verified_games.py check                                    the file's format (the tests run it too)
-  python3 scripts/verified_games.py list [--title TID] [--json]              the records as the recommendation reads them: with those HorizonNative inherits from
+  python3 scripts/verified_games.py list [--title TID] [--json]              the records as the recommendation reads them: with those AetherNX inherits from
                                                                              nxnative where its profile covers them (inherited_from)
   The recommendation (recommend()): among the records of the game's version (its main build, else its version) on the platform asked for, from engines that can
     make that output here, the best by evidence level, then a measured frame rate, then a record that names the platform, then the most recent date;
-    HorizonNative on a tie. No record of that version:
-    HorizonNative, which builds any game from its profile or a provisional one, untested."""
+    AetherNX on a tie. No record of that version:
+    AetherNX, which builds any game from its profile or a provisional one, untested."""
 import argparse
 import contextlib
 import csv
@@ -48,7 +48,7 @@ ENGINES = {
     'NX 18 X2.0.3': ('nx18', 'X2.0.3', 'https://github.com/kencalx/NX18/blob/7037a21b7f878054ae5b5ffaaae270fc4e96e777/README.md'),
     'nxkit 0.18.4': ('nxkit', '0.18.4', 'https://github.com/v0lumehi/nxkit/blob/967d685407b608feef14edc98c0c65cebbd7540e/docs/titles.md'),
     'nxnative-nobc (A16 variant)': ('nxnative-nobc', 'f46dd8aab324', 'https://github.com/mianmuhammadse/nxnative-nobc/blob/f46dd8aab3248afd95086b936586be7ae2af2655/README.md'),
-    'HorizonNative': ('horizonnative', '', 'https://github.com/iCosiSenpai/AetherNX/blob/main/dm/games/{tid}/validated.tsv'),
+    'AetherNX': ('horizonnative', '', 'https://github.com/iCosiSenpai/AetherNX/blob/main/dm/games/{tid}/validated.tsv'),
     'd2r-mobile 2.3.9': ('d2r-mobile', '2.3.9', 'https://github.com/jhaizhou-ops/d2r-mobile/releases/tag/v2.3.9'),
     'd2r-metal 2.1.0': ('d2r-metal', '2.1.0', 'https://github.com/PowerBeef/d2r-metal/releases/tag/v2.1.0'),
     'SkywardRecomp 0.9.0': ('skywardrecomp', '0.9.0', 'https://github.com/Ramasanjaya22/SkywardRecomp/blob/eaccd1b16805967e528179aa883203047f566793/recomplauncher.json'),
@@ -449,8 +449,8 @@ def profile_covers(r):
 
 
 def with_inherited(rs):
-    """The rows, each with inherited_from ('' for a source's own record), and after each nxnative record that HorizonNative's profile covers, the same record
-    as HorizonNative's with inherited_from 'nxnative' and by 'source project': verified by nxnative with the profile HorizonNative shares, not reproduced
+    """The rows, each with inherited_from ('' for a source's own record), and after each nxnative record that AetherNX's profile covers, the same record
+    as AetherNX's with inherited_from 'nxnative' and by 'source project': verified by nxnative with the profile AetherNX shares, not reproduced
     here. Worked out from the profiles as they are, so a sync of nxnative's profiles moves it without regenerating the file"""
     out = []
     for r in rs:
@@ -463,7 +463,7 @@ def with_inherited(rs):
 def recommend(title_id, platform='mac', number='', display='', build='', offer=None, names=None):
     """The engine to build title_id at that version with for platform ('mac' or 'ios'): {engine, why, record, candidates}. offer(engine id) → (offered, reason,
     installed) says whether an engine can make it here (engine_adapters.offer); names(engine id) its name. Records of another version or platform do not count.
-    Ranked by (version match, level, measured, platform named, date); a tie goes to HorizonNative, then to an installed engine. HorizonNative also holds the
+    Ranked by (version match, level, measured, platform named, date); a tie goes to AetherNX, then to an installed engine. AetherNX also holds the
     nxnative records its profile covers (with_inherited), so nxnative wins only where it is ahead: a version or build that profile does not cover, or a title
     with no profile here"""
     tid = title_id.upper()
@@ -525,7 +525,7 @@ def main(argv=None):
     r.add_argument('--engine', choices=('nxnative', 'skywardrecomp', 'retri'), required=True)
     r.add_argument('--revision', help='the commit to read (default: the one the catalog pins)')
     sub.add_parser('check', help="the file's format")
-    ls = sub.add_parser('list', help='the records of a title as the recommendation reads them, with those HorizonNative inherits (inherited_from)')
+    ls = sub.add_parser('list', help='the records of a title as the recommendation reads them, with those AetherNX inherits (inherited_from)')
     ls.add_argument('--title', help='a title ID (default: every title)')
     ls.add_argument('--json', action='store_true')
     a = ap.parse_args(argv)
