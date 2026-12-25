@@ -148,10 +148,14 @@ static void launcher_done(void) { [g_root startGame]; }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [weakSelf showFiles]; });
 }
 - (void)showHint:(NSString *)text {   // why the game cannot start, centered over the black screen
-    UILabel *lb = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 40, 40)];
-    lb.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    UILabel *lb = [UILabel new];   // laid out by constraints: viewDidLoad runs before the view has its size, and a frame inset from an empty one shows nothing
+    lb.translatesAutoresizingMaskIntoConstraints = NO; lb.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody]; lb.adjustsFontForContentSizeCategory = YES;
     lb.numberOfLines = 0; lb.textAlignment = NSTextAlignmentCenter; lb.textColor = UIColor.whiteColor;
     lb.text = text; [self.view addSubview:lb]; self.hint = lb;
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[[lb.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor], [lb.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+                                              [lb.widthAnchor constraintLessThanOrEqualToConstant:560], [lb.leadingAnchor constraintGreaterThanOrEqualToAnchor:safe.leadingAnchor constant:24],
+                                              [lb.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:16]]];
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
