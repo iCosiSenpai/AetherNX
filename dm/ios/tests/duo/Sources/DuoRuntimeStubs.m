@@ -112,6 +112,7 @@ s2_pad *dm_switch2_pads(void) { return NULL; }
 void dm_switch2_rumble(const dm_haptic_state *state) { (void)state; }
 
 int front_ios_boot_ok(void) { return 1; }
+NSString *dm_documents(void) { return NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject; }   // main.m
 void front_ios_boot(void) {}
 bool dm_show_launcher(void *viewController, void (*done)(void)) { (void)viewController; (void)done; return false; }
 
