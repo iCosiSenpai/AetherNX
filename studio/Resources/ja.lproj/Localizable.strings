@@ -1785,6 +1785,8 @@
 "Without spending" = "お金をかけずに";
 "Star on GitHub" = "GitHubでスター";
 "AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser." = "AetherNXはiCosiSenpaiが作る無料のAppで、すべての機能はこれからも無料です。寄付は開発の継続を支えます。各ボタンはブラウザでページを開きます。";
+"Made with love by iCosiSenpai" = "iCosiSenpaiが愛を込めて作りました";
+"Opens AetherNX on GitHub" = "GitHubでAetherNXを開きます";
 
 /* What's New 2.3.0 */
 "Code mods go into your games" = "コードModをゲームに組み込み";

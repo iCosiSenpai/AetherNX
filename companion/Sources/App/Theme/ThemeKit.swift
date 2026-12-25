@@ -27,6 +27,8 @@ struct ThemedButtonStyle: ButtonStyle {
     enum Role { case primary, plain }
 
     var role: Role = .plain
+    /// Over a picture: a plain button takes a translucent grey ground and white words there, whatever the look's own are.
+    var overPicture = false
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
     @Environment(\.isEnabled) private var isEnabled
@@ -35,11 +37,11 @@ struct ThemedButtonStyle: ButtonStyle {
         let primary = role == .primary
         configuration.label
             .font(.headline)
-            .foregroundStyle(primary ? palette.primaryInk : palette.controlInk)
+            .foregroundStyle(primary ? palette.primaryInk : overPicture ? .white : palette.controlInk)
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
-            .background(primary ? palette.primaryFill : palette.control, in: .rect(cornerRadius: palette.controlRadius))
+            .background(primary ? palette.primaryFill : overPicture ? Color(white: 0.45, opacity: 0.55) : palette.control, in: .rect(cornerRadius: palette.controlRadius))
             .overlay(RoundedRectangle(cornerRadius: palette.controlRadius, style: .continuous).strokeBorder(palette.controlStroke, lineWidth: 1))
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
             .animation(motion.animation(.press), value: configuration.isPressed)
@@ -176,15 +178,21 @@ struct GameIcon: View {
     /// them high and small, so the title is never under them.
     var initialsAt: Alignment = .center
     var initialsScale: CGFloat = 0.34
+    @Environment(\.displayScale) private var displayScale
+
+    /// The colours of a game with no picture, made from its name.
+    static func ground(of game: GameFolder) -> LinearGradient {
+        LinearGradient(colors: [hue(game, 0), hue(game, 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     var body: some View {
         GeometryReader { geo in
             Group {
-                if let url = game.iconURL, let image = UIImage(contentsOfFile: url.path) {
+                if let url = game.iconURL, let image = Artwork.image(url, points: geo.size.width, scale: displayScale) {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
                     ZStack(alignment: initialsAt) {
-                        LinearGradient(colors: [hue(0), hue(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        Self.ground(of: game)
                         Text(verbatim: initials)
                             .font(.system(size: geo.size.width * initialsScale, weight: .bold, design: .rounded))
                             .foregroundStyle(.white.opacity(0.95))
@@ -203,7 +211,7 @@ struct GameIcon: View {
         return String(words.prefix(2).compactMap(\.first)).uppercased()
     }
 
-    private func hue(_ shift: Double) -> Color {
+    private static func hue(_ game: GameFolder, _ shift: Double) -> Color {
         let seed = game.name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
         return Color(hue: (Double(seed % 360) / 360 + shift).truncatingRemainder(dividingBy: 1), saturation: 0.55, brightness: 0.72)
     }

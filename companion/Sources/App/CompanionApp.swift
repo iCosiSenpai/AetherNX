@@ -61,6 +61,7 @@ struct RootView: View {
         .environment(\.palette, palette)
         .environment(\.motion, motion)
         .environment(\.zoomSpace, zoom)
+        .environment(\.ambientHeld, player.running != nil || navigator.showsMac || navigator.showsSettings)
         .tint(palette.accent)
         .foregroundStyle(palette.ink)
         .preferredColorScheme(palette.colorScheme)

@@ -31,12 +31,42 @@ struct SettingsPaneList: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 5)   // the focus ring goes around a row: the scroll view would cut its sides
+            SettingsSignature()
+                .padding(.horizontal, 15)
+                .padding(.vertical, 12)
         }
         .scrollIndicators(.never)
         .padding(.horizontal, -5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Settings"))
         .onChange(of: selection.settingsPane) { _, pane in withAnimation(motion.standard) { grounded = pane } }
+    }
+}
+
+/// Under the list of panes, in every theme: the maintainer's donation pages (Settings › General has them with what costs nothing), and who makes AetherNX, which
+/// opens its page on GitHub.
+private struct SettingsSignature: View {
+    @Environment(\.studioPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rectangle().fill(palette.ink.opacity(0.12)).frame(height: 1).padding(.bottom, 4)
+            Link(destination: Links.coffee) { Label { Text(verbatim: "Buy Me a Coffee") } icon: { Image(systemName: "cup.and.saucer") } }
+            Link(destination: Links.payPal) { Label { Text(verbatim: "PayPal") } icon: { Image(systemName: "creditcard") } }
+            Link(destination: Links.repository) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "heart.fill").foregroundStyle(palette.problem).accessibilityHidden(true)
+                    Text("Made with love by iCosiSenpai").multilineTextAlignment(.leading)
+                }
+            }
+            .help(Text("Opens AetherNX on GitHub"))
+            .accessibilityHint(Text("Opens AetherNX on GitHub"))
+        }
+        .font(.callout)
+        .foregroundStyle(palette.ink.opacity(0.75))
+        .buttonStyle(.plain)
+        .pointerStyle(.link)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -8,6 +8,16 @@ enum CompanionTheme: String, CaseIterable, Identifiable, Sendable {
     case applePremium, nextGenConsole, luxuryGaming, neoJapanese
 
     var id: String { rawValue }
+
+    /// A proper name, the same in every language.
+    var name: String {
+        switch self {
+        case .applePremium: "Apple Premium"
+        case .nextGenConsole: "Next-Gen Console"
+        case .luxuryGaming: "Luxury Gaming"
+        case .neoJapanese: "Neo Japanese"
+        }
+    }
 }
 
 /// The motion the phone plays: `full` as drawn, `reduced` crossfades only, `off` plays no animation of the app's own.

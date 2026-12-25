@@ -9,7 +9,6 @@ struct GameView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
-    @ScaledMetric(relativeTo: .body) private var cover: CGFloat = 112
     @State private var notAnswering = false
     @State private var editMode: EditMode = .inactive
     /// The backup a row's Restore asked for. The page asks to confirm, not the row: a List makes its rows as they come on screen, and one off screen shows no alert.
@@ -19,20 +18,29 @@ struct GameView: View {
     /// Why a game the Companion holds could not start.
     @State private var failure: String?
     @State private var removing = false
+    /// The page is scrolled past its opening: the picture behind it gives way to the rows' words.
+    @State private var isPastHeader = false
 
     var body: some View {
         if let game = store.game(id) {
             ScrollViewReader { proxy in
                 List {
                     header(game)
-                    SavesSection(game: game, restoring: $restoring, working: $savesWorking).id("saves")
-                    ModsSection(game: game, editMode: $editMode).id("mods")
-                    CheatsSections(game: game).id("cheats")
-                    folderSection(game).id("folder")
+                    Group {
+                        SavesSection(game: game, restoring: $restoring, working: $savesWorking).id("saves")
+                        ModsSection(game: game, editMode: $editMode).id("mods")
+                        CheatsSections(game: game).id("cheats")
+                        folderSection(game).id("folder")
+                    }
+                    .listRowBackground(palette.theme == .nextGenConsole ? Color(hex: 0x0F2331) : palette.surface)
                 }
                 .scrollContentBackground(.hidden)
-                .background(palette.window)
-                .listRowBackground(palette.surface)
+                .background { ground(game).ignoresSafeArea() }
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 180 } action: { _, past in
+                    withAnimation(motion.animation(.page)) { isPastHeader = past }
+                }
+                .onScrollPhaseChange { _, phase in if phase == .interacting { AmbientGate.shared.touched() } }
+                .scrollEdgeEffectHidden(palette.colorScheme == .dark && !isPastHeader, for: .top)
                 .onAppear {
                     // `-section saves|mods|cheats|folder` scrolls there (screenshots, and checking a page in the Simulator)
                     let args = ProcessInfo.processInfo.arguments
@@ -128,150 +136,117 @@ struct GameView: View {
         }
     }
 
-    /// Apple Premium: the cover beside the name on a white card, Play below.
+    /// What is behind the page: the game's picture from edge to edge in the two dark looks, the look's ground in the light ones.
+    private func ground(_ game: GameFolder) -> some View {
+        ZStack(alignment: .top) {
+            palette.window
+            switch palette.theme {
+            case .nextGenConsole: ConsoleStage(game: game).opacity(isPastHeader ? 0.25 : 1)
+            case .luxuryGaming: LuxuryBackdrop(game: game).containerRelativeFrame(.vertical) { height, _ in height * 0.6 }.opacity(isPastHeader ? 0.2 : 1)
+            case .neoJapanese:
+                AmbientLight(game: game)
+                    .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
+                    .mask { LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                    .opacity(isPastHeader ? 0.4 : 1)
+            case .applePremium: EmptyView()
+            }
+        }
+    }
+
+    /// Apple Premium: the picture as a wide card with light crossing it, the cover lifted over its edge, the words on white.
     private func appleHeader(_ game: GameFolder) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 16) {
-                GameIcon(game: game)
-                    .frame(width: 96, height: 96)
-                    .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(game.name)
-                        .font(palette.titleFont)
-                        .foregroundStyle(palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let version = game.manifest?.version {
-                        Text("Version \(version)")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.secondary)
-                    }
-                    installLabel(game)
-                }
+            ZStack {
+                GamePicture(game: game)
+                AmbientLight(game: game)
             }
-            playButton(game)
-        }
-        .padding(.vertical, 4)
-    }
-
-    /// Next-Gen Console: the picture as a band under the ground, the name over its foot, Play across.
-    private func consoleHeader(_ game: GameFolder) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ZStack(alignment: .bottomLeading) {
-                GameIcon(game: game, cornerScale: 0, initialsAt: .topLeading, initialsScale: 0.14)
-                    .frame(maxWidth: .infinity)
-                    .aspectRatio(1.35, contentMode: .fit)
-                    .overlay(LinearGradient(stops: [.init(color: palette.window.opacity(0), location: 0.3), .init(color: palette.window.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom))
-                VStack(alignment: .leading, spacing: 8) {
-                    installLabel(game)
-                        .textCase(.uppercase)
-                        .tracking(1.6)
-                        .font(.caption.weight(.bold))
-                    Text(game.name)
-                        .font(palette.titleFont)
-                        .foregroundStyle(palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let version = game.manifest?.version {
-                        Text("Version \(version)")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.secondary)
-                    }
-                }
-                .padding(16)
-            }
-            .clipShape(.rect(cornerRadius: palette.radius, style: .continuous))
-            playButton(game)
-        }
-        .padding(.vertical, 4)
-    }
-
-    /// Luxury Gaming: the cover and the serif name, a row of figures with rules between them, and the gold Play.
-    private func luxuryHeader(_ game: GameFolder) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+            .frame(height: 200)
+            .clipShape(.rect(cornerRadius: 24, style: .continuous))
             HStack(alignment: .bottom, spacing: 16) {
-                GameIcon(game: game)
-                    .frame(width: cover, height: cover)
-                    .shadow(color: .black.opacity(0.4), radius: 14, y: 8)
-                VStack(alignment: .leading, spacing: 6) {
-                    installLabel(game)
-                        .textCase(.uppercase)
-                        .tracking(2)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.headingInk)
-                    Text(game.name)
-                        .font(palette.titleFont)
-                        .foregroundStyle(palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                GameIcon(game: game, cornerScale: 0.18)
+                    .frame(width: 96, height: 96)
+                    .overlay(RoundedRectangle(cornerRadius: 96 * 0.18, style: .continuous).strokeBorder(.white, lineWidth: 3))
+                    .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+                installLabel(game).padding(.bottom, 4)
             }
-            figures(game)
+            .padding(.leading, 16)
+            .padding(.top, -64)
+            VStack(alignment: .leading, spacing: 4) {
+                name(game, font: .title.weight(.bold))
+                version(game)
+            }
             playButton(game)
         }
         .padding(.vertical, 4)
     }
 
-    /// The figures of a game in two rows of two, each with a rule above it: the version, the save, the mods and the cheats on.
-    private func figures(_ game: GameFolder) -> some View {
-        let cells: [(LocalizedStringKey, String)] = [
-            ("Version", game.manifest?.version ?? "–"),
-            ("Saves", game.save == nil ? String(localized: "None") : String(localized: "In iCloud")),
-            ("Mods", "\(game.modsOn)"),
-            ("Cheats", "\(game.cheatsOnCount)"),
-        ]
-        return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-            ForEach(0..<2, id: \.self) { row in
-                GridRow {
-                    ForEach(0..<2, id: \.self) { column in
-                        let cell = cells[row * 2 + column]
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(cell.0)
-                                .font(.caption)
-                                .foregroundStyle(palette.secondary)
-                            Text(verbatim: cell.1)
-                                .font(.headline)
-                                .foregroundStyle(palette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 10)
-                        .padding(.horizontal, 12)
-                        .accessibilityElement(children: .combine)
-                        .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1) }
-                    }
-                }
+    /// Next-Gen Console: the picture from edge to edge, panning under its beams, the name large at its foot, Play across.
+    private func consoleHeader(_ game: GameFolder) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 8) {
+                installLabel(game)
+                    .textCase(.uppercase)
+                    .tracking(1.6)
+                    .font(.caption.weight(.bold))
+                name(game, font: .largeTitle.weight(.heavy))
+                version(game)
             }
+            .shadow(color: .black.opacity(0.5), radius: 10, y: 2)
+            .frame(maxWidth: .infinity, minHeight: 330, alignment: .bottomLeading)
+            playButton(game)
         }
+        .padding(.bottom, 4)
     }
 
-    /// Neo Japanese: the game's number in the library, its name (set vertically when it is a short Japanese title), the state and Play.
+    /// Luxury Gaming: the game on its stage, its figures between rules, and the gold Play.
+    private func luxuryHeader(_ game: GameFolder) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            LuxuryStage(game: game, height: 280, hasBackdrop: false)
+                .padding(.horizontal, -20)
+            LuxuryFigures(game: game)
+            playButton(game)
+        }
+        .padding(.bottom, 4)
+    }
+
+    /// Neo Japanese: the game's number, its name set very large (in a column when it is a short Japanese title), and the picture on its sun.
     private func neoHeader(_ game: GameFolder) -> some View {
         let number = store.games.firstIndex { $0.id == game.id } ?? 0
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 16) {
             NumberLabel(number: number + 1, of: store.games.count)
-            HStack(alignment: .top, spacing: 16) {
-                GameIcon(game: game)
-                    .frame(width: 96, height: 96)
-                if isJapaneseTitle(game.name) {
+            if isJapaneseTitle(game.name) {
+                HStack(alignment: .top, spacing: 16) {
                     VerticalTitle(text: game.name)
-                        .font(palette.titleFont)
+                        .font(.system(.largeTitle, weight: .black))
                         .foregroundStyle(palette.ink)
-                } else {
-                    Text(game.name)
-                        .font(palette.titleFont)
-                        .foregroundStyle(palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    NeoPicture(game: game)
                 }
+            } else {
+                name(game, font: .system(.largeTitle, weight: .black))
+                NeoPicture(game: game).frame(maxWidth: 320).frame(maxWidth: .infinity)
             }
             VStack(alignment: .leading, spacing: 4) {
-                if let version = game.manifest?.version {
-                    Text("Version \(version)")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.secondary)
-                }
+                version(game)
                 installLabel(game)
             }
             playButton(game)
         }
         .padding(.vertical, 4)
+    }
+
+    private func name(_ game: GameFolder, font: Font) -> some View {
+        Text(verbatim: game.name)
+            .font(font)
+            .foregroundStyle(palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private func version(_ game: GameFolder) -> some View {
+        if let version = game.manifest?.version {
+            Text("Version \(version)").font(.subheadline).foregroundStyle(palette.secondary)
+        }
     }
 
     private func play(_ game: GameFolder) {

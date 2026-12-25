@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **Games inside AetherNX Companion.** With the Companion on the device, Install puts a game inside it, and Play starts it there: no app per game, and no App ID per game. Settings › iPhone & iPad › **Where games go** keeps each game its own app instead (`./aethernx install <game folder> --in-companion` on the command line). The save of the game's own app comes along the first time. `./aethernx companion ipa --game <game folder>` makes one IPA with your games inside, for SideStore, AltStore, Feather or Sideloadly.
+- **The Companion's four themes are four different pages**, with the light and motion they have on the Mac: banners to swipe over a grid of covers (Apple Premium), the game filling the screen with its covers at the foot (Next-Gen Console), a showroom with one game on the stage (Luxury Gaming), a magazine to turn with its index (Neo Japanese). The light rests in Low Power Mode, on a hot device, while a game runs and when nobody touches the screen.
+- **The Companion's Settings are buttons that open pages of their own**: Appearance, Library, Mac, Help and Support AetherNX.
+- **Who makes AetherNX, and how to support it**, in the Settings of AetherNX and of the Companion.
 
 ## 2.4.1
 

@@ -191,20 +191,28 @@ The first version is in the tree: [`LinkWire.swift`](../companion/Sources/Core/L
 
 The companion takes the four themes of AetherNX Studio: Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese. Each has its own structure, adapted to touch, and not only its palette ([`companion/Sources/App/Theme/`](../companion/Sources/App/Theme)). The values are Studio's (`StudioPalette`), copied, not shared code: the companion compiles without Studio's files.
 
-- **Apple Premium** (light): white cards on the system grey, a blue accent. iPhone shows a large-title list of rounded tiles; iPad a split view with a sidebar of Library, Mac and Settings.
-- **Next-Gen Console** (dark): a hero with the selected game's large art, a row of covers with a focus ring, uppercase tracked headings, pill buttons, and a status bar at the foot.
-- **Luxury Gaming** (dark): a near-black ground and gold accent, a serif title (Georgia), a list with a gold bar on the last game opened, and a game page with the cover, a row of figures between rules and a gold Play.
-- **Neo Japanese** (light paper): vermilion and ink, numbered labels ("01 / 04") between rules, and vertical text for a Japanese title.
+- **Apple Premium** (light): a shelf of banners to swipe, one for each of the games saved last, over a grid of every game's cover on white.
+- **Next-Gen Console** (dark): one screen, filled by the current game's picture. The covers are a row at its foot: the one that comes to the front of the row is the game on screen, larger and ringed, and the picture, the name and the light change with it.
+- **Luxury Gaming** (dark): a showroom. One game stands on the stage, its cover in front of its picture, its name in a serif (Georgia), its figures between fine rules and a gold Play. The collection is under it (beside it on a wide screen), and a gold bar slides to the game taken to the stage.
+- **Neo Japanese** (light paper): a magazine. Each game is a spread to turn, with its number, its name set very large and its picture askew on a vermilion sun; under the spreads, an index of words alone between rules. A short Japanese title is set in a column.
+
+The four share the game that is current, so it stays when the theme changes. A game's page opens with the same pieces ([`companion/Sources/App/Library/`](../companion/Sources/App/Library)).
+
+**The light.** Each theme draws its own over the current game's picture, as Studio does: a band crossing Apple Premium's banner, beams and motes in the picture's own colours in Next-Gen Console, a warm spotlight with gold dust in Luxury Gaming, the shade of leaves with a few petals in Neo Japanese ([`AmbientLight.swift`](../companion/Sources/App/Theme/AmbientLight.swift)). They are Core Animation layers that the system's render server plays at 15 to 30 frames a second (up to 60 for the band while it crosses), so the app itself does nothing for a frame. The light holds still, and nothing is drawn again, when Motion is not Full or Reduce Motion is on, in Low Power Mode, on a hot device, while the app is not in front, under a sheet, while a game runs, and after 90 seconds without a touch. A game's picture is decoded once at the size a view shows, in a cache of at most 40 MB that iOS can empty.
 
 Each theme has one appearance, as in Studio: Next-Gen Console and Luxury Gaming are dark, Apple Premium and Neo Japanese light. The companion does not force a dark appearance on a light theme or the reverse.
 
 **Settings** (the gear in the library's toolbar, and the sidebar on iPad) holds:
 
-- *Theme*: four rows, each with a drawn sample of the look (original art), and a note on the appearance of each.
-- *Follow the Mac's Theme*: shown only while a Mac is paired. On, the phone takes the Mac's theme from the link each time it connects ([the `theme` key](#the-links-first-version)); the choice above is kept for when it is off, and for a Mac that sends none.
-- *Motion*: Full, Reduced or Off. Full plays the theme's own motion (its settling or overshooting curve, the zoom from a cover to the game page). Reduced only fades, with no movement or spring. Off plays none of the companion's own animations. iOS still moves its own pages, and Reduce Motion in iOS's Accessibility settings makes Full reduced. Nothing animates at rest: no animation repeats and no timer ticks while a screen is idle.
+- *Appearance*: the four themes, each with a drawn sample of the look (original art); *Follow the Mac's Theme*, shown only while a Mac is paired; and *Motion*. Following, the phone takes the Mac's theme from the link each time it connects ([the `theme` key](#the-links-first-version)); the choice above is kept for when it is off, and for a Mac that sends none. Motion is Full, Reduced or Off. Full plays the theme's light and motion (its settling or overshooting curve, the zoom from a cover to the game page). Reduced only fades, with no movement or spring. Off plays none of the companion's own animations. iOS still moves its own pages, and Reduce Motion in iOS's Accessibility settings makes Full reduced.
+- *Library*: where it is, reading it again, choosing another folder, the demo, and forgetting it.
+- *Mac*: the Mac page.
+- *Help*: What's New, the introduction again, and reporting a problem.
+- *Support AetherNX*: the maintainer's donation pages and the repository.
 
-Text uses Dynamic Type styles up to the accessibility sizes. At those sizes a library row stacks its art above its text, so a title keeps the width of the row. Every control has a label and a 44-point target, and text keeps at least 4.5:1 contrast against its ground in each theme.
+Each is a button that opens a page of its own. Under them, **Made with love by iCosiSenpai** opens the repository on GitHub.
+
+Text uses Dynamic Type styles up to the accessibility sizes. At those sizes buttons go one under the other and the grid has one column, so a title keeps the width of the page. Every control has a label and a 44-point target, and text keeps at least 4.5:1 contrast against its ground in each theme.
 
 The preferences are in the app's UserDefaults under keys without dots: `companionTheme`, `companionMotion`, `companionFollowMac` and `companionMacTheme` (the last Mac theme received).
 

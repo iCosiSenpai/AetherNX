@@ -20,7 +20,7 @@ struct LookChoice: View {
                 LookSample(theme: theme)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: name)
+                    Text(verbatim: theme.name)
                         .font(.headline)
                         .foregroundStyle(palette.ink)
                     Text(summary)
@@ -50,21 +50,12 @@ struct LookChoice: View {
             .accessibilityHidden(true)
     }
 
-    private var name: String {
-        switch theme {
-        case .applePremium: "Apple Premium"
-        case .nextGenConsole: "Next-Gen Console"
-        case .luxuryGaming: "Luxury Gaming"
-        case .neoJapanese: "Neo Japanese"
-        }
-    }
-
     private var summary: String {
         switch theme {
-        case .applePremium: String(localized: "Light: white cards on grey, a blue accent")
-        case .nextGenConsole: String(localized: "Dark: a large picture for the game, and a row of covers")
-        case .luxuryGaming: String(localized: "Dark: gold and a serif, a list with a gold bar")
-        case .neoJapanese: String(localized: "Light paper: vermilion, numbered rules")
+        case .applePremium: String(localized: "Light: banners to swipe, and a grid of covers")
+        case .nextGenConsole: String(localized: "Dark: the game fills the screen, with its covers at the foot")
+        case .luxuryGaming: String(localized: "Dark: a showroom in gold, one game on the stage")
+        case .neoJapanese: String(localized: "Light paper: a magazine to turn, with an index")
         }
     }
 }
