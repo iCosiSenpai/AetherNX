@@ -1864,8 +1864,9 @@ expect(ReleaseNotesText.section(of: version("2.1.0"), in: "# Changelog\n\n## 2.1
 expect(ReleaseNotesText.section(of: version("2.2.0"), in: "## 2.1.0\n\nOne.\n") == nil, "a version the changelog lacks has no notes")
 expect(WhatsNewCatalog.releases(for: [version("2.1.0"), version("2.2.0")]).map(\.version) == [version("2.2.0"), version("2.1.0")],
        "the catalogue lists the releases shown, newest first")
-expect(WhatsNewCatalog.releases.allSatisfy { !$0.highlights.isEmpty && (3...6).contains($0.highlights.count) },
-       "each release has three to six highlights")
+// A patch release (x.y.1 and on) says what it fixed, which may be one thing
+expect(WhatsNewCatalog.releases.allSatisfy { ($0.version.parts[2] > 0 ? 1...6 : 3...6).contains($0.highlights.count) },
+       "each release has three to six highlights, a patch at least one")
 expect(WhatsNewCatalog.releases.flatMap(\.settings).allSatisfy { WhatsNewControl.hasControl($0.setting) },
        "every setting a release reviews has its real control, ambient light's the one AmbientLightControl draws")
 
