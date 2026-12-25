@@ -877,7 +877,8 @@ do {
     expect(held.map(\.name) == ["Another", "Copied by the Mac"], "the games of the app and of Documents, the Mac's copy first, no other framework")
     let mine = held.first { $0.titleId == title }!
     expect(mine.home.path == home.path && mine.version == "1.0.1" && !mine.hasFiles, "a game's folder is Documents/Games/<title ID>, and it says that its files are missing")
-    for name in ["romfs.img", "log.txt", "save/slot", "save-backups/one"] {
+    let made = ["save/slot", "save-backups/one", "save_user2/slot", "save_user2.sync", "save_device/x", "save.users", "system/mii/db", "sdmc/file", "album/shot.png", "Mods/m/x"]
+    for name in ["romfs.img", "log.txt"] + made {
         let file = home.appending(path: name)
         try! fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try! Data("x".utf8).write(to: file)
@@ -895,7 +896,7 @@ do {
     expect(HeldGames.remove(title, asked: Date(timeIntervalSinceNow: -3600), among: held, documents: docs) == "newer" && fm.fileExists(atPath: mine.framework.path),
            "a removal asked before the game was installed again leaves the new copy")
     expect(HeldGames.remove(title.lowercased(), asked: Date(timeIntervalSinceNow: 5), among: held, documents: docs) == "done", "a game is removed as the Mac asked")
-    expect(Set((try? fm.contentsOfDirectory(atPath: home.path)) ?? []) == ["save", "save-backups"], "its code and files are gone, its saves stay")
+    expect(Set((try? fm.contentsOfDirectory(atPath: home.path)) ?? []) == Set(made.map { String($0.split(separator: "/")[0]) }), "its code and files are gone; every player's save, and what they made, stay")
 }
 
 // MARK: Writes in a folder another device may have deleted

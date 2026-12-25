@@ -9,7 +9,7 @@ Games play inside AetherNX Companion, which has a new look.
 - **The Companion's four themes are four different pages**, with the light and motion they have on the Mac: banners to swipe over a grid of covers (Apple Premium), the game filling the screen with its covers at the foot (Next-Gen Console), a showroom with one game on the stage (Luxury Gaming), a magazine to turn with its index (Neo Japanese). The light rests in Low Power Mode, on a hot device, while a game runs and when nobody touches the screen.
 - **The Companion's Settings are buttons that open pages of their own**: Appearance, Library, Mac, Help and Support AetherNX.
 - **Who makes AetherNX, and how to support it**, in the Settings of AetherNX and of the Companion.
-- **Fixed:** `unpack --delete-archives` deleted an archive no game came out of when the folder already held one; removing a game from the Companion keeps Miis, amiibo and the SD card's files too; every file of a game copied to the device is checked; a save's cloud folder is never moved while its game starts; a link to a Mac that stops answering is closed and tried again; two quick changes to a game's mods both stay.
+- **Fixed:** `unpack --delete-archives` deleted an archive no game came out of when the folder already held one; removing a game from the Companion keeps every user's saves, Miis, amiibo and the SD card's files; every file of a game copied to the device is checked; a save's cloud folder is never moved while its game starts; a link to a Mac that stops answering is closed and tried again; two quick changes to a game's mods both stay.
 
 ## 2.4.1
 

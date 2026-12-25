@@ -27,10 +27,18 @@ from tool_messages import T
 
 GAMES = 'Documents/Games'
 OWN_APP = 'io.github.icosisenpai.horizonnative.'   # the bundle ID of a game's own app starts so (build_ipa.sh DM_BUNDLE_ID)
-# What the player made with a game, in its own app's Documents as in the Companion: saves and their backups, the state of their cloud copy, screenshots, the SD card, Miis and
-# amiibo (system), mods and cheats. Carried over once, when the Companion's copy has no save yet; removing a game in the Companion keeps the same (HeldGames.swift, remove)
-PLAYER_MADE = ('save', 'save-backups', 'save.sync', 'album', 'sdmc', 'system', 'Mods', 'Cheats', 'Backups')
-PLAYER_FILES = (*PLAYER_MADE, 'pso_user.tsv')   # the last: the pipelines the game asked for, which spare its first minutes
+# What the player made with a game, in its own app's Documents as in the Companion, beside its saves: screenshots, the SD card, Miis and amiibo (system), mods and cheats.
+# Carried over once, when the Companion's copy has no save yet; removing a game in the Companion keeps the same (HeldGames.swift, isKept)
+PLAYER_MADE = ('album', 'sdmc', 'system', 'Mods', 'Cheats', 'Backups')
+SAVE_WORK = re.compile(r'\.(work|new|lock|sync-tmp|part|tmp|partial)$')   # what a commit or a sync writes on its way: never a save
+
+
+def of_a_save(name):
+    """A file or folder of the game's saves: user 1's (save), users 2 to 8 (save_user2 …), the device's (save_device), the list of users (save.users), and each one's backups
+    and state of its cloud copy: everything of a save starts with its name (docs/frontends.md)"""
+    return name.startswith('save') and not SAVE_WORK.search(name)
+
+
 SPARE = 500_000_000   # left free after the copy: the game writes its pipelines and saves, and a full iPhone stops both
 
 
@@ -171,11 +179,15 @@ def carry_player_files(dev, title, companion, folder, bundle_id=None):
     names carried. Each is copied beside its place, compared with the app's own and only then put there, the save last: a copy cut off is no save, and the next install
     starts again. Raises InstallError then. bundle_id: the one the app was signed under, when the team could not have the usual one (install.json)"""
     app = Device(dev, OWN_APP + title.lower(), companion.run)
-    if bundle_id and bundle_id != app.bundle_id and not app.listing('/Documents/save'): app = Device(dev, bundle_id, companion.run)
-    if companion.listing(f'/{folder}/save') or not app.listing('/Documents/save'): return []
+    if bundle_id and bundle_id != app.bundle_id and not app.listing('/Documents'): app = Device(dev, bundle_id, companion.run)
+    names = app.listing('/Documents')
+    saves = [n for n in names if of_a_save(n)]
+    if companion.listing(f'/{folder}/save') or not any(app.listing(f'/Documents/{n}') for n in saves): return []
+    # the pipelines the game asked for (pso_user.tsv) spare its first minutes; user 1's save goes last: with it there, the carry is done
+    wanted_names = [*(n for n in (*PLAYER_MADE, 'pso_user.tsv') if n in names), *(n for n in saves if n != 'save'), *(['save'] if 'save' in saves else [])]
     done = []
     with tempfile.TemporaryDirectory(prefix='aethernx-save-') as tmp:
-        for name in sorted(PLAYER_FILES, key=lambda n: n == 'save'):
+        for name in wanted_names:
             kind = app.kind(f'/Documents/{name}')
             if not kind or companion.size(f'/{folder}/{name}') > 0 and companion.kind(f'/{folder}/{name}') == 'S_IFREG' or companion.sizes(f'/{folder}/{name}'): continue   # the Companion's own stays
             local, there, part = Path(tmp) / name, f'/{folder}/{name}', f'/{folder}/{name}.part'
@@ -262,7 +274,7 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
         report.end(False, why); report.say(di.messages.wrap('[RED] ', T('companion.game_copy_failed', device=dev['name'], reason=why)))
         return 1
     own = di.remembered(work)
-    if 'save' in carry_player_files(dev, title, there, place, own.get('bundle_id') if own.get('device') == dev['udid'] else None): report.say(T('companion.game_save_carried'))
+    if any(of_a_save(n) for n in carry_player_files(dev, title, there, place, own.get('bundle_id') if own.get('device') == dev['udid'] else None)): report.say(T('companion.game_save_carried'))
     report.end(True)
 
     # the game's files, once

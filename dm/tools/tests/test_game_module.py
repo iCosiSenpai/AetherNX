@@ -133,20 +133,30 @@ class Module(unittest.TestCase):
         app = self.tmp / 'device' / 'TEAM.io.example.game' / 'Documents'   # signed under the team's own bundle ID
         for name in ('save', 'system/mii', 'sdmc'): (app / name).mkdir(parents=True)
         (app / 'save' / 'slot').write_text('progress'); (app / 'system' / 'mii' / 'db').write_text('miis'); (app / 'save.sync').write_text('state'); (app / 'log.txt').write_text('no')
+        for name in ('save_user2', 'save.work'): (app / name).mkdir()
+        (app / 'save_user2' / 'slot').write_text('the other player'); (app / 'save.users').write_text('names'); (app / 'save.work' / 'half').write_text('no')
         (self.home / 'Mods').mkdir(parents=True); (self.home / 'Mods' / 'mine').write_text('here'); (app / 'Mods').mkdir(); (app / 'Mods' / 'theirs').write_text('there')
         carry = lambda: gm.carry_player_files(DEV, TITLE, self.there, self.place, 'TEAM.io.example.game')   # noqa: E731
-        self.box.cut = 'slot'
+        self.box.cut = 'last'; (app / 'save' / 'last').write_text('whole')
         with self.assertRaises(di.InstallError) as e: carry()
         self.assertEqual(e.exception.args[0].code, 'companion.game_save_failed'); self.assertFalse((self.home / 'save').exists())   # no save rather than half of one
         self.box.cut = ''
         self.assertEqual(carry(), ['save'])   # the rest came the first time, and stays
+        self.assertEqual((self.home / 'save_user2' / 'slot').read_text(), 'the other player'); self.assertEqual((self.home / 'save.users').read_text(), 'names')
+        self.assertFalse((self.home / 'save.work').exists())
         self.assertEqual(((self.home / 'save' / 'slot').read_text(), (self.home / 'system' / 'mii' / 'db').read_text(), (self.home / 'save.sync').read_text()), ('progress', 'miis', 'state'))
         self.assertEqual([p.name for p in (self.home / 'Mods').iterdir()], ['mine']); self.assertFalse((self.home / 'log.txt').exists())
+
+    def test_a_second_player_alone_is_carried_too(self):
+        app = self.tmp / 'device' / (gm.OWN_APP + TITLE.lower()) / 'Documents'; (app / 'save').mkdir(parents=True); (app / 'save_user3').mkdir()
+        (app / 'save_user3' / 'slot').write_text('theirs'); self.home.mkdir(parents=True)
+        self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), ['save_user3'])
 
     def test_the_companion_keeps_what_the_mac_carries(self):
         swift = (REPO / 'companion/Sources/Core/HeldGames.swift').read_text()
         kept = re.search(r'playerMade: Set<String> = \[([^\]]*)\]', swift)
         self.assertEqual(set(re.findall(r'"([^"]+)"', kept[1] if kept else '')), set(gm.PLAYER_MADE))
+        self.assertIn('name.hasPrefix("save")', swift)   # and everything of a save (of_a_save)
 
     def test_two_games_in_one_ipa_count_their_stages_on(self):
         report = di.Report(True, 2)

@@ -54,9 +54,13 @@ enum HeldGames {
                         hasFiles: files.contains { fm.fileExists(atPath: $0.path) })
     }
 
-    /// What the player made with a game: saves, their backups and the state of their cloud copy, screenshots, the SD card, Miis and amiibo (`system`), mods and cheats.
-    /// The Mac carries the same over from the game's own app (scripts/game_module.py, PLAYER_MADE; a test compares the two lists).
-    static let playerMade: Set<String> = ["save", "save-backups", "save.sync", "album", "sdmc", "system", "Mods", "Cheats", "Backups"]
+    /// What the player made with a game, beside its saves: screenshots, the SD card, Miis and amiibo (`system`), mods and cheats. The Mac carries the same over from the
+    /// game's own app (scripts/game_module.py, PLAYER_MADE; a test compares the two lists).
+    static let playerMade: Set<String> = ["album", "sdmc", "system", "Mods", "Cheats", "Backups"]
+
+    /// Everything of a save starts with its name: user 1's (`save`), users 2 to 8 (`save_user2` …), the device's (`save_device`), the list of users (`save.users`), and each
+    /// one's backups and state of its cloud copy (docs/frontends.md).
+    static func isKept(_ name: String) -> Bool { name.hasPrefix("save") || playerMade.contains(name) }
 
     /// The held games as the phone tells its Mac: with the bytes each takes. Reads the folders: off the main thread.
     static func told(_ games: [HeldGame], documents: URL) -> [LinkGame] {
@@ -92,7 +96,7 @@ enum HeldGames {
     static func remove(_ game: HeldGame) -> Bool {
         let fm = FileManager.default
         var ok = true
-        for name in (try? fm.contentsOfDirectory(atPath: game.home.path)) ?? [] where !playerMade.contains(name) {
+        for name in (try? fm.contentsOfDirectory(atPath: game.home.path)) ?? [] where !isKept(name) {
             if (try? fm.removeItem(at: game.home.appending(path: name))) == nil { ok = false }
         }
         return ok
