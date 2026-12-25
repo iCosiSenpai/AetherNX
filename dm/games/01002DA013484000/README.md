@@ -1,6 +1,6 @@
 # The Legend of Zelda: Skyward Sword HD (`01002DA013484000`)
 
-Update 1.0.1 (v65536) over the base game, SDK 11.4.0. Nintendo's Wii-era engine, ported by Tantalus, on NVN. Modules `main`, `subsdk0` (GLSLC, NVN's runtime shader compiler), `subsdk1` (NintendoSDK_movie) and `sdk`. Tested on the Mac only, from a new game through the opening to Skyloft: 60 fps, about 1.8 GB resident, no red lines. Combat, the Sailcloth, flight, the dungeons and the iPhone are not tested here; the reporter of issue #928 played on through the Sailcloth tutorial on 1.0.0 and 1.0.1.
+Update 1.0.1 (v65536) over the base game, SDK 11.4.0. Nintendo's Wii-era engine, ported by Tantalus, on NVN. Modules `main`, `subsdk0` (GLSLC, NVN's runtime shader compiler), `subsdk1` (NintendoSDK_movie) and `sdk`. Tested on the Mac, from a new game through the opening to Skyloft: 60 fps, about 1.8 GB resident, no red lines. Combat, the Sailcloth, flight, and the dungeons are not tested here; the reporter of issue #928 played on through the Sailcloth tutorial on 1.0.0 and 1.0.1.
 
 ## What it needs
 
@@ -22,6 +22,10 @@ No rewriter cuts of its own, no `patches.py`.
 - **Dark cinematic cast reported again after typed outputs (issue #928, 2026-11-16).** On 1.0.1, M1 Pro / macOS 26, the reporter found `d1b58260` clean and `8d62601f` dark, bisecting to `c75f0126`, with 2,470 shaders and no red lines in both builds. A general [typed-output logic-state binding defect](../../../docs/reference/rendering.md#logic-operations-through-a-library-of-its-own) is corrected and covered by generated-reflection GPU replay. A matching pass capture and a Skyward Sword gameplay retest remain open; the reported fog regression is not yet confirmed fixed.
 - **A torn movie picture (issue #497, host fix landed; game retest open).** That report saw a horizontal band near the top of `THP/Demo01_01.webm`, rows from two successive pictures, reproduced twice on clean `main` on an M3 Max (not reproduced in 114 shots on an Apple M6 here). Native-texture movie frames now upload directly from a reusable resident linear staging ring via a single GPU blit ([A native-texture movie's upload mixes two frames](../../../docs/reference/movies.md#a-native-texture-movies-upload-mixes-two-frames)), eliminating the live-storage race in synthetic 1080p stress runs (0/400 torn); retest on the actual opening movie remains open.
 - **Dash speed from a tilted stick (issue #928, not reproduced).** That report has Link running at dash speed without B at some diagonal angles, because a host stick can go outside the circle a Switch stick stays in, and proposes scaling every stick back onto the circle in `hle_hid.c`. In the Academy hall, a full diagonal for 1.2 s and the opposite diagonal on the circle for 1.2 s brought Link back to the same spot, so the game showed no extra speed at that angle. A shallower angle was inconclusive, the camera having turned. The change would reach every game, so it waits for a measurement.
+
+## iPhone
+
+On an iPhone 17 Pro Max (iOS 27.2.1, 2026-12-25, `./aethernx install`, chain `71e04d248bac`): the opening movie, the title and the file list over Skyloft at 60 fps (frame time p50 16.67 ms, p95 16.8 ms), about 1.5 GB of memory, thermal state nominal, no red lines. **Quit Game** ends the app in under a second. In the background for 191 s behind another app, started without a debugger, it kept its process and came back at 60 fps. Play from a new game, sound by ear and motion controls are not tested there.
 
 ## Mac routes
 
