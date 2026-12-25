@@ -75,7 +75,7 @@ struct PlayOptionsDetails: View {
                 Text("The game's Mac app uses them at every start, from AetherNX, the Finder or the Dock, and its own settings window shows the same choices. Only the ones that differ from the tested defaults are kept, so a later build's defaults still reach you.")
                     .font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 12)
-                Button("Reset to Tested Defaults") { reset(list, data: data) }
+                Button("Reset to Tested Defaults", role: .destructive) { reset(list, data: data) }
                     .disabled(!hasSavedChoices(list, data: data) || isRunning || data.domain == nil)
                     .help("Forgets the choices kept for this game, so it starts with its tested defaults.")
             }

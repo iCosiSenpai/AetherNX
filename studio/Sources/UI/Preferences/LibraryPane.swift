@@ -52,7 +52,7 @@ struct PreferencesLibraryPane: View {
                     PreferencePath(folder)
                     Spacer(minLength: 8)
                     PreferenceIconButton(title: "Show in Finder", systemImage: "magnifyingglass") { Finder.reveal(folder) }
-                    PreferenceIconButton(title: "Remove from the List", systemImage: "minus.circle") { model.removeLibraryFolder(folder) }
+                    PreferenceIconButton(title: "Remove from the List", systemImage: "minus.circle", role: .destructive) { model.removeLibraryFolder(folder) }
                 }
             }
             scanState

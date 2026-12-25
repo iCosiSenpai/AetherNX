@@ -133,7 +133,7 @@ struct ExtrasDetails: View {
             Button { Finder.reveal(mod.path) } label: { Image(systemName: "folder") }
                 .accessibilityLabel(Text("Show in Finder"))
                 .help("Show in Finder")
-            Button { trashing = mod } label: { Image(systemName: "trash") }
+            Button(role: .destructive) { trashing = mod } label: { Image(systemName: "trash").foregroundStyle(.paletteProblem) }
                 .disabled(working || Library.isReadOnly)
                 .accessibilityLabel(Text("Move to Trash…"))
                 .help("Move to Trash…")

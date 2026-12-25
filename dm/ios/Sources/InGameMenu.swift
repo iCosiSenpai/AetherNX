@@ -647,7 +647,7 @@ struct InGameMenuView: View {
         MenuToggle(title: String(localized: "Touch feedback"), about: model.choices.about("DM_TOUCH_HAPTICS"), isOn: $model.haptics, note: fixedNote("DM_TOUCH_HAPTICS"), disabled: model.choices.isFixed("DM_TOUCH_HAPTICS"),
                    changed: model.changed("DM_TOUCH_HAPTICS", on: model.haptics), focused: nav.isFocused(.haptics), tint: tint).id(MenuItem.haptics)
         MenuAction(title: String(localized: "Reset touch controls"), about: String(localized: "Positions, size, opacity, visibility and the buttons shown back to the defaults"), symbol: "arrow.counterclockwise",
-                   focused: nav.isFocused(.reset), tint: tint, action: model.resetControls).id(MenuItem.reset)
+                   role: .destructive, focused: nav.isFocused(.reset), tint: tint, action: model.resetControls).id(MenuItem.reset)
     }
 }
 

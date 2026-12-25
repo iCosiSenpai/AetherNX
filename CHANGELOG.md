@@ -6,9 +6,11 @@
 - **From a game's settings you can go back to the Companion's library**, with a button at the top of the screen, and your choices are kept. Before, closing the app was the only way out.
 - **A game's options, before it starts and in its menu, wear the Companion's look**: all four, on the iPhone and iPad. Prepare the game again to have them.
 - **The options are in order.** The main ones first, then a button for each group: Game, Picture, Screen, Sound, Controls, Rumble and Performance, each with a page of its own. The menu during the game works the same way: Picture, Controllers, Touch controls and Performance. The Mac app's settings window has the same groups.
+- **What deletes or resets is red**, on the Mac, in the Companion and in the games' menu: remove a game, a build or an engine, delete saved data, forget a device, reset the options.
 - **Every option has an info button** that says in plain words what it does and what it costs, in 12 languages.
 - **Fixed in the Companion:** choosing a theme while *Follow the Mac's Theme* was on changed nothing on screen. The theme you choose now shows at once and turns that switch off, and the tick is always on the theme on screen.
 - **A game's settings screen on the iPhone opens upright too.** It was only sideways, as the game is. The game still plays sideways, and *Rotation* locks both as before. Prepare the game again to have it.
+- **Fixed on iPhone and iPad:** turning the device and back left some touch controls a little away from their place, more so for the ones moved with the layout editor. They now return to where they were.
 
 ## 2.5.0
 

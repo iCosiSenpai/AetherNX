@@ -128,7 +128,7 @@ jobs:
               return False
 
           run_c = any(not is_non_c_file(p) for p in files)
-          run_ios = run_c or any(p.startswith('dm/ios/') and not p.startswith('dm/ios/tests/') for p in files)
+          run_ios = run_c or any(p.startswith('dm/ios/') and (p.startswith('dm/ios/tests/duo/') or not p.startswith('dm/ios/tests/')) for p in files)
           run_tool_linux = any(not is_gui_only_file(p) for p in files)
           run_tool_mac = any(not (is_gui_only_file(p) or is_pure_doc_file(p)) for p in files)
           run_cov_c = run_c
@@ -607,6 +607,15 @@ jobs:
         run: |
           mkdir -p logs
           python3 dm/ios/tools/build_smoke.py --output "$RUNNER_TEMP/ios-smoke" 2>&1 | tee logs/ios-build.log
+      # Compiled, not run (dm/ios/tests/duo/README.md): the tests call the touch controls' own functions, so a renamed one breaks here
+      - name: The layout and input harness compiles, with its tests
+        run: |
+          mkdir -p logs
+          cd dm/ios/tests/duo
+          xcodegen generate --spec project.yml
+          xcodebuild build-for-testing -project DuoHarness.xcodeproj -scheme DuoHarness -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/duo-harness" CODE_SIGNING_ALLOWED=NO > ../../../../logs/duo-harness.log 2>&1 \
+            || { grep -E 'error:|Undefined symbols|^  "_' ../../../../logs/duo-harness.log || true; tail -20 ../../../../logs/duo-harness.log; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

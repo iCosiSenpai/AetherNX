@@ -1469,9 +1469,10 @@ struct ResetSettings: View {
     @ObservedObject var m: LauncherModel
     @ObservedObject var nav: LauncherNav
     let tint: GameTint
+    @Environment(\.look) private var look
 
     var body: some View {
-        Button("Reset to Tested Defaults") { m.reset() }
+        Button(role: .destructive) { m.reset() } label: { Text("Reset to Tested Defaults").foregroundStyle(look.danger) }
             #if os(macOS)
             .controlSize(.small)
             .help("Every setting goes back to what this game was tested with. Your choices are forgotten when you press Play.")

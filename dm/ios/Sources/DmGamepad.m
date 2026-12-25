@@ -271,7 +271,8 @@ static int cp_handle_key(GCKeyCode code, BOOL pressed);   // Controller applet p
     NSHashTable<id> *_textEditing;                 // active UITextField / UITextView editors; weak so a deallocated field never sticks editing on
     DmLayout _layout;
     UITouch *_game[16];                            // touches on the game's touch screen by finger slot
-    CGPoint _offs[G_N];                            // each group's offset from its home, in layout units (u)
+    CGPoint _offs[G_N];                            // each group's offset from its home, in layout units (u), as the player put it
+    CGPoint _shown[G_N];                           // the same as drawn: kept on this screen at this size (keepOnScreen), so turning the screen and back leaves _offs alone
     BOOL _swapFace;                                // A/B and X/Y swapped on the touch diamond
     signed char _vis[2][P_N];                      // per layout (0 = 2D, 1 = 3D): 0 = built-in default, 1 = on, 2 = off
     BOOL _editing; int _dragGroup; UITouch *_dragTouch; CGPoint _dragFrom, _offFrom;   // the layout editor: the group a finger moves
@@ -505,7 +506,7 @@ static BOOL isExactInt(id value, int *out) {
     CGFloat u; if (_layout.separated) { CGRect s = self.safe; u = MIN(MIN(s.size.height / 430.0, s.size.width / 700.0), 1.3); } else u = MIN(self.bounds.size.height / 430.0, 1.3);
     return u * g_pad_scale;
 }
-- (CGPoint)off:(int)g { CGFloat u = self.u; return CGPointMake(_offs[g].x * u, _offs[g].y * u); }   // a group's offset from the layout editor
+- (CGPoint)off:(int)g { CGFloat u = self.u; return CGPointMake(_shown[g].x * u, _shown[g].y * u); }   // a group's offset from the layout editor
 static CGPoint plus(CGPoint a, CGPoint b) { return CGPointMake(a.x + b.x, a.y + b.y); }
 static CGPoint side(CGRect s, int right, CGFloat dx, CGFloat y) { return CGPointMake(right ? CGRectGetMaxX(s) - dx : CGRectGetMinX(s) + dx, y); }
 - (BOOL)portraitControls { return _layout.separated && self.bounds.size.height > self.bounds.size.width; }
@@ -772,12 +773,12 @@ int front_web_touch(void);
         CGPoint p = [t locationInView:self];
         if (phase == 0 && !_dragTouch) {
             int g = [self groupAt:p]; if (g < 0) continue;
-            _dragTouch = t; _dragGroup = g; _dragFrom = p; _offFrom = _offs[g];
+            _dragTouch = t; _dragGroup = g; _dragFrom = p; _offFrom = _shown[g];
         } else if (t == _dragTouch && phase == 1) {
-            _offs[_dragGroup] = CGPointMake(_offFrom.x + (p.x - _dragFrom.x) / u, _offFrom.y + (p.y - _dragFrom.y) / u);
+            _shown[_dragGroup] = CGPointMake(_offFrom.x + (p.x - _dragFrom.x) / u, _offFrom.y + (p.y - _dragFrom.y) / u);
             CGPoint a = [self anchor:_dragGroup]; CGRect in = CGRectInset(self.bounds, 28, 28);   // kept on screen
             CGFloat cx = fmin(fmax(a.x, CGRectGetMinX(in)), CGRectGetMaxX(in)), cy = fmin(fmax(a.y, CGRectGetMinY(in)), CGRectGetMaxY(in));
-            _offs[_dragGroup].x += (cx - a.x) / u; _offs[_dragGroup].y += (cy - a.y) / u;
+            _shown[_dragGroup].x += (cx - a.x) / u; _shown[_dragGroup].y += (cy - a.y) / u; _offs[_dragGroup] = _shown[_dragGroup];
             [self setNeedsLayout];
         } else if (t == _dragTouch && phase == 2) _dragTouch = nil;
     }
@@ -868,12 +869,13 @@ static void placeLabel(CATextLayer *t, CGPoint c, CGFloat fs) {
 }
 
 - (void)keepOnScreen {   // a group moved near an edge at one size can leave the screen at a larger one (or a smaller screen): pulled back in, the menu button above all
+    memcpy(_shown, _offs, sizeof _shown);   // from the player's own places each time: a pull never adds to the one before
     CGFloat u = self.u; CGRect in = CGRectInset(self.bounds, 28, 28);
     if (u <= 0 || CGRectIsEmpty(in)) return;
     for (int g = 0; g < G_N; g++) {
         CGPoint a = [self anchor:g];
         CGFloat cx = fmin(fmax(a.x, CGRectGetMinX(in)), CGRectGetMaxX(in)), cy = fmin(fmax(a.y, CGRectGetMinY(in)), CGRectGetMaxY(in));
-        if (cx != a.x || cy != a.y) { _offs[g].x += (cx - a.x) / u; _offs[g].y += (cy - a.y) / u; }
+        if (cx != a.x || cy != a.y) { _shown[g].x += (cx - a.x) / u; _shown[g].y += (cy - a.y) / u; }
     }
 }
 - (void)layoutSubviews {

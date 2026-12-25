@@ -271,7 +271,7 @@ struct GameView: View {
                 LabeledContent("Title ID") { Text(verbatim: id).font(.callout.monospaced()) }
             }
             if let here = player.game(game.titleId), here.framework.path.hasPrefix(here.home.path) {   // one packed in the app leaves only with it
-                Button(role: .destructive) { removing = true } label: { Label("Remove This Game…", systemImage: "trash") }
+                Button(role: .destructive) { removing = true } label: { Label("Remove This Game…", systemImage: "trash").foregroundStyle(palette.problem) }
             }
             if !game.pending.isEmpty {
                 LabeledContent("Coming from iCloud") { Text(verbatim: game.pending.joined(separator: ", ")).multilineTextAlignment(.trailing) }

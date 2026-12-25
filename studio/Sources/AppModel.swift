@@ -138,6 +138,8 @@ struct Confirmation: Identifiable {
     var title: String
     var message: String
     var actionTitle: String
+    /// It deletes, or replaces what is there: its button is red.
+    var isDestructive = false
     var action: @MainActor () -> Void
 }
 
@@ -501,7 +503,7 @@ final class AppModel {
         let name = engines.shortName(id)
         confirmation = Confirmation(title: String(localized: "Remove \(name)?"),
                                     message: String(localized: "Its downloaded files are deleted from this Mac. The apps built with it and their saves stay, and it can be installed again."),
-                                    actionTitle: String(localized: "Remove")) { [weak self] in self?.uninstallEngine(id) }
+                                    actionTitle: String(localized: "Remove"), isDestructive: true) { [weak self] in self?.uninstallEngine(id) }
     }
 
     private func uninstallEngine(_ id: String) {
@@ -765,7 +767,7 @@ final class AppModel {
         confirmation = Confirmation(
             title: String(localized: "Restore this save of \(game.name)?"),
             message: String(localized: "The save from \(when) takes the place of the one on this Mac, which is kept in the backups (set aside by a restore). With cloud saves on, the game sends it to iCloud Drive at its next start."),
-            actionTitle: String(localized: "Restore")) { [weak self] in
+            actionTitle: String(localized: "Restore"), isDestructive: true) { [weak self] in
             guard let self else { return }
             guard !self.isOpen(game) else {
                 self.errorMessage = String(localized: "Quit \(game.name), then restore its save.")
@@ -984,7 +986,7 @@ final class AppModel {
                 confirmation = Confirmation(
                     title: String(localized: "Free the space held by Time Machine snapshots?"),
                     message: String(localized: "The first build of \(game.name) needs about \(need) free, and the disk has \(free). macOS keeps \(space.purgeable.fileSize) more in local Time Machine snapshots of files deleted in the last 24 hours. Removing those snapshots frees it now; backups on other disks stay."),
-                    actionTitle: String(localized: "Remove Snapshots and Build")) { [weak self] in
+                    actionTitle: String(localized: "Remove Snapshots and Build"), isDestructive: true) { [weak self] in
                     self?.holdsQueue = true   // the next queued build waits for this one, which the person chose to start
                     Task {
                         guard let self else { return }
@@ -1455,7 +1457,7 @@ final class AppModel {
     /// `of game`: what goes is that game's (its shader cache): the answer is checked again, since its build may have started from the queue
     /// while the question was open.
     func confirmMoveToTrash(_ path: String, of game: Game? = nil, title: String, message: String, then done: (@MainActor () -> Void)? = nil) {
-        confirmation = Confirmation(title: title, message: message, actionTitle: String(localized: "Move to Trash")) { [weak self] in
+        confirmation = Confirmation(title: title, message: message, actionTitle: String(localized: "Move to Trash"), isDestructive: true) { [weak self] in
             if let self, let game, self.jobFor(game)?.isRunning == true || self.isOpen(game) {
                 self.errorMessage = String(localized: "While the game is open or its build runs, nothing of it can be removed.")
                 return

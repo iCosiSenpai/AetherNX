@@ -142,7 +142,7 @@ struct PreferencesSpacePane: View {
             Spacer(minLength: 12)
             Text(verbatim: item.size.fileSize).monospacedDigit().foregroundStyle(palette.secondary)
             if let reason = item.reason {
-                Button("Move to Trash…") { offer(item, reason) }
+                Button("Move to Trash…", role: .destructive) { offer(item, reason) }
                     .disabled(model.space.isComputing || isRunning(item) || Library.isReadOnly)
             }
         }
@@ -176,7 +176,7 @@ struct PreferencesSpacePane: View {
         let freed = String(localized: "Frees \(item.size.fileSize). \(Self.cost(reason))")
         model.confirmation = Confirmation(title: String(localized: "Move “\(item.title)” to the Trash?"),
                                           message: freed,
-                                          actionTitle: String(localized: "Move to Trash")) {
+                                          actionTitle: String(localized: "Move to Trash"), isDestructive: true) {
             guard !isRunning(item) else {
                 model.errorMessage = item.gameID == nil
                     ? String(localized: "An engine or a build is at work: nothing can be removed until it ends.")

@@ -35,7 +35,7 @@ struct PreferencesGeneralPane: View {
                         } else {
                             Text("None")
                         }
-                        Button(downloadArtwork ? "Download Artwork Again…" : "Delete Stored Artwork…") { confirmsArtwork = true }
+                        Button(downloadArtwork ? "Download Artwork Again…" : "Delete Stored Artwork…", role: .destructive) { confirmsArtwork = true }
                             .controlSize(.small)
                             .disabled(stored?.exists != true)
                     }

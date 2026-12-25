@@ -207,7 +207,7 @@ private struct VerdictEditor: View {
                     }
                     HStack(spacing: 8) {
                         Button(showsShare ? "Hide the Text" : "Share…") { save(verdict.word); showsShare.toggle(); copied = false }
-                        Button("Remove") { note = ""; showsShare = false; model.verdicts.set(nil, for: game) }
+                        Button("Remove", role: .destructive) { note = ""; showsShare = false; model.verdicts.set(nil, for: game) }
                     }
                     .controlSize(.small)
                     if showsShare { share(verdict) }

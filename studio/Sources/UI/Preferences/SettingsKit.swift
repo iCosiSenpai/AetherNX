@@ -289,14 +289,15 @@ struct PreferencePath: View {
 struct PreferenceIconButton: View {
     let title: LocalizedStringKey
     let systemImage: String
+    var role: ButtonRole? = nil
     let action: () -> Void
     @Environment(\.studioPalette) private var palette
 
     var body: some View {
-        Button(action: action) {
+        Button(role: role, action: action) {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(role == .destructive ? palette.problem : palette.accent)
         }
         .buttonStyle(.borderless)
         .help(title)

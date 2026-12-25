@@ -145,7 +145,7 @@ struct StorageDetails: View {
                 Divider()
                 DetailsItemRow(systemImage: "cube.transparent", title: Text("Shader cache"),
                                detail: Text("\(shaderCache.size.fileSize) in the build folder. The next build translates every shader again, which can take a long time.")) {
-                    Button("Move Shader Cache to Trash…") {
+                    Button("Move Shader Cache to Trash…", role: .destructive) {
                         model.confirmMoveToTrash(shaderCache.path, of: game, title: String(localized: "Move the shader cache to the Trash?"),
                                                  message: String(localized: "The next build translates every shader again, which can take a long time.")) {
                             reloads += 1
@@ -169,7 +169,7 @@ struct StorageDetails: View {
             if measuring {
                 ProgressView().controlSize(.small)
             } else if available {
-                Button(title) { removal = mode }
+                Button(title, role: .destructive) { removal = mode }
             }
         }
     }
@@ -240,6 +240,7 @@ enum RemovalMode: String, Identifiable {
 /// asks again, naming the size. Refused while the game runs, while its job runs, during another removal, and while its build disk is
 /// missing. Removal goes through `AppModel.remove`, which checks the same again.
 struct RemovalPlanSheet: View {
+    @Environment(\.studioPalette) private var palette
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let game: Game
@@ -465,8 +466,9 @@ struct RemovalPlanSheet: View {
             } else {
                 Button("Delete Permanently…", role: .destructive) { confirmsPermanent = true }
                     .disabled(selected.isEmpty || blocker != nil || working || waitsForSave)
-                Button("Move \(selectedSize.fileSize) to Trash") { run(permanently: false) }
+                Button("Move \(selectedSize.fileSize) to Trash", role: .destructive) { run(permanently: false) }
                     .buttonStyle(.borderedProminent)
+                    .tint(palette.problem)
                     .disabled(selected.isEmpty || blocker != nil || working || waitsForSave)
             }
         }

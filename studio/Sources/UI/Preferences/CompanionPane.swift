@@ -190,7 +190,7 @@ private struct PreferencesPhoneRow: View {
             Toggle("Installs without asking", isOn: Binding(get: { phone.installsWithoutAsking }, set: setInstallsWithoutAsking))
                 .toggleStyle(.checkbox)
                 .help("An install this device asks for, of any game of your library, starts without your OK on this Mac, but only on the iPhone or iPad you allowed. The first one still asks, to know which.")
-            Button("Forget…", action: forget)
+            Button("Forget…", role: .destructive, action: forget)
                 .help("Deletes this device's key on this Mac: it has to pair again before it connects")
         }
     }

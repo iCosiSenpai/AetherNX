@@ -85,7 +85,7 @@ struct StudioRootView: View {
                 .studioSheet(palette)
         }
         .alert(model.confirmation?.title ?? "", isPresented: confirmationShown, presenting: model.confirmation) { confirmation in
-            Button(confirmation.actionTitle) { confirmation.action() }
+            Button(confirmation.actionTitle, role: confirmation.isDestructive ? .destructive : nil) { confirmation.action() }
             Button("Cancel", role: .cancel) {}
         } message: { confirmation in
             Text(verbatim: confirmation.message)
@@ -382,7 +382,7 @@ struct SheetAlerts: ViewModifier {
         content
             .alert(model.confirmation?.title ?? "", isPresented: Binding(get: { enabled && model.confirmation != nil }, set: { if !$0 { model.confirmation = nil } }),
                    presenting: model.confirmation) { confirmation in
-                Button(confirmation.actionTitle) { confirmation.action() }
+                Button(confirmation.actionTitle, role: confirmation.isDestructive ? .destructive : nil) { confirmation.action() }
                 Button("Cancel", role: .cancel) {}
             } message: { confirmation in
                 Text(verbatim: confirmation.message)

@@ -379,7 +379,7 @@ private struct ProfileHead: View {
             .help(Text("Choose a picture; it stays on this Mac"))
             .contextMenu {
                 Button("Choose Picture…", action: choose)
-                Button("Remove Picture") { presentation.picture.remove() }.disabled(presentation.picture.image == nil)
+                Button("Remove Picture", role: .destructive) { presentation.picture.remove() }.disabled(presentation.picture.image == nil)
             }
             VStack(alignment: .leading, spacing: 4) {
                 TextField(text: $presentation.profileName, prompt: Text(verbatim: NSFullUserName()).foregroundStyle(palette.ink)) { Text("Name on the profile") }
@@ -401,7 +401,7 @@ private struct ProfileHead: View {
             }
             Spacer(minLength: 0)
             if presentation.picture.image != nil {
-                PreferenceIconButton(title: "Remove Picture", systemImage: "trash") { presentation.picture.remove() }
+                PreferenceIconButton(title: "Remove Picture", systemImage: "trash", role: .destructive) { presentation.picture.remove() }
             }
         }
         .padding(.horizontal, 10)

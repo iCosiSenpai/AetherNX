@@ -406,7 +406,7 @@ private struct BuildsSection: View {
                             Text("Goes when the Companion opens").foregroundStyle(.secondary)
                             Button("Keep It") { model.companion.keepGame(held.titleId, on: phone) }
                         } else if held.fixed != true {
-                            Button("Remove…") { removing = CompanionGameRemoval(game: held, phone: phone) }
+                            Button("Remove…", role: .destructive) { removing = CompanionGameRemoval(game: held, phone: phone) }
                         }
                     }
                     .font(.system(size: 13))

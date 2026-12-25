@@ -79,7 +79,7 @@ private struct CompanionGameRow: View {
                 Text("Part of the app").font(.callout).foregroundStyle(.secondary)
                     .help(Text("It came inside the IPA of the Companion: it goes only with the app."))
             } else {
-                Button("Remove…", action: remove).accessibilityLabel(Text("Remove \(game.name)"))
+                Button("Remove…", role: .destructive, action: remove).accessibilityLabel(Text("Remove \(game.name)"))
             }
         }
     }

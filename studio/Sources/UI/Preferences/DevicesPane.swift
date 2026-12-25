@@ -210,7 +210,7 @@ struct PreferencesDevicesPane: View {
                 Button("Choose…", action: chooseKey)
                 if !keyPath.isEmpty {
                     Button("Show in Finder") { Finder.reveal(keyPath) }
-                    Button("Remove") { keyPath = ""; keyID = "" }
+                    Button("Remove", role: .destructive) { keyPath = ""; keyID = "" }
                 }
             }
             if !keyPath.isEmpty {
