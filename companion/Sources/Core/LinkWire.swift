@@ -101,8 +101,35 @@ enum LinkPairingLink {
     }
 }
 
+/// A game the Companion holds, as the phone tells its Mac (`games`).
+struct LinkGame: Codable, Equatable, Identifiable, Sendable {
+    var titleId: String
+    var name: String
+    var version: String?
+    /// The bytes it takes on the device: its code and files, without what the player made.
+    var size: Int64?
+    /// It came inside the app (an IPA with games in it): it goes only with the app.
+    var fixed: Bool?
+
+    var id: String { titleId }
+
+    /// At most this many in a line, which is 64 KB at most.
+    static let limit = 200
+
+    /// What a Mac keeps of a list a phone sent: titles that are titles, each once, names of one line.
+    static func checked(_ games: [LinkGame], clean: (String) -> String) -> [LinkGame] {
+        var seen: Set<String> = []
+        return games.prefix(limit).compactMap { game in
+            let title = game.titleId.uppercased()
+            guard title.utf8.count == 16, title.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) }), seen.insert(title).inserted else { return nil }
+            let name = clean(game.name)
+            return LinkGame(titleId: title, name: name.isEmpty ? title : name, version: game.version.map(clean), size: game.size.map { max(0, $0) }, fixed: game.fixed)
+        }
+    }
+}
+
 /// One line of the link that is not a build event: a JSON object on a line of its own. From the Mac it has `link` (`hello`, `paired`, `refused`,
-/// `job`, `answer`); from the phone, `do` (`hello`, `pair`, `install`). A reader ignores the keys it does not know, and a line whose `link` or `do`
+/// `job`, `answer`, `remove`); from the phone, `do` (`hello`, `pair`, `install`, `games`, `removed`). A reader ignores the keys it does not know, and a line whose `link` or `do`
 /// it does not know, so format 1 can grow by keys and by lines.
 struct LinkLine: Codable, Equatable, Sendable {
     /// What the Mac says.
@@ -126,7 +153,8 @@ struct LinkLine: Codable, Equatable, Sendable {
     var id: String?
     /// `answer`: the request it answers (`install`).
     var to: String?
-    /// `job`: running, succeeded, failed, cancelled. `answer`: asked, started, queued, declined, refused.
+    /// `job`: running, succeeded, failed, cancelled. `answer`: asked, started, queued, declined, refused. `removed`: done, absent (it was not there),
+    /// newer (installed again since), fixed (it came inside the app), failed.
     var state: String?
     /// `refused`, and an `answer` that is `refused`: unpaired, format, no-game, no-device, no-engine, busy, mac, expired (no one answered on the
     /// Mac in time).
@@ -148,6 +176,11 @@ struct LinkLine: Codable, Equatable, Sendable {
     /// `hello` from the Mac: the look it shows, as Studio's theme names it (`applePremium`, `nextGenConsole`, `luxuryGaming`, `neoJapanese`). Optional:
     /// a Mac that sends none is one whose look the phone does not follow (Appearance.swift).
     var theme: String?
+    /// `games`: the games the Companion holds, and the bytes free on the device.
+    var games: [LinkGame]?
+    var free: Int64?
+    /// `remove`: when the person asked for it on the Mac, in seconds since 1970. A game installed after that is not the one they meant.
+    var time: Double?
 
     static func mac(_ link: String) -> LinkLine {
         var line = LinkLine()

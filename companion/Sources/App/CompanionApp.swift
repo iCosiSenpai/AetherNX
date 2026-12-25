@@ -84,6 +84,14 @@ struct RootView: View {
         .task(id: store.source) { await store.reload() }
         .task {
             lifecycle.link.onMacTheme = { look.noteMacTheme($0) }
+            lifecycle.link.onRemove = { title, asked, tell in
+                guard player.running == nil else { return tell("failed") }
+                let game = player.game(title)
+                let state = HeldGames.remove(title, asked: asked, among: player.held, documents: .documentsDirectory)
+                tell(state)
+                if state == "done", let game { store.message = String(localized: "The Mac removed \(game.name) from this device. Its saves stay here.") }
+                Task { await store.reload() }
+            }
             // `-page mac|settings` opens that page at launch (screenshots, and checking a page in the Simulator)
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "-page"), i + 1 < args.count {
@@ -104,10 +112,13 @@ struct RootView: View {
             if source == .none, player.held.isEmpty { navigator.showsSettings = false; navigator.showsMac = false }   // the first page is under them
         }
         .onChange(of: store.games, initial: true) { _, _ in publishSnapshot() }
+        .onChange(of: player.held, initial: true) { _, _ in shareGames() }
         .onChange(of: link.isConnected) { _, _ in publishSnapshot() }
         .onChange(of: link.connectedMac) { _, _ in publishSnapshot() }
         .onChange(of: link.pairings) { _, _ in publishSnapshot() }
-        .onChange(of: link.job) { _, job in
+        .onChange(of: link.job) { old, job in
+            // An install just ended: the game it brought shows at once, here and in the list the Mac has
+            if let job, job.isInstall, !job.isRunning, old?.isRunning == true, player.running == nil { Task { await store.reload(); shareGames() } }
             // A job speaks many times a second: its start and end are told at once, what is between once a second
             guard let job, job.isRunning, jobShown == job.id else { jobShown = link.job?.id; return publishSnapshot() }
             guard publishing == nil else { return }
@@ -146,6 +157,18 @@ extension RootView {
     /// The widgets' snapshot, from what the app has now.
     fileprivate func publishSnapshot(leaving: Bool = false) {
         shared.publish(games: store.games, link: link, theme: look.effective(paired: !link.pairings.isEmpty), leaving: leaving)
+    }
+
+    /// The games held here, for the paired Mac to show. Their sizes are read off the main thread.
+    fileprivate func shareGames() {
+        let held = player.held, link = lifecycle.link
+        Task {
+            let documents = URL.documentsDirectory
+            let (games, free) = await Task.detached(priority: .utility) {
+                (HeldGames.told(held, documents: documents), (try? documents.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage)
+            }.value
+            link.share(games, free: free)
+        }
     }
 
     /// A link from outside: a pairing code asks first (the alert above); the companion's own links (a widget's tap) open their page; anything

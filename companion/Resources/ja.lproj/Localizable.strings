@@ -331,3 +331,4 @@
 "Appearance, library, Mac, help and support each have a button and a page of their own." = "外観、ライブラリ、Mac、ヘルプ、応援に、それぞれボタンとページがあります。";
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "テーマごとにページのつくりが変わりました。ここで試せます。選ぶとすぐに反映されます。";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "「フル」ではテーマの光も表示されるようになりました。プレイ中、画面に触れていないとき、低電力モードのときは自動で止まります。";
+"The Mac removed %@ from this device. Its saves stay here." = "Macがこのデバイスから%@を削除しました。セーブデータは残っています。";

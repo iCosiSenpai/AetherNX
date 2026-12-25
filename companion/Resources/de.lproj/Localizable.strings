@@ -331,3 +331,4 @@
 "Appearance, library, Mac, help and support each have a button and a page of their own." = "Erscheinungsbild, Bibliothek, Mac, Hilfe und Unterstützung haben je eine Taste und eine eigene Seite.";
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "Jedes Design ist jetzt eine Seite für sich. Probiere sie hier aus: Die Wahl ist sofort zu sehen.";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "„Voll“ zeigt jetzt auch das Licht des Designs. Es ruht von selbst, während du spielst, wenn niemand den Bildschirm berührt und im Stromsparmodus.";
+"The Mac removed %@ from this device. Its saves stay here." = "Der Mac hat %@ von diesem Gerät entfernt. Die Spielstände bleiben hier.";

@@ -331,3 +331,4 @@
 "Appearance, library, Mac, help and support each have a button and a page of their own." = "外观、资料库、Mac、帮助和支持各有一个按钮和单独的页面。";
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "每个主题现在都是一种独立的页面。在这里试试：选择后立即生效。";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "“完整”现在也会呈现主题的光影。在你玩游戏时、无人触碰屏幕时以及低电量模式下，它会自动停下。";
+"The Mac removed %@ from this device. Its saves stay here." = "Mac 已从此设备移除 %@，存档保留在这里。";

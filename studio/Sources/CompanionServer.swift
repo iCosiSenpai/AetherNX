@@ -24,6 +24,21 @@ struct PairedPhone: Codable, Equatable, Identifiable, Sendable {
     /// The device (its UDID) the person allowed this phone's installs on without asking: the one in the alert they answered. Its name says
     /// nothing (iOS gives an app "iPhone" for a name, and two devices can be called "iPhone"), so an install starts without asking only there.
     var installDevice: String? = nil
+    /// The games its Companion holds and the bytes free there, as it last said, and when; nil for a Companion that never said (before 2.5.0).
+    var games: [LinkGame]? = nil
+    var free: Int64? = nil
+    var gamesSeen: Date? = nil
+    /// The games to take out of its Companion, asked here and not yet done there: sent as soon as it is connected.
+    var removals: [Removal]? = nil
+
+    struct Removal: Codable, Equatable, Sendable {
+        var id: String
+        var titleId: String
+        var name: String
+        var asked: Date
+    }
+
+    func isRemoving(_ title: String) -> Bool { removals?.contains { $0.titleId == title } ?? false }
 
     /// Whether an install this phone asks for, on `udid`, starts without the Mac's alert.
     func autoInstalls(on udid: String) -> Bool { installsWithoutAsking && installDevice == udid }
@@ -112,6 +127,8 @@ final class CompanionServer {
     var onPaired: ((PairedPhone) -> Void)?
     /// A paired, connected phone asked for something (`do`: `install`).
     var onRequest: ((PairedPhone, LinkLine) -> Void)?
+    /// A phone said what became of a game it was asked to take out (`state`: LinkLine.state of `removed`).
+    var onRemoved: ((PairedPhone, PairedPhone.Removal, String) -> Void)?
     /// The look this Mac shows, named as StudioTheme names it, for a phone's hello (`theme`). Read at each hello: the Mac's own preference, the
     /// one Studio's Appearance keeps (`StudioTheme.key`, "studioTheme"), and the proposed look while no choice is made (`StudioTheme.proposed`).
     var theme: () -> String? = { UserDefaults.standard.string(forKey: "studioTheme") ?? "applePremium" }
@@ -384,7 +401,65 @@ final class CompanionServer {
             session.channel.close()   // removed since it connected
             return
         }
-        if action == "install" { onRequest?(phone, line) }
+        switch action {
+        case "install": onRequest?(phone, line)
+        case "games": games(line, of: phone, session)
+        case "removed": removed(line, by: phone)
+        default: break
+        }
+    }
+
+    // MARK: The games a phone holds
+
+    /// The phone's list: kept, so it shows while the phone is away too. Only then are the removals that waited sent: a Companion that tells its games knows the word.
+    private func games(_ line: LinkLine, of phone: PairedPhone, _ session: Session) {
+        guard let told = line.games, let index = identity.phones.firstIndex(where: { $0.id == phone.id }) else { return }
+        identity.phones[index].games = LinkGame.checked(told, clean: Self.clean)
+        identity.phones[index].free = line.free.map { max(0, $0) }
+        identity.phones[index].gamesSeen = Date()
+        onSave?(identity)
+        onChange?()
+        for removal in identity.phones[index].removals ?? [] { send(removal, to: session) }
+    }
+
+    private func send(_ removal: PairedPhone.Removal, to session: Session) {
+        var line = LinkLine.mac("remove")
+        line.id = removal.id
+        line.titleId = removal.titleId
+        line.game = removal.name
+        line.time = removal.asked.timeIntervalSince1970
+        session.channel.send(line)
+    }
+
+    private func removed(_ line: LinkLine, by phone: PairedPhone) {
+        guard let index = identity.phones.firstIndex(where: { $0.id == phone.id }), let removal = identity.phones[index].removals?.first(where: { $0.id == line.id }) else { return }
+        identity.phones[index].removals?.removeAll { $0.id == removal.id }
+        if line.state == "done" || line.state == "absent" { identity.phones[index].games?.removeAll { $0.titleId == removal.titleId } }
+        onSave?(identity)
+        onChange?()
+        onRemoved?(identity.phones[index], removal, line.state ?? "failed")
+    }
+
+    /// Takes a game out of a phone's Companion: now when it is connected, else the next time it is.
+    func removeGame(_ game: LinkGame, phone id: String, at now: Date = Date()) {
+        guard let index = identity.phones.firstIndex(where: { $0.id == id }), game.fixed != true, !identity.phones[index].isRemoving(game.titleId) else { return }
+        let removal = PairedPhone.Removal(id: LinkKeys.newID(), titleId: game.titleId, name: game.name, asked: now)
+        identity.phones[index].removals = (identity.phones[index].removals ?? []) + [removal]
+        onSave?(identity)
+        onChange?()
+        if identity.phones[index].games != nil, let session = sessions.first(where: { $0.phone == id }) { send(removal, to: session) }
+    }
+
+    /// A removal that waits is taken back: by the person, or since the game was just installed again (`phone` nil: on whichever device).
+    func keepGame(_ title: String, phone id: String?) {
+        var changed = false
+        for index in identity.phones.indices where (id == nil || identity.phones[index].id == id) && identity.phones[index].isRemoving(title) {
+            identity.phones[index].removals?.removeAll { $0.titleId == title }
+            changed = true
+        }
+        guard changed else { return }
+        onSave?(identity)
+        onChange?()
     }
 
     private func hello(_ line: LinkLine, _ session: Session) {
@@ -439,7 +514,8 @@ final class CompanionServer {
             return
         }
         let phoneName = Self.clean(line.name ?? "")
-        let phone = PairedPhone(id: id, name: phoneName.isEmpty ? "iPhone" : phoneName, token: token, paired: Date(), installsWithoutAsking: false, key: key, keyID: keyID)
+        var phone = PairedPhone(id: id, name: phoneName.isEmpty ? "iPhone" : phoneName, token: token, paired: Date(), installsWithoutAsking: false, key: key, keyID: keyID)
+        phone.removals = identity.phones.first { $0.id == id }?.removals   // paired again: what it was asked to take out still waits
         for other in sessions where other.phone == id {   // paired again: the token its older connection gave is gone
             other.phone = nil
             other.channel.close()

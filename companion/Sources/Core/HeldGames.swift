@@ -58,6 +58,35 @@ enum HeldGames {
     /// The Mac carries the same over from the game's own app (scripts/game_module.py, PLAYER_MADE; a test compares the two lists).
     static let playerMade: Set<String> = ["save", "save-backups", "save.sync", "album", "sdmc", "system", "Mods", "Cheats", "Backups"]
 
+    /// The held games as the phone tells its Mac: with the bytes each takes. Reads the folders: off the main thread.
+    static func told(_ games: [HeldGame], documents: URL) -> [LinkGame] {
+        games.prefix(LinkGame.limit).map { game in
+            let inside = game.framework.path.hasPrefix(documents.path)
+            let parts = [game.framework, game.home.appending(path: "romfs.img"), game.home.appending(path: "aoc")]
+            return LinkGame(titleId: game.titleId, name: game.name, version: game.version, size: parts.reduce(0) { $0 + bytes($1) }, fixed: inside ? nil : true)
+        }
+    }
+
+    /// The Mac asked to take a game out, at `asked`: what became of it (LinkLine.state of `removed`).
+    static func remove(_ title: String, asked: Date, among games: [HeldGame], documents: URL) -> String {
+        guard let game = games.first(where: { $0.titleId == title.uppercased() }) else { return "absent" }
+        guard game.framework.path.hasPrefix(documents.path) else { return "fixed" }
+        // The folder's own date: the Mac made it again if it installed the game since
+        let made = (try? FileManager.default.attributesOfItem(atPath: game.framework.path)[.modificationDate] as? Date) ?? .distantPast
+        guard made <= asked else { return "newer" }
+        return remove(game) ? "done" : "failed"
+    }
+
+    private static func bytes(_ url: URL) -> Int64 {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey]
+        func size(_ url: URL) -> Int64 {
+            guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else { return 0 }
+            return Int64(values.totalFileAllocatedSize ?? 0)
+        }
+        guard let inside = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys)) else { return size(url) }
+        return inside.reduce(size(url)) { total, item in total + ((item as? URL).map(size) ?? 0) }
+    }
+
     /// Takes a game out of the Companion: its code and files go, what the player made stays for the next time.
     @discardableResult
     static func remove(_ game: HeldGame) -> Bool {

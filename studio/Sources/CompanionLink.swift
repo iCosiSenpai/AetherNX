@@ -118,6 +118,7 @@ final class CompanionHost {
         server.onChange = { [weak self] in self?.refresh() }
         server.onPaired = { [weak self] phone in self?.paired(phone) }
         server.onRequest = { [weak self] phone, line in self?.received(line, from: phone) }
+        server.onRemoved = { [weak self] phone, removal, state in self?.removed(removal, by: phone, state) }
         self.server = server
         name = shown
         server.start()
@@ -217,6 +218,32 @@ final class CompanionHost {
     /// Settings › Companion's checkbox: turned on there, the device is learned at the next request's OK (`approve`).
     func setInstallsWithoutAsking(_ on: Bool, for phone: PairedPhone) {
         server?.setInstallsWithoutAsking(on, phone: phone.id)
+    }
+
+    // MARK: The games in a phone's Companion
+
+    /// Takes a game out of a phone's Companion: at once when it is connected, else as soon as the Companion opens there. The game's saves stay on the phone.
+    func removeGame(_ game: LinkGame, from phone: PairedPhone) {
+        server?.removeGame(game, phone: phone.id)
+        if !connected.contains(phone.id) {
+            model?.log(String(localized: "AetherNX Companion: \(game.name) leaves \(phone.name) the next time the Companion opens there."), kind: .info)
+        }
+    }
+
+    /// The person changed their mind, while the removal waits.
+    func keepGame(_ title: String, on phone: PairedPhone) { server?.keepGame(title, phone: phone.id) }
+
+    /// A game was just installed: a removal asked before must not take the new copy.
+    func installed(_ titleId: String?) {
+        if let titleId { server?.keepGame(titleId.uppercased(), phone: nil) }
+    }
+
+    private func removed(_ removal: PairedPhone.Removal, by phone: PairedPhone, _ state: String) {
+        switch state {
+        case "done", "absent": model?.log(String(localized: "AetherNX Companion: \(removal.name) is no longer on \(phone.name). Its saves stay there."), kind: .info)
+        case "newer": break   // installed again since it was asked: it stays, as the person last wanted
+        default: model?.log(String(localized: "AetherNX Companion: \(removal.name) could not be removed from \(phone.name). Remove it there, on the game's page."), kind: .error)
+        }
     }
 
     // MARK: Jobs

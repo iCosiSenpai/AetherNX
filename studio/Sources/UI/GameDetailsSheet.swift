@@ -347,9 +347,12 @@ private struct BuildsSection: View {
     @Environment(StudioPresentation.self) private var presentation
     @Environment(StudioSelection.self) private var selection
     let game: Game
+    /// The game about to be taken out of a paired device's Companion.
+    @State private var removing: CompanionGameRemoval?
 
     var body: some View {
         EngineSummaryGroup(game: game)
+            .companionGameRemoval($removing, host: model.companion)
         if game.kind == .archives {
             DetailsGroup(title: "Archive") {
                 Text("Unpack the archive into a game folder before building.").font(.system(size: 13))
@@ -393,6 +396,21 @@ private struct BuildsSection: View {
             if let install = game.deviceInstall, let name = install.deviceName {
                 FactRow(label: "Last install", value: install.date.map { "\(name), \($0.formatted(date: .abbreviated, time: .shortened))" } ?? name)
                 if install.inCompanion == true { Text("Inside AetherNX Companion").font(.caption).foregroundStyle(.secondary) }
+            }
+            ForEach(model.companion.phones.filter { $0.games?.contains { $0.titleId == game.titleId?.uppercased() } == true }) { phone in
+                if let held = phone.games?.first(where: { $0.titleId == game.titleId?.uppercased() }) {
+                    HStack {
+                        Label { Text("In the Companion on \(phone.name)") } icon: { Image(systemName: "iphone") }
+                        Spacer()
+                        if phone.isRemoving(held.titleId) {
+                            Text("Goes when the Companion opens").foregroundStyle(.secondary)
+                            Button("Keep It") { model.companion.keepGame(held.titleId, on: phone) }
+                        } else if held.fixed != true {
+                            Button("Remove…") { removing = CompanionGameRemoval(game: held, phone: phone) }
+                        }
+                    }
+                    .font(.system(size: 13))
+                }
             }
         }
         if let work = game.workDir {

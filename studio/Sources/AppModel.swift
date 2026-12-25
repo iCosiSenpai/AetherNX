@@ -1101,7 +1101,10 @@ final class AppModel {
             }
             if ok, target == .mac { self.log(String(localized: "\(game.name) is ready: press Play."), kind: .info) }
             if ok, target == .mac, options.playWhenReady { self.playAfterScan = game.id }   // the scan after this job finds the new app
-            if ok, target == .device { self.log(String(localized: "\(game.name) is on \(deviceName)."), kind: .info) }
+            if ok, target == .device {
+                self.log(String(localized: "\(game.name) is on \(deviceName)."), kind: .info)
+                self.companion.installed(game.titleId)
+            }
             if defaults.bool(forKey: Pref.notifyBuilds) && !NSApp.isActive {
                 let ready = target == .device ? String(localized: "\(game.name) is on \(deviceName)") : String(localized: "\(game.name) is ready")
                 Notifier.post(title: ok ? ready : String(localized: "The build of \(game.name) stopped"),

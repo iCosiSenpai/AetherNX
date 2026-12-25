@@ -114,6 +114,9 @@ enum WhatsNewCatalog {
             WhatsNewHighlight(symbol: "paintpalette", title: "The Companion has a new look",
                               text: "Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them.",
                               opens: .companion),
+            WhatsNewHighlight(symbol: "arrow.triangle.2.circlepath", title: "The Mac and the Companion in step",
+                              text: "Settings › Companion lists the games on each paired iPhone and iPad. Remove one here, and it goes at once, or when the Companion next opens.",
+                              opens: .companion),
             WhatsNewHighlight(symbol: "shippingbox", title: "One app to sideload",
                               text: "For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it."),
         ], settings: [

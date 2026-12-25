@@ -194,6 +194,39 @@ again.look(at: [mac(pairing: false)])
 expect(await wait { again.job?.stageIndex == 3 && again.job?.stageFraction == 0.5 }, "a phone that connects during the job is told where it is")
 expect(again.job?.finished.map(\.index) == [1, 2] && again.job?.isRunning == true, "with the stages that ended before it came")
 
+// MARK: The games the phone's Companion holds
+
+do {
+    let held = LinkGame(titleId: title, name: "Invented Game", version: "1.0.1", size: 7_900_000_000, fixed: nil), packed = LinkGame(titleId: "0100F00DCAFE0000", name: "Packed", version: nil, size: 5, fixed: true)
+    var asked: [(String, Date)] = [], ended: [String] = []
+    again.onRemove = { title, when, tell in asked.append((title, when)); tell("done") }
+    server.onRemoved = { _, removal, state in ended.append(removal.titleId + " " + state) }
+    expect(server.identity.phones.first?.games == nil, "a phone that said nothing of its games has no list")
+    again.share([held, packed], free: 12)
+    _ = await wait { server.identity.phones.first?.games?.count == 2 }
+    expect(server.identity.phones.first?.games == [held, packed] && server.identity.phones.first?.free == 12, "the Mac hears the games the phone holds")
+    server.removeGame(packed, phone: "PHONE-1")
+    expect(server.identity.phones.first?.removals ?? [] == [], "one that came inside the app is not asked for")
+    server.removeGame(held, phone: "PHONE-1")
+    _ = await wait { !ended.isEmpty }
+    expect(asked.first?.0 == title && ended == [title + " done"] && server.identity.phones.first?.games == [packed] && server.identity.phones.first?.removals == [],
+           "a game removed on the Mac goes from the phone at once \(asked) \(ended)")
+
+    // While the phone is away: the order waits on disk, can be taken back, and is done when it comes back
+    again.share([held], free: 12)
+    _ = await wait { server.identity.phones.first?.games == [held] }
+    asked = []; ended = []
+    server.identity.phones.first.map { phone in
+        var stored = LinkIdentity(format: 2, id: "M", phones: [phone])
+        stored.phones[0].removals = [.init(id: "R", titleId: title, name: "Invented Game", asked: Date(timeIntervalSince1970: 1000))]
+        let file = folder.appending(path: "removals.json"); stored.save(file)
+        expect(LinkIdentity.load(file) == .identity(stored), "a removal that waits is kept with the phone")
+    }
+    let checked = LinkGame.checked([held, held, LinkGame(titleId: "../../x", name: "Bad", version: nil, size: 1, fixed: nil), LinkGame(titleId: "0100f00dcafe0000", name: " \n", version: nil, size: -4, fixed: nil)],
+                                   clean: CompanionServer.clean)
+    expect(checked == [held, LinkGame(titleId: "0100F00DCAFE0000", name: "0100F00DCAFE0000", version: nil, size: 0, fixed: nil)], "a list is taken with its titles checked and each once \(checked)")
+}
+
 // MARK: An install the phone asks for
 
 expect(again.requestInstall(titleId: title.lowercased()) && again.answers[title]?.state == "sent", "the phone asks for an install")
@@ -224,6 +257,21 @@ expect(await wait { server.pairingCode == nil && server.state == .listening && s
 expect(second.pairings.first?.key != nil && second.pairings.first?.key != store.load().first?.key, "the second phone's key is not the first one's")
 second.look(at: [mac(pairing: false)])
 expect(await wait { second.isConnected } && server.connectedPhones == ["PHONE-1", "PHONE-5"], "both are connected, each with its own key \(second.status)")
+do {   // a game removed while the phone is away: the order waits, can be taken back, and is done when the Companion opens again
+    let one = LinkGame(titleId: "0100AAAA00000000", name: "One", version: nil, size: 1, fixed: nil), two = LinkGame(titleId: "0100BBBB00000000", name: "Two", version: nil, size: 1, fixed: nil)
+    var gone: [String] = []
+    second.onRemove = { title, _, tell in gone.append(title); tell("done") }
+    second.share([one, two], free: nil)
+    func phone() -> PairedPhone? { server.identity.phones.first { $0.id == "PHONE-5" } }
+    _ = await wait { phone()?.games?.count == 2 }
+    second.stop()
+    _ = await wait { server.connectedPhones == ["PHONE-1"] }
+    server.removeGame(one, phone: "PHONE-5"); server.removeGame(two, phone: "PHONE-5"); server.removeGame(two, phone: "PHONE-5")
+    expect(phone()?.removals?.map(\.titleId) == [one.titleId, two.titleId] && phone()?.games?.count == 2 && gone.isEmpty, "removals asked while the phone is away wait, each once")
+    server.keepGame(two.titleId, phone: nil)
+    second.look(at: [mac(pairing: false)])
+    expect(await wait { phone()?.games == [two] } && gone == [one.titleId] && phone()?.removals == [], "the phone takes out what it was asked when it is back, and keeps what was taken back \(gone)")
+}
 let secondPairing = second.pairings[0]
 second.stop()
 expect(await wait { server.connectedPhones == ["PHONE-1"] }, "the second phone leaves")

@@ -887,7 +887,14 @@ do {
     known.titleId = title.lowercased()
     let merged = HeldGames.merge([known], held: held)
     expect(merged.count == 2 && merged.contains { $0.titleId == other && $0.name == "Another" }, "a game with no folder in the library is listed all the same, one with a folder once")
-    expect(HeldGames.remove(mine), "a game is removed")
+    let told = HeldGames.told(held, documents: docs)
+    expect(told.first { $0.titleId == title }?.fixed == nil && told.first { $0.titleId == other }?.fixed == true && (told.first { $0.titleId == title }?.size ?? 0) > 0,
+           "the Mac hears which games are here, what they take, and which came inside the app \(told)")
+    expect(HeldGames.remove(other, asked: Date(), among: held, documents: docs) == "fixed", "a game of the app's own is not taken out")
+    expect(HeldGames.remove("0100F00DF00DFFF0", asked: Date(), among: held, documents: docs) == "absent", "nor one that is not here")
+    expect(HeldGames.remove(title, asked: Date(timeIntervalSinceNow: -3600), among: held, documents: docs) == "newer" && fm.fileExists(atPath: mine.framework.path),
+           "a removal asked before the game was installed again leaves the new copy")
+    expect(HeldGames.remove(title.lowercased(), asked: Date(timeIntervalSinceNow: 5), among: held, documents: docs) == "done", "a game is removed as the Mac asked")
     expect(Set((try? fm.contentsOfDirectory(atPath: home.path)) ?? []) == ["save", "save-backups"], "its code and files are gone, its saves stay")
 }
 

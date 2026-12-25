@@ -11,6 +11,7 @@ struct PreferencesCompanionPane: View {
     @AppStorage(Pref.companionLink) private var isOn = false
     @State private var pairing = false
     @State private var forgetting: PairedPhone?
+    @State private var removing: CompanionGameRemoval?
     @State private var guiding = false
 
     /// The app's one install of the Companion: it goes on when this page is left.
@@ -48,8 +49,13 @@ struct PreferencesCompanionPane: View {
                 } footer: {
                     Text("An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device.")
                 }
+                ForEach(host.phones.filter { $0.games != nil }) { phone in
+                    CompanionGamesSection(phone: phone, isConnected: host.connected.contains(phone.id), remove: { removing = CompanionGameRemoval(game: $0, phone: phone) },
+                                          keep: { host.keepGame($0.titleId, on: phone) })
+                }
             }
         }
+        .companionGameRemoval($removing, host: host)
         .task {
             if !model.devices.hasLoaded { model.devices.refresh(engine: model.engine) }   // the team that signs a renewal
             await installs.check(engine: model.engine)

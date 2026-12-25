@@ -136,6 +136,9 @@ final class MacLink {
     /// Looking for Macs: the browser runs, or the Macs in sight were given by hand (`look(at:)`).
     @ObservationIgnored private var isLooking = false
     @ObservationIgnored private var channel: LinkChannel?
+    @ObservationIgnored private var sharedGames: (games: [LinkGame], free: Int64?)?
+    /// Takes a game out of the Companion (its title ID, when it was asked) and says what became of it (HeldGames.remove).
+    @ObservationIgnored var onRemove: ((String, Date, @escaping @MainActor (String) -> Void) -> Void)?
     @ObservationIgnored private var pairingChannel: LinkChannel?
     /// The name of the Mac that channel pairs with.
     @ObservationIgnored private var pairingName: String?
@@ -393,6 +396,7 @@ final class MacLink {
                 connectedMac = pairing.mac
                 connectingMac = nil
                 status = .connected(name)
+                tellGames()
                 if let index = pairings.firstIndex(where: { $0.mac == pairing.mac }), pairings[index].name != name {
                     pairings[index].name = name
                     store.save(pairings)
@@ -411,6 +415,8 @@ final class MacLink {
                 failures = Self.maxFailures
             case "job":
                 jobLine(line)
+            case "remove":
+                remove(line)
             case "answer":
                 if let id = line.id, let title = requests[id], let state = line.state {
                     answers[title] = Answer(state: state, why: line.why)
@@ -660,6 +666,36 @@ final class MacLink {
         answers[title] = Answer(state: "sent", why: nil)
         channel.send(line)
         return true
+    }
+
+    // MARK: The games held here
+
+    /// The games the Companion holds, for the Mac to show: told at once when connected, and at each connection.
+    func share(_ games: [LinkGame], free: Int64?) {
+        guard games != sharedGames?.games || free != sharedGames?.free else { return }
+        sharedGames = (games, free)
+        tellGames()
+    }
+
+    private func tellGames() {
+        guard isConnected, let channel, let sharedGames else { return }
+        var line = LinkLine.phone("games")
+        line.games = sharedGames.games
+        line.free = sharedGames.free
+        channel.send(line)
+    }
+
+    /// The Mac's person took a game out of this device's Companion, now or while the app was closed: done here, and told.
+    private func remove(_ line: LinkLine) {
+        guard let id = line.id, let title = line.titleId, let onRemove, let channel else { return }
+        onRemove(title, Date(timeIntervalSince1970: line.time ?? 0)) { [weak self, weak channel] state in
+            guard let self, let channel, self.channel === channel else { return }   // connected again since: the Mac asks again, and the game is gone by then
+            var reply = LinkLine.phone("removed")
+            reply.id = id
+            reply.titleId = title
+            reply.state = state
+            channel.send(reply)
+        }
     }
 
     // MARK: Without a Mac

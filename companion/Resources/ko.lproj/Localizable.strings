@@ -331,3 +331,4 @@
 "Appearance, library, Mac, help and support each have a button and a page of their own." = "화면 모드, 라이브러리, Mac, 도움말, 후원에 각각 버튼과 페이지가 있어요.";
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "이제 테마마다 페이지 구성이 달라요. 여기서 골라 보세요. 바로 화면에 나타나요.";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "이제 ‘전체’는 테마의 빛도 보여줘요. 플레이 중이거나, 화면을 만지지 않거나, 저전력 모드일 때는 저절로 멈춰요.";
+"The Mac removed %@ from this device. Its saves stay here." = "Mac이 이 기기에서 %@을(를) 제거했어요. 세이브 데이터는 여기 남아 있어요.";
