@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed in the Companion:** choosing a theme while *Follow the Mac's Theme* was on changed nothing on screen. The theme you choose now shows at once and turns that switch off, and the tick is always on the theme on screen.
+- **Fixed on iPhone and iPad:** turning the device and back left some touch controls a little away from their place, more so for the ones moved with the layout editor. They now return to where they were.
 
 ## 2.5.0
 
