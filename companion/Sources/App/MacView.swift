@@ -14,22 +14,24 @@ struct MacPage: View {
 
     var body: some View {
         List {
-            statusSection
-            if let job = link.job {
-                Section {
-                    JobProgressView(job: job, live: link.isConnected)
-                        .padding(.vertical, 2)
-                } header: {
-                    // a job the Mac still reports as running, while the link is gone, is the last one seen: not a job running now
-                    ThemedHeading(job.isRunning && link.isConnected ? "Running on the Mac" : "Last on the Mac")
+            Group {
+                statusSection
+                if let job = link.job {
+                    Section {
+                        JobProgressView(job: job, live: link.isConnected)
+                            .padding(.vertical, 2)
+                    } header: {
+                        // a job the Mac still reports as running, while the link is gone, is the last one seen: not a job running now
+                        ThemedHeading(job.isRunning && link.isConnected ? "Running on the Mac" : "Last on the Mac")
+                    }
                 }
+                foundSection
+                if !away.isEmpty { awaySection }
             }
-            foundSection
-            if !away.isEmpty { awaySection }
+            .listRowBackground(palette.row)
         }
         .scrollContentBackground(.hidden)
         .background(palette.window)
-        .listRowBackground(palette.surface)
         .navigationTitle("Mac")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $pairingWith) { mac in PairView(mac: mac) }

@@ -210,7 +210,7 @@ private struct SettingsList<Content: View>: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        List { content.listRowBackground(palette.surface) }
+        List { content.listRowBackground(palette.row) }
             .scrollContentBackground(.hidden)
             .background(palette.window)
             .navigationTitle(title)
@@ -221,6 +221,7 @@ private struct SettingsList<Content: View>: View {
 /// Appearance: the theme, whether it follows the Mac's (once paired), and the motion.
 struct AppearanceSettings: View {
     @Environment(LookStore.self) private var look
+    @Environment(\.palette) private var palette
     @Environment(MacLink.self) private var link
 
     var body: some View {
@@ -231,6 +232,7 @@ struct AppearanceSettings: View {
                 ThemedHeading("Theme")
             } footer: {
                 Text("Each theme has one appearance: Next-Gen Console and Luxury Gaming are dark, Apple Premium and Neo Japanese light, as they are in AetherNX Studio.")
+                    .foregroundStyle(palette.secondary)
             }
             if !link.pairings.isEmpty {
                 Section {
@@ -239,6 +241,7 @@ struct AppearanceSettings: View {
                     ThemedHeading("The Mac")
                 } footer: {
                     Text(FollowMacToggle.footer(look))
+                        .foregroundStyle(palette.secondary)
                 }
             }
             Section {
@@ -247,6 +250,7 @@ struct AppearanceSettings: View {
                 ThemedHeading("Motion")
             } footer: {
                 Text("Full plays the theme's light and motion. Reduced only fades, with nothing that travels or springs. Off plays none of the app's own animations; iOS still moves its own pages. The light rests by itself in Low Power Mode, when the device is hot, while a game runs and when nobody touches the screen. Reduce Motion in iOS's Accessibility settings makes Full reduced.")
+                    .foregroundStyle(palette.secondary)
             }
         }
     }
@@ -272,6 +276,7 @@ private struct LibrarySettings: View {
                 }
             } footer: {
                 Text("Choose the AetherNX folder of iCloud Drive, the one that holds a folder for each game.")
+                    .foregroundStyle(palette.secondary)
             }
             .foregroundStyle(palette.accent)
             if store.source != .none {
@@ -279,6 +284,7 @@ private struct LibrarySettings: View {
                     Button(role: .destructive) { forgetting = true } label: { Label("Forget This Library", systemImage: "xmark.circle").foregroundStyle(palette.problem) }
                 } footer: {
                     Text("The folder, its saves and the games on this device stay as they are.")
+                        .foregroundStyle(palette.secondary)
                 }
             }
         }
@@ -307,11 +313,13 @@ private struct HelpSettings: View {
                 Button { showsIntro = true } label: { Label("Introduction", systemImage: "book.pages") }
             } footer: {
                 Text("The introduction is shown again without changing the library or the pairing.")
+                    .foregroundStyle(palette.secondary)
             }
             Section {
                 Link(destination: AppLinks.issues) { Label("Report a Problem", systemImage: "exclamationmark.bubble") }
             } footer: {
                 Text("Opens the reports of AetherNX on GitHub.")
+                    .foregroundStyle(palette.secondary)
             }
         }
         .foregroundStyle(palette.accent)
@@ -349,6 +357,7 @@ private struct SupportSettings: View {
                 ThemedHeading("Donate")
             } footer: {
                 Text("AetherNX is free, made by iCosiSenpai, and every function stays free. A donation keeps it going; each button opens its page in your browser.")
+                    .foregroundStyle(palette.secondary)
             }
             Section {
                 Link(destination: AppLinks.repository) { Label("Star on GitHub", systemImage: "star") }

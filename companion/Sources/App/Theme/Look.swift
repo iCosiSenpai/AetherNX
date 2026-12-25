@@ -50,6 +50,9 @@ struct Palette {
     /// The one appearance the look has: Apple Premium and Neo Japanese are light, Next-Gen Console and Luxury Gaming dark, as in Studio.
     var colorScheme: ColorScheme
 
+    /// The ground of a list's row: the surface, opaque where a picture may be behind the list.
+    var row: Color { theme == .nextGenConsole ? Color(hex: 0x0F2331) : surface }
+
     static func of(_ theme: CompanionTheme) -> Palette {
         switch theme {
         case .applePremium:

@@ -32,7 +32,7 @@ struct GameView: View {
                         CheatsSections(game: game).id("cheats")
                         folderSection(game).id("folder")
                     }
-                    .listRowBackground(palette.theme == .nextGenConsole ? Color(hex: 0x0F2331) : palette.surface)
+                    .listRowBackground(palette.row)
                 }
                 .scrollContentBackground(.hidden)
                 .background { ground(game).ignoresSafeArea() }
