@@ -145,8 +145,8 @@ class Module(unittest.TestCase):
 
     def test_the_companion_keeps_what_the_mac_carries(self):
         swift = (REPO / 'companion/Sources/Core/HeldGames.swift').read_text()
-        kept = re.search(r'playerMade: Set<String> = \[([^\]]*)\]', swift)[1]
-        self.assertEqual(set(re.findall(r'"([^"]+)"', kept)), set(gm.PLAYER_MADE))
+        kept = re.search(r'playerMade: Set<String> = \[([^\]]*)\]', swift)
+        self.assertEqual(set(re.findall(r'"([^"]+)"', kept[1] if kept else '')), set(gm.PLAYER_MADE))
 
     def test_two_games_in_one_ipa_count_their_stages_on(self):
         report = di.Report(True, 2)
