@@ -216,7 +216,7 @@ Text uses Dynamic Type styles up to the accessibility sizes. At those sizes butt
 
 The preferences are in the app's UserDefaults under keys without dots: `companionTheme`, `companionMotion`, `companionFollowMac` and `companionMacTheme` (the last Mac theme received).
 
-**Pictures.** Taken in the Simulator with the demo library, which is invented, not Nintendo art: iOS 27.3, an iPhone 17 and an iPad Pro 11-inch (M5). The pictures are in English, so one set reads the same, except the one whose name ends in `-italian`, which shows the Italian library. Each is a JPEG under about 200 KB: 1206 px wide for iPhone, 1640 px for iPad.
+**Pictures.** Taken in the Simulator with the demo library, which is invented, not Nintendo art (its covers here are the original drawings of the README's pictures of Studio): iOS 27.3, an iPhone 17 and an iPad Pro 11-inch (M5). The pictures are in English, so one set reads the same, except the one whose name ends in `-italian`, which shows the Italian library. Each is a JPEG under about 200 KB: 1206 px wide for iPhone, 1640 px for iPad.
 
 | | | |
 |---|---|---|

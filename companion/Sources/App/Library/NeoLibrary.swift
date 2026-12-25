@@ -114,6 +114,7 @@ private struct NeoSpread: View {
                 HStack(spacing: 18) {
                     NumberLabel(number: number, of: of)
                     Text(game.stateText(player)).font(palette.headingFont).textCase(.uppercase).tracking(1.2).foregroundStyle(palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 // The words move ahead of the picture as the page turns
                 Text(verbatim: game.name)
