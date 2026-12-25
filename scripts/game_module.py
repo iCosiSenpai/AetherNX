@@ -10,6 +10,7 @@ Documents/Games/<title ID>/   <title ID>.framework   the game's code, tables, sh
                               save/, log.txt, …      what the game writes, as its own app does in Documents
 """
 import contextlib
+import json
 import os
 import plistlib
 import re
@@ -17,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import companion_install as ci
@@ -57,6 +59,30 @@ def pack(app, title, out):
     for key in ('CFBundleURLTypes', 'UIApplicationSceneManifest', 'UILaunchScreen'): info.pop(key, None)   # an app's, which only the Companion is
     plist.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
     return dst
+
+
+def takes(dev, title=None, there=None):
+    """Whether `install --place auto` puts a game inside the Companion on this device: ('', '') when it does, else (own app, why), where the reason is empty on a device
+    this Mac never put the Companion on: nothing is expected there, so nothing is said"""
+    if not any(r.get('device') == dev['udid'] for r in ci.records(ci.read_record(ci.work_root()))): return 'app', ''
+    if title:
+        import build_ipa_from_nsp as builder   # it is large: imported only here
+        if builder.profile_programs(int(title, 16)): return 'app', T('companion.game_programs')
+    if not shutil.which('afcclient'): return 'app', T('companion.game_own_app', device=dev['name'], reason=T('companion.game_no_afc'))
+    bundle_id, certificate = companion_signature()
+    if not certificate or (there or Device(dev, bundle_id or ci.BUNDLE_ID)).kind('/Documents') != 'S_IFDIR':
+        return 'app', T('companion.game_own_app', device=dev['name'], reason=T('companion.game_no_companion', device=dev['name']))
+    return '', ''
+
+
+def remember(work, dev, title):
+    """The record of this install, beside the module's project: `scan --json` gives the later of it and of the own app's as the game's device_install"""
+    path = Path(work) / 'xcode-module' / 'install.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'device': dev['udid'], 'device_name': dev['name'], 'title_id': title, 'in_companion': True,
+                               'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, indent=1) + '\n')
+    tmp.replace(path)
 
 
 def is_library(binary):
@@ -215,8 +241,11 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
         report.end(False, why); report.say(di.messages.wrap('[RED] ', T('install.files_failed', device=dev['name'], reason=str(why).replace('[RED] ', ''))))
         return 1
     report.end(True)
-    if launch:
-        di.run_text(['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', dev['udid'], there.bundle_id], timeout=90)
+    remember(work, dev, title)
+    if launch:   # the Companion's own link starts the game; a game already running in it goes on, since one process runs one game
+        code, _, err = di.run_text(['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', dev['udid'], '--payload-url', f'aethernx-companion://game/{title}/play',
+                                    there.bundle_id], timeout=90)
+        if code: report.say(T('install.not_opened', reason=err.strip().splitlines()[-1] if err.strip() else T('install.no_reason')))
     report.say(T('companion.game_done', game=report.game.get('name') or title, device=dev['name']))
     return 0
 

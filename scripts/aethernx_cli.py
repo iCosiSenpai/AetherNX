@@ -368,11 +368,16 @@ def is_cartridge(path):   # an XCI / XCZ: the card header's magic at 0x100 (is_p
 
 
 def device_install_record(work):
-    try:
-        with open(work / 'xcode' / 'install.json') as f: rec = json.load(f)
-    except (OSError, ValueError): return None
-    if not isinstance(rec, dict): return None
-    return {k: str(rec[k]) for k in ('team', 'bundle_id', 'device', 'device_name', 'installed') if isinstance(rec.get(k), str)} or None
+    """The last install of a game from this Mac: as an app of its own (xcode/) or inside AetherNX Companion (xcode-module/, scripts/game_module.py), the later one"""
+    found = []
+    for place in ('xcode', 'xcode-module'):
+        try:
+            with open(work / place / 'install.json') as f: rec = json.load(f)
+        except (OSError, ValueError): continue
+        if not isinstance(rec, dict): continue
+        kept = {k: str(rec[k]) for k in ('team', 'bundle_id', 'device', 'device_name', 'installed') if isinstance(rec.get(k), str)}
+        if kept: found.append({**kept, 'in_companion': place == 'xcode-module'})
+    return max(found, key=lambda r: r.get('installed', '')) if found else None   # ISO 8601, UTC: the text's order is the time's
 
 
 def nup_listing(b, path, fam, app):
@@ -860,21 +865,29 @@ def cmd_install(args, rest):
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir(): raise CliError(T('cli.no_such_folder', folder=folder))
     if args.engine != 'horizonnative': return install_with_engine(args, rest, folder)
+    title = None
     if (given := work_dir_option(rest)) is not None:   # the build folder is the one the packing script is told to use
         work = Path(given).expanduser().resolve()
     else:
         with contextlib.redirect_stdout(sys.stderr):
             g = scan_game(folder, keys_given(args))
         if not g or g['kind'] == 'archives': raise CliError(T('cli.no_game', folder=folder))
-        work = Path(g['work_dir'])
-        prepare_work(folder, g['title_id'], work)
-        if work != folder / f"{g['title_id']}_build": rest = ['--work-dir', str(work), *rest]   # device_install hands rest to the build script
+        work, title = Path(g['work_dir']), g['title_id']
+        prepare_work(folder, title, work)
+        if work != folder / f"{title}_build": rest = ['--work-dir', str(work), *rest]   # device_install hands rest to the build script
     keys = Path(args.keys).expanduser() if args.keys else default_keys()
     try:
-        if args.in_companion:
-            import game_module
-            return game_module.install(folder, work, build_args=rest, keys=keys, device=args.device, launch=args.launch, as_json=args.progress == 'json')
-        return di.install(folder, work, build_args=rest, keys=keys, device=args.device, team=args.team, files=args.files, icloud_container=args.icloud_container or '',
+        import game_module
+        place, device = args.place, args.device
+        if place == 'auto':
+            dev = di.pick_device(di.list_devices(), device)
+            device = dev['udid']
+            own, why = game_module.takes(dev, title)
+            place = own or 'companion'
+            if why: di.Report(args.progress == 'json', 0).say(why)
+        if place == 'companion':
+            return game_module.install(folder, work, build_args=rest, keys=keys, device=device, launch=args.launch, as_json=args.progress == 'json')
+        return di.install(folder, work, build_args=rest, keys=keys, device=device, team=args.team, files=args.files, icloud_container=args.icloud_container or '',
                           launch=args.launch, as_json=args.progress == 'json', api_key=args.api_key, api_key_id=args.api_key_id, api_issuer=args.api_issuer)
     except di.InstallError as e:
         if args.progress == 'json': print(json.dumps(messages.annotate({'ev': 'say', 't': round(time.time(), 3), 'msg': messages.wrap('[RED] ', cli_text(e))}), ensure_ascii=False), flush=True)
@@ -901,6 +914,7 @@ def install_with_engine(args, rest, folder):
         if engine == 'horizonnative':
             args.engine = 'horizonnative'
             return cmd_install(args, rest)
+    if args.place == 'companion': raise CliError(T('companion.game_engine', engine=engine))
     src = engine_sources.SOURCES.get(engine)
     if not src or src['adapter'] != 'nxnative':
         raise CliError(T('cli.engine_no_xcode_project', engine=engine))
@@ -1936,7 +1950,10 @@ def main(argv=None):
                         'to its Documents once, and not again while they are the same')
     p.add_argument('--icloud-container', help='sign with this iCloud container for automatic iCloud saves (your team must own it: iCloud.<…>); without it, choose a cloud saves folder in the app')
     p.add_argument('--launch', action='store_true', help='open the game on the device once it is installed')
-    p.add_argument('--in-companion', action='store_true', help='put the game inside AetherNX Companion, which runs it, instead of installing an app of its own (docs/companion.md)')
+    p.add_argument('--place', choices=('app', 'companion', 'auto'), default='app',
+                   help='app = an app of its own (default); companion = inside AetherNX Companion, which runs it (docs/companion.md); auto = inside the Companion when this Mac '
+                        'installed it on the device and it can run the game, else an app of its own')
+    p.add_argument('--in-companion', action='store_const', dest='place', const='companion', help='the same as --place companion')
     p.add_argument('--progress', choices=('plain', 'json'), default='plain', help='json = one JSON event per line, as the build script writes them (docs/frontends.md)')
     p.add_argument('-k', '--keys', help='your prod.keys (default: $AETHERNX_KEYS, else ~/.switch/prod.keys)')
     p.add_argument('--api-key', help='an App Store Connect API key file (AuthKey_<ID>.p8) for signing, when Xcode has no Apple ID signed in (default: $AETHERNX_ASC_KEY)')

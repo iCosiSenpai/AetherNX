@@ -239,7 +239,10 @@
 "Choose the team that signs the apps." = "Kies het team dat de apps ondertekent.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Kies je App Store Connect-API-sleutel (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Kies je prod.keys-bestand, of de map waarin het staat.";
+"Each as its own app" = "Elk als eigen app";
 "Game packages need the engine first: add them again once it is in place." = "Gamepakketten hebben eerst de engine nodig: voeg ze opnieuw toe zodra die er is.";
+"Inside AetherNX Companion" = "In AetherNX Companion";
+"Inside the Companion when this Mac installed it on the device. Without it, or for a game it cannot run, as its own app." = "In Companion, als deze Mac die op het apparaat heeft geïnstalleerd. Zonder Companion, of voor een game die daarin niet kan draaien, als eigen app.";
 "There is no prod.keys in “%@”." = "Er staat geen prod.keys in ‘%@’.";
 "Choose…" = "Kies…";
 "Chosen for this game." = "Gekozen voor deze game.";
@@ -982,6 +985,7 @@
 "What's New in %@" = "Nieuw in %@";
 "When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "Als een build of installatie klaar is terwijl AetherNX op de achtergrond staat, en als AetherNX Companion om een installatie vraagt. macOS vraagt één keer of je ze wilt toestaan als je dit aanzet.";
 "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so." = "Als de basisgame, updates en DLC van een game op verschillende plekken staan, toont AetherNX hoe het ze in één map per game samenbrengt, en verplaatst het niets voordat jij dat zegt.";
+"Where games go" = "Waar games komen";
 "Where you play: each game's button prepares and plays for this destination" = "Waar je speelt: de knop van elke game bereidt voor en speelt voor deze bestemming";
 "While the game is open or its build runs, nothing of it can be removed." = "Zolang de game open is of de build ervan loopt, kan er niets van worden verwijderd.";
 "Without the engine nothing can be built. Download it, or choose the folder you already have." = "Zonder de engine kan er niets worden gebouwd. Download hem, of kies de map die je al hebt.";

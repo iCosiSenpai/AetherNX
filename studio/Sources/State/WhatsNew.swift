@@ -13,6 +13,8 @@ enum ReviewSetting: String, CaseIterable, Sendable {
     /// SLOT (2.2.0): the one ambient light and motion switch of Settings › Appearance, which replaces Banner light and Gold dust.
     /// The motion work connects its control to `WhatsNewControl.view(for:)`; until then the row is not drawn.
     case ambientLight
+    /// Where an install puts a game: inside AetherNX Companion or as an app of its own (2.5.0).
+    case installPlace
 }
 
 /// The text a What's New page shows about one setting: what changed, and what it was before where that matters.

@@ -170,6 +170,7 @@ struct PreferencesDevicesPane: View {
 
     private var installSection: some View {
         Section {
+            InstallPlacePicker()
             LabeledContent("Game files") {
                 Picker("Game files", selection: $files) {
                     Text("Automatic").tag("auto")
@@ -352,6 +353,11 @@ private struct PreferencesInstalledGameRow: View {
                     }
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    if install?.inCompanion == true {
+                        Text("Inside AetherNX Companion")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
                     if !reachable, model.devices.hasLoaded {
                         PreferenceNote(.info, text: Text("Connect \(name ?? String(localized: "the device")) to install it again."))
                     }

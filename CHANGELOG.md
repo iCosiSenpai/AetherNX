@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Games inside AetherNX Companion.** `./aethernx install <game folder> --in-companion` puts a game inside the Companion, and Play starts it there: no app per game, and no App ID per game. The save of the game's own app comes along the first time. `./aethernx companion ipa --game <game folder>` makes one IPA with your games inside, for SideStore, AltStore, Feather or Sideloadly.
+- **Games inside AetherNX Companion.** With the Companion on the device, Install puts a game inside it, and Play starts it there: no app per game, and no App ID per game. Settings › iPhone & iPad › **Where games go** keeps each game its own app instead (`./aethernx install <game folder> --in-companion` on the command line). The save of the game's own app comes along the first time. `./aethernx companion ipa --game <game folder>` makes one IPA with your games inside, for SideStore, AltStore, Feather or Sideloadly.
 
 ## 2.4.1
 

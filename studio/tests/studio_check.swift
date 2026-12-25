@@ -1039,6 +1039,12 @@ expect(AppModel.buildArguments(folder: "/g", target: .device, keys: nil, keepExt
        == ["install", "/g", "--engine", "auto", "--progress", "json", "--device", "D", "--team", "T", "--files", "auto", "--launch"],
        "an install with the recommended engine")
 
+var inCompanion = onDevice
+inCompanion.place = "auto"
+expect(install(inCompanion) == installBase + ["auto", "--place", "auto", "--language", "it", "--no-show-fps"], "a game goes inside the Companion when the setting says so \(install(inCompanion) ?? [])")
+expect(AppModel.buildArguments(folder: "/g", target: .device, keys: nil, keepExtracted: true, language: "it", pipelineArchive: true, showFPS: true, macSigningIdentity: nil, extra: "",
+                               install: inCompanion, engine: "auto")?.suffix(2) == ["--place", "auto"], "the recommended engine may be the built-in one, whose games go inside the Companion")
+
 // A build that installs its engine first: the install's stages, then the build's, whose counter starts again
 let twoRuns = Job(title: "Building Mac app", gameID: "/r/a", target: .mac)
 twoRuns.phaseCount = 2

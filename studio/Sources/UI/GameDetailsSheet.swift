@@ -392,6 +392,7 @@ private struct BuildsSection: View {
             }
             if let install = game.deviceInstall, let name = install.deviceName {
                 FactRow(label: "Last install", value: install.date.map { "\(name), \($0.formatted(date: .abbreviated, time: .shortened))" } ?? name)
+                if install.inCompanion == true { Text("Inside AetherNX Companion").font(.caption).foregroundStyle(.secondary) }
             }
         }
         if let work = game.workDir {

@@ -122,6 +122,44 @@ class Module(unittest.TestCase):
         (self.home / 'romfs.img').write_bytes(bytes(5000)); self.assertIsNone(ask())   # the files are there: only the module goes
         self.assertFalse([s for s in self.box.said if s[1] in ('put', 'mkdir', 'rm', 'mv')])
 
+    def test_a_game_goes_inside_only_where_this_mac_put_the_companion_and_it_can_run_there(self):
+        work = self.tmp / 'companion'
+        ask = lambda title=TITLE: gm.takes(DEV, title, self.there)   # noqa: E731
+        with (mock.patch.object(gm.ci, 'work_root', return_value=work), mock.patch.object(gm.shutil, 'which', return_value='/usr/bin/true') as which,
+              mock.patch.object(gm, 'companion_signature', return_value=(ci.BUNDLE_ID, 'AB')) as signed):
+            self.assertEqual(ask(), ('app', ''))   # never put there: nothing to say
+            ci.write_record(work, device='another device'); self.assertEqual(ask(), ('app', ''))
+            ci.write_record(work, device=DEV['udid']); self.assertEqual(ask(), ('', ''))
+            with mock.patch.object(importlib.import_module('build_ipa_from_nsp'), 'profile_programs', return_value={1, 2}): own, why = ask()
+            self.assertEqual((own, why.code), ('app', 'companion.game_programs'))
+            which.return_value = None; self.assertEqual(ask()[1].code, 'companion.game_own_app'); which.return_value = '/usr/bin/true'
+            signed.return_value = (None, None); own, why = ask()
+            self.assertEqual((own, why.code), ('app', 'companion.game_own_app')); self.assertIn(DEV['name'], why)
+            signed.return_value = (ci.BUNDLE_ID, 'AB'); shutil.rmtree(self.tmp / 'device' / ci.BUNDLE_ID)   # the person deleted it from the device
+            self.assertEqual(ask()[0], 'app')
+
+    def test_the_later_of_the_two_installs_is_the_games_last_one(self):
+        cli, work = importlib.import_module('aethernx_cli'), self.tmp / 'build'
+        self.assertIsNone(cli.device_install_record(work))
+        gm.remember(work, DEV, TITLE); rec = cli.device_install_record(work)
+        self.assertEqual((rec['in_companion'], rec['device'], rec['device_name']), (True, DEV['udid'], DEV['name'])); self.assertNotIn('bundle_id', rec)
+        (work / 'xcode').mkdir()
+        for when, inside in (('2020-01-01T00:00:00Z', True), ('2999-01-01T00:00:00Z', False)):
+            (work / 'xcode' / 'install.json').write_text(json.dumps({'bundle_id': 'io.example', 'device': DEV['udid'], 'installed': when}))
+            self.assertEqual(cli.device_install_record(work)['in_companion'], inside)
+
+    def test_the_command_puts_the_game_where_it_is_asked(self):
+        cli = importlib.import_module('aethernx_cli')
+        def run(*words, own=('', '')):
+            with (mock.patch.object(gm, 'install', return_value=0) as inside, mock.patch.object(di, 'install', return_value=0) as app, mock.patch.object(gm, 'takes', return_value=own),
+                  mock.patch.object(di, 'list_devices', return_value=[{**DEV, 'identifier': 'X', 'developer_mode': True}]), contextlib.redirect_stdout(io.StringIO()) as out):
+                self.assertEqual(cli.main(['install', str(self.tmp), '--work-dir', str(self.tmp / 'w'), *words]), 0)
+            return ('inside' if inside.called else 'app' if app.called else ''), out.getvalue()
+        self.assertEqual(run()[0], 'app')
+        self.assertEqual(run('--in-companion')[0], 'inside'); self.assertEqual(run('--place', 'companion')[0], 'inside')
+        self.assertEqual(run('--place', 'auto'), ('inside', ''))
+        self.assertEqual(run('--place', 'auto', own=('app', 'why not'), ), ('app', 'why not\n'))
+
     def test_no_app_of_the_game_means_nothing_to_carry(self):
         self.assertEqual(gm.carry_player_files(DEV, TITLE, self.there, self.place), [])
 

@@ -239,7 +239,10 @@
 "Choose the team that signs the apps." = "Scegli il team che firma le app.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "Scegli la tua chiave API di App Store Connect (AuthKey_….p8).";
 "Choose your prod.keys file, or the folder that holds it." = "Scegli il tuo file prod.keys, o la cartella che lo contiene.";
+"Each as its own app" = "Ognuno come app a sé";
 "Game packages need the engine first: add them again once it is in place." = "I pacchetti dei giochi richiedono prima il motore: aggiungili di nuovo quando è pronto.";
+"Inside AetherNX Companion" = "Dentro AetherNX Companion";
+"Inside the Companion when this Mac installed it on the device. Without it, or for a game it cannot run, as its own app." = "Dentro il Companion, se è stato installato da questo Mac sul dispositivo. Se manca, o per un gioco che non può far girare, come app a sé.";
 "There is no prod.keys in “%@”." = "In “%@” non c’è un file prod.keys.";
 "Choose…" = "Scegli…";
 "Chosen for this game." = "Scelto per questo gioco.";
@@ -982,6 +985,7 @@
 "What's New in %@" = "Novità della versione %@";
 "When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "Quando una build o un'installazione finisce mentre AetherNX è in secondo piano, e quando AetherNX Companion chiede un'installazione. Quando attivi questa opzione, macOS chiede una volta se consentirle.";
 "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so." = "Se base, aggiornamenti e DLC di un gioco stanno in posti diversi, AetherNX ti mostra come li riunisce in una cartella per gioco, e non sposta nulla prima del tuo sì.";
+"Where games go" = "Dove vanno i giochi";
 "Where you play: each game's button prepares and plays for this destination" = "Dove giochi: il pulsante di ogni gioco prepara e avvia per questa destinazione";
 "While the game is open or its build runs, nothing of it can be removed." = "Finché il gioco è aperto o la sua build è in corso, non se ne può rimuovere nulla.";
 "Without the engine nothing can be built. Download it, or choose the folder you already have." = "Senza il motore non si può compilare nulla. Scaricalo, oppure scegli la cartella che hai già.";

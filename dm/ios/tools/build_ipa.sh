@@ -64,7 +64,7 @@ PREPARE_XCODE=NO; [ "${1:-}" != --prepare-xcode ] || PREPARE_XCODE=YES
 # of its own. scripts/game_module.py builds it, signs it as the Companion is signed and copies it to the device
 MODULE=${DM_GAME_MODULE:-NO}
 [ "$MODULE" != YES ] || [ "$PREPARE_XCODE" = YES ] || die "DM_GAME_MODULE=YES needs --prepare-xcode"
-[ "$MODULE" != YES ] || [ -z "${PROGRAMS_TSV:-}" ] || die "a game of several programs cannot run inside AetherNX Companion yet: starting another program restarts the app"
+[ "$MODULE" != YES ] || [ -z "${PROGRAMS_TSV:-}" ] || die "a game of several programs cannot run inside AetherNX Companion yet: starting another program restarts the app. Install it as an app of its own"
 OUT_IPA=${1:-$(dirname "$W")/$(gp ipa)}; O=$W/build/ios/pkg; DD=$O/dd
 XCODE_DD=${DM_XCODE_DERIVED_DATA:-$W/build/ios/xcode-dd}
 MARKER=$(gp romfs_marker)

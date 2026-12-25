@@ -54,6 +54,8 @@ struct InstallOptions: Equatable {
     var team: String
     /// auto, bundle or separate (`./aethernx install --files`).
     var files = "auto"
+    /// auto (inside AetherNX Companion when it is on the device) or app (`./aethernx install --place`).
+    var place = "app"
     var launch = false
     var iCloudContainer = ""
 }

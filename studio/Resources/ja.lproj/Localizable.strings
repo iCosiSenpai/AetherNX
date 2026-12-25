@@ -239,7 +239,10 @@
 "Choose the team that signs the apps." = "Appに署名するチームを選択してください。";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect APIキー（AuthKey_….p8）を選択してください。";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keysファイル、またはそれが入っているフォルダを選択してください。";
+"Each as its own app" = "ゲームごとに単体のApp";
 "Game packages need the engine first: add them again once it is in place." = "ゲームパッケージにはまずエンジンが必要です。エンジンの準備ができたら、もう一度追加してください。";
+"Inside AetherNX Companion" = "AetherNX Companionの中";
+"Inside the Companion when this Mac installed it on the device. Without it, or for a game it cannot run, as its own app." = "このMacからデバイスにインストールしたCompanionがあれば、その中に入れます。ない場合や、Companionで動かないゲームは単体のAppになります。";
 "There is no prod.keys in “%@”." = "「%@」にprod.keysがありません。";
 "Choose…" = "選択…";
 "Chosen for this game." = "このゲーム用に選択されています。";
@@ -982,6 +985,7 @@
 "What's New in %@" = "%@の新機能";
 "When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "AetherNXがバックグラウンドにあるときにビルドまたはインストールが終了した場合、およびAetherNX Companionからインストールが要求された場合に通知します。この設定をオンにすると、通知を許可するかどうかmacOSから一度確認されます。";
 "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so." = "ゲームの本編、アップデート、DLCが別々の場所にある場合、AetherNXはそれらをゲームごとに1つのフォルダにまとめる方法を表示し、指示するまで何も移動しません。";
+"Where games go" = "ゲームの入れ場所";
 "Where you play: each game's button prepares and plays for this destination" = "プレイする場所：各ゲームのボタンで、このビルド先用に準備してプレイします";
 "While the game is open or its build runs, nothing of it can be removed." = "ゲームが開いている間やビルドの実行中は、そのゲームのものは何も削除できません。";
 "Without the engine nothing can be built. Download it, or choose the folder you already have." = "エンジンがないと何もビルドできません。ダウンロードするか、すでにあるフォルダを選択してください。";

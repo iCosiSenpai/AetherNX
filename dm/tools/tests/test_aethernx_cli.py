@@ -423,7 +423,7 @@ class Devices(Base):
         record.write_text('{"team": "A1B2C3D4E5", "bundle_id": "io.example.stray", "device": "U1", "device_name": "Phone", "installed": "2026-11-12T10:30:00Z", "other": 3}')
         games, _ = scan(self.root)
         self.assertEqual(games['Stray']['device_install'], {'team': 'A1B2C3D4E5', 'bundle_id': 'io.example.stray', 'device': 'U1', 'device_name': 'Phone',
-                                                            'installed': '2026-11-12T10:30:00Z'})
+                                                            'installed': '2026-11-12T10:30:00Z', 'in_companion': False})
         record.write_text('not JSON')   # a damaged record is no record, and no failed scan
         games, errors = scan(self.root)
         self.assertIsNone(games['Stray']['device_install']); self.assertEqual(errors, [])

@@ -589,3 +589,6 @@ companion.game_save_carried	-	-
 companion.game_copy_failed	-	device,reason
 companion.game_no_image	-	folder
 companion.game_no_room	-	device,free,more,need
+companion.game_engine	-	engine
+companion.game_own_app	-	device,reason
+companion.game_programs	-	-

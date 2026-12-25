@@ -403,6 +403,9 @@
 "companion.game_copy_failed" = "遊戲未能完整傳到 {device}（{reason}）：先前的副本沒有變化。請重新安裝";
 "companion.game_no_image" = "{folder}：遊戲檔案沒有打包成 IPA 所需的單一映像檔。請重新建置遊戲";
 "companion.game_no_room" = "{device} 剩餘 {free} GB，而遊戲需要 {need} GB：請再騰出 {more} GB，然後重新安裝。沒有複製任何內容";
+"companion.game_engine" = "只有用內建引擎建構的遊戲才能在 AetherNX Companion 中執行，而這個遊戲使用 {engine}";
+"companion.game_own_app" = "遊戲將作為單獨的 App 安裝到 {device}：{reason}";
+"companion.game_programs" = "由多個程式組成的遊戲還不能在 AetherNX Companion 中執行，因此將作為單獨的 App 安裝";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "未安裝 Xcode（可從 Mac App Store 免費取得）";
 "companion.fix_xcode" = "從 Mac App Store 安裝 Xcode，並開啟一次";

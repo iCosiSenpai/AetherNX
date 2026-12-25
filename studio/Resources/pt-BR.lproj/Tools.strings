@@ -388,6 +388,9 @@
 "companion.game_copy_failed" = "O jogo não chegou inteiro a {device} ({reason}): a cópia anterior está intacta. Instale-o de novo";
 "companion.game_no_image" = "{folder}: os arquivos do jogo não estão em uma única imagem, de que o IPA precisa. Compile o jogo de novo";
 "companion.game_no_room" = "{device} tem {free} GB livres e o jogo precisa de {need}: libere mais {more} GB e instale-o de novo. Nada foi copiado";
+"companion.game_engine" = "Só os jogos feitos com o motor integrado rodam dentro do AetherNX Companion, e este é feito com {engine}";
+"companion.game_own_app" = "O jogo é instalado em {device} como um app próprio: {reason}";
+"companion.game_programs" = "Um jogo de vários programas ainda não roda dentro do AetherNX Companion, então é instalado como um app próprio";
 "companion.xcode_ok" = "Xcode {version}";
 "companion.xcode_missing" = "O Xcode não está instalado (grátis na Mac App Store)";
 "companion.fix_xcode" = "Instale o Xcode pela Mac App Store e abra-o uma vez";

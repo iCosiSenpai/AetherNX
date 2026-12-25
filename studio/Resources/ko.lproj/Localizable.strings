@@ -239,7 +239,10 @@
 "Choose the team that signs the apps." = "앱에 서명할 팀을 선택하세요.";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "App Store Connect API 키(AuthKey_….p8)를 선택하세요.";
 "Choose your prod.keys file, or the folder that holds it." = "prod.keys 파일 또는 이 파일이 있는 폴더를 선택하세요.";
+"Each as its own app" = "게임마다 전용 앱";
 "Game packages need the engine first: add them again once it is in place." = "게임 패키지를 추가하려면 먼저 엔진이 필요해요. 엔진이 준비되면 다시 추가하세요.";
+"Inside AetherNX Companion" = "AetherNX Companion 안";
+"Inside the Companion when this Mac installed it on the device. Without it, or for a game it cannot run, as its own app." = "이 Mac에서 기기에 Companion을 설치했다면 그 안에 넣어요. 없거나 Companion이 실행할 수 없는 게임은 전용 앱으로 설치해요.";
 "There is no prod.keys in “%@”." = "“%@”에 prod.keys가 없어요.";
 "Choose…" = "선택…";
 "Chosen for this game." = "이 게임용으로 선택됨.";
@@ -982,6 +985,7 @@
 "What's New in %@" = "%@의 새로운 기능";
 "When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "AetherNX가 백그라운드에 있을 때 빌드나 설치가 끝나거나 AetherNX Companion이 설치를 요청하는 경우. 이 옵션을 켜면 macOS에서 알림 허용 여부를 한 번 물어봐요.";
 "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so." = "게임의 본편, 업데이트, DLC가 여러 곳에 있으면 AetherNX가 이를 게임별 폴더 하나로 모으는 방법을 보여 주며, 사용자가 승인하기 전에는 아무것도 이동하지 않아요.";
+"Where games go" = "게임을 넣을 곳";
 "Where you play: each game's button prepares and plays for this destination" = "플레이할 곳: 각 게임의 버튼이 이 대상용으로 준비하고 플레이해요";
 "While the game is open or its build runs, nothing of it can be removed." = "게임이 열려 있거나 빌드가 실행 중인 동안에는 아무것도 제거할 수 없어요.";
 "Without the engine nothing can be built. Download it, or choose the folder you already have." = "엔진이 없으면 아무것도 빌드할 수 없어요. 엔진을 다운로드하거나 이미 가지고 있는 폴더를 선택하세요.";

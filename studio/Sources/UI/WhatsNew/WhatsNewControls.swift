@@ -64,6 +64,25 @@ struct SpotlightSwitch: View {
     }
 }
 
+/// Settings › iPhone & iPad: whether an install puts the game inside AetherNX Companion (`./aethernx install --place`).
+struct InstallPlacePicker: View {
+    @AppStorage(Pref.installPlace) private var place = "auto"
+
+    var body: some View {
+        LabeledContent {
+            Picker("Where games go", selection: $place) {
+                Text("Inside AetherNX Companion").tag("auto")
+                Text("Each as its own app").tag("app")
+            }
+            .labelsHidden()
+            .fixedSize()
+        } label: {
+            Text("Where games go")
+            Text("Inside the Companion when this Mac installed it on the device. Without it, or for a game it cannot run, as its own app.")
+        }
+    }
+}
+
 /// The control of one setting a What's New page shows. A setting with no control yet is nil, and its row is not drawn.
 enum WhatsNewControl {
     @MainActor @ViewBuilder static func view(for setting: ReviewSetting) -> some View {
@@ -75,6 +94,7 @@ enum WhatsNewControl {
         case .spotlightGames: Form { SpotlightSwitch() }
         case .cloudSavesFolder: PreferencesSavesPane(cloudOnly: true)
         case .ambientLight: Form { AmbientLightControl() }
+        case .installPlace: Form { InstallPlacePicker() }
         }
     }
 

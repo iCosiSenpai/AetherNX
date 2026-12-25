@@ -30,6 +30,7 @@ studio	gameBuildOptions	2.1.0	2.1.0		the build options of one game, kept by its 
 studio	iCloudContainer	1.0.0	1.0.0		the iCloud container of the iPhone and iPad installs, Settings › Devices, not changed
 studio	installDevice	1.0.0	1.0.0		the device of an install, Settings › Devices, not changed
 studio	installFiles	1.0.0	1.0.0		game files of an install, Settings › Devices, not changed
+studio	installPlace	2.5.0	2.5.0	installPlace	
 studio	installLaunch	1.0.0	1.0.0		open the game after an install, Settings › Devices, not changed
 studio	installSeparateFiles	1.0.0	1.0.0		separate files of an install, Settings › Devices, not changed
 studio	keepExtracted	0.1.0	0.1.0		keep extracted files of a build, Settings › Building, not changed

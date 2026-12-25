@@ -39,6 +39,7 @@ enum Pref {
     static let signingTeam = "signingTeam"
     static let installSeparateFiles = "installSeparateFiles"
     static let installFiles = "installFiles"
+    static let installPlace = "installPlace"
     static let installLaunch = "installLaunch"
     static let ascKeyPath = "ascKeyPath"
     static let ascKeyID = "ascKeyID"
@@ -1044,6 +1045,7 @@ final class AppModel {
             }
             install = InstallOptions(device: device.udid, team: team,
                                      files: defaults.string(forKey: Pref.installFiles) ?? (defaults.bool(forKey: Pref.installSeparateFiles) ? "separate" : "auto"),
+                                     place: defaults.string(forKey: Pref.installPlace) ?? "auto",
                                      launch: defaults.bool(forKey: Pref.installLaunch), iCloudContainer: defaults.string(forKey: Pref.iCloudContainer) ?? "")
             deviceName = device.name
             environment = Self.signingEnvironment(keyPath: defaults.string(forKey: Pref.ascKeyPath) ?? "", keyID: defaults.string(forKey: Pref.ascKeyID) ?? "",
@@ -1776,6 +1778,7 @@ extension AppModel {
             if target == .device {
                 guard let install else { return nil }
                 var args = ["install", folder, "--engine", engine, "--progress", "json", "--device", install.device, "--team", install.team, "--files", install.files]
+                if install.place != "app" { args += ["--place", install.place] }
                 if install.launch { args.append("--launch") }
                 if !install.iCloudContainer.isEmpty { args += ["--icloud-container", install.iCloudContainer] }
                 return args + keyWords + extraWords
@@ -1787,6 +1790,7 @@ extension AppModel {
             // `./aethernx install` builds the game's Xcode project itself, from the extracted files it keeps, then signs and installs it
             guard let install else { return nil }
             args = ["install", folder, "--progress", "json", "--device", install.device, "--team", install.team, "--files", install.files]
+            if install.place != "app" { args += ["--place", install.place] }
             if install.launch { args.append("--launch") }
             if !install.iCloudContainer.isEmpty { args += ["--icloud-container", install.iCloudContainer] }
             if let keys { args += ["-k", keys] }

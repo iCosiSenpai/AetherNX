@@ -83,7 +83,7 @@ struct DLCPackage: Decodable, Hashable, Identifiable {
     var id: String { path + "#" + titleId }
 }
 
-/// The last install on a device from this Mac (`<build folder>/xcode/install.json`, written by `./aethernx install`).
+/// The last install on a device from this Mac (`<build folder>/xcode/install.json` or `xcode-module/install.json`, written by `./aethernx install`).
 struct DeviceInstall: Decodable, Hashable {
     var team: String?
     var bundleId: String?
@@ -91,6 +91,8 @@ struct DeviceInstall: Decodable, Hashable {
     var deviceName: String?
     /// ISO 8601, UTC.
     var installed: String?
+    /// The game went inside AetherNX Companion, which runs it: no app of its own on that device.
+    var inCompanion: Bool?
 
     var date: Date? { installed.flatMap { ISO8601DateFormatter().date(from: $0) } }
 }

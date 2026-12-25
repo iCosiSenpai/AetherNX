@@ -239,7 +239,10 @@
 "Choose the team that signs the apps." = "選擇簽署 App 的團隊。";
 "Choose your App Store Connect API key (AuthKey_….p8)." = "選擇你的 App Store Connect API 金鑰（AuthKey_….p8）。";
 "Choose your prod.keys file, or the folder that holds it." = "選擇你的 prod.keys 檔案，或存放它的檔案夾。";
+"Each as its own app" = "每個遊戲一個單獨的 App";
 "Game packages need the engine first: add them again once it is in place." = "遊戲包需要先有引擎：引擎就緒後，請再次加入它們。";
+"Inside AetherNX Companion" = "在 AetherNX Companion 中";
+"Inside the Companion when this Mac installed it on the device. Without it, or for a game it cannot run, as its own app." = "如果這部 Mac 已在裝置上安裝 Companion，遊戲會放進其中。沒有 Companion，或 Companion 無法執行該遊戲時，則安裝為單獨的 App。";
 "There is no prod.keys in “%@”." = "「%@」中沒有 prod.keys。";
 "Choose…" = "選擇…";
 "Chosen for this game." = "已為此遊戲選擇。";
@@ -982,6 +985,7 @@
 "What's New in %@" = "%@ 的新功能";
 "When a build or an install ends while AetherNX is in the background, and when AetherNX Companion asks for an install. macOS asks once whether to allow them when you turn this on." = "當 AetherNX 在背景執行時建置或安裝結束，以及 AetherNX Companion 要求安裝時。開啟此選項時，macOS 會詢問一次是否允許通知。";
 "When a game's base, updates and DLC are in different places, AetherNX shows how it puts them in one folder per game, and moves nothing before you say so." = "當遊戲的本體、更新和 DLC 位於不同位置時，AetherNX 會顯示如何將它們整理為每款遊戲一個檔案夾，在你同意前不會搬移任何內容。";
+"Where games go" = "遊戲安裝位置";
 "Where you play: each game's button prepares and plays for this destination" = "遊玩的位置：每款遊戲的按鈕都會為此目的地準備並啟動遊戲";
 "While the game is open or its build runs, nothing of it can be removed." = "遊戲正在執行或其建置進行時，無法移除其任何內容。";
 "Without the engine nothing can be built. Download it, or choose the folder you already have." = "沒有引擎就無法建置任何內容。請下載引擎，或選擇你已有的檔案夾。";
