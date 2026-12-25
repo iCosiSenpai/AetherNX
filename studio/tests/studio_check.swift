@@ -113,7 +113,7 @@ expect(build(.mac, extra: "--foo 'open") == nil, "an extra option with a quote n
 
 // MARK: Install on a device
 
-let onDevice = InstallOptions(device: "00008150-0000000000000001", team: "A1B2C3D4E5")
+let onDevice = InstallOptions(device: "00008150-0000000000000001", team: "A1B2C3D4E5", place: "app")
 func install(_ options: InstallOptions?, keys: String? = nil, keepExtracted: Bool = false, showFPS: Bool = false, extra: String = "") -> [String]? {
     AppModel.buildArguments(folder: "/g", target: .device, keys: keys, keepExtracted: keepExtracted, language: "it", pipelineArchive: true, showFPS: showFPS,
                             macSigningIdentity: "Developer ID Application: A B (X)", extra: extra, install: options)
@@ -1035,7 +1035,7 @@ expect(AppModel.buildArguments(folder: "/g", target: .ios, keys: "/k", keepExtra
                                macSigningIdentity: nil, extra: "", engine: "auto") == ["build", "/g", "--target", "ios", "--engine", "auto", "--progress", "json", "-k", "/k"],
        "an IPA with the recommended engine: its target, --engine auto, none of the built-in engine's options")
 expect(AppModel.buildArguments(folder: "/g", target: .device, keys: nil, keepExtracted: true, language: "it", pipelineArchive: true, showFPS: true, macSigningIdentity: nil, extra: "",
-                               install: InstallOptions(device: "D", team: "T", files: "auto", launch: true, iCloudContainer: ""), engine: "auto")
+                               install: InstallOptions(device: "D", team: "T", files: "auto", place: "app", launch: true, iCloudContainer: ""), engine: "auto")
        == ["install", "/g", "--engine", "auto", "--progress", "json", "--device", "D", "--team", "T", "--files", "auto", "--launch"],
        "an install with the recommended engine")
 
@@ -1044,6 +1044,20 @@ inCompanion.place = "auto"
 expect(install(inCompanion) == installBase + ["auto", "--place", "auto", "--language", "it", "--no-show-fps"], "a game goes inside the Companion when the setting says so \(install(inCompanion) ?? [])")
 expect(AppModel.buildArguments(folder: "/g", target: .device, keys: nil, keepExtracted: true, language: "it", pipelineArchive: true, showFPS: true, macSigningIdentity: nil, extra: "",
                                install: inCompanion, engine: "auto")?.suffix(2) == ["--place", "auto"], "the recommended engine may be the built-in one, whose games go inside the Companion")
+
+// A game's start and the move of its save's folder take turns
+let turns = SaveTurns()
+expect(turns.beginSettling("a"), "a folder is moved while its game is closed")
+turns.endSettling()
+let startsNow = Task { await turns.beginStart("a") }
+_ = await startsNow.value
+expect(!turns.beginSettling("a") && turns.beginSettling("b"), "not while its app is being started; another game's is")
+turns.endSettling(); turns.endStart("a")
+expect(turns.beginSettling("a"), "and again once it is up")
+let waited = ContinuousClock.now
+await turns.beginStart("a", limit: .milliseconds(300))
+expect(ContinuousClock.now - waited >= .milliseconds(250), "a start waits for the move under way, and not for ever")
+turns.endSettling(); turns.endStart("a")
 
 // A build that installs its engine first: the install's stages, then the build's, whose counter starts again
 let twoRuns = Job(title: "Building Mac app", gameID: "/r/a", target: .mac)

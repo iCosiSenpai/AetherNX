@@ -1051,7 +1051,10 @@ def uninstall(engine_id, version=None):
         active = st['active'] if st['active'] not in removed else (st['previous'] if st['previous'] in st['versions'] else newest(engine_id, st['versions']))
         previous = st['previous'] if st['previous'] in st['versions'] and st['previous'] != active else None
         held = hold_after(engine_id, active, st['held_back']) if active else st['held_back']   # the version rolled back from, active again: nothing is held back from it
-        ea.write_json(root / 'state.json', state_doc(active, previous, st['versions'], held))
+        try: ea.write_json(root / 'state.json', state_doc(active, previous, st['versions'], held))
+        except OSError as e:   # a full disk: the state still names these versions, so their folders go back
+            for was, now in aside: os.rename(now, was)
+            raise EngineError('remove', T('engines.not_removed', folder=root / 'state.json', reason=e.strerror or e)) from e
     for _, trash in aside: shutil.rmtree(trash, ignore_errors=True)   # last, and slow: a stop here leaves a folder the next install deletes, never a state.json that names a version that is gone
     if not nx and source(engine_id)['kind'] == 'git' and not any(state(g)['versions'] for g in GIT_ENGINES): drop_store()
     return removed

@@ -417,7 +417,7 @@ def collect(target, ios_log=None, home=None, total_cap=TOTAL_CAP, file_cap=FILE_
     env = Path(home) / 'Library/Application Support/HorizonNative' / tid / 'env.txt'
     env_text = read_text(env) if env.exists() else None
     bundled_env = read_text(app / 'Contents/Resources/dm/env.txt') if app else None
-    ios_arc = 'logs/ios/' + (Path(ios_log).name or 'log.txt') if ios_log else None
+    ios_arc = 'logs/ios/log.txt' if ios_log else None   # never the file's own name, which may carry a person's or a device's
     if ios_arc: b.add_file(ios_arc, ios_log, 'iPhone log (--ios-log)')
     if build:
         ld = build / 'logs'

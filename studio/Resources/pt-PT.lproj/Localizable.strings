@@ -139,7 +139,6 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "O nome de um contentor iCloud começa por “iCloud.”, como na lista de identificadores do site Apple Developer.";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "Uma instalação pedida por um dispositivo emparelhado espera pelo teu OK neste Mac, a não ser que Instalar sem perguntar esteja ativado para esse dispositivo.";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "As instalações que o dispositivo pedir esperam pelo teu OK neste Mac, até escolheres Permitir sempre para este dispositivo.";
-"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "Uma instalação pedida por este dispositivo começa sem o teu OK neste Mac, mas só no iPhone ou iPad que permitiste (o do alerta a que respondeste).";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Um Python para Intel corre com o Rosetta e é várias vezes mais lento nos passos longos.";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "Um IPA não assinado com o jogo lá dentro, para instalar com uma ferramenta de sideloading.";
 "An update is ready" = "Está pronta uma atualização";
@@ -1797,9 +1796,12 @@
 "Aim by turning your iPhone or iPad" = "Aponta rodando o iPhone ou iPad";
 "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "No modo TV, rodar o dispositivo para a esquerda e a direita agora move a mira, como ao enquadrar uma fotografia. Para o teres, prepara o jogo e volta a instalá-lo.";
 "Games inside the Companion" = "Jogos dentro do Companion";
-"Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves." = "Instalar coloca o jogo dentro do AetherNX Companion no teu iPhone ou iPad, e joga-se lá: uma só aplicação para todos, cada um com os seus jogos guardados.";
 "The Companion has a new look" = "O Companion tem um novo aspeto";
 "Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them." = "Os quatro temas são agora quatro páginas diferentes, com a luz e o movimento que têm no Mac. Instala-o de novo para os teres.";
 "One app to sideload" = "Uma só aplicação para instalar com o SideStore";
 "For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it." = "Para SideStore, AltStore, Feather e Sideloadly, um comando cria um único IPA do Companion com os teus jogos dentro. O guia no GitHub mostra como.";
 "New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before." = "Novidade da 2.5.0. O jogo vai para dentro do Companion se este Mac o instalou no dispositivo. Escolhe “Cada um como aplicação própria” para manter os jogos como antes.";
+"Always Allow is for every game of your library on %@, until you turn it off in Settings › Companion." = "Permitir sempre vale para todos os jogos da tua biblioteca em %@, até o desativares em Definições › Companion.";
+"An install this device asks for, of any game of your library, starts without your OK on this Mac, but only on the iPhone or iPad you allowed. The first one still asks, to know which." = "Uma instalação pedida por este dispositivo, de qualquer jogo da tua biblioteca, começa sem o teu OK neste Mac, mas só no iPhone ou iPad que permitiste. A primeira ainda pergunta, para saber qual.";
+"A link asked for %@ while AetherNX was asking you something: open the link again." = "Uma ligação pediu %@ enquanto o AetherNX te perguntava algo: abre a ligação de novo.";
+"With AetherNX Companion on your iPhone or iPad, Install puts a game inside it, and it plays there: one app for all of them, each with its own saves." = "Com o AetherNX Companion no teu iPhone ou iPad, Instalar coloca o jogo dentro dele, e joga-se lá: uma só aplicação para todos, cada um com os seus jogos guardados.";

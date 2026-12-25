@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import os
 import UniformTypeIdentifiers
 import UserNotifications
 
@@ -386,7 +387,7 @@ final class AppModel {
         if canStartJob {
             startBuild(game, target: target, onDevice: udid, engine: engineID, options: options)
         } else {
-            buildQueue.removeAll { $0.gameID == game.id && $0.target == target }
+            buildQueue.removeAll { $0.gameID == game.id && $0.target == target && $0.device == udid }   // the same install on another device waits its own turn
             buildQueue.insert(QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: true, options: options), at: 0)
             log(String(localized: "Queued: \(game.name), \(String(localized: target.queueTitle)). It starts when the running job ends."), kind: .info)
         }
@@ -949,7 +950,7 @@ final class AppModel {
         if job?.isRunning == true || pendingDeviceBuild != nil {
             let build = QueuedBuild(gameID: game.id, gameName: game.name, target: target, device: udid, engine: engineID, confirmed: confirmed, options: options)
             // Asked again with other choices: the build keeps its place in the queue and takes the new ones
-            if let index = buildQueue.firstIndex(where: { $0.gameID == game.id && $0.target == target }) {
+            if let index = buildQueue.firstIndex(where: { $0.gameID == game.id && $0.target == target && $0.device == udid }) {
                 buildQueue[index] = build
             } else {
                 buildQueue.append(build)
@@ -1215,6 +1216,9 @@ final class AppModel {
         // By title ID, so which of two games of one name keeps the plain name does not depend on the order of the scan
         for game in games.sorted(by: { ($0.titleId ?? "") < ($1.titleId ?? "") }) {
             guard let domain = domainOf(game), let id = game.titleId, !input.isRunning(domain) else { continue }
+            // Its save's folder is not moved while its app is on its way up, and its app waits while the folder is being moved (`play`)
+            guard SaveTurns.shared.beginSettling(domain) else { continue }
+            defer { SaveTurns.shared.endSettling() }
             // The saves of the layout before, in the folder of this game and in the old iCloud Drive › HorizonNative Saves (one of the library's own)
             let legacy = CloudFolders.legacyFolders(titleID: id)
             let old = CloudSaves.setting(domain: domain)
@@ -1389,14 +1393,19 @@ final class AppModel {
         // (docs/online.md): what it needs goes into its environment only, which the app passes to the engine it starts.
         guard !playLog.isRunning(game) else { return open(app, environment: nil) }
         startingGameIDs.insert(game.id)
+        let domain = CloudSaves.domain(for: game)
         Task {
+            if let domain { await SaveTurns.shared.beginStart(domain) }
             await refreshExtras(of: [game], within: .seconds(5))   // the mods on and the cheats folder, as the game's folder holds them now
             var online = await nextendo.onlineStart(for: game)
             // Mods and cheats stay off online; code patches are part of the app and cannot be, so such an app starts offline
             if online.environment != nil, await Task.detached(operation: { !CodePatches.baked(inApp: app).isEmpty }).value {
                 online = NextendoAccount.OnlineStart(notice: String(localized: "\(game.name) starts offline: its app has code patches of your mods in it, and Nextendo bans altered play. Turn those mods off and prepare the game again to play online."))
             }
-            open(app, environment: online.environment) { self.startingGameIDs.remove(game.id) }
+            open(app, environment: online.environment) {
+                self.startingGameIDs.remove(game.id)
+                if let domain { SaveTurns.shared.endStart(domain) }
+            }
             if online.environment != nil { let playLog = playLog; nextendo.follow(game) { playLog.isRunning(game) } }   // the presence loop holds the play log, not the model
             if let notice = online.notice { errorMessage = notice }
         }
@@ -1764,6 +1773,38 @@ extension JSONDecoder {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return decoder
     }
+}
+
+/// A game's start and the move of its save's folder, one at a time: the plan of the cloud folders looks whether a game runs, and an app takes a moment to be seen.
+final class SaveTurns: Sendable {
+    static let shared = SaveTurns()
+
+    private struct State {
+        var starting: Set<String> = []
+        var settling: String?
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    /// Before a game's folder is touched; false while its app is being started.
+    func beginSettling(_ domain: String) -> Bool {
+        state.withLock { state in
+            guard !state.starting.contains(domain) else { return false }
+            state.settling = domain
+            return true
+        }
+    }
+
+    func endSettling() { state.withLock { $0.settling = nil } }
+
+    /// Before a game's app is opened: waits for a move of its folder that is under way, at most `limit` (a copy that waits for iCloud Drive).
+    func beginStart(_ domain: String, limit: Duration = .seconds(20)) async {
+        state.withLock { _ = $0.starting.insert(domain) }
+        let end = ContinuousClock.now + limit
+        while state.withLock({ $0.settling == domain }), ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    func endStart(_ domain: String) { state.withLock { _ = $0.starting.remove(domain) } }
 }
 
 extension AppModel {

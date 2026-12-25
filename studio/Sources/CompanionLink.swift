@@ -17,7 +17,10 @@ struct InstallRequest: Identifiable {
     let device: AppleDevice
 
     var title: String { String(localized: "Install \(game.name) on \(device.name)?") }
-    var message: String { String(localized: "\(phone.name) asked for it through AetherNX Companion. It is the same install as the Install button's.") }
+    var message: String {
+        String(localized: "\(phone.name) asked for it through AetherNX Companion. It is the same install as the Install button's.") + "\n\n"
+            + String(localized: "Always Allow is for every game of your library on \(device.name), until you turn it off in Settings › Companion.")
+    }
 }
 
 @MainActor

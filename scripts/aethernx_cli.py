@@ -66,7 +66,7 @@ TARGETS = {
     'ios-slim': ['--platform', 'ios', '--romfs', 'separate', '--keep-extracted'],   # the image stays for the one-time copy to the phone (the build refuses --romfs separate without it)
     'xcode': ['--prepare-xcode', '--keep-extracted'],
 }
-NEEDS_PYTHON_312 = ('scan', 'unpack', 'build', 'install', 'move-build', 'gather', 'decomp-init', 'lift')
+NEEDS_PYTHON_312 = ('scan', 'unpack', 'build', 'install', 'move-build', 'gather', 'decomp-init', 'lift', 'engines')
 ALIASES = {'build-mac': 'mac', 'build-ios': 'ios', 'build-ios-slim': 'ios-slim', 'prepare-xcode': 'xcode'}
 HORIZON_SUPPORT = Path.home() / 'Library' / 'Application Support' / 'HorizonNative'
 HORIZON_LOGS = Path.home() / 'Library' / 'Logs' / 'HorizonNative'
@@ -613,19 +613,20 @@ def free_name(path, n):   # "Game [v0].nsp" → "Game [v0] (2).nsp": a name besi
     return path.with_name(f'{path.name[:len(path.name) - len(suffix)] if suffix else path.name} ({n}){suffix}')
 
 
-def merge_into(src, dst, renamed):
+def merge_into(src, dst, renamed, moved):
     """Each entry of the folder src moved into the folder dst, replacing nothing: a folder of the same name is merged, a file that is there already with the same
-    bytes is not added again, and another one goes in beside it as "<name> (2)" (each such move listed in renamed). A "._x" beside x goes with it (without_doubles)"""
+    bytes is not added again, and another one goes in beside it as "<name> (2)" (each such move listed in renamed). A "._x" beside x goes with it (without_doubles). moved: every (from, to) done, for a run that stops half way to take back"""
     for entry in [src / n for n in sorted(without_doubles(os.listdir(src)))]:
         there = dst / entry.name
         if entry.is_dir() and not entry.is_symlink() and there.is_dir() and not there.is_symlink():
-            merge_into(entry, there, renamed); continue
+            merge_into(entry, there, renamed, moved); continue
         n = 1
         while True:
             to = there if n == 1 else free_name(there, n)
             if to.is_file() and entry.is_file() and not entry.is_symlink() and same_file(entry, to, whole=True): entry.unlink(); break   # it is there already
             try: rename_no_replace(entry, to)
             except FileExistsError: n += 1; continue
+            moved.append((entry, to))
             if to != there: renamed.append({'from': str(there), 'to': str(to)})
             break
 
@@ -645,6 +646,21 @@ def leftovers(folder, prefix):
             except PermissionError: pass
 
 
+def games_in(folder):
+    """(packages, dump folders) of what a build takes in folder and its subfolders"""
+    b = builder()
+    packages = [str(p) for p in b.package_files(folder)]
+    folders = [folder, *sorted(p for p in folder.iterdir() if p.is_dir())]
+    dumps = [str(d) for d in folders if b.dump_folder(d)]
+    for sub in folders:
+        with contextlib.suppress(b.BuildError):
+            if nup := b.nup_file(sub):
+                _, family = b.scan_nup(nup)
+                family['nup'].close()
+                packages.append(str(nup))
+    return packages, dumps
+
+
 def cmd_unpack(args):
     """Extracts the archives into a staging folder in dest, and moves what came out into dest only once every archive came out whole: a damaged archive, a full
     disk or a stop (SIGTERM, SIGHUP, an interrupt: the extractor stopped with it) leaves dest as it was. Nothing in dest is replaced (merge_into)"""
@@ -660,16 +676,19 @@ def cmd_unpack(args):
     try: dest.mkdir(parents=True, exist_ok=True)
     except OSError as e: raise CliError(T('cli.cannot_make_folder', folder=dest, reason=e.strerror or str(e))) from e   # a file of that name (Game.nsp beside Game.nsp.zip), a read-only disk
     leftovers(dest, UNPACK_STAGE)
-    stage, renamed, arc = None, [], todo[0]
+    stage, renamed, moved, gave, arc = None, [], [], [], todo[0]
     try:
         with engine_adapters.stop_on_signals():
             stage = Path(tempfile.mkdtemp(prefix=f'{UNPACK_STAGE}{os.getpid()}-', dir=dest))
             for i, arc in enumerate(todo):
                 print(f'extracting {arc.name} → {dest}', file=sys.stderr)
                 extract_archive(arc, stage / str(i))
-            for i, arc in enumerate(todo): merge_into(stage / str(i), dest, renamed)
+            if args.delete_archives: gave = [arc for i, arc in enumerate(todo) if (stage / str(i)).is_dir() and any(games_in(stage / str(i)))]   # before they mix with what dest holds
+            for i, arc in enumerate(todo): merge_into(stage / str(i), dest, renamed, moved)
     except BaseException as e:
         with signals_held():
+            for was, now in reversed(moved):   # stopped among the moves: dest is as it was, and the archives have it all
+                with contextlib.suppress(OSError): os.rename(now, was)
             if stage: shutil.rmtree(stage, ignore_errors=True)
             if made:
                 with contextlib.suppress(OSError): dest.rmdir()   # the folder made for this unpack, empty again
@@ -677,21 +696,14 @@ def cmd_unpack(args):
         raise
     shutil.rmtree(stage, ignore_errors=True)
     for r in renamed: print(f'{Path(r["from"]).name} is in {dest} already, and is another file: this one is {Path(r["to"]).name}', file=sys.stderr)
-    b = builder()
-    packages = [str(p) for p in b.package_files(dest)]
-    folders = [dest, *sorted(p for p in dest.iterdir() if p.is_dir())]
-    dumps = [str(d) for d in folders if b.dump_folder(d)]
-    for folder in folders:
-        with contextlib.suppress(b.BuildError):
-            if nup := b.nup_file(folder):
-                _, family = b.scan_nup(nup)
-                family['nup'].close()
-                packages.append(str(nup))
-    # Nothing a build takes came out (an archive of something else, or one an extractor only partly opened): the archives stay, whatever --delete-archives says
-    if not packages and not dumps:
+    packages, dumps = games_in(dest)
+    # Nothing a build takes came out (an archive of something else, or one an extractor only partly opened): the archives stay, whatever --delete-archives says. What dest
+    # held before is no reason to delete one
+    if not packages and not dumps or args.delete_archives and not gave:
         raise CliError(T('unpack.no_game_kept' if args.delete_archives else 'unpack.no_game', count=len(todo), folder=dest))
     if args.delete_archives:   # every volume of a multi-part archive, not only its first
         for arc in todo:
+            if arc not in gave: print(f'{arc.name} is kept: no game came out of it', file=sys.stderr); continue
             for part in archive_volumes(arc): part.unlink(missing_ok=True)
     if args.json: print(json.dumps({'folder': str(dest), 'archives': [str(a) for a in todo], 'packages': packages, 'dumps': dumps, 'renamed': renamed}, ensure_ascii=False))
     else: print(f'{len(todo)} archive(s) extracted to {dest}: {len(packages)} game package(s) and {len(dumps)} dump folder(s) there')
@@ -1663,7 +1675,11 @@ def cmd_diagnose(args):
             raw = sys.stdin.read() if args.job == '-' else Path(args.job).expanduser().read_text(encoding='utf-8')
             evidence = diagnosis.tool_log(diagnosis.job_evidence(json.loads(raw)), work)
         except (OSError, ValueError) as e: raise CliError(T('diagnose.no_job', file=args.job, reason=e)) from e
-        good = max((datetime.datetime.fromisoformat(a['made'].replace('Z', '+00:00')).timestamp() for a in apps if a['engine'] == evidence['engine']), default=None)
+        times = []
+        for app in apps:
+            if app['engine'] != evidence['engine']: continue
+            with contextlib.suppress(ValueError, TypeError, AttributeError): times.append(datetime.datetime.fromisoformat(app['made'].replace('Z', '+00:00')).timestamp())   # no date: not counted
+        good = max(times, default=None)
         a = diagnosis.answer(diagnosis.engine_facts(evidence, good), title_id)
     elif unread:
         a = diagnosis.answer(diagnosis.job_evidence({'what': 'build', 'failure': {'msg': str(unread), 'msg_i18n': messages.i18n(unread)}}), title_id)

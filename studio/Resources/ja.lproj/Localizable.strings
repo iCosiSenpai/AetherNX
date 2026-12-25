@@ -144,7 +144,6 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloudコンテナの名前は、Apple Developerサイトの識別子リストにあるように「iCloud.」で始まります。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "ペアリング済みのデバイスから要求されたインストールは、そのデバイスで「確認なしでインストール」がオンになっていない限り、このMacで承認されるまで待機します。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "「常に許可」を選択するまでは、このデバイスから要求されたインストールはこのMacでの承認を待ちます。";
-"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "このデバイスから要求されたインストールは、このMacで承認しなくても開始されますが、許可したiPhoneまたはiPad（応答した通知のデバイス）に限られます。";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Intel版のPythonはRosettaで動作するため、時間のかかるステップで数倍遅くなります。";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "ゲームを含む未署名のIPAです。サイドロードツールでインストールします。";
 "An update is ready" = "アップデートの準備ができました";
@@ -1820,9 +1819,12 @@
 "Aim by turning your iPhone or iPad" = "iPhoneやiPadの向きで照準";
 "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "TVモードで、写真の構図を決めるようにデバイスを左右に向けると、照準が動くようになりました。使うには、ゲームを準備してもう一度インストールしてください。";
 "Games inside the Companion" = "Companionの中でゲームを";
-"Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves." = "「インストール」でゲームがiPhoneやiPadのAetherNX Companionの中に入り、そこで遊べます。Appは1つ、セーブデータはゲームごとに別々です。";
 "The Companion has a new look" = "Companionが新しい見た目に";
 "Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them." = "4つのテーマがそれぞれ別のページになり、Macと同じ光と動きが付きました。使うにはもう一度インストールしてください。";
 "One app to sideload" = "サイドロードするAppは1つ";
 "For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it." = "SideStore、AltStore、Feather、Sideloadly向けに、1つのコマンドで、ゲーム入りのCompanionのIPAを1つ作れます。方法はGitHubのガイドにあります。";
 "New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before." = "2.5.0の新機能です。このMacからデバイスにインストールしたCompanionがあれば、ゲームはその中に入ります。これまでどおりにするには「ゲームごとに単体のApp」を選んでください。";
+"Always Allow is for every game of your library on %@, until you turn it off in Settings › Companion." = "「常に許可」は、設定 › Companionでオフにするまで、%@へのライブラリのすべてのゲームに適用されます。";
+"An install this device asks for, of any game of your library, starts without your OK on this Mac, but only on the iPhone or iPad you allowed. The first one still asks, to know which." = "このデバイスが求めるインストールは、ライブラリのどのゲームでも、このMacでの確認なしに始まります。ただし許可したiPhoneまたはiPadに限ります。最初の1回は、どのデバイスかを知るために確認します。";
+"A link asked for %@ while AetherNX was asking you something: open the link again." = "AetherNXが確認を求めている間に、リンクが%@を開こうとしました。もう一度リンクを開いてください。";
+"With AetherNX Companion on your iPhone or iPad, Install puts a game inside it, and it plays there: one app for all of them, each with its own saves." = "iPhoneやiPadにAetherNX Companionがあれば、「インストール」でゲームがその中に入り、そこで遊べます。Appは1つ、セーブデータはゲームごとに別々です。";

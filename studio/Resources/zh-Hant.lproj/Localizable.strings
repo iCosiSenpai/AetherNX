@@ -144,7 +144,6 @@
 "An iCloud container's name starts with “iCloud.”, as in the Apple Developer site's list of identifiers." = "iCloud 容器的名稱以「iCloud.」開頭，與 Apple Developer 網站的識別碼列表相同。";
 "An install a paired device asks for waits for your OK on this Mac, unless Installs without asking is on for that device." = "已配對裝置要求的安裝會等待你在這部 Mac 上同意，除非該裝置開啟了「不詢問即安裝」。";
 "An install it asks for waits for your OK on this Mac, until you choose Always Allow for it." = "它要求的安裝會等待你在這部 Mac 上同意，直到你為它選擇「一律允許」。";
-"An install this device asks for starts without your OK on this Mac, but only on the iPhone or iPad you allowed (the one in the alert you answered)." = "此裝置要求的安裝無需你在這部 Mac 上同意即會開始，但僅限於你允許的 iPhone 或 iPad（即你回應的提示中的那部）。";
 "An Intel Python runs under Rosetta and is several times slower at the long steps." = "Intel 版 Python 透過 Rosetta 執行，在耗時的步驟中會慢上好幾倍。";
 "An unsigned IPA with the game inside, to install with a sideloading tool." = "內含遊戲的未簽署 IPA，可用側載工具安裝。";
 "An update is ready" = "更新已就緒";
@@ -1819,9 +1818,12 @@
 "Aim by turning your iPhone or iPad" = "轉動 iPhone 或 iPad 來瞄準";
 "In TV mode, turning the device left and right now turns the aim, as when you frame a photo. To have it, prepare the game and install it again." = "在電視模式下，像拍照取景那樣左右轉動裝置，準星現在會隨之移動。如需使用，請準備遊戲並重新安裝。";
 "Games inside the Companion" = "遊戲放進 Companion";
-"Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves." = "「安裝」會把遊戲放進 iPhone 或 iPad 上的 AetherNX Companion，並在那裡執行：一個 App 容納所有遊戲，各有各的存檔。";
 "The Companion has a new look" = "Companion 煥然一新";
 "Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them." = "四個主題現在是四種不同的頁面，帶有與 Mac 上相同的光影與動態。重新安裝即可使用。";
 "One app to sideload" = "只需側載一個 App";
 "For SideStore, AltStore, Feather and Sideloadly, one command makes a single IPA of the Companion with your games inside. The guide on GitHub shows it." = "對於 SideStore、AltStore、Feather 和 Sideloadly，一條指令即可產生一個內含你的遊戲的 Companion IPA。GitHub 上的指南中有說明。";
 "New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before." = "2.5.0 新功能。如果這部 Mac 已在裝置上安裝 Companion，遊戲會放進其中。選擇「每個遊戲一個單獨的 App」可保持原來的方式。";
+"Always Allow is for every game of your library on %@, until you turn it off in Settings › Companion." = "「永遠允許」適用於在 %@ 上安裝你資料庫中的所有遊戲，直到你在「設定 › Companion」中關閉。";
+"An install this device asks for, of any game of your library, starts without your OK on this Mac, but only on the iPhone or iPad you allowed. The first one still asks, to know which." = "此裝置要求安裝你資料庫中的任何遊戲時，無需你在這部 Mac 上確認即可開始，但僅限你允許的 iPhone 或 iPad。第一次仍會詢問，以確定是哪一部。";
+"A link asked for %@ while AetherNX was asking you something: open the link again." = "AetherNX 正在向你提問時，有連結要求打開 %@：請再次打開該連結。";
+"With AetherNX Companion on your iPhone or iPad, Install puts a game inside it, and it plays there: one app for all of them, each with its own saves." = "iPhone 或 iPad 上有 AetherNX Companion 時，「安裝」會把遊戲放進其中並在那裡執行：一個 App 容納所有遊戲，各有各的存檔。";

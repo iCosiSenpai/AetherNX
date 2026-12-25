@@ -282,6 +282,28 @@ class Unpack(Base):
         self.assertIn('no game package', err); self.assertIn('the archives are kept', err)
         self.assertTrue(archive.is_file())
 
+    def test_an_archive_that_gave_nothing_is_kept_whatever_the_folder_held(self):
+        there = self.root / 'lib'; there.mkdir(); nsp(there / 'Old [0100000000440000][v0].nsp', 4000)
+        notes = self.root / 'src/readme.txt'; notes.parent.mkdir(); notes.write_text('notes')
+        archive = self.tar_gz('lib/Notes.tar.gz', [notes])
+        code, _, err = run('unpack', str(archive), '--out', str(there), '--delete-archives')
+        self.assertEqual(code, 1); self.assertTrue(archive.is_file()); self.assertIn('the archives are kept', err)
+        game = self.root / 'src/Game [0100000000550000][v0].nsp'; nsp(game, 4000)
+        good = self.tar_gz('lib/Game.tar.gz', [game])
+        code, _, err = run('unpack', str(there), '--delete-archives')   # two archives: the one that gave its game goes, the other stays
+        self.assertEqual(code, 0, err); self.assertFalse(good.is_file()); self.assertTrue(archive.is_file()); self.assertIn('Notes.tar.gz is kept', err)
+
+    def test_an_unpack_that_stops_among_its_moves_leaves_the_folder_as_it_was(self):
+        game = self.root / 'src/Game [0100000000550000][v0].nsp'; nsp(game, 4000); notes = self.root / 'src/a.txt'; notes.write_text('a')
+        archive = self.tar_gz('Game.tar.gz', [notes, game]); there = self.root / 'lib'; there.mkdir()
+        real, calls = cli.rename_no_replace, []
+        def fails(src, dst):
+            calls.append(dst)
+            if len(calls) == 2: raise OSError(28, 'No space left on device')
+            return real(src, dst)
+        with mock.patch.object(cli, 'rename_no_replace', fails): code, _, _ = run('unpack', str(archive), '--out', str(there))
+        self.assertEqual(code, 1); self.assertEqual(list(there.iterdir()), []); self.assertTrue(archive.is_file())
+
     def test_volumes_of_one_archive(self):
         for n in ('Game.part1.rar', 'Game.part2.rar', 'Game.part10.rar', 'Other.part1.rar', 'X.rar', 'X.r00', 'X.r01', 'Y.r00', 'A.7z.001', 'A.7z.002', 'B.7z.001', 'Plain.zip'):
             (self.root / n).write_bytes(b'')

@@ -109,7 +109,7 @@ enum WhatsNewCatalog {
         ], settings: []),
         WhatsNewRelease(version: "2.5.0", highlights: [
             WhatsNewHighlight(symbol: "iphone.gen3", title: "Games inside the Companion",
-                              text: "Install puts a game inside AetherNX Companion on your iPhone or iPad, and it plays there: one app for all of them, each with its own saves.",
+                              text: "With AetherNX Companion on your iPhone or iPad, Install puts a game inside it, and it plays there: one app for all of them, each with its own saves.",
                               opens: .devices),
             WhatsNewHighlight(symbol: "paintpalette", title: "The Companion has a new look",
                               text: "Its four themes are now four different pages, with the light and motion they have on the Mac. Install it again to have them.",

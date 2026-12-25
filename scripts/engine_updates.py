@@ -45,7 +45,7 @@ def keep(part, new):   # new entries of one part, the others kept, one aethernx 
 
 def fresh(entry, hours):   # whether an entry is younger than hours; one from the future (the Mac's clock was set back) is not
     at = entry.get('at')
-    return isinstance(at, int | float) and 0 <= time.time() - at < hours * 3600
+    return isinstance(at, (int, float)) and 0 <= time.time() - at < hours * 3600
 
 
 def label_of(engine_id, version):   # a version folder's name: a release's version, or a commit's first 12 digits

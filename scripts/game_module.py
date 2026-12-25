@@ -78,12 +78,12 @@ def takes(dev, title=None, there=None):
     return '', ''
 
 
-def remember(work, dev, title):
+def remember(work, dev, title):   # the bundle ID of the game's own app is kept: it may still be there, on this device or on another
     """The record of this install, beside the module's project: `scan --json` gives the later of it and of the own app's as the game's device_install"""
-    path = Path(work) / 'xcode-module' / 'install.json'
+    path, own = Path(work) / 'xcode-module' / 'install.json', di.remembered(work).get('bundle_id')
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix('.tmp')
-    tmp.write_text(json.dumps({'device': dev['udid'], 'device_name': dev['name'], 'title_id': title, 'in_companion': True,
+    tmp.write_text(json.dumps({'device': dev['udid'], 'device_name': dev['name'], 'title_id': title, 'in_companion': True, **({'bundle_id': own} if isinstance(own, str) else {}),
                                'installed': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, indent=1) + '\n')
     tmp.replace(path)
 
