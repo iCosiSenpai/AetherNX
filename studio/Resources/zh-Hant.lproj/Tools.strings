@@ -135,7 +135,7 @@
 "doctor.fix_python_arm64" = "使用 Apple 晶片版 Python（{path}），而非 Intel 版";
 "doctor.fix_setup_or" = "{setup}（或 {command}）";
 "doctor.fix_signing" = "在 Xcode › Settings › Apple Accounts 中以你的 Apple 帳號登入，然後選擇 Manage Certificates › + › Apple Development";
-"doctor.fix_keys" = "將你的 prod.keys 放到 ~/.switch/prod.keys、設定 AETHERNX_KEYS，或傳入 -k（Studio：「設定」→「金鑰」）";
+"doctor.fix_keys" = "將你的 prod.keys 放到 ~/.switch/prod.keys、設定 AETHERNX_KEYS，或傳入 -k（Studio：「設定」→「資料庫」）";
 "engines.switch2_mac_only" = "AetherNX 只會將 Switch 2 遊戲建置為 Mac App";
 "engines.archived" = "遊戲仍在壓縮檔中：請先解壓縮";
 "engines.nxkit_no_dumps" = "nxkit 不會讀取傾印檔案夾：它會搭配 prod.keys 從遊戲包建置，或從 Switch 2 NUP 建置";

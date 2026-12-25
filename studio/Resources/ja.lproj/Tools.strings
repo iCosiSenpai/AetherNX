@@ -135,7 +135,7 @@
 "doctor.fix_python_arm64" = "Intel版ではなく、Appleシリコン版のPythonを使用してください（{path}）";
 "doctor.fix_setup_or" = "{setup}（または{command}）";
 "doctor.fix_signing" = "Xcode › Settings › Apple AccountsでAppleアカウントでサインインしてから、Manage Certificates › + › Apple Developmentを選択してください";
-"doctor.fix_keys" = "prod.keysを~/.switch/prod.keysに置くか、AETHERNX_KEYSを設定するか、-kを指定してください（Studio：「設定」›「キー」）";
+"doctor.fix_keys" = "prod.keysを~/.switch/prod.keysに置くか、AETHERNX_KEYSを設定するか、-kを指定してください（Studio：「設定」›「ライブラリ」）";
 "engines.switch2_mac_only" = "AetherNXはSwitch 2のゲームをMac Appとしてのみビルドします";
 "engines.archived" = "ゲームはまだアーカイブ内にあります：先に展開してください";
 "engines.nxkit_no_dumps" = "nxkitはダンプフォルダを読み込みません：prod.keysを使ってゲームパッケージから、またはSwitch 2のNUPからビルドします";

@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.6.0
 
+One name everywhere, a game's options in order and in the Companion's look, and AetherNX on Homebrew.
+
+- **AetherNX is on Homebrew**, now the recommended way to install it: `brew install --cask icosisenpai/tap/aethernx`. It is the same signed and notarized app, and it still updates itself.
 - **One name everywhere: AetherNX.** The engine's old name is gone from the apps, the code, the site and the documentation. On the Mac the folders with the games' saves, logs and screenshots take the new name by themselves, at the first start; the games you have already made keep working, saves included. What keeps its value, and why: [Names kept from before](docs/foundation.md#names-kept-from-before).
 - **From a game's settings you can go back to the Companion's library**, with a button at the top of the screen, and your choices are kept. Before, closing the app was the only way out.
 - **A game's options, before it starts and in its menu, wear the Companion's look**: all four, on the iPhone and iPad. Prepare the game again to have them.

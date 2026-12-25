@@ -236,7 +236,7 @@
 "What's New after each update" = "업데이트할 때마다 새로운 기능 소개";
 "Shown once after an update, with the settings it touched, so you can review them where you read about them." = "업데이트한 뒤 관련된 설정과 함께 한 번 표시되므로, 읽으면서 바로 확인할 수 있어요.";
 "The introduction again" = "소개 다시 보기";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "설정 › 소개에서 이 페이지를 다시 볼 수 있어요. 보관함과 페어링은 바뀌지 않아요.";
+"Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing." = "설정 › 도움말 › 소개에서 이 페이지를 다시 볼 수 있어요. 보관함과 페어링은 바뀌지 않아요.";
 "Four themes, as in AetherNX" = "AetherNX와 같은 네 가지 테마";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium, Next-Gen Console, Luxury Gaming, Neo Japanese. 저마다 고유한 움직임이 있어요.";
 "Pairs with a QR code" = "QR 코드로 페어링";
@@ -333,3 +333,11 @@
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "이제 테마마다 페이지 구성이 달라요. 여기서 골라 보세요. 바로 화면에 나타나요.";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "이제 ‘전체’는 테마의 빛도 보여줘요. 플레이 중이거나, 화면을 만지지 않거나, 저전력 모드일 때는 저절로 멈춰요.";
 "The Mac removed %@ from this device. Its saves stay here." = "Mac이 이 기기에서 %@을(를) 제거했어요. 세이브 데이터는 여기 남아 있어요.";
+/* What's New 2.6.0 */
+"Back to your library" = "라이브러리로 돌아가기";
+"A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it." = "게임 설정에 여기로 돌아오는 버튼이 생겼고, 선택한 내용은 유지됩니다. 사용하려면 Mac에서 게임을 다시 설치하세요.";
+"A game's options, in order" = "정리된 게임 옵션";
+"They wear this app's theme, in groups, and an info button says what each one does." = "이 앱의 테마를 쓰고, 그룹으로 나뉘며, 정보 버튼이 각각의 역할을 알려 줍니다.";
+"The theme you tap is the one you see" = "탭한 테마가 바로 보입니다";
+"Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once." = "Mac을 따르는 동안 테마를 선택해도 화면이 바뀌지 않았습니다. 이제 바로 표시됩니다.";
+"Choosing a theme here now turns this off. Turn it on again to follow the Mac." = "이제 여기서 테마를 선택하면 이 설정이 꺼집니다. Mac을 따르려면 다시 켜세요.";

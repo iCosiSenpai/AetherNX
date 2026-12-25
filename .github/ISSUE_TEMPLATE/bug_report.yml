@@ -30,9 +30,9 @@ body:
   - type: input
     id: commit
     attributes:
-      label: AetherNX commit
-      description: "`git rev-parse --short HEAD` in the checkout you built from (or the date you downloaded it)."
-      placeholder: 4639c511
+      label: AetherNX version or commit
+      description: "The version in AetherNX → About AetherNX, or `git rev-parse --short HEAD` in the checkout you built from."
+      placeholder: 2.6.0
     validations:
       required: true
   - type: input

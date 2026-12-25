@@ -236,7 +236,7 @@
 "What's New after each update" = "每次更新后的新功能";
 "Shown once after an update, with the settings it touched, so you can review them where you read about them." = "更新后显示一次，并列出它涉及的设置，方便你边看边检查。";
 "The introduction again" = "再次查看简介";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "“设置”›“简介”会再次显示这些页面。资料库和配对都不会改变。";
+"Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing." = "“设置”›“帮助”›“简介”会再次显示这些页面。资料库和配对都不会改变。";
 "Four themes, as in AetherNX" = "四种主题，与 AetherNX 相同";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium、Next-Gen Console、Luxury Gaming 和 Neo Japanese，各有自己的动效。";
 "Pairs with a QR code" = "用二维码配对";
@@ -333,3 +333,11 @@
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "每个主题现在都是一种独立的页面。在这里试试：选择后立即生效。";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "“完整”现在也会呈现主题的光影。在你玩游戏时、无人触碰屏幕时以及低电量模式下，它会自动停下。";
 "The Mac removed %@ from this device. Its saves stay here." = "Mac 已从此设备移除 %@，存档保留在这里。";
+/* What's New 2.6.0 */
+"Back to your library" = "返回资料库";
+"A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it." = "游戏的设置现在有返回此处的按钮，你的选择会保留。从 Mac 重新安装游戏即可使用。";
+"A game's options, in order" = "井然有序的游戏选项";
+"They wear this app's theme, in groups, and an info button says what each one does." = "它们采用此 App 的主题，分组显示，信息按钮会说明每一项的作用。";
+"The theme you tap is the one you see" = "轻点的主题就是你看到的主题";
+"Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once." = "以前在跟随 Mac 时选择主题，屏幕不会有变化。现在会立即显示。";
+"Choosing a theme here now turns this off. Turn it on again to follow the Mac." = "现在，在这里选择主题会关闭此选项。要跟随 Mac，请重新打开。";

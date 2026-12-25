@@ -64,7 +64,15 @@
 > [!IMPORTANT]
 > AetherNX contains no games, keys or firmware. Use your own game files and, for encrypted packages, the `prod.keys` from your own Switch.
 
-Use a Mac with Apple silicon and macOS 26.6 or later. Download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest), move it to Applications and open it. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Settings → Requirements** keeps the full check.
+Use a Mac with Apple silicon and macOS 26.6 or later. The recommended way to install AetherNX is [Homebrew](https://brew.sh), with one command in Terminal:
+
+```bash
+brew install --cask icosisenpai/tap/aethernx
+```
+
+Without Homebrew, download [AetherNX.app](https://github.com/iCosiSenpai/AetherNX/releases/latest) and move it to Applications. It is the same signed and notarized app, and it updates itself either way. If you already have it there, `brew install --cask --adopt icosisenpai/tap/aethernx` hands it to Homebrew as it is.
+
+Open AetherNX. The first window lists what a first build needs (the engine, Xcode, the Metal toolchain, Homebrew, Python) and installs what is missing; **Settings → Requirements** keeps the full check.
 
 1. **Add your games.** Choose **Add Games…** (<kbd>⌘</kbd> <kbd>O</kbd>) or drop a folder on the window. AetherNX shows where each file goes, one folder per game, before anything moves.
 2. **Pick a game and a destination.** Home shows a featured game with your recent games, and the library holds the whole collection. The destination (Mac, iPhone, iPad) decides what the game's one button does: **Prepare**, **Play**, **Export IPA**, **Show Progress** or **Resolve**, from the game's real state.
@@ -218,7 +226,7 @@ There are three ways to play a game on the device: inside AetherNX Companion, as
 
 **Install from the Mac.** The first time, connect the iPhone or iPad with a cable, unlock it, choose Trust and turn on Developer Mode (Settings › Privacy & Security). Without the Companion on the device, each game is an app of its own. In AetherNX, pick the device and your Apple team in Settings → iPhone & iPad, then choose **Install on iPhone or iPad** in the game's Details → Builds (or Game → Build → **Install on iPhone or iPad**, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>): the app builds the game, has Xcode sign it with your own team, free or paid, and installs it, saying at every step what it is doing. Installing again keeps the saves. Once paired, a device on the same Wi-Fi network works too (in Finder, turn on *Show this iPhone when on Wi-Fi*). From a terminal it is `./aethernx install <game folder>`. Your team comes from the Apple ID you add in Xcode › Settings › Apple Accounts ([Install on a device from the Mac](docs/development.md#install-on-a-device-from-the-mac)).
 
-**The game files stay on the device.** With **Game files: Automatic** (the Devices page; `--files auto`) and `afcclient` installed (`brew install libimobiledevice`), a game's files are copied once, next to the app instead of inside it, and the next install copies only the app: Fire Emblem Fortune's Weave copies its 27 GB of data once, then only the app, after an engine update say. The copy runs at about 30 MB/s over the cable and 8 MB/s over Wi-Fi, so over Wi-Fi Automatic copies them only once the device already has them; choose **On the device, copied once** to make the first copy there anyway.
+**The game files stay on the device.** With **Game files: Automatic** (Settings → iPhone & iPad; `--files auto`) and `afcclient` installed (`brew install libimobiledevice`), a game's files are copied once, next to the app instead of inside it, and the next install copies only the app: Fire Emblem Fortune's Weave copies its 27 GB of data once, then only the app, after an engine update say. The copy runs at about 30 MB/s over the cable and 8 MB/s over Wi-Fi, so over Wi-Fi Automatic copies them only once the device already has them; choose **On the device, copied once** to make the first copy there anyway.
 
 **Sideload an IPA.** **Build for iPhone & iPad** makes an unsigned IPA next to the game files. Install it with a sideloading tool such as AltStore, SideStore, Sideloadly or LiveContainer. To sign in Xcode yourself, **Prepare Xcode Project** makes the project the install uses ([Build and run on a device with Xcode](docs/development.md#build-and-run-on-a-device-with-xcode)).
 

@@ -798,7 +798,7 @@
 "Tested default: %@" = "經過測試的預設值：%@";
 "That backup holds no save." = "該備份不含存檔。";
 "The AetherNX folder is not a Git checkout: download the tools again to get updates." = "AetherNX 檔案夾不是 Git 簽出副本：請重新下載工具以取得更新。";
-"The AetherNX folder, with the aethernx command, the build scripts and the AetherNX engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "AetherNX 檔案夾，內含 aethernx 指令、建置腳本與 AetherNX 引擎：建置從此處執行，「更新」會讓它保持最新。「下載」會將其放在 ~/AetherNX。";
+"The AetherNX folder, with the aethernx command, the build scripts and the engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "AetherNX 檔案夾，內含 aethernx 指令、建置腳本與引擎：建置從此處執行，「更新」會讓它保持最新。「下載」會將其放在 ~/AetherNX。";
 "The answer from Nextendo was for another sign-in. Sign in again." = "Nextendo 的回應屬於另一次登入。請重新登入。";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "App 會拷貝到裝置。大型遊戲需要數分鐘：請讓裝置保持解鎖並靠近 Mac（使用連接線最快）。";
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "App 會以你自己的 Apple 團隊簽署，免費或付費皆可。列出的團隊在這部 Mac 上有開發憑證：若要取得，請在 Xcode › Settings › Apple Accounts 中以你的 Apple 帳號登入。免費帳號的 App 在 7 天後將無法打開：重新安裝即可續用。";
@@ -1845,3 +1845,12 @@
 "In the Companion on %@" = "在 %@ 的 Companion 中";
 "The Mac and the Companion in step" = "Mac 與 Companion 保持同步";
 "Settings › Companion lists the games on each paired iPhone and iPad. Remove one here, and it goes at once, or when the Companion next opens." = "「設定 › Companion」會列出每部已配對 iPhone 和 iPad 上的遊戲。在這裡移除一款，它會立即消失，或在 Companion 下次打開時消失。";
+/* What's New 2.6.0 */
+"One name: AetherNX" = "統一名稱：AetherNX";
+"The engine's old name is gone. The folders with your games' saves take the new name by themselves, and the games you made keep working." = "引擎的舊名稱已不再使用。遊戲存檔的檔案夾會自動改用新名稱，你已製作的遊戲照常運作。";
+"Game options, in order" = "井然有序的遊戲選項";
+"On iPhone and iPad, a game's options wear the Companion's theme, in groups, with an info button on each. Install the game again to have them." = "在 iPhone 和 iPad 上，遊戲選項採用 Companion 的主題，分組顯示，每項都有資訊按鈕。重新安裝遊戲即可使用。";
+"What deletes is red" = "刪除操作顯示為紅色";
+"Remove, delete, forget and reset are red everywhere, on the Mac, in the Companion and in the games' menu." = "移除、刪除、忘記和重置在各處都是紅色：Mac、Companion 和遊戲選單。";
+"AetherNX is on Homebrew" = "AetherNX 已登上 Homebrew";
+"One command in Terminal installs it on a Mac. The guide on GitHub shows it." = "在終端機中用一行指令即可安裝到 Mac。GitHub 上的指南有說明。";

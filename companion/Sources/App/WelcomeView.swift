@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The first run, in a few pages: what the app does, the look and motion, pairing with the Mac (optional), and the library (a folder or the
-/// demo). Shown while there is no library; repeated from Settings › Introduction, where the library choices are left out. A person who has been
+/// demo). Shown while there is no library; repeated from Settings › Help › Introduction, where the library choices are left out. A person who has been
 /// through it (a library forgotten, a folder iOS lost) comes back at the library's page: the others are one Back away, never shown again first.
 struct WelcomeView: View {
     @Environment(LibraryStore.self) private var store

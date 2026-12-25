@@ -52,6 +52,17 @@ struct CompanionWhatsNewRelease {
 /// Every release of the Companion. A release without a setting it touched has an empty `settings`; it still has its entry.
 enum CompanionWhatsNewCatalog {
     static let releases: [CompanionWhatsNewRelease] = [
+        CompanionWhatsNewRelease(version: "2.6.0", highlights: [
+            CompanionHighlight(symbol: "chevron.backward.circle", title: "Back to your library",
+                               text: "A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it."),
+            CompanionHighlight(symbol: "slider.horizontal.3", title: "A game's options, in order",
+                               text: "They wear this app's theme, in groups, and an info button says what each one does."),
+            CompanionHighlight(symbol: "paintpalette", title: "The theme you tap is the one you see",
+                               text: "Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once."),
+        ], settings: [
+            CompanionSettingReview(.followMac, title: "Follow the Mac's Theme",
+                                   changed: "Choosing a theme here now turns this off. Turn it on again to follow the Mac."),
+        ]),
         CompanionWhatsNewRelease(version: "2.5.0", highlights: [
             CompanionHighlight(symbol: "play.circle", title: "Your games play here",
                                text: "A game the Mac installs goes inside this app, and Play starts it here. To play another, close the game and open AetherNX again."),
@@ -87,7 +98,7 @@ enum CompanionWhatsNewCatalog {
             CompanionHighlight(symbol: "arrow.clockwise", title: "What's New after each update",
                                text: "Shown once after an update, with the settings it touched, so you can review them where you read about them."),
             CompanionHighlight(symbol: "book", title: "The introduction again",
-                               text: "Settings › Introduction shows the pages again. It changes neither the library nor the pairing."),
+                               text: "Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing."),
         ], settings: []),
         CompanionWhatsNewRelease(version: "2.1.0", highlights: [
             CompanionHighlight(symbol: "paintbrush", title: "Four themes, as in AetherNX",

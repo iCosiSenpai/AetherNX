@@ -236,7 +236,7 @@
 "What's New after each update" = "アップデートのたびに新機能を紹介";
 "Shown once after an update, with the settings it touched, so you can review them where you read about them." = "アップデート後に一度だけ、関係する設定と一緒に表示されるので、読みながらその場で確認できます。";
 "The introduction again" = "「はじめに」をもう一度";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "「設定」›「はじめに」で、これらのページをもう一度見られます。ライブラリもペアリングも変わりません。";
+"Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing." = "「設定」›「ヘルプ」›「はじめに」で、これらのページをもう一度見られます。ライブラリもペアリングも変わりません。";
 "Four themes, as in AetherNX" = "AetherNXと同じ4つのテーマ";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium、Next-Gen Console、Luxury Gaming、Neo Japanese。それぞれに独自の動きがあります。";
 "Pairs with a QR code" = "QRコードでペアリング";
@@ -333,3 +333,11 @@
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "テーマごとにページのつくりが変わりました。ここで試せます。選ぶとすぐに反映されます。";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "「フル」ではテーマの光も表示されるようになりました。プレイ中、画面に触れていないとき、低電力モードのときは自動で止まります。";
 "The Mac removed %@ from this device. Its saves stay here." = "Macがこのデバイスから%@を削除しました。セーブデータは残っています。";
+/* What's New 2.6.0 */
+"Back to your library" = "ライブラリに戻る";
+"A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it." = "ゲームの設定にここへ戻るボタンが付き、選んだ内容も残ります。使うにはMacからゲームを再インストールしてください。";
+"A game's options, in order" = "整理されたゲームのオプション";
+"They wear this app's theme, in groups, and an info button says what each one does." = "このアプリのテーマになり、グループに分かれ、情報ボタンがそれぞれの働きを説明します。";
+"The theme you tap is the one you see" = "タップしたテーマがそのまま表示";
+"Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once." = "Macに合わせているあいだにテーマを選んでも、画面は変わりませんでした。今はすぐに表示されます。";
+"Choosing a theme here now turns this off. Turn it on again to follow the Mac." = "ここでテーマを選ぶと、この設定はオフになります。Macに合わせるには、もう一度オンにしてください。";

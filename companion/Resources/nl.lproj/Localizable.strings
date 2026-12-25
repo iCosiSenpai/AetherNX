@@ -236,7 +236,7 @@
 "What's New after each update" = "Wat is er nieuw na elke update";
 "Shown once after an update, with the settings it touched, so you can review them where you read about them." = "Verschijnt één keer na een update, met de instellingen die erdoor zijn geraakt, zodat je ze kunt nakijken terwijl je erover leest.";
 "The introduction again" = "De introductie nog een keer";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "Instellingen › Introductie toont de pagina's opnieuw. De bibliotheek en de koppeling veranderen niet.";
+"Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing." = "Instellingen › Help › Introductie toont de pagina's opnieuw. De bibliotheek en de koppeling veranderen niet.";
 "Four themes, as in AetherNX" = "Vier thema's, zoals in AetherNX";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium, Next-Gen Console, Luxury Gaming en Neo Japanese, elk met zijn eigen beweging.";
 "Pairs with a QR code" = "Koppelt met een QR-code";
@@ -333,3 +333,11 @@
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "Elk thema is nu een eigen soort pagina. Probeer ze hier: je ziet de keuze meteen.";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "Volledig toont nu ook het licht van het thema. Het rust vanzelf terwijl je speelt, als niemand het scherm aanraakt en in de energiebesparingsmodus.";
 "The Mac removed %@ from this device. Its saves stay here." = "De Mac heeft %@ van dit apparaat verwijderd. De savegames blijven hier.";
+/* What's New 2.6.0 */
+"Back to your library" = "Terug naar je bibliotheek";
+"A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it." = "De instellingen van een game hebben nu een knop terug hierheen, en je keuzes blijven. Installeer de game opnieuw vanaf de Mac om die te krijgen.";
+"A game's options, in order" = "De opties van een game, op orde";
+"They wear this app's theme, in groups, and an info button says what each one does." = "Ze hebben het thema van deze app, in groepen, en een infoknop zegt wat elk doet.";
+"The theme you tap is the one you see" = "Het thema dat je kiest is wat je ziet";
+"Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once." = "Een thema kiezen terwijl de app de Mac volgde, veranderde niets op het scherm. Nu zie je het meteen.";
+"Choosing a theme here now turns this off. Turn it on again to follow the Mac." = "Een thema dat je hier kiest, zet dit nu uit. Zet het weer aan om de Mac te volgen.";

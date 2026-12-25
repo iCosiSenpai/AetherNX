@@ -32,9 +32,13 @@ DMSH_TEST_METAL=1 DMSH_TEST_GPU=1 DMSH_TEST_METAL_SDKS=macosx,iphoneos \
 python3 -m unittest -q dm/tools/tests/test_image_atomic_bounds.py dm/gfx/tests/test_dmsh_geometry.py
 ```
 
+## Homebrew
+
+`brew install --cask icosisenpai/tap/aethernx` is the installation the README recommends. The cask is in [iCosiSenpai/homebrew-tap](https://github.com/iCosiSenpai/homebrew-tap), `Casks/aethernx.rb`: it downloads the release's disk image and checks its SHA-256. After a release is published, `studio/homebrew.sh <checkout of the tap>` writes the cask for `VERSION`, with the digest of the published `SHA256SUMS`; then commit and push the tap. The app updates itself, so the cask says `auto_updates true`; `brew upgrade` leaves it alone unless asked with `--greedy`. The cask never lists the games' saves (`~/Library/Application Support/AetherNX`) among what `--zap` removes.
+
 ## What's New and the settings ledger
 
-Every release has a **What's New** entry, written with the release: a `WhatsNewRelease(version: "x.y.z", …)` in `studio/Sources/State/WhatsNewCatalog.swift` (AetherNX Studio) and in `companion/Sources/App/WhatsNewCatalog.swift` (AetherNX Companion). It holds the release's highlights, each with the Settings page that opens its feature, and the settings the release touched. Each of those settings has its real control, the one Settings draws (`studio/Sources/UI/WhatsNew/WhatsNewControls.swift`), so it keeps the same key and side effect.
+Every release has a **What's New** entry, written with the release: a `WhatsNewRelease(version: "x.y.z", …)` in `studio/Sources/State/WhatsNewCatalog.swift` (AetherNX Studio) and in `companion/Sources/App/WhatsNew/WhatsNew.swift` (AetherNX Companion, `CompanionWhatsNewRelease`). It holds the release's highlights, each with the Settings page that opens its feature, and the settings the release touched. Each of those settings has its real control, the one Settings draws (`studio/Sources/UI/WhatsNew/WhatsNewControls.swift`), so it keeps the same key and side effect.
 
 - **When it shows.** After an update, once per new version and for each version skipped, newest first, when the window is free: no setup, sheet, alert, job, game or engine update on screen. A first run records the version as seen and shows nothing. The same version and a downgrade show nothing. A Mac with no record of a version, but a finished setup, is treated as coming from 2.1.0. Help › What's New in AetherNX and Settings › Updates open the release of the build at any time.
 - **The first-run setup never comes back for an update.** It runs once; Help › Setup Assistant… runs it again without erasing anything.

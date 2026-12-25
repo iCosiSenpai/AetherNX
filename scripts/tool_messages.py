@@ -164,7 +164,7 @@ TEXTS = {
     'doctor.fix_python_arm64': 'use an Apple-silicon Python ({path}), not an Intel one',
     'doctor.fix_setup_or': '{setup} (or {command})',
     'doctor.fix_signing': 'sign in with your Apple ID in Xcode › Settings › Apple Accounts, then Manage Certificates › + › Apple Development',
-    'doctor.fix_keys': 'put your prod.keys in ~/.switch/prod.keys, set AETHERNX_KEYS, or pass -k (Studio: Settings → Keys)',
+    'doctor.fix_keys': 'put your prod.keys in ~/.switch/prod.keys, set AETHERNX_KEYS, or pass -k (Studio: Settings → Library)',
     # ---- engines: why an engine cannot make a game, its status on this Mac ----
     'engines.switch2_mac_only': 'AetherNX builds a Switch 2 game as a Mac app only',
     'engines.archived': 'the game is still in an archive: unpack it first',

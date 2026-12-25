@@ -122,7 +122,18 @@ enum WhatsNewCatalog {
         ], settings: [
             SettingReview(.installPlace, title: "Where games go",
                           changed: "New in 2.5.0. An install goes inside the Companion when this Mac put it on the device. Choose “Each as its own app” to keep games as before.")
-        ])
+        ]),
+        WhatsNewRelease(version: "2.6.0", highlights: [
+            WhatsNewHighlight(symbol: "textformat", title: "One name: AetherNX",
+                              text: "The engine's old name is gone. The folders with your games' saves take the new name by themselves, and the games you made keep working."),
+            WhatsNewHighlight(symbol: "slider.horizontal.3", title: "Game options, in order",
+                              text: "On iPhone and iPad, a game's options wear the Companion's theme, in groups, with an info button on each. Install the game again to have them.",
+                              opens: .devices),
+            WhatsNewHighlight(symbol: "trash", title: "What deletes is red",
+                              text: "Remove, delete, forget and reset are red everywhere, on the Mac, in the Companion and in the games' menu."),
+            WhatsNewHighlight(symbol: "shippingbox", title: "AetherNX is on Homebrew",
+                              text: "One command in Terminal installs it on a Mac. The guide on GitHub shows it.")
+        ], settings: [])
     ]
 
     static var versions: [ReleaseVersion] { releases.map(\.version) }

@@ -236,7 +236,7 @@
 "What's New after each update" = "Neuigkeiten nach jedem Update";
 "Shown once after an update, with the settings it touched, so you can review them where you read about them." = "Sie erscheinen nach einem Update einmal, mit den Einstellungen, die es berührt hat, damit du sie gleich beim Lesen prüfen kannst.";
 "The introduction again" = "Die Einführung noch einmal";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "Unter Einstellungen › Einführung werden die Seiten erneut gezeigt. Dabei ändern sich weder Bibliothek noch Kopplung.";
+"Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing." = "Unter Einstellungen › Hilfe › Einführung werden die Seiten erneut gezeigt. Dabei ändern sich weder Bibliothek noch Kopplung.";
 "Four themes, as in AetherNX" = "Vier Designs, wie in AetherNX";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium, Next-Gen Console, Luxury Gaming und Neo Japanese, jeweils mit eigener Bewegung.";
 "Pairs with a QR code" = "Kopplung per QR-Code";
@@ -333,3 +333,11 @@
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "Jedes Design ist jetzt eine Seite für sich. Probiere sie hier aus: Die Wahl ist sofort zu sehen.";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "„Voll“ zeigt jetzt auch das Licht des Designs. Es ruht von selbst, während du spielst, wenn niemand den Bildschirm berührt und im Stromsparmodus.";
 "The Mac removed %@ from this device. Its saves stay here." = "Der Mac hat %@ von diesem Gerät entfernt. Die Spielstände bleiben hier.";
+/* What's New 2.6.0 */
+"Back to your library" = "Zurück zur Mediathek";
+"A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it." = "Die Einstellungen eines Spiels haben jetzt eine Taste zurück hierher, und deine Auswahl bleibt. Installiere das Spiel dafür vom Mac neu.";
+"A game's options, in order" = "Die Optionen eines Spiels, geordnet";
+"They wear this app's theme, in groups, and an info button says what each one does." = "Sie tragen das Design dieser App, in Gruppen, und eine Info-Taste sagt, was jede bewirkt.";
+"The theme you tap is the one you see" = "Das Design, auf das du tippst, siehst du";
+"Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once." = "Ein Design zu wählen, während die App dem Mac folgte, änderte nichts auf dem Bildschirm. Jetzt ist es sofort zu sehen.";
+"Choosing a theme here now turns this off. Turn it on again to follow the Mac." = "Ein hier gewähltes Design schaltet dies jetzt aus. Schalte es wieder ein, um dem Mac zu folgen.";

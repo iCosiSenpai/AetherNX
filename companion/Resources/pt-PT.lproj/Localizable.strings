@@ -236,7 +236,7 @@
 "What's New after each update" = "Novidades após cada atualização";
 "Shown once after an update, with the settings it touched, so you can review them where you read about them." = "Aparecem uma vez após uma atualização, com as definições que ela alterou, para as poderes rever enquanto lês sobre elas.";
 "The introduction again" = "A introdução outra vez";
-"Settings › Introduction shows the pages again. It changes neither the library nor the pairing." = "Definições › Introdução mostra as páginas outra vez. Isso não muda a biblioteca nem o emparelhamento.";
+"Settings › Help › Introduction shows the pages again. It changes neither the library nor the pairing." = "Definições › Ajuda › Introdução mostra as páginas outra vez. Isso não muda a biblioteca nem o emparelhamento.";
 "Four themes, as in AetherNX" = "Quatro temas, como no AetherNX";
 "Apple Premium, Next-Gen Console, Luxury Gaming and Neo Japanese, each with its motion." = "Apple Premium, Next-Gen Console, Luxury Gaming e Neo Japanese, cada um com o seu movimento.";
 "Pairs with a QR code" = "Emparelha-se com um código QR";
@@ -333,3 +333,11 @@
 "Each theme is now a page of its own kind. Try them here: the choice is on screen at once." = "Cada tema é agora uma página diferente. Experimenta-os aqui: a escolha vê-se logo.";
 "Full now plays the theme's light too. It rests by itself while you play, when nobody touches the screen and in Low Power Mode." = "Completo mostra agora também a luz do tema. Descansa sozinha enquanto jogas, quando ninguém toca no ecrã e no modo de baixo consumo.";
 "The Mac removed %@ from this device. Its saves stay here." = "O Mac removeu %@ deste dispositivo. Os jogos guardados ficam aqui.";
+/* What's New 2.6.0 */
+"Back to your library" = "De volta à biblioteca";
+"A game's settings now have a button back to here, and your choices stay. Install the game again from the Mac to have it." = "As definições de um jogo têm agora um botão para voltar aqui, e as suas escolhas ficam. Instale o jogo de novo a partir do Mac para o ter.";
+"A game's options, in order" = "As opções de um jogo, por ordem";
+"They wear this app's theme, in groups, and an info button says what each one does." = "Têm o tema desta app, em grupos, e um botão de informações diz o que cada uma faz.";
+"The theme you tap is the one you see" = "O tema em que toca é o que vê";
+"Choosing a theme while this followed the Mac changed nothing on screen. It now shows at once." = "Escolher um tema enquanto a app seguia o Mac não mudava nada no ecrã. Agora aparece logo.";
+"Choosing a theme here now turns this off. Turn it on again to follow the Mac." = "Escolher um tema aqui desativa agora esta opção. Ative-a de novo para seguir o Mac.";

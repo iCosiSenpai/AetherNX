@@ -15,6 +15,8 @@ final class GamePlayer {
     /// The look on screen, which the game's own screens (its settings, the menu over it) take when it starts: dm/ios/Sources/GameLook.swift
     @ObservationIgnored var look = Appearance.proposed
     @ObservationIgnored private var window: UIWindow?
+    /// The library's windows, hidden while the game has the screen
+    @ObservationIgnored private var covered: [UIWindow] = []
     /// The game this process has loaded: the only one it can start
     @ObservationIgnored private var loaded: String?
     @ObservationIgnored private var allowed: (@convention(c) () -> UInt)?
@@ -81,7 +83,8 @@ final class GamePlayer {
         window.windowLevel = .normal + 1   // SwiftUI shows its own window again when the scene comes back to the front
         window.rootViewController = Unmanaged<UIViewController>.fromOpaque(made).takeRetainedValue()
         window.makeKeyAndVisible()
-        for other in scene.windows where other !== window { other.isHidden = true }   // the library asks for nothing any more: no orientation, no status bar, no drawing
+        covered = scene.windows.filter { $0 !== window && !$0.isHidden }
+        for other in covered { other.isHidden = true }   // the library asks for nothing any more: no orientation, no status bar, no drawing
         self.window = window
         window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations ?? .landscape)) { NSLog("player: orientation: %@", $0.localizedDescription) }
@@ -90,15 +93,17 @@ final class GamePlayer {
 
     /// The player came back from the game's settings: the library has the screen again
     private func cameBack() {
-        guard let window, let scene = window.windowScene else { return }
+        guard let window else { return }
         allowed = nil
         window.rootViewController?.dismiss(animated: false)
-        for other in scene.windows where other !== window { other.isHidden = false }
+        for other in covered { other.isHidden = false }
         window.isHidden = true
         window.rootViewController = nil
+        window.windowScene = nil   // the scene keeps no black window of a game that has gone
         self.window = nil
         running = nil
-        let library = scene.windows.first { !$0.isHidden && $0.rootViewController != nil }
+        let library = covered.first { $0.rootViewController != nil }
+        covered = []
         library?.makeKeyAndVisible()
         library?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scan()

@@ -135,7 +135,7 @@
 "doctor.fix_python_arm64" = "utilisez un Python pour Apple silicon ({path}), pas un Python Intel";
 "doctor.fix_setup_or" = "{setup} (ou {command})";
 "doctor.fix_signing" = "connectez-vous avec votre identifiant Apple dans Xcode › Settings › Apple Accounts, puis Manage Certificates › + › Apple Development";
-"doctor.fix_keys" = "placez votre prod.keys dans ~/.switch/prod.keys, définissez AETHERNX_KEYS ou passez -k (Studio : Réglages → Clés)";
+"doctor.fix_keys" = "placez votre prod.keys dans ~/.switch/prod.keys, définissez AETHERNX_KEYS ou passez -k (Studio : Réglages → Bibliothèque)";
 "engines.switch2_mac_only" = "AetherNX compile un jeu Switch 2 uniquement en app Mac";
 "engines.archived" = "le jeu est encore dans une archive : extrayez-le d'abord";
 "engines.nxkit_no_dumps" = "nxkit ne lit pas les dossiers de dump : il compile à partir des paquets de jeu avec prod.keys, ou d'un NUP de Switch 2";

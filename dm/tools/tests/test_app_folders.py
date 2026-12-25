@@ -10,7 +10,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / 'scripts'))
-import app_folders   # noqa: E402
+import app_folders   # noqa: E402  # pyright: ignore[reportMissingImports]
 
 SUPPORT = 'Library/Application Support'
 

@@ -793,7 +793,7 @@
 "Tested default: %@" = "Predefinição testada: %@";
 "That backup holds no save." = "Essa cópia de segurança não contém nenhum jogo guardado.";
 "The AetherNX folder is not a Git checkout: download the tools again to get updates." = "A pasta do AetherNX não é um checkout Git: descarrega as ferramentas novamente para receber atualizações.";
-"The AetherNX folder, with the aethernx command, the build scripts and the AetherNX engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "A pasta do AetherNX, com o comando aethernx, os scripts de compilação e o motor AetherNX: as compilações são feitas a partir daí, e Atualizações mantém-na atual. Descarregar coloca-a em ~/AetherNX.";
+"The AetherNX folder, with the aethernx command, the build scripts and the engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "A pasta do AetherNX, com o comando aethernx, os scripts de compilação e o motor: as compilações são feitas a partir daí, e Atualizações mantém-na atual. Descarregar coloca-a em ~/AetherNX.";
 "The answer from Nextendo was for another sign-in. Sign in again." = "A resposta da Nextendo era para outro início de sessão. Inicia sessão novamente.";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "A aplicação é copiada para o dispositivo. Um jogo grande demora minutos: mantém o dispositivo desbloqueado e perto do Mac (por cabo é mais rápido).";
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "A aplicação é assinada com a tua própria equipa Apple, gratuita ou paga. As equipas da lista têm um certificado de programador neste Mac: para obteres um, inicia sessão com o teu ID Apple em Xcode › Settings › Apple Accounts. As aplicações de uma conta gratuita deixam de abrir após 7 dias: instala-as novamente para as renovar.";
@@ -1823,3 +1823,12 @@
 "In the Companion on %@" = "No Companion em %@";
 "The Mac and the Companion in step" = "O Mac e o Companion em sintonia";
 "Settings › Companion lists the games on each paired iPhone and iPad. Remove one here, and it goes at once, or when the Companion next opens." = "Definições › Companion mostra os jogos de cada iPhone e iPad emparelhado. Remove um aqui e ele sai logo, ou quando o Companion voltar a abrir.";
+/* What's New 2.6.0 */
+"One name: AetherNX" = "Um só nome: AetherNX";
+"The engine's old name is gone. The folders with your games' saves take the new name by themselves, and the games you made keep working." = "O nome antigo do motor desapareceu. As pastas com os jogos guardados recebem o nome novo sozinhas, e os jogos que criou continuam a funcionar.";
+"Game options, in order" = "Opções de jogo por ordem";
+"On iPhone and iPad, a game's options wear the Companion's theme, in groups, with an info button on each. Install the game again to have them." = "No iPhone e no iPad, as opções de um jogo têm o tema do Companion, em grupos, com um botão de informações em cada uma. Instale o jogo de novo para as ter.";
+"What deletes is red" = "O que apaga é vermelho";
+"Remove, delete, forget and reset are red everywhere, on the Mac, in the Companion and in the games' menu." = "Remover, apagar, esquecer e repor são vermelhos em todo o lado: no Mac, no Companion e no menu dos jogos.";
+"AetherNX is on Homebrew" = "O AetherNX está no Homebrew";
+"One command in Terminal installs it on a Mac. The guide on GitHub shows it." = "Um comando no Terminal instala-o num Mac. O guia no GitHub mostra-o.";

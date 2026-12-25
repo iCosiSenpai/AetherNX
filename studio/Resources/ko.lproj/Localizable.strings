@@ -798,7 +798,7 @@
 "Tested default: %@" = "테스트된 기본값: %@";
 "That backup holds no save." = "해당 백업에는 세이브 데이터가 없어요.";
 "The AetherNX folder is not a Git checkout: download the tools again to get updates." = "AetherNX 폴더가 Git 체크아웃이 아니에요. 업데이트를 받으려면 도구를 다시 다운로드하세요.";
-"The AetherNX folder, with the aethernx command, the build scripts and the AetherNX engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "aethernx 명령, 빌드 스크립트, AetherNX 엔진이 들어 있는 AetherNX 폴더예요. 빌드는 이 폴더에서 실행되며, ‘업데이트’에서 최신 상태로 유지해요. ‘다운로드’를 누르면 ~/AetherNX에 저장돼요.";
+"The AetherNX folder, with the aethernx command, the build scripts and the engine: builds run from there, and Updates keeps it current. Download puts it in ~/AetherNX." = "aethernx 명령, 빌드 스크립트, 엔진이 들어 있는 AetherNX 폴더예요. 빌드는 이 폴더에서 실행되며, ‘업데이트’에서 최신 상태로 유지해요. ‘다운로드’를 누르면 ~/AetherNX에 저장돼요.";
 "The answer from Nextendo was for another sign-in. Sign in again." = "Nextendo의 응답이 다른 로그인에 대한 것이었어요. 다시 로그인하세요.";
 "The app is copied to the device. A large game takes minutes: keep the device unlocked and near the Mac (a cable is the fastest)." = "앱을 기기에 복사해요. 큰 게임은 몇 분이 걸리니 기기의 잠금을 해제한 상태로 Mac 가까이에 두세요(케이블이 가장 빨라요).";
 "The app is signed with your own Apple team, free or paid. The teams listed have a development certificate on this Mac: sign in with your Apple ID in Xcode › Settings › Apple Accounts to get one. A free account's apps stop opening after 7 days: install again to renew them." = "앱은 무료 또는 유료인 사용자의 Apple 팀으로 서명돼요. 목록에 있는 팀은 이 Mac에 개발 인증서가 있어요. 인증서를 받으려면 Xcode › Settings › Apple Accounts에서 Apple 계정으로 로그인하세요. 무료 계정의 앱은 7일 후에 열리지 않으니, 다시 설치해서 갱신하세요.";
@@ -1845,3 +1845,12 @@
 "In the Companion on %@" = "%@의 Companion 안";
 "The Mac and the Companion in step" = "Mac과 Companion이 함께 맞춰져요";
 "Settings › Companion lists the games on each paired iPhone and iPad. Remove one here, and it goes at once, or when the Companion next opens." = "설정 › Companion에 페어링한 iPhone과 iPad의 게임이 나와요. 여기서 제거하면 바로, 또는 Companion이 다음에 열릴 때 사라져요.";
+/* What's New 2.6.0 */
+"One name: AetherNX" = "하나의 이름, AetherNX";
+"The engine's old name is gone. The folders with your games' saves take the new name by themselves, and the games you made keep working." = "엔진의 옛 이름이 사라졌습니다. 게임 저장 데이터 폴더는 자동으로 새 이름을 쓰고, 이미 만든 게임도 그대로 작동합니다.";
+"Game options, in order" = "정리된 게임 옵션";
+"On iPhone and iPad, a game's options wear the Companion's theme, in groups, with an info button on each. Install the game again to have them." = "iPhone과 iPad에서 게임 옵션이 Companion의 테마를 쓰고, 그룹으로 나뉘며, 각각에 정보 버튼이 있습니다. 사용하려면 게임을 다시 설치하세요.";
+"What deletes is red" = "삭제하는 동작은 빨간색";
+"Remove, delete, forget and reset are red everywhere, on the Mac, in the Companion and in the games' menu." = "제거, 삭제, 지우기, 재설정은 Mac, Companion, 게임 메뉴 어디서나 빨간색입니다.";
+"AetherNX is on Homebrew" = "Homebrew에서 만나는 AetherNX";
+"One command in Terminal installs it on a Mac. The guide on GitHub shows it." = "터미널 명령 하나로 Mac에 설치합니다. GitHub 가이드에 나와 있습니다.";

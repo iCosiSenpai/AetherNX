@@ -22,7 +22,11 @@ enum AppFolders {
                     try? fm.moveItem(atPath: old + "/" + entry, toPath: new + "/" + entry)   // refuses when the new folder has one
                 }
                 unlink(old + "/.DS_Store")
-                guard rmdir(old) == 0 else { continue }
+                guard rmdir(old) == 0 else {   // said, never decided here: which of two saves to keep is the player's choice
+                    let stay = ((try? fm.contentsOfDirectory(atPath: old)) ?? []).sorted().joined(separator: ", ")
+                    NSLog("%@", "[RED] \(old) and \(new) both hold \(stay): AetherNX uses the second; the first stays as it is")
+                    continue
+                }
             }
             try? fm.createSymbolicLink(atPath: old, withDestinationPath: name)
         }

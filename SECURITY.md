@@ -23,7 +23,7 @@ A flaw in another engine that AetherNX can download belongs to that engine's pro
 
 ## Official downloads
 
-Only the files on [Releases](https://github.com/iCosiSenpai/AetherNX/releases) are official. The app is signed with a Developer ID and notarized by Apple; `SHA256SUMS` on each release lists the checksums:
+Only the files on [Releases](https://github.com/iCosiSenpai/AetherNX/releases) are official, and `brew install --cask icosisenpai/tap/aethernx` installs the same files from there after checking them. The app is signed with a Developer ID and notarized by Apple; `SHA256SUMS` on each release lists the checksums:
 
 ```bash
 shasum -a 256 -c SHA256SUMS

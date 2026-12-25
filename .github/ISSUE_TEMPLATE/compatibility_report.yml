@@ -34,7 +34,7 @@ body:
     id: engine
     attributes:
       label: Engine and AetherNX version
-      placeholder: AetherNX (0696af07), AetherNX 2.5.0
+      placeholder: AetherNX engine (0696af07), AetherNX 2.6.0
     validations:
       required: true
   - type: textarea

@@ -396,7 +396,9 @@ static void adopt_folder(const char *home, const char *place) {
         }
         closedir(d);
         char junk[PATH_MAX]; snprintf(junk, sizeof junk, "%s/.DS_Store", old); unlink(junk);
-        if (rmdir(old)) return;   // both have a game's folder: each stays where it is
+        if (rmdir(old)) {   // both have a game's folder: each stays where it is, and which save to keep is the player's choice
+            fprintf(stderr, "[RED] %s and %s both hold the same game's folder: AetherNX uses the second; the first stays as it is\n", old, now); return;
+        }
     } else if (renamex_np(old, now, RENAME_EXCL)) return;
     symlink("AetherNX", old);
 }
