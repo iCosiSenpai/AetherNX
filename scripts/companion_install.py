@@ -501,6 +501,7 @@ def build_ipa(out=None, *, as_json=False, games=(), report=None):
         if games:   # the request for more memory, in an ad-hoc signature a sideloading tool replaces and takes the entitlements from (dm/ios/tools/build_ipa.sh does the same)
             code, _, err = run(['/usr/bin/codesign', '--force', '--sign', '-', '--entitlements', str(ENTITLEMENTS / 'Memory.entitlements'), str(payload / APP_NAME / 'AetherNXCompanion')], timeout=120)
             if code: raise CompanionError(T('companion.ipa_zip_failed', reason=err.strip()))
+            shutil.rmtree(payload / APP_NAME / '_CodeSignature', ignore_errors=True)   # the seal of the resources, which the tool makes again
         try: write_zip(payload, out, inside)
         except OSError as e: raise CompanionError(T('companion.ipa_zip_failed', reason=str(e))) from e
     finally:

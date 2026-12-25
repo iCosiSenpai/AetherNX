@@ -1,10 +1,11 @@
 # The iPhone and iPad companion
 
-AetherNX Companion is an iPhone and iPad app that shows the games you installed from your Macs. From it you manage their saves, mods and cheats, and you open each game. It is a library and a control centre, not a player: the engine stays in each game's own app. This page covers what iOS allows, what the companion does, the files it shares with Studio and the game apps, and what it needs to be signed. The prototype is in [`companion/`](../companion): phase 1, and a first version of phase 2's live link. Nothing in it is signed or installed on a device.
+AetherNX Companion is an iPhone and iPad app that shows the games you installed from your Macs. From it you manage their saves, mods and cheats, and you open each game. A game can also be put inside it, and then plays there ([Games inside the Companion](#games-inside-the-companion)); the others stay apps of their own, which it opens. This page covers what iOS allows, what the companion does, the files it shares with Studio and the game apps, and what it needs to be signed. The prototype is in [`companion/`](../companion): phase 1, and a first version of phase 2's live link. 
 
 - [Install it on your iPhone or iPad](#install-it-on-your-iphone-or-ipad)
 - [What iOS allows](#what-ios-allows)
 - [What the companion does](#what-the-companion-does)
+- [Games inside the Companion](#games-inside-the-companion)
 - [The game folder](#the-game-folder)
 - [How it talks to the Mac](#how-it-talks-to-the-mac)
 - [The look](#the-look)
@@ -52,7 +53,7 @@ The command line has the same steps for a script or a terminal: `./aethernx comp
 
 ## What iOS allows
 
-- **An app cannot install apps and cannot load code that is not signed into it.** Every game stays its own signed app, built and installed from the Mac with `./aethernx install` or Studio's Install ([Installing on a device](frontends.md#installing-on-a-device)), or sideloaded as an IPA. The companion never contains the engine, never downloads a game and never starts one inside itself.
+- **An app cannot install apps, and runs only code its own team signed.** iOS loads a library from an app's Documents when the app's team signed it and the app is a development build, and refuses any other (tried on an iPhone 17 Pro Max, iOS 27.2.1: a library signed by the team ran, the same one signed ad hoc was refused, "code signature invalid"). So a game built and signed on the Mac can be copied into the Companion and run there. The Companion never builds or downloads a game, and a game made as an app of its own stays one, installed from the Mac with `./aethernx install` or Studio's Install ([Installing on a device](frontends.md#installing-on-a-device)), or sideloaded as an IPA.
 - **Apps share files only in three ways:** a folder the person picks in the Files picker, an iCloud container both apps are signed with, or an App Group of the same team on the same device. Each app otherwise sees only its own sandbox.
 - **One app opens another only through a URL scheme or a universal link that the other declares.** No public API opens an app by its bundle ID or lists the apps installed.
 - **No daemon.** The companion reads the folders while it runs and when it comes to the front. It cannot watch them in the background or start work on the Mac by itself.
@@ -62,7 +63,7 @@ The command line has the same steps for a script or a terminal: `./aethernx comp
 Phase 1 works through the shared iCloud folder alone:
 
 1. **Library.** It shows one card per game folder of iCloud Drive › AetherNX that has a `game.json`. The card shows the game's name, its icon and version, and when it was last saved and on which device. A folder without `game.json` is listed by its folder name, never by title ID alone, and is marked as not described yet.
-2. **Open the game.** Play opens the game's app with `aethernx-<title ID in lower case>://play`, and the app presses its own Play ([below](#what-the-game-apps-read)). A game app built before it declared the scheme does not answer; the companion then says to open the game from the Home Screen.
+2. **Open the game.** Play starts a game that is [inside the Companion](#games-inside-the-companion), and opens the app of any other with `aethernx-<title ID in lower case>://play`, and the app presses its own Play ([below](#what-the-game-apps-read)). A game app built before it declared the scheme does not answer; the companion then says to open the game from the Home Screen.
 3. **Saves.** It reads the header of the cloud copy, `<title ID>/save.dmsync` ([the format](../dm/host/save_sync.c)), and shows when it was saved, from which device and how many files it holds. Back Up Now copies it into the game's `Backups` folder in iCloud. The companion lists those copies and can share them. **Restore** puts one back as the cloud's save. It checks the backup first as the engine checks a save it takes (whole, this game's, with files in it), copies the save it replaces to `Backups`, then writes the backup to `<title ID>/save.dmsync` with the time of the restore in its header. The engine takes that for a change of the cloud's save made at that time, not for a save as old as its files ([A restore](frontends.md#the-cloud-saves-folder)). Each device brings the restored save in at the game's next start and keeps its own in its backups. A device whose own save changed since its last sync asks which one to play, as for any two changed saves; where nothing asks, the restored save wins unless the device saved after the restore. A game app built before this rule reads a restored save as any other cloud save: it comes in when the device's own did not change, and where both changed and nothing asks, the one with the older files loses. Restore with the game closed on the other devices: a restore written while one of them is sending its save can lose to that send in iCloud Drive.
 4. **Mods.** It lists the mods in `Mods/` by Studio's rules (a folder with a `romfs` folder inside, or Atmosphère's layout). It turns them on and off and orders them. The choice goes into `Mods/mods.json`, which Studio reads as well.
 5. **Cheats.** It lists each cheat file's cheats and turns single cheats on and off by writing `<build ID>.enabled` in `Cheats/`, the file the host reads at every start ([Cheats](frontends.md#cheats)). The switch for all of a game's cheats is the same flag file the host reads, `.cheats-off-<title ID>`.
@@ -75,6 +76,28 @@ Phase 2 adds the live link with the Mac ([below](#how-it-talks-to-the-mac)). Its
 9. **The theme.** The Mac's `hello` reply may carry an optional `theme` key: the raw value of Studio's theme (`studioTheme`, read from the Mac's own preference, never written by the companion). A Mac of format 2 that does not send the key, or a value this phone does not know, changes nothing: the phone keeps its own theme. The phone stores the last Mac theme and uses it only while *Follow the Mac's Theme* is on.
 
 **The introduction.** With no library yet, the app opens on four pages: what it does, the theme and the motion, pairing with the Mac (optional), and the library, which ends it. A wheel goes with them ([`IntroWheel.swift`](../companion/Sources/App/IntroWheel.swift), the sibling of the one in Studio's setup): a dot per page, the page's symbol in the middle, and four chips that change seat from page to page. It turns under the finger, it is beside the pages when the screen is wide ([`IntroLayout.swift`](../companion/Sources/Core/IntroLayout.swift)), and it leaves a phone's screen to the words at the accessibility text sizes. Each of its scenes plays once, so nothing runs while a page is being read; with Reduced motion the pages fade in place. The pairing page says what becomes of a scanned code. Settings › Introduction shows the pages again and changes nothing. A person who forgets the library, or whose folder iOS lost, comes back at the last page.
+
+## Games inside the Companion
+
+`./aethernx install <game folder> --in-companion` puts a game inside the Companion on the device instead of installing an app for it. **Play** starts it there, and **Game Settings** opens the game's own settings screen first. Nothing else is installed again: not the Companion, not the other games. The game needs no App ID, so a free Apple Account's three apps and ten App IDs no longer count the games.
+
+**What a game is there.** The same sources as the game's own app, linked as a dynamic library ([GameModule.h](../dm/ios/Sources/GameModule.h), `DM_GAME_MODULE=YES` in `build_ipa.sh`) and packed as `<title ID>.framework` with its tables, shader libraries, texts and icon. Each carries its own engine, so updating the engine or the Companion leaves the games already there as they are. The idea is [NX2Apple](https://github.com/LNPANDY/NX2Apple)'s, whose iPhone app holds its games the same way.
+
+```
+Documents/Games/<title ID>/          (Files › On My iPhone › AetherNX › Games)
+  <title ID>.framework/              the game's code and what it was built with
+  romfs.img, aoc/                    the game's files and its add-on content
+  save/, save-backups/, log.txt, …   what the game writes, as its own app does in its Documents
+```
+
+- **Signing.** [game_module.py](../scripts/game_module.py) signs the framework with the certificate the Companion was signed with, so the Companion must have been installed from the same Mac (`./aethernx companion install`). The copy goes beside the one there and takes its place only once it is whole.
+- **One game at a time.** The engine cannot start twice in a process: when a game closes, the app closes, and opening it again shows the library.
+- **Its settings are its own.** While a game runs, the app's main bundle and standard defaults are the game's, so its texts, resources and choices are the ones of its own app, and no two games share a setting.
+- **Saves.** The first install carries over the save of the game's own app on that device, when there is one: that app keeps its own, and the two go on apart. The game's cloud saves folder is set once to its folder in the library, and the game's settings can choose another or none. **Remove This Game…** takes the code and the files away and keeps the saves.
+- **Memory.** A game has the Companion's memory limit, so the Companion asks for the Increased Memory Limit ([which tools keep it](playing.md)). A team that cannot sign it gets a Companion without it, and a large game may be closed by iOS.
+- **Not yet:** a game of several programs (Super Mario 3D All-Stars), whose programs restart the app, and Metal's performance overlay, which must be on before the app draws anything.
+
+**With a sideloading tool** (SideStore, AltStore, Feather, Sideloadly) nothing can be added from the Mac later, since the tool's certificate signs the app. `./aethernx companion ipa --game <game folder> [--game …]` makes one IPA of the Companion with those games in its `Frameworks`, which the tool signs together: one app for all of them. `--files separate` leaves the games' files out, to copy as `Games/<title ID>/romfs.img` in the app's folder with the Files app or the Finder. Adding a game means making the IPA again and installing it over the old one, which keeps the saves. The IPA holds your games: it is for you alone.
 
 ## The game folder
 
@@ -218,6 +241,7 @@ What each picture shows (device, language, theme):
 | Read the saves of game apps that use automatic iCloud (iCloud Drive › HorizonNative) | The iCloud container `iCloud.io.github.icosisenpai.horizonnative`, owned by the maintainer's team: entitlements `com.apple.developer.icloud-services = [CloudDocuments]`, `com.apple.developer.icloud-container-identifiers` and `com.apple.developer.ubiquity-container-identifiers` naming it, and the same `NSUbiquitousContainers` entry the game apps have ([project.yml](../dm/ios/project.yml)). Only a build signed by that team gets it. | 1, optional |
 | The live link | `NSLocalNetworkUsageDescription`, `NSBonjourServices`, in the companion's Info.plist and in Studio's. No entitlement: browsing Bonjour needs none. The person allows the local network once on each side. | 2 |
 | Results and requests away from home | The same container, with `CloudKit` added to `com.apple.developer.icloud-services`. | later |
+| Run games inside | `com.apple.developer.kernel.increased-memory-limit` on the app, in [Player.entitlements](../companion/Entitlements/Player.entitlements) with the App Group. The install tries both, then without what the team cannot sign. | 3 |
 | The widgets and the job's Live Activity | An App Group (`group.io.github.icosisenpai.aethernx`) on the app and on the widget extension (`io.github.icosisenpai.aethernx.companion.widgets`), with `com.apple.security.application-groups` in [AppGroup.entitlements](../companion/Entitlements/AppGroup.entitlements). `companion/build.sh` passes that file and the team only when `COMPANION_TEAM` is set. Without the group, the app writes and reads no shared file and every widget shows its neutral state. Live Activities need no entitlement, only `NSSupportsLiveActivities` and the person's permission in Settings. | 2 |
 | A handoff on the device without iCloud | An App Group (`group.io.github.icosisenpai.aethernx`) in the companion and in every game app. `./aethernx install` would have to add it to the entitlements it signs with, under the person's team. Not needed while iCloud carries everything. | later |
 

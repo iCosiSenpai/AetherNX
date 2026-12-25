@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Games inside AetherNX Companion.** `./aethernx install <game folder> --in-companion` puts a game inside the Companion, and Play starts it there: no app per game, and no App ID per game. The save of the game's own app comes along the first time. `./aethernx companion ipa --game <game folder>` makes one IPA with your games inside, for SideStore, AltStore, Feather or Sideloadly.
+
 ## 2.4.1
 
 - **Aiming with the iPhone's or iPad's motion works as you point it.** In TV mode, turning the device left and right turns the aim; before, only turning it like a steering wheel did. Prepare the game and install it again to have it.

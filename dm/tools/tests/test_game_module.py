@@ -1,6 +1,7 @@
 """A game inside AetherNX Companion (scripts/game_module.py): how the module is packed, that a copy cut off leaves the game there as it was, that a save is carried over once
 and never over another, and the IPA with games inside. No device, no Xcode and no game file: a folder stands for the app's container."""
 import contextlib
+import importlib
 import io
 import json
 from pathlib import Path
@@ -14,9 +15,7 @@ import zipfile
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / 'scripts'))
-import companion_install as ci   # noqa: E402
-import device_install as di   # noqa: E402
-import game_module as gm   # noqa: E402
+ci, di, gm = (importlib.import_module(n) for n in ('companion_install', 'device_install', 'game_module'))
 
 TITLE = '0100A1B2C3D40000'
 DYLIB = b'\xcf\xfa\xed\xfe' + bytes(8) + (6).to_bytes(4, 'little') + bytes(64)
@@ -35,7 +34,7 @@ def built_app(folder):   # what Xcode leaves of a module: an app's folder whose 
 class Container:
     """afcclient's commands on folders: <root>/<bundle ID>/Documents/…"""
 
-    def __init__(self, root): self.root, self.cut, self.said = Path(root), None, []
+    def __init__(self, root): self.root, self.cut, self.said = Path(root), '', []
 
     def __call__(self, cmd, timeout=None):
         bundle, args = cmd[cmd.index('--container') + 1], cmd[cmd.index('--') + 1:]

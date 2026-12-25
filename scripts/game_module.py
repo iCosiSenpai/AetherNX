@@ -169,7 +169,7 @@ def install(folder, work, *, build_args, keys=None, device=None, launch=False, a
     report = di.Report(as_json, 3)
     logs = work / 'logs'
     code, framework, title, project = build(folder, work, report, build_args=build_args, keys=keys, certificate=certificate, python=python, environ=environ)
-    if code: return code
+    if code or framework is None or project is None: return code or 1
 
     # into the Companion
     report.stage(di.INSTALL)
@@ -212,7 +212,7 @@ def ipa(folders, out=None, *, files='bundle', keys=None, as_json=False):
         if not g or g['kind'] == 'archives': raise di.InstallError(T('cli.no_game', folder=folder))
         work = Path(g['work_dir']); cli.prepare_work(folder, g['title_id'], work)
         code, framework, title, _ = build(folder, work, report, build_args=['--work-dir', str(work)], keys=Path(keys).expanduser() if keys else cli.default_keys())
-        if code: return code
+        if code or framework is None: return code or 1
         if any(fw.name == framework.name for fw, _ in games): continue   # the same game in two folders: once
         image = di.local_image(work)
         if files == 'bundle' and image is None: raise di.InstallError(T('companion.game_no_image', folder=work))

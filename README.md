@@ -272,6 +272,7 @@ The iPhone and iPad apps read them too, at Play, from the game folder they use f
 | `./aethernx devices [--json]` | List the iPhones and iPads paired with this Mac, over the cable or Wi-Fi, and the Apple teams it can sign with |
 | `./aethernx install <game folder> [--device <name or UDID>] [--team <ID>] [--files auto\|bundle\|separate] [--launch]` | Build a game, sign it with your Apple team and install it on an iPhone or iPad; `auto` keeps large game files on the device, so the next install copies only the app |
 | `./aethernx move-build <game folder> [--to <folder> \| --here]` | Move a game's build folder and Mac app to the builds folder (`$AETHERNX_BUILDS`, Studio's setting) or back beside the game |
+| `./aethernx install <game folder> --in-companion` | Put a game inside AetherNX Companion, which runs it, instead of installing an app for it ([Companion](docs/companion.md#games-inside-the-companion)) |
 | `./aethernx companion status\|install\|ipa` | AetherNX Companion on your iPhone or iPad: how it stands, install or renew it, or make an unsigned IPA to sideload ([Companion](docs/companion.md)) |
 | `./aethernx engines [list]`, `engines install\|update\|rollback\|verify\|uninstall <engine>`, `engines updates\|recommend\|blocklist\|link` | The engines AetherNX can build with: see, get, check, update and remove them ([Engines](docs/engines.md)) |
 | `./aethernx compatibility <game folder or title ID> [--version <version>]` | What is known of a game: who recorded it running, with which version, engine and device, and its known problems |
