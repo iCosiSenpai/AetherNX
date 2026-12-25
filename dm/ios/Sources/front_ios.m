@@ -109,6 +109,7 @@ static void tv_attach(void);
 @interface DmRootVC : UIViewController
 @property (nonatomic, strong) DmGameView *game;
 @property (nonatomic, strong) UIView *pad;
+@property (nonatomic, strong) UILabel *hint;   // why the game cannot start (showHint)
 @property (nonatomic, strong) UILabel *fps;
 @property (nonatomic) BOOL launched;
 @property (nonatomic, strong) id tv;   // the TV scene accessory's registration (iOS 27)
@@ -134,11 +135,23 @@ static CGFloat g_picture_aspect = DM_PICTURE_16_9;   // the presented picture's 
 static void launcher_done(void) { [g_root startGame]; }
 @implementation DmRootVC
 - (void)loadView { self.view = [DmRootView new]; }
+// The game files are not here yet, or not the right ones: said for the player, and followed while the Mac copies them, which starts once the app is installed
+- (void)showFiles {
+    int percent = 0, state = front_ios_files_state(&percent);
+    NSString *text = state == DM_FILES_READY ? NSLocalizedString(@"The game's files are here.\nClose this app and open it again to play.", nil)
+        : state == DM_FILES_COPYING ? [NSString stringWithFormat:NSLocalizedString(@"The Mac is copying the game's files: %d %%.\nKeep this device connected and wait for the copy to end.", nil), percent]
+        : state == DM_FILES_MISSING ? NSLocalizedString(@"The game's files are not on this device.\nInstall the game again from AetherNX on the Mac, and wait until it says it is done.", nil)
+        : NSLocalizedString(@"The game's files on this device are incomplete or from another version.\nInstall the game again from AetherNX on the Mac, and wait until it says it is done.", nil);
+    if (!self.hint) [self showHint:text]; else if (![self.hint.text isEqualToString:text]) self.hint.text = text;
+    if (state == DM_FILES_READY) return;
+    __weak DmRootVC *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [weakSelf showFiles]; });
+}
 - (void)showHint:(NSString *)text {   // why the game cannot start, centered over the black screen
     UILabel *lb = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 40, 40)];
     lb.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     lb.numberOfLines = 0; lb.textAlignment = NSTextAlignmentCenter; lb.textColor = UIColor.whiteColor;
-    lb.text = text; [self.view addSubview:lb];
+    lb.text = text; [self.view addSubview:lb]; self.hint = lb;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -154,6 +167,8 @@ static void launcher_done(void) { [g_root startGame]; }
     front_ios_power_watch();
     front_ios_notify_setup();
     if (!front_ios_boot_ok()) {   // No game files: show a hint and do not start the host
+        int percent = 0;
+        if (front_ios_files_state(&percent) != DM_FILES_UNKNOWN) { [self showFiles]; return; }
         const char *why = front_ios_boot_message();
         [self showHint:why ? [NSString stringWithFormat:NSLocalizedString(@"Game files unusable.\n%s", nil), why] : NSLocalizedString(@"Game files not found.\nPut the RomFS folder into this App's Documents as \"romfs\" (Files app), then restart.", nil)]; return;
     }
@@ -265,7 +280,7 @@ static void launcher_done(void) { [g_root startGame]; }
 }
 - (void)viewDidAppear:(BOOL)a {
     [super viewDidAppear:a];
-    if (!front_ios_boot_ok() && front_ios_boot_message() && !self.presentedViewController) {   // a slim build whose game file image is missing or another version (main.m)
+    if (!front_ios_boot_ok() && front_ios_boot_message() && !self.hint && !self.presentedViewController) {   // why a build cannot start, where no hint is up already
         UIAlertController *a = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Game files", nil) message:@(front_ios_boot_message()) preferredStyle:UIAlertControllerStyleAlert];
         [a addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"OK", nil) style:UIAlertActionStyleDefault handler:nil]];
         [self presentViewController:a animated:YES completion:nil];

@@ -248,6 +248,10 @@
 "The folder the iPhone app chose in its launcher's Cloud Saves" = "iPhone App 在其启动器的“云存档”中选择的文件夹";
 "The game data inside this app is missing or incomplete (RomFS, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "此 App 内的游戏数据缺失或不完整（RomFS、Contents/Resources/dm 或 Contents/MacOS/dmhost）：请用 build_ipa_from_nsp.py --platform mac-app 重新打包。";
 "The game restarts.\nOpen the app again to continue." = "游戏将重新启动。\n请再次打开 App 以继续。";
+"The game's files are here.\nClose this app and open it again to play." = "游戏文件已就绪。\n关闭此 App 并重新打开即可开始游戏。";
+"The game's files are not on this device.\nInstall the game again from AetherNX on the Mac, and wait until it says it is done." = "此设备上没有游戏文件。\n请在 Mac 上用 AetherNX 重新安装游戏，并等待其提示完成。";
+"The game's files on this device are incomplete or from another version.\nInstall the game again from AetherNX on the Mac, and wait until it says it is done." = "此设备上的游戏文件不完整或属于其他版本。\n请在 Mac 上用 AetherNX 重新安装游戏，并等待其提示完成。";
+"The Mac is copying the game's files: %d %%.\nKeep this device connected and wait for the copy to end." = "Mac 正在拷贝游戏文件：%d %%。\n请保持此设备连接，等待拷贝完成。";
 "The name could not be saved." = "无法存储名称。";
 "The sign-in was closed." = "登录窗口已关闭。";
 "The user could not be saved." = "无法存储用户。";

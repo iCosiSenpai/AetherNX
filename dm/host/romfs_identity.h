@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -94,7 +95,15 @@ static int romfs_id_check(const char *expected_path, const char *image_path, rom
     if (!romfs_id_of_image(image_path, got)) return errno == ENOENT ? ROMFS_ID_MISSING : ROMFS_ID_UNREADABLE;
     return romfs_id_same(want, got) ? ROMFS_ID_OK : ROMFS_ID_DIFFERENT;
 }
-// The player-facing text for a verdict other than OK / NONE. bundle_id names the app in the command that puts the right image on the phone.
+// How much of the image a copy from the Mac has brought: scripts/push_romfs.sh writes <image>.part and renames it when it is whole. 0 to 99 (percent) while the copy
+// runs, -1 when there is none or it has stopped: nothing written for a minute, so a copy cut off before does not read as one under way.
+__attribute__((unused)) static int romfs_id_copied(const char *part_path, const romfs_id *want) {
+    struct stat s;
+    if (!want->size || stat(part_path, &s) || time(NULL) - s.st_mtime > 60) return -1;
+    uint64_t have = s.st_size > 0 ? (uint64_t)s.st_size : 0;
+    return have >= want->size ? 99 : (int)(have / (want->size / 100 + 1));
+}
+// The log's text for a verdict other than OK / NONE (the iPhone app shows its own words, front_ios.m files_text). bundle_id names the app in the command that puts the right image on the phone.
 __attribute__((unused)) static void romfs_id_message(int rc, const romfs_id *want, const romfs_id *got, const char *bundle_id, char *buf, size_t cap) {
     char w[160]; snprintf(w, sizeof w, "%s %s (build %s, %" PRIu64 " bytes, index %016" PRIx64 ")", want->title, want->version, want->build, want->size, want->index);
     const char *what = rc == ROMFS_ID_MISSING ? "There is no game file image on this device." : rc == ROMFS_ID_UNREADABLE ? "The game file image on this device is incomplete or invalid."

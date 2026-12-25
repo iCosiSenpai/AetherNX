@@ -247,6 +247,10 @@
 "The folder the iPhone app chose in its launcher's Cloud Saves" = "A pasta que o app para iPhone escolheu em Salvamentos na nuvem do iniciador dele";
 "The game data inside this app is missing or incomplete (RomFS, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app." = "Os dados do jogo dentro deste app estão ausentes ou incompletos (RomFS, Contents/Resources/dm ou Contents/MacOS/dmhost): empacote-o de novo com build_ipa_from_nsp.py --platform mac-app.";
 "The game restarts.\nOpen the app again to continue." = "O jogo será reiniciado.\nAbra o app de novo para continuar.";
+"The game's files are here.\nClose this app and open it again to play." = "Os arquivos do jogo chegaram.\nFeche este app e abra-o de novo para jogar.";
+"The game's files are not on this device.\nInstall the game again from AetherNX on the Mac, and wait until it says it is done." = "Os arquivos do jogo não estão neste dispositivo.\nInstale o jogo de novo pelo AetherNX no Mac e espere ele avisar que terminou.";
+"The game's files on this device are incomplete or from another version.\nInstall the game again from AetherNX on the Mac, and wait until it says it is done." = "Os arquivos do jogo neste dispositivo estão incompletos ou são de outra versão.\nInstale o jogo de novo pelo AetherNX no Mac e espere ele avisar que terminou.";
+"The Mac is copying the game's files: %d %%.\nKeep this device connected and wait for the copy to end." = "O Mac está copiando os arquivos do jogo: %d %%.\nMantenha este dispositivo conectado e espere a cópia terminar.";
 "The name could not be saved." = "Não foi possível salvar o nome.";
 "The sign-in was closed." = "A página de início de sessão foi fechada.";
 "The user could not be saved." = "Não foi possível salvar o usuário.";

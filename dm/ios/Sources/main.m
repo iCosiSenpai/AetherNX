@@ -14,6 +14,7 @@
 #include "romfs_image.h"
 #include "romfs_identity.h"
 #include "player_env.h"
+#include "ingame.h"
 #include "env_file.h"
 #import "CloudSaves.h"
 #include "session_events.h"
@@ -128,11 +129,24 @@ const char *front_ios_device_check(void) {
     fprintf(stderr, "[RED] boot: %s\n", msg);
     return msg;
 }
+// The game files of a build that keeps them out of the app, for the screen: front_ios.m asks again each second while the Mac copies them (scripts/push_romfs.sh)
+static int g_files_rc = ROMFS_ID_NONE;   // the verdict at start
+int front_ios_files_state(int *percent) {
+    if (g_files_rc == ROMFS_ID_NONE) return DM_FILES_UNKNOWN;
+    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0], *name = [doc stringByAppendingPathComponent:@"romfs.img"];
+    romfs_id want, got;
+    int rc = romfs_id_check([NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"romfs.id"].fileSystemRepresentation,
+                            (romfs_document_images(doc).firstObject ?: name).fileSystemRepresentation, &want, &got);
+    if (rc == ROMFS_ID_OK) return DM_FILES_READY;
+    *percent = romfs_id_copied([name stringByAppendingString:@".part"].fileSystemRepresentation, &want);
+    return *percent >= 0 ? DM_FILES_COPYING : rc == ROMFS_ID_MISSING ? DM_FILES_MISSING : DM_FILES_WRONG;
+}
 static void romfs_identity_report(NSString *doc) {
     romfs_id want, got;
     int rc = romfs_id_check([NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"romfs.id"].fileSystemRepresentation,
                             (romfs_document_images(doc).firstObject ?: [doc stringByAppendingPathComponent:@"romfs.img"]).fileSystemRepresentation, &want, &got);
     if (rc == ROMFS_ID_OK || rc == ROMFS_ID_NONE) return;
+    g_files_rc = rc;
     romfs_id_message(rc, &want, &got, NSBundle.mainBundle.bundleIdentifier.UTF8String ?: "<bundle ID>", g_boot_message, sizeof g_boot_message);
     fprintf(stderr, "[RED] boot: %s\n", g_boot_message);
 }

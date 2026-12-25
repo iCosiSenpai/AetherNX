@@ -1,9 +1,11 @@
 """Identity of a RomFS image (dm/tools/romfs_image.py identity, dm/host/romfs_identity.h): the line's format, Python and C agreeing on it, and the check main.m makes at start
 (match, another version, missing, cut off, unreadable identity, no identity). Synthetic images only."""
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 
 REPO = Path(__file__).resolve().parents[3]
@@ -17,6 +19,10 @@ int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "of")) {   /* of IMAGE: the identity line the C reader computes */
         if (!romfs_id_of_image(argv[2], &got)) return 1;
         romfs_id_text(&got, line, sizeof line); puts(line); return 0;
+    }
+    if (argc == 4 && !strcmp(argv[1], "copied")) {   /* copied EXPECTED PART: how much of the image has come */
+        if (romfs_id_check(argv[2], argv[3], &want, &got) == ROMFS_ID_BAD) return 1;
+        printf("%d\n", romfs_id_copied(argv[3], &want)); return 0;
     }
     if (argc != 4 || strcmp(argv[1], "check")) return 2;   /* check EXPECTED IMAGE: exit code = verdict, then the message */
     int rc = romfs_id_check(argv[2], argv[3], &want, &got);
@@ -84,6 +90,18 @@ class Identity(unittest.TestCase):
             junk = t / 'junk.id'; junk.write_text('DMROMFSID1 title=T\n'); self.assertEqual(check(junk, self.wanted)[0], BAD)
             junk.write_text('hello'); self.assertEqual(check(junk, self.wanted)[0], BAD)
             self.assertEqual(check(t / 'absent.id', self.wanted)[0], NONE)   # a build without an identity takes any image
+
+    def test_a_copy_under_way_says_how_far_it_is(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t); ident = t / 'romfs.id'; ident.write_text(image.identity(self.wanted, 'T', '1.0', 'v0') + '\n')
+            part = t / 'romfs.img.part'; whole = self.wanted.read_bytes()
+            def copied():
+                return int(subprocess.run([str(self.check), 'copied', str(ident), str(part)], capture_output=True, text=True, check=True).stdout)
+            self.assertEqual(copied(), -1)   # nothing is being copied
+            part.write_bytes(b''); self.assertEqual(copied(), 0)
+            part.write_bytes(whole[:len(whole) // 2]); self.assertIn(copied(), (49, 50))
+            part.write_bytes(whole); self.assertEqual(copied(), 99)   # whole, not renamed yet
+            old = time.time() - 120; os.utime(part, (old, old)); self.assertEqual(copied(), -1)   # a copy cut off before
 
 
 if __name__ == '__main__':

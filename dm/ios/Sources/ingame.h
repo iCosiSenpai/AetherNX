@@ -3,6 +3,10 @@
 #pragma once
 #include <stdbool.h>
 
+// The game files of a build that keeps them out of the app (main.m, Documents/romfs.img); percent: how much the Mac has copied, while it copies
+enum { DM_FILES_UNKNOWN, DM_FILES_READY, DM_FILES_COPYING, DM_FILES_MISSING, DM_FILES_WRONG };
+int front_ios_files_state(int *percent);
+
 // The present (nvn_mtl.m): each change shows on the next frame
 void dm_present_set_upscale(int metalfx);   // MetalFX where the picture is shown larger than the game renders it (1), or bilinear (0)
 int dm_present_upscale(void);
