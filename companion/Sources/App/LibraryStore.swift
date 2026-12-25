@@ -27,6 +27,8 @@ final class LibraryStore {
 
     @ObservationIgnored private var scoped: URL?
     @ObservationIgnored private var loads = 0
+    /// The last change to a game's folder, for the next to wait for.
+    @ObservationIgnored private var changing: Task<Void, Never>?
 
     private static let bookmarkKey = "library.bookmark"
     private static let demoKey = "library.demo"
@@ -103,6 +105,8 @@ final class LibraryStore {
         source = .none
         games = []
         hasLoaded = false
+        isLoading = false   // a read under way is not waited for any more
+        loads += 1
     }
 
     private func stopAccess() {
@@ -129,6 +133,7 @@ final class LibraryStore {
         games = found
         isLoading = false
         hasLoaded = true
+        Task.detached(priority: .utility) { Artwork.warm(found) }   // decoded before a cover is touched, off the main thread
     }
 
     /// The game's folder of the library, for the cloud saves of a game that runs here; nil in the demo, and for a game the library has no folder for.
@@ -139,34 +144,39 @@ final class LibraryStore {
 
     func game(_ id: GameFolder.ID) -> GameFolder? { games.first { $0.id == id } }
 
-    /// Reads one game again after a change.
+    /// A game as its folder is now; nil when the folder is gone. What a held game with no folder in the library is known by stays.
+    nonisolated private static func read(_ game: GameFolder) -> GameFolder? {
+        guard FileAccess.isDirectory(game.url), var fresh = LibraryReader.readGame(game.url) else { return nil }
+        if fresh.manifest == nil { fresh.manifest = game.manifest; fresh.titleId = game.titleId; fresh.iconURL = game.iconURL }
+        return fresh
+    }
+
+    /// Reads one game again after a change; one whose folder is gone leaves the library.
     private func refresh(_ game: GameFolder) async {
-        let url = game.url
-        guard var fresh = await Task.detached(priority: .userInitiated, operation: { LibraryReader.readGame(url) }).value,
-              let index = games.firstIndex(where: { $0.id == game.id }) else { return }
-        if fresh.manifest == nil { fresh.manifest = game.manifest; fresh.titleId = game.titleId; fresh.iconURL = game.iconURL }   // a held game with no folder in the library
+        guard let fresh = await Task.detached(priority: .userInitiated, operation: { Self.read(game) }).value else { return await reload() }
+        guard let index = games.firstIndex(where: { $0.id == game.id }) else { return }
         games[index] = fresh
     }
 
     // MARK: Changes
 
     func setMod(_ mod: Mod, on: Bool, in game: GameFolder) async {
-        await change(game) { GameActions.setMod(mod.name, on: on, in: game) }
+        await change(game) { GameActions.setMod(mod.name, on: on, in: $0) }
     }
 
     func moveMods(from: IndexSet, to: Int, in game: GameFolder) async {
         var names = game.orderedMods.map(\.name)
         names.move(fromOffsets: from, toOffset: to)
         let order = names
-        await change(game) { GameActions.orderMods(order, in: game) }
+        await change(game) { GameActions.orderMods(order, in: $0) }
     }
 
     func setCheat(_ entry: CheatFile.Entry, on: Bool, file: CheatFile, in game: GameFolder) async {
-        await change(game) { GameActions.setCheat(entry.key, on: on, file: file, in: game) }
+        await change(game) { GameActions.setCheat(entry.key, on: on, file: file, in: $0) }
     }
 
     func setCheatsMaster(on: Bool, in game: GameFolder) async {
-        await change(game) { GameActions.setCheatsMaster(on: on, in: game) }
+        await change(game) { GameActions.setCheatsMaster(on: on, in: $0) }
     }
 
     func backUp(_ game: GameFolder) async {
@@ -189,9 +199,16 @@ final class LibraryStore {
         await refresh(game)
     }
 
-    private func change(_ game: GameFolder, _ write: @escaping @Sendable () -> Bool) async {
-        let ok = await Task.detached(priority: .userInitiated) { write() }.value
-        if !ok { message = String(localized: "The change could not be written to the game's folder.") }
-        await refresh(game)
+    /// One change after the other, each made on the files as the one before left them: two quick switches started from the same list, and the second undid the first.
+    private func change(_ game: GameFolder, _ write: @escaping @Sendable (GameFolder) -> Bool) async {
+        let earlier = changing
+        let mine = Task {
+            await earlier?.value
+            let ok = await Task.detached(priority: .userInitiated) { Self.read(game).map(write) ?? false }.value
+            if !ok { message = String(localized: "The change could not be written to the game's folder.") }
+            await refresh(game)
+        }
+        changing = mine
+        await mine.value
     }
 }

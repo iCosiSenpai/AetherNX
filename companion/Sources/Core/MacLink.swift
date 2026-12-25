@@ -137,6 +137,8 @@ final class MacLink {
     @ObservationIgnored private var isLooking = false
     @ObservationIgnored private var channel: LinkChannel?
     @ObservationIgnored private var pairingChannel: LinkChannel?
+    /// The name of the Mac that channel pairs with.
+    @ObservationIgnored private var pairingName: String?
     /// Finds a service's host and port, and returns what stops the search. The tests give their own, which needs no Bonjour.
     @ObservationIgnored var resolve: (_ service: NWEndpoint, _ done: @escaping (NWEndpoint?) -> Void) -> () -> Void = ServiceResolver.resolve
     /// Stops the search for the Mac a connection is about to be made to; nil when none runs.
@@ -517,6 +519,7 @@ final class MacLink {
         let parameters = LinkTransport.parameters(key: LinkKeys.pairingKey(code: code), identity: LinkTransport.pairingIdentity)
         let channel = LinkChannel(NWConnection(to: endpoint, using: parameters))
         pairingChannel = channel
+        pairingName = mac.name
         channel.onReady = { [weak self, weak channel] in
             guard let self, let channel, self.pairingChannel === channel else { return }
             var line = LinkLine.phone("pair")
@@ -614,6 +617,11 @@ final class MacLink {
     /// Forgets a Mac: its key goes, and the connection to it with it. The Mac keeps this device in its list until it is removed there.
     func forget(_ mac: String) {
         let name = pairings.first { $0.mac == mac }?.name
+        if let name, name == pairingName, let old = pairingChannel {   // being paired again right now: its answer must not bring it back
+            pairingChannel = nil
+            pairing = .idle
+            old.close()
+        }
         pairings.removeAll { $0.mac == mac }
         store.save(pairings)
         if let name, unpairedMac == name { unpairedMac = nil }   // the notice of a removal is for a pairing that is no longer kept

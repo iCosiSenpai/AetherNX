@@ -1,17 +1,26 @@
 import ImageIO
+import os
 import SwiftUI
 import UIKit
 
 /// The games' pictures, read small: a picture file is decoded once at the size a view shows (never whole for a thumbnail), and the decoded ones share
 /// a limit of memory that iOS also empties when it needs to. The key has the file's date, so a picture the Mac sends again is read again.
-@MainActor
 enum Artwork {
-    private static let images: NSCache<NSString, UIImage> = {
+    nonisolated(unsafe) private static let images: NSCache<NSString, UIImage> = {   // NSCache takes its own lock
         let cache = NSCache<NSString, UIImage>()
         cache.totalCostLimit = 40 << 20
         return cache
     }()
-    private static var tints: [String: ArtworkTint] = [:]
+    private static let tints = OSAllocatedUnfairLock(initialState: [String: ArtworkTint]())
+
+    /// Decodes the pictures the library shows first, before a view asks for one.
+    static func warm(_ games: [GameFolder]) {
+        for (index, url) in games.compactMap(\.iconURL).prefix(16).enumerated() {
+            _ = image(url, pixels: 512)
+            if index < 5 { _ = image(url, pixels: 1024) }
+            _ = tint(url)
+        }
+    }
 
     /// The picture at `points` wide on this screen, from the sizes kept: 128, 256, 512 and 1024 pixels.
     static func image(_ url: URL, points: CGFloat, scale: CGFloat) -> UIImage? {
@@ -35,9 +44,9 @@ enum Artwork {
     static func tint(_ url: URL?) -> ArtworkTint? {
         guard let url else { return nil }
         let key = stamp(url)
-        if let known = tints[key] { return known }
+        if let known = tints.withLock({ $0[key] }) { return known }
         guard let image = image(url, pixels: 128)?.cgImage, let tint = ArtworkTint.sample(image) else { return nil }
-        tints[key] = tint
+        tints.withLock { $0[key] = tint }
         return tint
     }
 

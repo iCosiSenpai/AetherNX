@@ -9,6 +9,8 @@ struct AppleLibrary: View {
     @Environment(\.palette) private var palette
     @Environment(\.motion) private var motion
     @Environment(\.dynamicTypeSize) private var textSize
+    /// The banner the shelf rests on: its own, since a game opened from the grid may have none.
+    @State private var resting: GameFolder.ID?
 
     /// The banners are for the games last played, as Home on the Mac; every game is in the grid.
     private var banners: [GameFolder] { Array(latest.prefix(6)) }
@@ -28,8 +30,8 @@ struct AppleLibrary: View {
                         ForEach(games) { game in
                             Button { open(game.id, .cover) } label: { AppleCover(game: game) }
                                 .buttonStyle(CoverPress())
-                                .scrollTransition(.animated(motion.animation(.arrive) ?? .linear(duration: 0)), axis: .vertical) { cover, phase in
-                                    cover.opacity(phase == .bottomTrailing ? 0 : 1).scaleEffect(phase == .bottomTrailing && motion.level == .full ? 0.9 : 1)
+                                .scrollTransition(.animated(motion.animation(.arrive) ?? .linear(duration: 0)), axis: .vertical) { [level = motion.level] cover, phase in
+                                    cover.opacity(phase == .bottomTrailing ? 0 : 1).scaleEffect(phase == .bottomTrailing && level == .full ? 0.9 : 1)
                                 }
                         }
                     }
@@ -51,8 +53,8 @@ struct AppleLibrary: View {
                 ForEach(banners) { game in
                     AppleBanner(game: game, isFront: game.id == front, open: open)
                         .containerRelativeFrame(.horizontal) { width, _ in min(width - 40, 560) }
-                        .scrollTransition(.interactive, axis: .horizontal) { banner, phase in
-                            banner.scaleEffect(motion.level == .full ? 1 - abs(phase.value) * 0.07 : 1).opacity(1 - abs(phase.value) * 0.35)
+                        .scrollTransition(.interactive, axis: .horizontal) { [level = motion.level] banner, phase in
+                            banner.scaleEffect(level == .full ? 1 - abs(phase.value) * 0.07 : 1).opacity(1 - abs(phase.value) * 0.35)
                         }
                 }
             }
@@ -60,14 +62,19 @@ struct AppleLibrary: View {
         }
         .contentMargins(.horizontal, 20, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
-        .scrollPosition(id: Binding(get: { front }, set: { current = $0 }), anchor: .center)
+        .scrollPosition(id: Binding(get: { front }, set: { new in
+            guard let new else { return }
+            resting = new
+            current = new
+        }), anchor: .center)
+        .onChange(of: current, initial: true) { _, game in if banners.contains(where: { $0.id == game }) { resting = game } }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
     }
 
-    /// The banner in front: the current game's, or the first where the current one has none.
+    /// The banner in front: the one the shelf rests on, or the first.
     private var front: GameFolder.ID? {
-        banners.contains { $0.id == current } ? current : banners.first?.id
+        banners.contains { $0.id == resting } ? resting : banners.first?.id
     }
 }
 

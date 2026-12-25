@@ -891,6 +891,21 @@ do {
     expect(Set((try? fm.contentsOfDirectory(atPath: home.path)) ?? []) == ["save", "save-backups"], "its code and files are gone, its saves stay")
 }
 
+// MARK: Writes in a folder another device may have deleted
+
+do {
+    let library = root.appending(path: "writes"), game = library.appending(path: "Gone"), fm = FileManager.default
+    try! fm.createDirectory(at: library, withIntermediateDirectories: true)
+    expect(!FileAccess.write(Data("{}".utf8), to: game.appending(path: "Mods/mods.json")) && !fm.fileExists(atPath: game.path), "a game deleted elsewhere is not made again by a switch")
+    try! fm.createDirectory(at: game, withIntermediateDirectories: true)
+    expect(FileAccess.write(Data("{}".utf8), to: game.appending(path: "Mods/mods.json")), "a game that is there gets the folder that is missing")
+    let save = game.appending(path: "save.dmsync"), copy = game.appending(path: "Backups/one.dmsync")
+    try! Data("save".utf8).write(to: save)
+    expect(FileAccess.copy(save, to: copy) && FileAccess.read(copy) == Data("save".utf8), "a backup is copied")
+    expect(!FileAccess.copy(game.appending(path: "none"), to: game.appending(path: "Backups/two.dmsync")), "a copy that fails says so")
+    expect((try! fm.contentsOfDirectory(atPath: game.appending(path: "Backups").path)) == ["one.dmsync"], "and leaves no part of it")
+}
+
 // MARK: The colours of a picture, for the light over it
 
 do {

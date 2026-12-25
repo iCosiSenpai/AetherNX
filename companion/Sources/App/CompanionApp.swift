@@ -37,6 +37,9 @@ struct RootView: View {
     @State private var offer: LinkPairingLink.Offer?
     /// Keeps the widgets' snapshot in step with the library, the link and the look (SharedSnapshot.swift).
     @State private var shared = SharedSnapshot()
+    /// The job whose start the widgets have, and the next word of it on its way to them.
+    @State private var jobShown: String?
+    @State private var publishing: Task<Void, Never>?
     /// What an update brings (WhatsNew/WhatsNew.swift): shown once, after the first run.
     @State private var whatsNew = WhatsNewStore()
 
@@ -98,12 +101,22 @@ struct RootView: View {
         .onChange(of: sizeClass, initial: true) { _, size in navigator.split = size == .regular }
         .onChange(of: store.source, initial: true) { _, source in
             if source != .none { whatsNew.consider(setupCompleted: true) }
+            if source == .none, player.held.isEmpty { navigator.showsSettings = false; navigator.showsMac = false }   // the first page is under them
         }
         .onChange(of: store.games, initial: true) { _, _ in publishSnapshot() }
         .onChange(of: link.isConnected) { _, _ in publishSnapshot() }
         .onChange(of: link.connectedMac) { _, _ in publishSnapshot() }
         .onChange(of: link.pairings) { _, _ in publishSnapshot() }
-        .onChange(of: link.job) { _, _ in publishSnapshot() }
+        .onChange(of: link.job) { _, job in
+            // A job speaks many times a second: its start and end are told at once, what is between once a second
+            guard let job, job.isRunning, jobShown == job.id else { jobShown = link.job?.id; return publishSnapshot() }
+            guard publishing == nil else { return }
+            publishing = Task {
+                try? await Task.sleep(for: .seconds(1))
+                publishing = nil
+                publishSnapshot()
+            }
+        }
         .onChange(of: look.effective(paired: !link.pairings.isEmpty)) { _, _ in publishSnapshot() }
         .onChange(of: link.showsPage, initial: true) { _, wanted in
             if wanted {
@@ -140,6 +153,10 @@ extension RootView {
     fileprivate func open(_ url: URL) {
         if let route = CompanionRoute.read(url) {
             go(route)
+            return
+        }
+        if url.scheme == CompanionRoute.scheme, url.host == "game" {   // a game's link that names no game
+            store.message = String(localized: "This game is not in your library.")
             return
         }
         let reading = LinkPairingLink.read(url.absoluteString)

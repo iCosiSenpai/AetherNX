@@ -9,6 +9,8 @@ import UIKit
 final class JobActivityController {
     private var activity: Activity<JobActivityAttributes>?
     private var jobID: String?
+    private var waiting: JobActivityState?
+    private var isSending = false
     /// Whether the app is at the front, as the scene says (LinkLifecycle): an activity starts only from there. UIApplication's own state lags
     /// behind the scene when the app launches, so it is not asked.
     var inForeground = false
@@ -54,15 +56,24 @@ final class JobActivityController {
     }
 
     private func update(_ state: JobActivityState) {
-        guard let activity else { return }
-        let content = content(state)
-        Task { await activity.update(content) }
+        waiting = state
+        guard !isSending else { return }   // one update at a time and in order, the last word only: a late one would show an older percentage
+        isSending = true
+        Task {
+            while let next = waiting, let activity {
+                waiting = nil
+                await activity.update(content(next))
+                try? await Task.sleep(for: .seconds(1))
+            }
+            isSending = false
+        }
     }
 
     private func end(dismissal: ActivityUIDismissalPolicy, state: JobActivityState?) {
         guard let activity else { return }
         self.activity = nil
         jobID = nil
+        waiting = nil
         let content = state.map(content)
         Task { await activity.end(content, dismissalPolicy: dismissal) }
     }

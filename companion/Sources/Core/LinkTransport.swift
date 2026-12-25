@@ -64,7 +64,11 @@ final class LinkChannel: @unchecked Sendable {
         self.connection = connection
     }
 
-    /// Starts the connection. One that is not ready after `timeout` seconds is closed as timed out.
+    /// The other end has said something on this connection.
+    private var isHeard = false
+
+    /// Starts the connection. One that is not ready after `timeout` seconds, or where the other end then says nothing for as long, is closed as timed out:
+    /// each side's first word (the phone's `hello` or `pair`, the Mac's answer) comes at once.
     func start(timeout: TimeInterval) {
         connection.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
@@ -78,6 +82,10 @@ final class LinkChannel: @unchecked Sendable {
                 self.isReady = true
                 self.onReady?()
                 self.receive()
+                DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in
+                    guard let self, !self.isHeard else { return }
+                    self.finish(.posix(.ETIMEDOUT))
+                }
             case .failed(let error), .waiting(let error):
                 self.finish(error)   // no waiting for a better network here: the owner tries again
             case .cancelled:
@@ -113,6 +121,7 @@ final class LinkChannel: @unchecked Sendable {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
             guard let self, !self.isClosed else { return }
             if let data, !data.isEmpty {
+                self.isHeard = true
                 guard let lines = self.buffer.append(data) else {
                     self.finish(.posix(.EMSGSIZE))
                     return

@@ -17,10 +17,17 @@ enum FileAccess {
         var ok = false
         var error: NSError?
         NSFileCoordinator().coordinate(writingItemAt: url, options: [.forReplacing], error: &error) { url in
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            guard makeFolder(url.deletingLastPathComponent()) else { return }
             ok = (try? data.write(to: url, options: .atomic)) != nil
         }
         return ok && error == nil
+    }
+
+    /// The folder of a file about to be written, made when only it is missing (`Mods`, `Backups`, the title's own). A game folder that is gone, deleted from another
+    /// device say, stays gone: made again for one file, it would be a game with no name.
+    private static func makeFolder(_ folder: URL) -> Bool {
+        isDirectory(folder) || (isDirectory(folder.deletingLastPathComponent()) && (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)) != nil)
+            || isDirectory(folder)
     }
 
     @discardableResult
@@ -38,8 +45,12 @@ enum FileAccess {
         var ok = false
         var error: NSError?
         NSFileCoordinator().coordinate(readingItemAt: from, options: [], writingItemAt: to, options: [.forReplacing], error: &error) { from, to in
-            try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
-            ok = (try? FileManager.default.copyItem(at: from, to: to)) != nil
+            let fm = FileManager.default, folder = to.deletingLastPathComponent()
+            guard makeFolder(folder) else { return }
+            // Under another name until it is whole: an app closed half way leaves no backup that looks like one (the reader takes `.dmsync` files only)
+            let part = folder.appending(path: ".\(UUID().uuidString).partial")
+            ok = (try? fm.copyItem(at: from, to: part)) != nil && (try? fm.moveItem(at: part, to: to)) != nil
+            if !ok { try? fm.removeItem(at: part) }
         }
         return ok
     }

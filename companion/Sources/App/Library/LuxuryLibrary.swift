@@ -139,8 +139,8 @@ struct LuxuryStage: View {
             if hasBackdrop {
                 LuxuryBackdrop(game: game)
                     // Pulled down, the picture grows with the page instead of leaving its top edge
-                    .visualEffect { picture, geometry in
-                        let pull = max(0, geometry.frame(in: .scrollView).minY)
+                    .visualEffect { [level = motion.level] picture, geometry in
+                        let pull = level == .full ? max(0, geometry.frame(in: .scrollView).minY) : 0
                         return picture.scaleEffect(1 + pull / max(1, geometry.size.height), anchor: .bottom)
                     }
             }

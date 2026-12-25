@@ -124,7 +124,7 @@ struct GameView: View {
             Label("Play", systemImage: "play.fill")
         }
         .buttonStyle(ThemedButtonStyle(role: .primary))
-        .disabled(game.titleId == nil)
+        .disabled(game.titleId == nil || savesWorking)   // a restore is being written: a game started now would send the save it replaces
         .animation(motion.animation(.press), value: game.titleId)
         if let here = player.game(game.titleId) {
             Button {
@@ -133,6 +133,7 @@ struct GameView: View {
                 Label("Game Settings", systemImage: "slider.horizontal.3")
             }
             .buttonStyle(ThemedButtonStyle())
+            .disabled(savesWorking)
         }
     }
 
@@ -376,6 +377,7 @@ private struct SavesSection: View {
 private struct ModsSection: View {
     let game: GameFolder
     @Binding var editMode: EditMode
+    @Environment(\.motion) private var motion
     @Environment(\.palette) private var palette
     @Environment(LibraryStore.self) private var store
 
@@ -411,7 +413,7 @@ private struct ModsSection: View {
                 Spacer()
                 if mods.count > 1 {
                     Button(editMode.isEditing ? "Done" : "Reorder") {
-                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                        withAnimation(motion.animation(.select)) { editMode = editMode.isEditing ? .inactive : .active }
                     }
                     .font(.footnote.weight(.semibold))
                     .textCase(nil)

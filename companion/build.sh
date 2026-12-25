@@ -10,11 +10,11 @@ out="${COMPANION_BUILD:-$here/../build/companion}"
 command -v xcodegen >/dev/null || { echo "[RED] xcodegen is missing: brew install xcodegen" >&2; exit 1; }
 
 (cd "$here" && xcodegen generate --quiet)
-# COMPANION_TEAM=<team ID> gives both targets the App Group entitlement (Entitlements/AppGroup.entitlements) and the team: only a team-signed build has
+# COMPANION_TEAM=<team ID> gives both targets the App Group entitlement (and the app the memory a game needs: Entitlements/Player.entitlements) and the team: only a team-signed build has
 # the group, so the widgets read the shared snapshot. Without it, the build is unsigned and the widgets show their neutral state.
 signing=(CODE_SIGNING_ALLOWED=NO)
 if [ -n "${COMPANION_TEAM:-}" ]; then
-  signing=(DEVELOPMENT_TEAM="$COMPANION_TEAM" COMPANION_APP_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements" COMPANION_WIDGET_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements")
+  signing=(DEVELOPMENT_TEAM="$COMPANION_TEAM" COMPANION_APP_ENTITLEMENTS="$here/Entitlements/Player.entitlements" COMPANION_WIDGET_ENTITLEMENTS="$here/Entitlements/AppGroup.entitlements")
 fi
 # The Companion's version is the release's (VERSION): its What's New shows the entry of that version (docs/release-tools.md).
 version="$(tr -d '[:space:]' < "$here/../VERSION")"
